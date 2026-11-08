@@ -32,6 +32,7 @@
 #include "gpu_regs.h"
 #include "international_string_util.h"
 #include "item.h"
+#include "tcg.h"
 #include "link.h"
 #include "link_rfu.h"
 #include "load_save.h"
@@ -2758,12 +2759,18 @@ static void BattleStartClearSetData(void)
 
     TurnValuesCleanUp(FALSE);
     memset(&gSpecialStatuses, 0, sizeof(gSpecialStatuses));
+    InitTcgBattleState();
 
     memset(&gFieldTimers, 0, sizeof(gFieldTimers));
     memset(&gSideStatuses, 0, sizeof(gSideStatuses));
     memset(&gSideTimers, 0, sizeof(gSideTimers));
     memset(&gBattleResults, 0, sizeof(gBattleResults));
     ClearSetBScriptingStruct();
+
+    // Bench healthboxes are created alongside the two Active healthboxes in
+    // singles battles. Keep their ids invalid until then.
+    gHealthboxSpriteIds[2] = MAX_SPRITES;
+    gHealthboxSpriteIds[3] = MAX_SPRITES;
 
     for (i = 0; i < MAX_BATTLERS_COUNT; i++)
     {
@@ -3263,17 +3270,46 @@ static void DoBattleIntro(void)
     case BATTLE_INTRO_STATE_WAIT_FOR_INTRO_TEXT:
         if (!IsBattlerMarkedForControllerExec(GetBattlerAtPosition(B_POSITION_PLAYER_LEFT)))
         {
+            gBattleStruct->eventState.battleIntro++;
+        }
+        break;
+    case BATTLE_INTRO_STATE_TCG_DREW_CARDS_TEXT:
+        if (!IsBattlerMarkedForControllerExec(GetBattlerAtPosition(B_POSITION_PLAYER_LEFT)))
+        {
             if (gBattleTypeFlags & BATTLE_TYPE_TRAINER)
-            {
-                gBattleStruct->eventState.battleIntro++;
-            }
+                PrepareStringBattle(STRINGID_TCG_DREW_CARDS_TRAINER, GetBattlerAtPosition(B_POSITION_PLAYER_LEFT));
             else
-            {
-                if (B_FAST_INTRO_PKMN_TEXT == TRUE)
-                    gBattleStruct->eventState.battleIntro = BATTLE_INTRO_STATE_WAIT_FOR_WILD_BATTLE_TEXT;
-                else
-                    gBattleStruct->eventState.battleIntro = BATTLE_INTRO_STATE_WAIT_FOR_TRAINER_2_SEND_OUT_ANIM;
-            }
+                PrepareStringBattle(STRINGID_TCG_DREW_CARDS_WILD, GetBattlerAtPosition(B_POSITION_PLAYER_LEFT));
+            gBattleStruct->eventState.battleIntro++;
+        }
+        break;
+    case BATTLE_INTRO_STATE_WAIT_FOR_TCG_DREW_CARDS_TEXT:
+        if (!IsBattlerMarkedForControllerExec(GetBattlerAtPosition(B_POSITION_PLAYER_LEFT)))
+        {
+            gBattleStruct->eventState.battleIntro++;
+        }
+        break;
+    case BATTLE_INTRO_STATE_TCG_FIRST_TURN_TEXT:
+        if (!IsBattlerMarkedForControllerExec(GetBattlerAtPosition(B_POSITION_PLAYER_LEFT)))
+        {
+            if (gTcgBattleState.firstTurnFirstPlayer)
+                PrepareStringBattle(STRINGID_TCG_FIRST_TURN_PLAYER, GetBattlerAtPosition(B_POSITION_PLAYER_LEFT));
+            else if (gBattleTypeFlags & BATTLE_TYPE_TRAINER)
+                PrepareStringBattle(STRINGID_TCG_FIRST_TURN_OPPONENT, GetBattlerAtPosition(B_POSITION_PLAYER_LEFT));
+            else
+                PrepareStringBattle(STRINGID_TCG_FIRST_TURN_WILD, GetBattlerAtPosition(B_POSITION_PLAYER_LEFT));
+            gBattleStruct->eventState.battleIntro++;
+        }
+        break;
+    case BATTLE_INTRO_STATE_WAIT_FOR_TCG_FIRST_TURN_TEXT:
+        if (!IsBattlerMarkedForControllerExec(GetBattlerAtPosition(B_POSITION_PLAYER_LEFT)))
+        {
+            if (gBattleTypeFlags & BATTLE_TYPE_TRAINER)
+                gBattleStruct->eventState.battleIntro = BATTLE_INTRO_STATE_TRAINER_SEND_OUT_TEXT;
+            else if (B_FAST_INTRO_PKMN_TEXT == TRUE)
+                gBattleStruct->eventState.battleIntro = BATTLE_INTRO_STATE_WAIT_FOR_WILD_BATTLE_TEXT;
+            else
+                gBattleStruct->eventState.battleIntro = BATTLE_INTRO_STATE_WAIT_FOR_TRAINER_2_SEND_OUT_ANIM;
         }
         break;
     case BATTLE_INTRO_STATE_TRAINER_SEND_OUT_TEXT:
@@ -3330,6 +3366,24 @@ static void DoBattleIntro(void)
         }
         break;
     case BATTLE_INTRO_STATE_PRINT_PLAYER_SEND_OUT_TEXT:
+        // The opening hand is chosen from the party menu, which tears the battle
+        // screen down. With B_FAST_INTRO_PKMN_TEXT the intro can reach this state
+        // while the opponent's send-out animation is still running, so wait for
+        // every controller to finish before opening the hand menu.
+        if (!(gBattleTypeFlags & BATTLE_TYPE_SAFARI)
+         && !gTcgBattleState.activeMonPlaced
+         && gBattleControllerExecFlags)
+            break;
+
+        if (!(gBattleTypeFlags & BATTLE_TYPE_SAFARI) && !gTcgBattleState.activeMonPlaced)
+        {
+            battler = GetBattlerAtPosition(B_POSITION_PLAYER_LEFT);
+            BtlController_EmitChoosePokemon(battler, B_COMM_TO_CONTROLLER, PARTY_ACTION_SEND_OUT, PARTY_SIZE, ABILITY_NONE, 0, gBattleStruct->battlerPartyOrders[battler]);
+            MarkBattlerForControllerExec(battler);
+            gBattleStruct->eventState.battleIntro = BATTLE_INTRO_STATE_WAIT_FOR_INITIAL_MON;
+            break;
+        }
+
         if (!(gBattleTypeFlags & BATTLE_TYPE_SAFARI))
         {
             if (gBattleTypeFlags & BATTLE_TYPE_RECORDED_LINK && !(gBattleTypeFlags & BATTLE_TYPE_RECORDED_IS_MASTER))
@@ -3341,7 +3395,7 @@ static void DoBattleIntro(void)
             if (B_FAST_INTRO_PKMN_TEXT == TRUE
                 && gBattleTypeFlags & BATTLE_TYPE_TRAINER
                 && !(gBattleTypeFlags & (BATTLE_TYPE_RECORDED | BATTLE_TYPE_RECORDED_LINK | BATTLE_TYPE_RECORDED_IS_MASTER | BATTLE_TYPE_LINK))
-                && gSprites[gHealthboxSpriteIds[battler ^ BIT_SIDE]].callback == SpriteCallbackDummy)
+                && gSprites[gHealthboxSpriteIds[battler ^ BIT_SIDE]].callback != SpriteCallbackDummy)
             {
                 return;
             }
@@ -3349,6 +3403,26 @@ static void DoBattleIntro(void)
             PrepareStringBattle(STRINGID_INTROSENDOUT, battler);
         }
         gBattleStruct->eventState.battleIntro++;
+        break;
+    case BATTLE_INTRO_STATE_WAIT_FOR_INITIAL_MON:
+        battler = GetBattlerAtPosition(B_POSITION_PLAYER_LEFT);
+        if (!IsBattlerMarkedForControllerExec(battler))
+        {
+            if (!gTcgBattleState.activeMonPlaced)
+            {
+                // The player cancelled or no valid Basic was chosen. Ask again.
+                gBattleStruct->eventState.battleIntro = BATTLE_INTRO_STATE_PRINT_PLAYER_SEND_OUT_TEXT;
+                break;
+            }
+
+            PokemonToBattleMon(&gParties[B_TRAINER_PLAYER][0], &gBattleMons[battler]);
+            gBattleMons[battler].types[0] = GetSpeciesType(gBattleMons[battler].species, 0);
+            gBattleMons[battler].types[1] = GetSpeciesType(gBattleMons[battler].species, 1);
+            gBattleMons[battler].types[2] = TYPE_MYSTERY;
+            gBattleMons[battler].ability = GetAbilityBySpecies(gBattleMons[battler].species, gBattleMons[battler].abilityNum);
+            gBattleStruct->battlerState[battler].hpOnSwitchout = gBattleMons[battler].hp;
+            gBattleStruct->eventState.battleIntro = BATTLE_INTRO_STATE_PRINT_PLAYER_SEND_OUT_TEXT;
+        }
         break;
     case BATTLE_INTRO_STATE_WAIT_FOR_PLAYER_SEND_OUT_TEXT:
         if (!(gBattleTypeFlags & BATTLE_TYPE_LINK && gBattleControllerExecFlags))
@@ -3740,36 +3814,9 @@ void SwitchTwoBattlersInParty(enum BattlerId battler, enum BattlerId battler2)
 
 void SwitchPartyOrder(enum BattlerId battler)
 {
-    s32 i;
-    u32 partyId1, partyId2;
-
-    for (i = 0; i < (int)ARRAY_COUNT(gBattlePartyCurrentOrder); i++)
-        gBattlePartyCurrentOrder[i] = *(battler * 3 + i + (u8 *)(gBattleStruct->battlerPartyOrders));
-
-    partyId1 = GetPartyIdFromBattlePartyId(gBattlerPartyIndexes[battler]);
-    partyId2 = GetPartyIdFromBattlePartyId(gBattleStruct->monToSwitchIntoId[battler]);
-    SwitchPartyMonSlots(partyId1, partyId2);
-
-    if (gBattleStruct->battlerState[battler].originalBattlerPartyId == partyId1)
-        gBattleStruct->battlerState[battler].originalBattlerPartyId = partyId2;
-    else if (gBattleStruct->battlerState[battler].originalBattlerPartyId == partyId2)
-        gBattleStruct->battlerState[battler].originalBattlerPartyId = partyId1;
-
-    if (IsDoubleBattle())
-    {
-        for (i = 0; i < (int)ARRAY_COUNT(gBattlePartyCurrentOrder); i++)
-        {
-            *(battler * 3 + i + (u8 *)(gBattleStruct->battlerPartyOrders)) = gBattlePartyCurrentOrder[i];
-            *(GetPartnerBattler(battler) * 3 + i + (u8 *)(gBattleStruct->battlerPartyOrders)) = gBattlePartyCurrentOrder[i];
-        }
-    }
-    else
-    {
-        for (i = 0; i < (int)ARRAY_COUNT(gBattlePartyCurrentOrder); i++)
-        {
-            *(battler * 3 + i + (u8 *)(gBattleStruct->battlerPartyOrders)) = gBattlePartyCurrentOrder[i];
-        }
-    }
+    // TCG Pocket: Cmd_getswitchedmondata directly swaps gParties[trainer][0] and gParties[trainer][targetSlot],
+    // so battlerPartyOrders remains fixed at 0, 1, 2, 3, 4, 5.
+    (void)battler;
 }
 
 enum
@@ -4024,6 +4071,9 @@ static void HandleTurnActionSelectionState(void)
                     BtlController_EmitEndBounceEffect(battler, B_COMM_TO_CONTROLLER);
                     MarkBattlerForControllerExec(battler);
                     return;
+                case B_ACTION_NOTHING_FAINTED:
+                    gBattleCommunication[battler]++;
+                    break;
                 case B_ACTION_DEBUG:
                     BtlController_EmitDebugMenu(battler, B_COMM_TO_CONTROLLER);
                     MarkBattlerForControllerExec(battler);
@@ -4079,6 +4129,12 @@ static void HandleTurnActionSelectionState(void)
                 case B_ACTION_USE_MOVE:
                     switch (gBattleResources->bufferB[battler][1])
                     {
+                    case B_ACTION_SWITCH:
+                        gChosenActionByBattler[battler] = B_ACTION_SWITCH;
+                        gBattleStruct->battlerPartyIndexes[battler] = gBattlerPartyIndexes[battler];
+                        BtlController_EmitChoosePokemon(battler, B_COMM_TO_CONTROLLER, PARTY_ACTION_CHOOSE_MON, PARTY_SIZE, ABILITY_NONE, 0, gBattleStruct->battlerPartyOrders[battler]);
+                        MarkBattlerForControllerExec(battler);
+                        return;
                     case 3:
                     case 4:
                     case 5:
@@ -4209,6 +4265,9 @@ static void HandleTurnActionSelectionState(void)
                 case B_ACTION_WALLY_THROW:
                     gBattleCommunication[battler]++;
                     break;
+                case B_ACTION_NOTHING_FAINTED:
+                    gBattleCommunication[battler]++;
+                    break;
                 case B_ACTION_DEBUG:
                     gBattleCommunication[battler] = STATE_BEFORE_ACTION_CHOSEN;
                     break;
@@ -4273,8 +4332,6 @@ static void HandleTurnActionSelectionState(void)
                 gSelectionBattleScripts[battler] = NULL;
                 if (gBattleResources->bufferB[battler][1] == B_ACTION_NOTHING_FAINTED)
                 {
-                    gHitMarker |= HITMARKER_RUN;
-                    gChosenActionByBattler[battler] = B_ACTION_RUN;
                     gBattleCommunication[battler] = STATE_WAIT_ACTION_CONFIRMED_STANDBY;
                 }
                 else
@@ -5285,6 +5342,10 @@ static void HandleEndTurn_FinishBattle(void)
         FadeOutMapMusic(5);
         TryRestoreHeldItems();
 
+        // TCG Pocket: Cards do not retain damage between battles, fully heal party
+        for (u32 i = 0; i < PARTY_SIZE; i++)
+            HealPokemon(&gSaveBlock1Ptr->playerParty[i]);
+
         for (u32 i = 0; i < PARTY_SIZE; i++)
         {
             bool32 changedForm = TryRevertPartyMonFormChange(i);
@@ -5412,11 +5473,30 @@ static void WaitForEvoSceneToFinish(void)
 
 static void ReturnFromBattleToOverworld(void)
 {
+    RestorePlayerPartyAfterBattle();
     if (!(gBattleTypeFlags & BATTLE_TYPE_LINK))
     {
         CalculatePlayerPartyCount();
         RandomlyGivePartyPokerus();
         PartySpreadPokerus();
+
+        // TCG Pocket: Fully restore party at end of battle
+        for (u32 i = 0; i < PARTY_SIZE; i++)
+        {
+            u16 maxHp = GetMonData(&gParties[B_TRAINER_PLAYER][i], MON_DATA_MAX_HP);
+            if (maxHp > 0)
+            {
+                SetMonData(&gParties[B_TRAINER_PLAYER][i], MON_DATA_HP, &maxHp);
+                u32 status = 0;
+                SetMonData(&gParties[B_TRAINER_PLAYER][i], MON_DATA_STATUS, &status);
+            }
+        }
+
+        // TCG Pocket: Unlock gym leader or rival default deck on victory
+        if ((gBattleOutcome == B_OUTCOME_WON) && (gBattleTypeFlags & BATTLE_TYPE_TRAINER))
+        {
+            UnlockGymLeaderDeck(TRAINER_BATTLE_PARAM.opponentA);
+        }
     }
 
     if (gBattleTypeFlags & BATTLE_TYPE_LINK && gReceivedRemoteLinkPlayers)

@@ -45,7 +45,7 @@ def extract_repo_species_data() -> list:
     file_list = sorted(glob.glob("src/data/pokemon/species_info/*_families.h"))
     file_list.append("./src/data/pokemon/species_info.h")
     for families_fname in file_list:
-        with open(families_fname, "r") as family_fp:
+        with open(families_fname, "r", encoding="utf-8", errors="ignore") as family_fp:
             species_lines = family_fp.readlines()
         is_last_line_preprocessor = False
         for line in species_lines:

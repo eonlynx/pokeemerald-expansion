@@ -38,6 +38,7 @@
 #include "main.h"
 #include "contest.h"
 #include "item_menu.h"
+#include "tcg.h"
 #include "pokemon_storage_system.h"
 #include "pokemon_jump.h"
 #include "decoration_inventory.h"
@@ -176,6 +177,7 @@ void NewGameInitData(void)
     ResetPokedex();
     ClearFrontierRecord();
     ClearSav1();
+    InitTcgSaveData();
     ClearSav3();
     ClearAllMail();
     gSaveBlock2Ptr->specialSaveWarpFlags = 0;

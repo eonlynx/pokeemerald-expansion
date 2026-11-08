@@ -16,8 +16,16 @@
 
 void AllocateBattleGfxResources(void)
 {
-    gBattleAnimBgTileBuffer = AllocZeroed(0x2000);
-    gBattleAnimBgTilemapBuffer = AllocZeroed(0x1000);
+    // Re-entering the battle screen after the PC or the summary screen must not
+    // allocate these buffers twice. Keeping them allocated also avoids a large
+    // 8 KiB allocation from a fragmented heap.
+    if (gBattleAnimBgTileBuffer != NULL && gBattleAnimBgTilemapBuffer != NULL)
+        return;
+
+    if (gBattleAnimBgTileBuffer == NULL)
+        gBattleAnimBgTileBuffer = AllocZeroed(0x2000);
+    if (gBattleAnimBgTilemapBuffer == NULL)
+        gBattleAnimBgTilemapBuffer = AllocZeroed(0x1000);
 }
 
 static void FreeBattleGfxResources(void)
@@ -28,7 +36,12 @@ static void FreeBattleGfxResources(void)
 
 void CloseMainBattleScreen(void)
 {
-    FreeBattleGfxResources();
+    // Keep the battle animation tile/tilemap buffers allocated while a menu
+    // (hand, summary or PC) temporarily replaces the battle screen. They are
+    // released once by FreeBattleResources when the battle actually ends.
+    // Re-allocating this 8 KiB block from a fragmented heap caused the
+    // "out of memory trying to allocate 8192 bytes" crash when returning from
+    // the PC summary screen.
     FreeAllWindowBuffers();
 }
 

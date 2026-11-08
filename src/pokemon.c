@@ -57,6 +57,7 @@
 #include "trainer.h"
 #include "trainer_hill.h"
 #include "util.h"
+#include "tcg.h"
 #include "constants/abilities.h"
 #include "constants/battle_frontier.h"
 #include "constants/battle_move_effects.h"
@@ -6712,38 +6713,15 @@ struct BoxPokemon *GetSelectedBoxMonFromPcOrParty(void)
 
 u32 GiveScriptedMonToPlayer(struct Pokemon *mon, u8 slot)
 {
-    u32 sentToPc;
-    u32 i = 0;
-    if (slot < PARTY_SIZE)
+    u16 species = GetMonData(mon, MON_DATA_SPECIES);
+    u16 cardId = GetCardIdFromSpecies(species);
+    if (cardId != 0)
     {
-        CopyMon(&gParties[B_TRAINER_PLAYER][slot], mon, sizeof(struct Pokemon));
-        sentToPc = MON_GIVEN_TO_PARTY;
-    }
-    else
-    {
-        for (i = 0; i < PARTY_SIZE; i++)
-        {
-            if (GetMonData(&gParties[B_TRAINER_PLAYER][i], MON_DATA_SPECIES) == SPECIES_NONE)
-                break;
-        }
-        if (i >= PARTY_SIZE)
-        {
-            sentToPc = CopyMonToPC(mon);
-        }
-        else
-        {
-            sentToPc = MON_GIVEN_TO_PARTY;
-            CopyMon(&gParties[B_TRAINER_PLAYER][i], mon, sizeof(struct Pokemon));
-            gPartiesCount[B_TRAINER_PLAYER] = i + 1;
-        }
-    }
-    if (sentToPc != MON_CANT_GIVE)
-    {
+        AddCardToBag(cardId, 1);
         HandleSetPokedexFlagFromMon(mon, FLAG_SET_SEEN);
         HandleSetPokedexFlagFromMon(mon, FLAG_SET_CAUGHT);
     }
-    CalculatePlayerPartyCount();
-    return sentToPc;
+    return MON_GIVEN_TO_PARTY;
 }
 
 void ChangePokemonNicknameWithCallback(void (*callback)(void))

@@ -66,3 +66,19 @@ tools/aif2pcm/aif2pcm
 *.smolTM
 __pycache__
 .map_version
+
+# Local reference decompilations and chat transcripts (not part of the build)
+/poketcg/
+/poketcg2-en/
+/session1.json
+/session2.v4.jsonl
+/session3.v4.jsonl
+
+# Generated audit reports (recreate with tools/update_moves_and_items.py)
+/raw_instrucciones.txt
+/tools/docs_generados.txt
+/tools/moves_items_supporters_status.txt
+/tools/tcg_moves_mechanics_check.txt
+/tools/vanilla_vs_tcg_items.txt
+/tools/final_audit_report.txt
+

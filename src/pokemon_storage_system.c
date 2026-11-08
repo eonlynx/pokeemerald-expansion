@@ -1,4 +1,5 @@
 #include "global.h"
+#include "tcg.h"
 #include "malloc.h"
 #include "bg.h"
 #include "data.h"
@@ -33,6 +34,7 @@
 #include "string_util.h"
 #include "strings.h"
 #include "text.h"
+#include "tcg.h"
 #include "text_window.h"
 #include "trig.h"
 #include "walda_phrase.h"
@@ -70,9 +72,9 @@ enum {
     OPTION_DEPOSIT,
     OPTION_WITHDRAW,
 #endif
-    OPTION_MOVE_ITEMS,
     OPTION_EXIT,
     OPTIONS_COUNT,
+    OPTION_MOVE_ITEMS,
     OPTION_SELECT_MON
 };
 
@@ -110,6 +112,11 @@ enum {
     MSG_ITEM_IS_HELD,
     MSG_CHANGED_TO_ITEM,
     MSG_CANT_STORE_MAIL,
+    MSG_DECK_SET_CURRENT,
+    MSG_DECK_INVALID,
+    MSG_DECK_FULL,
+    MSG_CARD_ADDED,
+    MSG_CARD_LIMIT,
 };
 
 // IDs for how to resolve variables in the above messages
@@ -166,6 +173,8 @@ enum {
     MENU_MACHINE,
     MENU_SIMPLE,
     MENU_SELECT,
+    MENU_SET_CURRENT,
+    MENU_ADD_CARDS,
 };
 #define MENU_WALLPAPER_SETS_START MENU_SCENERY_1
 #define MENU_WALLPAPERS_START MENU_FOREST
@@ -250,6 +259,15 @@ enum {
     PALTAG_ITEM_ICON_0,
     PALTAG_ITEM_ICON_1, // Used implicitly in CreateItemIconSprites
     PALTAG_ITEM_ICON_2, // Used implicitly in CreateItemIconSprites
+    PALTAG_ITEM_ICON_3,
+    PALTAG_ITEM_ICON_4,
+    PALTAG_ITEM_ICON_5,
+    PALTAG_ITEM_ICON_6,
+    PALTAG_ITEM_ICON_7,
+    PALTAG_ITEM_ICON_8,
+    PALTAG_ITEM_ICON_9,
+    PALTAG_ITEM_ICON_10,
+    PALTAG_ITEM_ICON_11,
     PALTAG_MARKING_MENU,
 };
 
@@ -868,11 +886,10 @@ struct {
     const u8 *desc;
 } static const sMainMenuTexts[OPTIONS_COUNT] =
 {
-    [OPTION_WITHDRAW]   = {COMPOUND_STRING("WITHDRAW POKéMON"), COMPOUND_STRING("Move POKéMON stored in BOXES to\nyour party.")},
-    [OPTION_DEPOSIT]    = {COMPOUND_STRING("DEPOSIT POKéMON"),  COMPOUND_STRING("Store POKéMON in your party in BOXES.")},
-    [OPTION_MOVE_MONS]  = {COMPOUND_STRING("MOVE POKéMON"),     COMPOUND_STRING("Organize the POKéMON in BOXES and\nin your party.")},
-    [OPTION_MOVE_ITEMS] = {COMPOUND_STRING("MOVE ITEMS"),       COMPOUND_STRING("Move items held by any POKéMON\nin a BOX or your party.")},
-    [OPTION_EXIT]       = {COMPOUND_STRING("SEE YA!"),          COMPOUND_STRING("Return to the previous menu.")}
+    [OPTION_WITHDRAW]   = {COMPOUND_STRING("DEFAULT DECKS"), COMPOUND_STRING("View and select unlocked\ndefault decks.")},
+    [OPTION_DEPOSIT]    = {COMPOUND_STRING("CUSTOM DECKS"),  COMPOUND_STRING("Build and edit your own\n20-card custom decks.")},
+    [OPTION_MOVE_MONS]  = {COMPOUND_STRING("CURRENT DECK"),  COMPOUND_STRING("View the 20 cards in your\ncurrent active deck.")},
+    [OPTION_EXIT]       = {COMPOUND_STRING("SEE YA!"),       COMPOUND_STRING("Return to the previous menu.")}
 };
 
 static const struct WindowTemplate sWindowTemplate_MainMenu =
@@ -881,7 +898,7 @@ static const struct WindowTemplate sWindowTemplate_MainMenu =
     .tilemapLeft = 1,
     .tilemapTop = 1,
     .width = 17,
-    .height = 10,
+    .height = 8,
     .paletteNum = 15,
     .baseBlock = 0x1,
 };
@@ -1081,6 +1098,11 @@ static const struct StorageMessage sMessages[] =
     [MSG_ITEM_IS_HELD]           = {COMPOUND_STRING("{DYNAMIC 0} is now held."),   MSG_VAR_ITEM_NAME},
     [MSG_CHANGED_TO_ITEM]        = {COMPOUND_STRING("Changed to {DYNAMIC 0}."),    MSG_VAR_ITEM_NAME},
     [MSG_CANT_STORE_MAIL]        = {COMPOUND_STRING("MAIL can't be stored!"),      MSG_VAR_NONE},
+    [MSG_DECK_SET_CURRENT]       = {COMPOUND_STRING("Set as CURRENT DECK!"),       MSG_VAR_NONE},
+    [MSG_DECK_INVALID]           = {COMPOUND_STRING("Need 20 owned cards & Basic!"), MSG_VAR_NONE},
+    [MSG_DECK_FULL]              = {COMPOUND_STRING("This DECK has 20 cards!"),    MSG_VAR_NONE},
+    [MSG_CARD_ADDED]             = {COMPOUND_STRING("Added card to DECK!"),        MSG_VAR_NONE},
+    [MSG_CARD_LIMIT]             = {COMPOUND_STRING("Max 2 copies or 20 cards!"),  MSG_VAR_NONE},
 };
 
 static const struct WindowTemplate sYesNoWindowTemplate =
@@ -1556,26 +1578,8 @@ static void Task_PCMainMenu(u8 taskId)
             DestroyTask(taskId);
             break;
         default:
-            if (task->tInput == OPTION_WITHDRAW && CountPartyMons() == PARTY_SIZE)
-            {
-                // Can't withdraw
-                FillWindowPixelBuffer(0, PIXEL_FILL(1));
-                AddTextPrinterParameterized2(0, FONT_NORMAL, gText_PartyFull, 0, NULL, TEXT_COLOR_DARK_GRAY, TEXT_COLOR_WHITE, TEXT_COLOR_LIGHT_GRAY);
-                task->tState = STATE_ERROR_MSG;
-            }
-            else if (task->tInput == OPTION_DEPOSIT && CountPartyMons() == 1)
-            {
-                // Can't deposit
-                FillWindowPixelBuffer(0, PIXEL_FILL(1));
-                AddTextPrinterParameterized2(0, FONT_NORMAL, gText_JustOnePkmn, 0, NULL, TEXT_COLOR_DARK_GRAY, TEXT_COLOR_WHITE, TEXT_COLOR_LIGHT_GRAY);
-                task->tState = STATE_ERROR_MSG;
-            }
-            else
-            {
-                // Enter PC
-                FadeScreen(FADE_TO_BLACK, 0);
-                task->tState = STATE_ENTER_PC;
-            }
+            FadeScreen(FADE_TO_BLACK, 0);
+            task->tState = STATE_ENTER_PC;
             break;
         }
         break;
@@ -1613,7 +1617,30 @@ static void Task_PCMainMenu(u8 taskId)
         if (!gPaletteFade.active)
         {
             CleanupOverworldWindowsAndTilemaps();
-            EnterPokeStorage(task->tInput);
+            EnsureStarterDeckCardsInBag();
+            if (task->tInput == OPTION_WITHDRAW)
+            {
+                gTcgBattleState.pcStorageMode = TCG_PC_MODE_DEFAULT_DECKS;
+                SyncDefaultDecksToBoxes();
+                EnterPokeStorage(OPTION_SELECT_MON);
+            }
+            else if (task->tInput == OPTION_DEPOSIT)
+            {
+                gTcgBattleState.pcStorageMode = TCG_PC_MODE_CUSTOM_DECKS;
+                SyncCustomDecksToBoxes();
+                EnterPokeStorage(OPTION_MOVE_MONS);
+            }
+            else if (task->tInput == OPTION_MOVE_MONS)
+            {
+                gTcgBattleState.pcStorageMode = TCG_PC_MODE_VIEW_ONLY;
+                SetCurrentBox(0);
+                SyncCurrentDeckToBox0();
+                EnterPokeStorage(OPTION_SELECT_MON);
+            }
+            else
+            {
+                EnterPokeStorage(task->tInput);
+            }
             RemoveWindow(task->tWindowId);
             DestroyTask(taskId);
         }
@@ -1664,7 +1691,14 @@ static void CreateMainMenu(u8 whichMenu, s16 *windowIdPtr)
 
 static void CB2_ExitPokeStorage(void)
 {
-    sPreviousBoxOption = GetCurrentBoxOption();
+    if (gTcgBattleState.pcStorageMode == TCG_PC_MODE_DEFAULT_DECKS)
+        sPreviousBoxOption = OPTION_WITHDRAW;
+    else if (gTcgBattleState.pcStorageMode == TCG_PC_MODE_CUSTOM_DECKS)
+        sPreviousBoxOption = OPTION_DEPOSIT;
+    else if (gTcgBattleState.pcStorageMode == TCG_PC_MODE_VIEW_ONLY)
+        sPreviousBoxOption = OPTION_MOVE_MONS;
+    else
+        sPreviousBoxOption = 0;
     gFieldCallback = FieldTask_ReturnToPcMenu;
     SetMainCallback2(CB2_ReturnToField);
 }
@@ -1971,6 +2005,18 @@ static void CB2_PokeStorage(void)
     BuildOamBuffer();
 }
 
+static MainCallback sPokeStorageExitCallback = NULL;
+
+void ShowDeckStorageSystem(MainCallback exitCallback)
+{
+    gTcgBattleState.pcStorageMode = TCG_PC_MODE_VIEW_ONLY;
+    EnsureStarterDeckCardsInBag();
+    SetCurrentBox(0);
+    SyncCurrentDeckToBox0();
+    sPokeStorageExitCallback = exitCallback;
+    EnterPokeStorage(OPTION_SELECT_MON);
+}
+
 static void EnterPokeStorage(u8 boxOption)
 {
     ResetTasks();
@@ -1978,7 +2024,13 @@ static void EnterPokeStorage(u8 boxOption)
     sStorage = Alloc(sizeof(*sStorage));
     if (sStorage == NULL)
     {
-        if (boxOption == OPTION_SELECT_MON)
+        if (sPokeStorageExitCallback != NULL)
+        {
+            MainCallback cb = sPokeStorageExitCallback;
+            sPokeStorageExitCallback = NULL;
+            SetMainCallback2(cb);
+        }
+        else if (boxOption == OPTION_SELECT_MON)
             SetMainCallback2(CB2_ReturnToFieldContinueScript);
         else
             SetMainCallback2(CB2_ExitPokeStorage);
@@ -2001,7 +2053,7 @@ static void CB2_ReturnToPokeStorage(void)
     sStorage = Alloc(sizeof(*sStorage));
     if (sStorage == NULL)
     {
-        if (sStorage->boxOption == OPTION_SELECT_MON)
+        if (sCurrentBoxOption == OPTION_SELECT_MON)
             SetMainCallback2(CB2_ReturnToFieldContinueScript);
         else
             SetMainCallback2(CB2_ExitPokeStorage);
@@ -2047,7 +2099,7 @@ static void ResetForPokeStorage(void)
 static void InitStartingPosData(void)
 {
     ClearSavedCursorPos();
-    sInPartyMenu = (sStorage->boxOption == OPTION_DEPOSIT);
+    sInPartyMenu = FALSE;
     sDepositBoxId = 0;
 }
 
@@ -2145,10 +2197,7 @@ static void Task_InitPokeStorage(u8 taskId)
 
         if (sStorage->boxOption != OPTION_MOVE_ITEMS)
         {
-            sStorage->markMenu.baseTileTag = GFXTAG_MARKING_MENU;
-            sStorage->markMenu.basePaletteTag = PALTAG_MARKING_MENU;
-            InitMonMarkingsMenu(&sStorage->markMenu);
-            BufferMonMarkingsMenuTiles();
+            // Marking menu is omitted in TCG Pocket
         }
         else
         {
@@ -2206,7 +2255,17 @@ static void Task_ReshowPokeStorage(u8 taskId)
         {
             if (sWhichToReshow == SCREEN_CHANGE_ITEM_FROM_BAG - 1 && gSpecialVar_ItemId != ITEM_NONE)
             {
-                PrintMessage(MSG_ITEM_IS_HELD);
+                if (gTcgBattleState.pcStorageMode == TCG_PC_MODE_CUSTOM_DECKS)
+                {
+                    if (gSpecialVar_Result == TRUE)
+                        PrintMessage(MSG_CARD_ADDED);
+                    else
+                        PrintMessage(MSG_CARD_LIMIT);
+                }
+                else
+                {
+                    PrintMessage(MSG_ITEM_IS_HELD);
+                }
                 sStorage->state++;
             }
             else
@@ -2257,16 +2316,8 @@ static void Task_PokeStorageMain(u8 taskId)
             sStorage->state = MSTATE_MOVE_CURSOR;
             break;
         case INPUT_SHOW_PARTY:
-            if (sStorage->boxOption != OPTION_MOVE_MONS && sStorage->boxOption != OPTION_MOVE_ITEMS && sStorage->boxOption != OPTION_SELECT_MON)
-            {
-                PrintMessage(MSG_WHICH_ONE_WILL_TAKE);
-                sStorage->state = MSTATE_WAIT_MSG;
-            }
-            else
-            {
-                ClearSavedCursorPos();
-                SetPokeStorageTask(Task_ShowPartyPokemon);
-            }
+            (void)Task_ShowPartyPokemon;
+            PlaySE(SE_FAILURE);
             break;
         case INPUT_HIDE_PARTY:
             if (sStorage->boxOption == OPTION_MOVE_MONS || sStorage->boxOption == OPTION_SELECT_MON)
@@ -2513,6 +2564,35 @@ static void Task_PokeStorageMain(u8 taskId)
     }
 }
 
+static bool8 TrySetCurrentDeckFromBox(u8 boxId)
+{
+    if (gTcgBattleState.pcStorageMode == TCG_PC_MODE_DEFAULT_DECKS)
+    {
+        u8 deckIdx = GetUnlockedDefaultDeckIndexForBox(boxId);
+        if (deckIdx < 32 && CanBuildDefaultDeck(deckIdx) && ValidateDeck(&gDefaultDecks[deckIdx]))
+        {
+            gSaveBlock1Ptr->isCurrentDeckDefault = TRUE;
+            gSaveBlock1Ptr->currentDeckIndex = deckIdx;
+            return TRUE;
+        }
+        return FALSE;
+    }
+    else if (gTcgBattleState.pcStorageMode == TCG_PC_MODE_CUSTOM_DECKS)
+    {
+        SaveBoxesToCustomDecks();
+        if (boxId < MAX_CUSTOM_DECKS
+            && CanBuildCustomDeck(&gSaveBlock1Ptr->customDecks[boxId])
+            && ValidateDeck(&gSaveBlock1Ptr->customDecks[boxId]))
+        {
+            gSaveBlock1Ptr->isCurrentDeckDefault = FALSE;
+            gSaveBlock1Ptr->currentDeckIndex = boxId;
+            return TRUE;
+        }
+        return FALSE;
+    }
+    return FALSE;
+}
+
 static void Task_ShowPartyPokemon(u8 taskId)
 {
     switch (sStorage->state)
@@ -2688,6 +2768,35 @@ static void Task_OnSelectedMon(u8 taskId)
             break;
         case MENU_INFO:
             SetPokeStorageTask(Task_ShowItemInfo);
+            break;
+        case MENU_SET_CURRENT:
+            if (TrySetCurrentDeckFromBox(StorageGetCurrentBox()))
+            {
+                PlaySE(SE_SELECT);
+                PrintMessage(MSG_DECK_SET_CURRENT);
+                sStorage->state = 6;
+            }
+            else
+            {
+                PlaySE(SE_FAILURE);
+                PrintMessage(MSG_DECK_INVALID);
+                sStorage->state = 6;
+            }
+            break;
+        case MENU_ADD_CARDS:
+            if (CountMonsInBox(StorageGetCurrentBox()) >= TCG_DECK_SIZE)
+            {
+                PlaySE(SE_FAILURE);
+                PrintMessage(MSG_DECK_FULL);
+                sStorage->state = 6;
+            }
+            else
+            {
+                PlaySE(SE_SELECT);
+                gSpecialVar_ItemId = ITEM_NONE;
+                gSpecialVar_Result = FALSE;
+                SetPokeStorageTask(Task_GiveItemFromBag);
+            }
             break;
         case MENU_SELECT:
             PlaySE(SE_SELECT);
@@ -3049,6 +3158,12 @@ static void Task_ReleaseMon(u8 taskId)
 
 static void Task_ShowMarkMenu(u8 taskId)
 {
+    if (sStorage->markingComboSprite == NULL)
+    {
+        SetPokeStorageTask(Task_PokeStorageMain);
+        return;
+    }
+
     switch (sStorage->state)
     {
     case 0:
@@ -3419,6 +3534,44 @@ static void Task_HandleBoxOptions(u8 taskId)
             ClearBottomWindow();
             SetPokeStorageTask(Task_JumpBox);
             break;
+        case MENU_SET_CURRENT:
+            AnimateBoxScrollArrows(TRUE);
+            if (TrySetCurrentDeckFromBox(StorageGetCurrentBox()))
+            {
+                PlaySE(SE_SELECT);
+                PrintMessage(MSG_DECK_SET_CURRENT);
+                sStorage->state = 3;
+            }
+            else
+            {
+                PlaySE(SE_FAILURE);
+                PrintMessage(MSG_DECK_INVALID);
+                sStorage->state = 3;
+            }
+            break;
+        case MENU_ADD_CARDS:
+            AnimateBoxScrollArrows(TRUE);
+            if (CountMonsInBox(StorageGetCurrentBox()) >= TCG_DECK_SIZE)
+            {
+                PlaySE(SE_FAILURE);
+                PrintMessage(MSG_DECK_FULL);
+                sStorage->state = 3;
+            }
+            else
+            {
+                PlaySE(SE_SELECT);
+                gSpecialVar_ItemId = ITEM_NONE;
+                gSpecialVar_Result = FALSE;
+                SetPokeStorageTask(Task_GiveItemFromBag);
+            }
+            break;
+        }
+        break;
+    case 3:
+        if (JOY_NEW(A_BUTTON | B_BUTTON | DPAD_ANY))
+        {
+            ClearBottomWindow();
+            SetPokeStorageTask(Task_PokeStorageMain);
         }
         break;
     }
@@ -3667,6 +3820,8 @@ static void Task_OnCloseBoxPressed(u8 taskId)
     case 4:
         if (!IsComputerScreenCloseEffectActive())
         {
+            if (gTcgBattleState.pcStorageMode == TCG_PC_MODE_CUSTOM_DECKS)
+                SaveBoxesToCustomDecks();
             UpdateBoxToSendMons();
             gPartiesCount[B_TRAINER_PLAYER] = CalculatePlayerPartyCount();
             if (sStorage->boxOption == OPTION_SELECT_MON)
@@ -3745,6 +3900,8 @@ static void Task_OnBPressed(u8 taskId)
     case 4:
         if (!IsComputerScreenCloseEffectActive())
         {
+            if (gTcgBattleState.pcStorageMode == TCG_PC_MODE_CUSTOM_DECKS)
+                SaveBoxesToCustomDecks();
             UpdateBoxToSendMons();
             gPartiesCount[B_TRAINER_PLAYER] = CalculatePlayerPartyCount();
             if (sStorage->boxOption == OPTION_SELECT_MON)
@@ -3774,10 +3931,15 @@ static void Task_ChangeScreen(u8 taskId)
     {
     case SCREEN_CHANGE_EXIT_BOX:
     default:
-        if (sStorage->boxOption == OPTION_SELECT_MON)
-            SetMainCallback2(CB2_ReturnToFieldContinueScript);
-        else
-            SetMainCallback2(CB2_ExitPokeStorage);
+        if (sPokeStorageExitCallback != NULL)
+        {
+            MainCallback cb = sPokeStorageExitCallback;
+            sPokeStorageExitCallback = NULL;
+            FreePokeStorageData();
+            SetMainCallback2(cb);
+            break;
+        }
+        SetMainCallback2(CB2_ExitPokeStorage);
         FreePokeStorageData();
         break;
     case SCREEN_CHANGE_SUMMARY_SCREEN:
@@ -3807,6 +3969,21 @@ static void GiveChosenBagItem(void)
 
     if (itemId != ITEM_NONE)
     {
+        if (gTcgBattleState.pcStorageMode == TCG_PC_MODE_CUSTOM_DECKS)
+        {
+            u8 boxId = StorageGetCurrentBox();
+            if (TryAddCardToCustomDeckBox(boxId, itemId))
+            {
+                SaveBoxesToCustomDecks();
+                gSpecialVar_Result = TRUE;
+            }
+            else
+            {
+                gSpecialVar_Result = FALSE;
+            }
+            return;
+        }
+
         u8 pos = GetCursorPosition();
         if (sInPartyMenu)
         {
@@ -3902,12 +4079,8 @@ static void InitPalettesAndSprites(void)
 
 static void CreateMarkingComboSprite(void)
 {
-    sStorage->markingComboSprite = CreateMonMarkingComboSprite(GFXTAG_MARKING_COMBO, PALTAG_MARKING_COMBO, NULL);
-    sStorage->markingComboSprite->oam.priority = 1;
-    sStorage->markingComboSprite->subpriority = 1;
-    sStorage->markingComboSprite->x = 40;
-    sStorage->markingComboSprite->y = 150;
-    sStorage->markingComboTilesPtr = (void *) OBJ_VRAM0 + 32 * GetSpriteTileStartByTag(GFXTAG_MARKING_COMBO);
+    sStorage->markingComboSprite = NULL;
+    sStorage->markingComboTilesPtr = NULL;
 }
 
 static void CreateWaveformSprites(void)
@@ -4010,10 +4183,37 @@ static void LoadDisplayMonGfx(enum Species species, u32 pid, bool32 isEgg)
 
     if (species != SPECIES_NONE)
     {
-        LoadSpecialPokePicIsEgg(sStorage->tileBuffer, species, pid, TRUE, isEgg);
-        CpuCopy32(sStorage->tileBuffer, sStorage->displayMonTilePtr, MON_PIC_SIZE);
-        LoadPalette(sStorage->displayMonPalette, sStorage->displayMonPalOffset, PLTT_SIZE_4BPP);
-        sStorage->displayMonSprite->invisible = FALSE;
+        u32 cardId = 0;
+        if (sCursorArea == CURSOR_AREA_IN_BOX)
+            cardId = GetBoxMonDataAt(StorageGetCurrentBox(), sCursorPosition, MON_DATA_EXP);
+        else if (sCursorArea == CURSOR_AREA_IN_PARTY)
+            cardId = GetMonData(&gParties[B_TRAINER_PLAYER][sCursorPosition], MON_DATA_EXP);
+
+        const struct TcgCardInfo *cardInfo = GetTcgCardInfo(cardId);
+        if (cardInfo && (cardInfo->cardType == CARD_TYPE_TRAINER_ITEM || cardInfo->cardType == CARD_TYPE_TRAINER_SUPPORTER) && cardInfo->equivItemId != ITEM_NONE)
+        {
+            memset(sStorage->tileBuffer, 0, MON_PIC_SIZE);
+            u8 decompBuffer[0x120];
+            DecompressDataWithHeaderWram(GetItemIconPic(cardInfo->equivItemId), decompBuffer);
+            for (u32 ty = 0; ty < 3; ty++)
+            {
+                for (u32 tx = 0; tx < 3; tx++)
+                {
+                    u32 dstTile = (2 + ty) * 8 + (2 + tx);
+                    memcpy(&sStorage->tileBuffer[dstTile * 32], &decompBuffer[(ty * 3 + tx) * 32], 32);
+                }
+            }
+            CpuCopy32(sStorage->tileBuffer, sStorage->displayMonTilePtr, MON_PIC_SIZE);
+            LoadPalette(GetItemIconPalette(cardInfo->equivItemId), sStorage->displayMonPalOffset, PLTT_SIZE_4BPP);
+            sStorage->displayMonSprite->invisible = FALSE;
+        }
+        else
+        {
+            LoadSpecialPokePicIsEgg(sStorage->tileBuffer, species, pid, TRUE, isEgg);
+            CpuCopy32(sStorage->tileBuffer, sStorage->displayMonTilePtr, MON_PIC_SIZE);
+            LoadPalette(sStorage->displayMonPalette, sStorage->displayMonPalOffset, PLTT_SIZE_4BPP);
+            sStorage->displayMonSprite->invisible = FALSE;
+        }
     }
     else
     {
@@ -4040,14 +4240,18 @@ static void PrintDisplayMonInfo(void)
     }
 
     CopyWindowToVram(WIN_DISPLAY_INFO, COPYWIN_GFX);
-    if (sStorage->displayMonSpecies != SPECIES_NONE)
+    if (sStorage->markingComboSprite != NULL)
     {
-        UpdateMonMarkingTiles(sStorage->displayMonMarkings, sStorage->markingComboTilesPtr);
-        sStorage->markingComboSprite->invisible = FALSE;
-    }
-    else
-    {
-        sStorage->markingComboSprite->invisible = TRUE;
+        if (sStorage->displayMonSpecies != SPECIES_NONE)
+        {
+            if (sStorage->markingComboTilesPtr != NULL)
+                UpdateMonMarkingTiles(sStorage->displayMonMarkings, sStorage->markingComboTilesPtr);
+            sStorage->markingComboSprite->invisible = FALSE;
+        }
+        else
+        {
+            sStorage->markingComboSprite->invisible = TRUE;
+        }
     }
 }
 
@@ -4403,7 +4607,7 @@ static void AddWallpapersMenu(u8 wallpaperSet)
     AddMenu();
 }
 
-static u8 GetCurrentBoxOption(void)
+static UNUSED u8 GetCurrentBoxOption(void)
 {
     return sCurrentBoxOption;
 }
@@ -4435,10 +4639,100 @@ static void InitCursorItemIcon(void)
 //------------------------------------------------------------------------------
 
 
+static const u16 sItemPalTags[] = {
+    PALTAG_ITEM_ICON_0,
+    PALTAG_ITEM_ICON_1,
+    PALTAG_ITEM_ICON_2,
+    PALTAG_ITEM_ICON_3,
+    PALTAG_ITEM_ICON_4,
+    PALTAG_ITEM_ICON_5,
+    PALTAG_ITEM_ICON_6,
+    PALTAG_ITEM_ICON_7,
+    PALTAG_ITEM_ICON_8,
+    PALTAG_ITEM_ICON_9,
+    PALTAG_ITEM_ICON_10,
+    PALTAG_ITEM_ICON_11,
+};
+EWRAM_DATA static u16 sLoadedItemIds[ARRAY_COUNT(sItemPalTags)] = {0};
+
+static void ResetItemSpritePalettes(void)
+{
+    u32 i;
+    for (i = 0; i < ARRAY_COUNT(sItemPalTags); i++)
+    {
+        FreeSpritePaletteByTag(sItemPalTags[i]);
+        sLoadedItemIds[i] = ITEM_NONE;
+    }
+}
+
+static u8 GetOrCreateItemSpritePalette(u16 itemId)
+{
+    u32 i;
+    const u16 *pal = GetItemIconPalette(itemId);
+
+    for (i = 0; i < ARRAY_COUNT(sItemPalTags); i++)
+    {
+        if (sLoadedItemIds[i] == itemId || (sLoadedItemIds[i] != ITEM_NONE && memcmp(GetItemIconPalette(sLoadedItemIds[i]), pal, 32) == 0))
+        {
+            u32 palNum = IndexOfSpritePaletteTag(sItemPalTags[i]);
+            if (palNum != 0xFF)
+                return palNum;
+        }
+    }
+
+    for (i = 0; i < ARRAY_COUNT(sItemPalTags); i++)
+    {
+        u32 palNum = IndexOfSpritePaletteTag(sItemPalTags[i]);
+        if (palNum == 0xFF)
+        {
+            struct SpritePalette spPal = { pal, sItemPalTags[i] };
+            palNum = LoadSpritePalette(&spPal);
+            sLoadedItemIds[i] = itemId;
+            if (palNum != 0xFF)
+                return palNum;
+        }
+    }
+
+    u32 bestIdx = 0;
+    u32 bestDist = 0xFFFFFFFF;
+    for (i = 0; i < ARRAY_COUNT(sItemPalTags); i++)
+    {
+        if (sLoadedItemIds[i] != ITEM_NONE)
+        {
+            const u16 *otherPal = GetItemIconPalette(sLoadedItemIds[i]);
+            u32 dist = 0;
+            for (u32 c = 0; c < 16; c++)
+            {
+                s32 r1 = (pal[c] & 0x1F);
+                s32 g1 = ((pal[c] >> 5) & 0x1F);
+                s32 b1 = ((pal[c] >> 10) & 0x1F);
+                s32 r2 = (otherPal[c] & 0x1F);
+                s32 g2 = ((otherPal[c] >> 5) & 0x1F);
+                s32 b2 = ((otherPal[c] >> 10) & 0x1F);
+                dist += (r1 - r2) * (r1 - r2) + (g1 - g2) * (g1 - g2) + (b1 - b2) * (b1 - b2);
+            }
+            if (dist < bestDist)
+            {
+                bestDist = dist;
+                bestIdx = i;
+            }
+        }
+    }
+
+    u32 fallback = IndexOfSpritePaletteTag(sItemPalTags[bestIdx]);
+    if (fallback != 0xFF)
+        return fallback;
+    fallback = IndexOfSpritePaletteTag(PALTAG_DISPLAY_MON);
+    if (fallback != 0xFF)
+        return fallback;
+    return 0;
+}
+
 static void InitMonIconFields(void)
 {
     u16 i;
 
+    ResetItemSpritePalettes();
     LoadMonIconPalettes();
     for (i = 0; i < MAX_MON_ICONS; i++)
         sStorage->numIconsPerSpecies[i] = 0;
@@ -4470,6 +4764,36 @@ static void CreateMovingMonIcon(void)
 
 static bool32 ShouldBoxmonSpriteBeTransparent(u32 boxId, u32 boxPosition)
 {
+    u16 cardId = (u16)(GetBoxMonDataAt(boxId, boxPosition, MON_DATA_EXP) & 0xFFFF);
+    if (cardId != 0)
+    {
+        u32 copyIdx = 0;
+        for (u32 pos = 0; pos <= boxPosition; pos++)
+        {
+            u16 cId = (u16)(GetBoxMonDataAt(boxId, pos, MON_DATA_EXP) & 0xFFFF);
+            if (cId == cardId)
+                copyIdx++;
+        }
+
+        if (gMain.inBattle)
+        {
+            u32 remainingInDeck = 0;
+            for (u32 i = 0; i < gTcgBattleState.playerDeckRemainingCount; i++)
+            {
+                if (gTcgBattleState.playerDeckRemaining[i] == cardId)
+                    remainingInDeck++;
+            }
+            if (copyIdx > remainingInDeck)
+                return TRUE;
+            return FALSE;
+        }
+        else
+        {
+            if (GetCardQuantityInBag(cardId) < copyIdx)
+                return TRUE;
+        }
+    }
+
     if (sStorage->boxOption == OPTION_MOVE_ITEMS
      && GetBoxMonDataAt(boxId, boxPosition, MON_DATA_HELD_ITEM) == ITEM_NONE)
         return TRUE;
@@ -4486,6 +4810,7 @@ static void InitBoxMonSprites(u8 boxId)
     enum Species species;
     u32 personality;
 
+    ResetItemSpritePalettes();
     count = 0;
     boxPosition = 0;
 
@@ -4501,8 +4826,24 @@ static void InitBoxMonSprites(u8 boxId)
                 personality = GetBoxMonDataAt(boxId, boxPosition, MON_DATA_PERSONALITY);
                 sStorage->boxMonsSprites[count] = CreateMonIconSprite(species, personality, 8 * (3 * j) + 100, 8 * (3 * i) + 44, 2, 19 - j, isEgg);
 
-                if (ShouldBoxmonSpriteBeTransparent(boxId, boxPosition))
-                    sStorage->boxMonsSprites[boxPosition]->oam.objMode = ST_OAM_OBJ_BLEND;
+                if (sStorage->boxMonsSprites[boxPosition] != NULL)
+                {
+                    if (ShouldBoxmonSpriteBeTransparent(boxId, boxPosition))
+                        sStorage->boxMonsSprites[boxPosition]->oam.objMode = ST_OAM_OBJ_BLEND;
+
+                    u32 cardId = GetBoxMonDataAt(boxId, boxPosition, MON_DATA_EXP);
+                    const struct TcgCardInfo *info = GetTcgCardInfo(cardId);
+                    if (info && (info->cardType == CARD_TYPE_TRAINER_ITEM || info->cardType == CARD_TYPE_TRAINER_SUPPORTER) && info->equivItemId != ITEM_NONE)
+                    {
+                        ALIGNED(4) u8 decompBuffer[0x120];
+                        ALIGNED(4) u8 buffer4x4[0x200];
+                        DecompressDataWithHeaderWram(GetItemIconPic(info->equivItemId), decompBuffer);
+                        CopyItemIconPicTo4x4Buffer(decompBuffer, buffer4x4);
+                        u16 tileNum = sStorage->boxMonsSprites[boxPosition]->oam.tileNum;
+                        CpuCopy32(buffer4x4, (void *)(OBJ_VRAM0) + tileNum * TILE_SIZE_4BPP, 0x200);
+                        sStorage->boxMonsSprites[boxPosition]->oam.paletteNum = GetOrCreateItemSpritePalette(info->equivItemId);
+                    }
+                }
             }
             else
             {
@@ -4526,8 +4867,24 @@ static void CreateBoxMonIconAtPos(u8 boxPosition)
         u32 personality = GetCurrentBoxMonData(boxPosition, MON_DATA_PERSONALITY);
 
         sStorage->boxMonsSprites[boxPosition] = CreateMonIconSprite(species, personality, x, y, 2, 19 - (boxPosition % IN_BOX_COLUMNS), isEgg);
-        if (ShouldBoxmonSpriteBeTransparent(StorageGetCurrentBox(), boxPosition))
-            sStorage->boxMonsSprites[boxPosition]->oam.objMode = ST_OAM_OBJ_BLEND;
+        if (sStorage->boxMonsSprites[boxPosition] != NULL)
+        {
+            if (ShouldBoxmonSpriteBeTransparent(StorageGetCurrentBox(), boxPosition))
+                sStorage->boxMonsSprites[boxPosition]->oam.objMode = ST_OAM_OBJ_BLEND;
+
+            u32 cardId = GetCurrentBoxMonData(boxPosition, MON_DATA_EXP);
+            const struct TcgCardInfo *info = GetTcgCardInfo(cardId);
+            if (info && (info->cardType == CARD_TYPE_TRAINER_ITEM || info->cardType == CARD_TYPE_TRAINER_SUPPORTER) && info->equivItemId != ITEM_NONE)
+            {
+                ALIGNED(4) u8 decompBuffer[0x120];
+                ALIGNED(4) u8 buffer4x4[0x200];
+                DecompressDataWithHeaderWram(GetItemIconPic(info->equivItemId), decompBuffer);
+                CopyItemIconPicTo4x4Buffer(decompBuffer, buffer4x4);
+                u16 tileNum = sStorage->boxMonsSprites[boxPosition]->oam.tileNum;
+                CpuCopy32(buffer4x4, (void *)(OBJ_VRAM0) + tileNum * TILE_SIZE_4BPP, 0x200);
+                sStorage->boxMonsSprites[boxPosition]->oam.paletteNum = GetOrCreateItemSpritePalette(info->equivItemId);
+            }
+        }
     }
 }
 
@@ -4632,6 +4989,19 @@ static u8 CreateBoxMonIconsInColumn(u8 column, u16 distance, s16 speed)
                 sStorage->boxMonsSprites[boxPosition]->callback = SpriteCB_BoxMonIconScrollIn;
                 if (ShouldBoxmonSpriteBeTransparent(sStorage->incomingBoxId, boxPosition))
                     sStorage->boxMonsSprites[boxPosition]->oam.objMode = ST_OAM_OBJ_BLEND;
+
+                u32 cardId = GetBoxMonDataAt(sStorage->incomingBoxId, boxPosition, MON_DATA_EXP);
+                const struct TcgCardInfo *info = GetTcgCardInfo(cardId);
+                if (info && (info->cardType == CARD_TYPE_TRAINER_ITEM || info->cardType == CARD_TYPE_TRAINER_SUPPORTER) && info->equivItemId != ITEM_NONE)
+                {
+                    ALIGNED(4) u8 decompBuffer[0x120];
+                    ALIGNED(4) u8 buffer4x4[0x200];
+                    DecompressDataWithHeaderWram(GetItemIconPic(info->equivItemId), decompBuffer);
+                    CopyItemIconPicTo4x4Buffer(decompBuffer, buffer4x4);
+                    u16 tileNum = sStorage->boxMonsSprites[boxPosition]->oam.tileNum;
+                    CpuCopy32(buffer4x4, (void *)(OBJ_VRAM0) + tileNum * TILE_SIZE_4BPP, 0x200);
+                    sStorage->boxMonsSprites[boxPosition]->oam.paletteNum = GetOrCreateItemSpritePalette(info->equivItemId);
+                }
                 iconsCreated++;
             }
         }
@@ -5874,11 +6244,7 @@ static struct Sprite *CreateChooseBoxArrows(u16 x, u16 y, u8 animId, u8 priority
 
 static void InitCursor(void)
 {
-    if (sStorage->boxOption != OPTION_DEPOSIT)
-        sCursorArea = CURSOR_AREA_IN_BOX;
-    else
-        sCursorArea = CURSOR_AREA_IN_PARTY;
-
+    sCursorArea = CURSOR_AREA_IN_BOX;
     sCursorPosition = 0;
     sIsMonBeingMoved = FALSE;
     sMovingMonOrigBoxId = 0;
@@ -5897,6 +6263,7 @@ static void InitCursorOnReopen(void)
     ReshowDisplayMon();
     sStorage->cursorPrevHorizPos = 1;
     sStorage->inBoxMovingMode = MOVE_MODE_NORMAL;
+    sStorage->cursorMoveSteps = 0;
     if (sIsMonBeingMoved)
     {
         sStorage->movingMon = sSavedMovingMon;
@@ -6475,6 +6842,8 @@ static void SetPlacedMonData(u8 boxId, u8 position)
     {
         SetBoxMonAt(boxId, position, &sStorage->movingMon.box);
         SetMonFormPSS(&gPokemonStoragePtr->boxes[boxId][position], FORM_CHANGE_DEPOSIT);
+        if (gTcgBattleState.pcStorageMode == TCG_PC_MODE_CUSTOM_DECKS)
+            SaveBoxesToCustomDecks();
     }
 }
 
@@ -6589,6 +6958,8 @@ static void ReleaseMon(void)
         if (item != ITEM_NONE)
             AddBagItem(item, 1);
     }
+    if (gTcgBattleState.pcStorageMode == TCG_PC_MODE_CUSTOM_DECKS)
+        SaveBoxesToCustomDecks();
     TryRefreshDisplayMon();
 }
 
@@ -6636,6 +7007,13 @@ static void GetRestrictedReleaseMoves(u16 *moves)
 
 static void InitCanReleaseMonVars(void)
 {
+    if (gTcgBattleState.pcStorageMode == TCG_PC_MODE_CUSTOM_DECKS)
+    {
+        sStorage->releaseStatusResolved = TRUE;
+        sStorage->canReleaseMon = TRUE;
+        return;
+    }
+
     if (!AtLeastThreeUsableMons())
     {
         // The player only has 1 or 2 usable
@@ -6832,17 +7210,25 @@ static void InitSummaryScreenData(void)
     {
         sStorage->summaryMon.box = GetBoxedMonPtr(StorageGetCurrentBox(), 0);
         sStorage->summaryStartPos = sCursorPosition;
-        sStorage->summaryMaxPos = IN_BOX_COUNT - 1;
+        sStorage->summaryMaxPos = DECK_SIZE - 1;
         sStorage->summaryScreenMode = SUMMARY_MODE_BOX;
     }
 }
 
 static void SetSelectionAfterSummaryScreen(void)
 {
+    sCursorArea = CURSOR_AREA_IN_BOX;
     if (sIsMonBeingMoved)
+    {
         LoadSavedMovingMon();
+    }
     else
-        sCursorPosition = gLastViewedMonIndex;
+    {
+        if (gLastViewedMonIndex < DECK_SIZE)
+            sCursorPosition = gLastViewedMonIndex;
+        else
+            sCursorPosition = 0;
+    }
 }
 
 s16 CompactPartySlots(void)
@@ -6995,11 +7381,9 @@ void SetMonFormPSS_ItemHold(struct BoxPokemon *boxMon)
 static void SetDisplayMonData(void *pokemon, u8 mode)
 {
     u8 *txtPtr;
-    u16 gender;
     bool8 sanityIsBadEgg;
 
     sStorage->displayMonItemId = ITEM_NONE;
-    gender = MON_MALE;
     sanityIsBadEgg = FALSE;
     if (mode == MODE_PARTY)
     {
@@ -7020,7 +7404,6 @@ static void SetDisplayMonData(void *pokemon, u8 mode)
             sStorage->displayMonMarkings = GetMonData(mon, MON_DATA_MARKINGS);
             sStorage->displayMonPersonality = GetMonData(mon, MON_DATA_PERSONALITY);
             sStorage->displayMonPalette = GetMonFrontSpritePal(mon);
-            gender = GetMonGender(mon);
             sStorage->displayMonItemId = GetMonData(mon, MON_DATA_HELD_ITEM);
         }
     }
@@ -7045,7 +7428,6 @@ static void SetDisplayMonData(void *pokemon, u8 mode)
             sStorage->displayMonPersonality = GetBoxMonData(boxMon, MON_DATA_PERSONALITY);
             sStorage->displayMonIsEgg = GetBoxMonData(boxMon, MON_DATA_IS_EGG);
             sStorage->displayMonPalette = GetMonSpritePalFromSpeciesAndPersonalityIsEgg(sStorage->displayMonSpecies, isShiny, sStorage->displayMonPersonality, sStorage->displayMonIsEgg);
-            gender = GetGenderFromSpeciesAndPersonality(sStorage->displayMonSpecies, sStorage->displayMonPersonality);
             sStorage->displayMonItemId = GetBoxMonData(boxMon, MON_DATA_HELD_ITEM);
         }
     }
@@ -7076,55 +7458,74 @@ static void SetDisplayMonData(void *pokemon, u8 mode)
     }
     else
     {
-        if (sStorage->displayMonSpecies == SPECIES_NIDORAN_F || sStorage->displayMonSpecies == SPECIES_NIDORAN_M)
-            gender = MON_GENDERLESS;
-
         StringCopyPadded(sStorage->displayMonNameText, sStorage->displayMonName, CHAR_SPACE, 5);
 
-        txtPtr = sStorage->displayMonSpeciesName;
-        *(txtPtr++) = CHAR_SLASH;
-        StringCopyPadded(txtPtr, GetSpeciesName(sStorage->displayMonSpecies), CHAR_SPACE, 5);
-
-        txtPtr = sStorage->displayMonGenderLvlText;
-        *(txtPtr++) = EXT_CTRL_CODE_BEGIN;
-        *(txtPtr++) = EXT_CTRL_CODE_BACKGROUND;
-        *(txtPtr++) = TEXT_COLOR_WHITE;
-        *(txtPtr++) = EXT_CTRL_CODE_BEGIN;
-        *(txtPtr++) = EXT_CTRL_CODE_TEXT_COLORS;
-        switch (gender)
+        u32 cardId = 0;
+        if (sCursorArea == CURSOR_AREA_IN_BOX)
         {
-        case MON_MALE:
-            *(txtPtr++) = TEXT_COLOR_RED;
-            *(txtPtr++) = TEXT_COLOR_LIGHT_RED;
+            cardId = GetBoxMonDataAt(StorageGetCurrentBox(), sCursorPosition, MON_DATA_EXP);
+            if (cardId == 0)
+            {
+                u8 boxId = StorageGetCurrentBox();
+                u8 pos = sCursorPosition;
+                if (gTcgBattleState.pcStorageMode == TCG_PC_MODE_DEFAULT_DECKS)
+                {
+                    u8 deckIdx = GetUnlockedDefaultDeckIndexForBox(boxId);
+                    if (deckIdx < MAX_DEFAULT_DECKS && pos < DECK_SIZE)
+                        cardId = gDefaultDecks[deckIdx].cards[pos];
+                }
+                else if (gTcgBattleState.pcStorageMode == TCG_PC_MODE_CUSTOM_DECKS)
+                {
+                    if (boxId < MAX_CUSTOM_DECKS && pos < DECK_SIZE)
+                        cardId = gSaveBlock1Ptr->customDecks[boxId].cards[pos];
+                }
+                else
+                {
+                    const struct TcgDeck *deck = gSaveBlock1Ptr->isCurrentDeckDefault
+                        ? &gDefaultDecks[gSaveBlock1Ptr->currentDeckIndex]
+                        : &gSaveBlock1Ptr->customDecks[gSaveBlock1Ptr->currentDeckIndex];
+                    if (pos < DECK_SIZE)
+                        cardId = deck->cards[pos];
+                }
+            }
+        }
+        else if (sCursorArea == CURSOR_AREA_IN_PARTY)
+            cardId = GetMonData(&gParties[B_TRAINER_PLAYER][sCursorPosition], MON_DATA_EXP);
+
+        const struct TcgCardInfo *cardInfo = GetTcgCardInfo(cardId);
+        if (cardInfo && (cardInfo->cardType == CARD_TYPE_TRAINER_ITEM || cardInfo->cardType == CARD_TYPE_TRAINER_SUPPORTER))
+        {
+            if (cardInfo->cardType == CARD_TYPE_TRAINER_SUPPORTER)
+                StringCopy(sStorage->displayMonSpeciesName, COMPOUND_STRING("/SUPPORTER"));
+            else
+                StringCopy(sStorage->displayMonSpeciesName, COMPOUND_STRING("/ITEM"));
+
+            txtPtr = sStorage->displayMonGenderLvlText;
+            *(txtPtr++) = CHAR_EXTRA_SYMBOL;
+            *(txtPtr++) = CHAR_NO;
+            txtPtr = ConvertIntToDecimalStringN(txtPtr, cardInfo->cardId, STR_CONV_MODE_LEFT_ALIGN, 3);
+            *txtPtr = EOS;
+        }
+        else
+        {
+            txtPtr = sStorage->displayMonSpeciesName;
+            *(txtPtr++) = CHAR_SLASH;
+            StringCopyPadded(txtPtr, GetSpeciesName(sStorage->displayMonSpecies), CHAR_SPACE, 5);
+
+            txtPtr = sStorage->displayMonGenderLvlText;
+            *(txtPtr++) = EXT_CTRL_CODE_BEGIN;
+            *(txtPtr++) = EXT_CTRL_CODE_BACKGROUND;
             *(txtPtr++) = TEXT_COLOR_WHITE;
-            *(txtPtr++) = CHAR_MALE;
-            break;
-        case MON_FEMALE:
-            *(txtPtr++) = TEXT_COLOR_GREEN;
-            *(txtPtr++) = TEXT_COLOR_LIGHT_GREEN;
-            *(txtPtr++) = TEXT_COLOR_WHITE;
-            *(txtPtr++) = CHAR_FEMALE;
-            break;
-        default:
+            *(txtPtr++) = EXT_CTRL_CODE_BEGIN;
+            *(txtPtr++) = EXT_CTRL_CODE_TEXT_COLORS;
             *(txtPtr++) = TEXT_COLOR_DARK_GRAY;
             *(txtPtr++) = TEXT_COLOR_LIGHT_GRAY;
             *(txtPtr++) = TEXT_COLOR_WHITE;
-            *(txtPtr++) = CHAR_SPACER; // Genderless
-            break;
+            *(txtPtr++) = CHAR_EXTRA_SYMBOL;
+            *(txtPtr++) = CHAR_NO;
+            txtPtr = ConvertIntToDecimalStringN(txtPtr, (cardInfo != NULL) ? cardInfo->cardId : (cardId != 0 ? cardId : 1), STR_CONV_MODE_LEFT_ALIGN, 3);
+            *txtPtr = EOS;
         }
-
-        *(txtPtr++) = EXT_CTRL_CODE_BEGIN;
-        *(txtPtr++) = EXT_CTRL_CODE_TEXT_COLORS;
-        *(txtPtr++) = TEXT_COLOR_DARK_GRAY;
-        *(txtPtr++) = TEXT_COLOR_LIGHT_GRAY;
-        *(txtPtr++) = TEXT_COLOR_WHITE;
-        *(txtPtr++) = CHAR_SPACE;
-        *(txtPtr++) = CHAR_EXTRA_SYMBOL;
-        *(txtPtr++) = CHAR_LV_2;
-
-        txtPtr = ConvertIntToDecimalStringN(txtPtr, sStorage->displayMonLevel, STR_CONV_MODE_LEFT_ALIGN, 3);
-        txtPtr[0] = CHAR_SPACE;
-        txtPtr[1] = EOS;
 
         if (sStorage->displayMonItemId != ITEM_NONE)
             StringCopyPadded(sStorage->displayMonItemName, GetItemName(sStorage->displayMonItemId), CHAR_SPACE, 8);
@@ -7187,11 +7588,10 @@ static u8 InBoxInput_Normal(void)
         {
             retVal = INPUT_MOVE_CURSOR;
             cursorPosition += IN_BOX_COLUMNS;
-            if (cursorPosition >= IN_BOX_COUNT)
+            if (cursorPosition >= DECK_SIZE)
             {
                 cursorArea = CURSOR_AREA_BUTTONS;
-                cursorPosition -= IN_BOX_COUNT;
-                cursorPosition /= 3;
+                cursorPosition = 1;
                 sStorage->cursorVerticalWrap = 1;
                 sStorage->cursorFlipTimer = 1;
             }
@@ -7208,20 +7608,22 @@ static u8 InBoxInput_Normal(void)
             {
                 sStorage->cursorHorizontalWrap = -1;
                 cursorPosition += (IN_BOX_COLUMNS - 1);
+                if (cursorPosition >= DECK_SIZE)
+                    cursorPosition = DECK_SIZE - 1;
             }
             break;
         }
         else if (JOY_REPEAT(DPAD_RIGHT))
         {
             retVal = INPUT_MOVE_CURSOR;
-            if ((sCursorPosition + 1) % IN_BOX_COLUMNS != 0)
+            if ((sCursorPosition + 1) % IN_BOX_COLUMNS != 0 && (sCursorPosition + 1) < DECK_SIZE)
             {
                 cursorPosition++;
             }
             else
             {
                 sStorage->cursorHorizontalWrap = 1;
-                cursorPosition -= (IN_BOX_COLUMNS - 1);
+                cursorPosition -= (sCursorPosition % IN_BOX_COLUMNS);
             }
             break;
         }
@@ -7272,7 +7674,8 @@ static u8 InBoxInput_Normal(void)
         if (JOY_NEW(B_BUTTON))
             return INPUT_PRESSED_B;
 
-        if (gSaveBlock2Ptr->optionsButtonMode == OPTIONS_BUTTON_MODE_LR)
+        if (gSaveBlock2Ptr->optionsButtonMode == OPTIONS_BUTTON_MODE_LR
+            && !gMain.inBattle && gTcgBattleState.pcStorageMode != TCG_PC_MODE_VIEW_ONLY)
         {
             if (JOY_HELD(L_BUTTON))
                 return INPUT_SCROLL_LEFT;
@@ -7441,7 +7844,8 @@ static u8 InBoxInput_MovingMultiple(void)
     }
     else
     {
-        if (gSaveBlock2Ptr->optionsButtonMode == OPTIONS_BUTTON_MODE_LR)
+        if (gSaveBlock2Ptr->optionsButtonMode == OPTIONS_BUTTON_MODE_LR
+            && !gMain.inBattle && gTcgBattleState.pcStorageMode != TCG_PC_MODE_VIEW_ONLY)
         {
             if (JOY_HELD(L_BUTTON))
                 return INPUT_SCROLL_LEFT;
@@ -7594,7 +7998,7 @@ static u8 HandleInput_OnBox(void)
         {
             retVal = INPUT_MOVE_CURSOR;
             cursorArea = CURSOR_AREA_BUTTONS;
-            cursorPosition = 0;
+            cursorPosition = 1;
             sStorage->cursorFlipTimer = 1;
             break;
         }
@@ -7606,24 +8010,32 @@ static u8 HandleInput_OnBox(void)
             break;
         }
 
-        if (JOY_HELD(DPAD_LEFT))
-            return INPUT_SCROLL_LEFT;
-        if (JOY_HELD(DPAD_RIGHT))
-            return INPUT_SCROLL_RIGHT;
-
-        if (gSaveBlock2Ptr->optionsButtonMode == OPTIONS_BUTTON_MODE_LR)
+        if (!gMain.inBattle && gTcgBattleState.pcStorageMode != TCG_PC_MODE_VIEW_ONLY)
         {
-            if (JOY_HELD(L_BUTTON))
+            if (JOY_HELD(DPAD_LEFT))
                 return INPUT_SCROLL_LEFT;
-            if (JOY_HELD(R_BUTTON))
+            if (JOY_HELD(DPAD_RIGHT))
                 return INPUT_SCROLL_RIGHT;
-        }
 
-        if (JOY_NEW(A_BUTTON))
+            if (gSaveBlock2Ptr->optionsButtonMode == OPTIONS_BUTTON_MODE_LR)
+            {
+                if (JOY_HELD(L_BUTTON))
+                    return INPUT_SCROLL_LEFT;
+                if (JOY_HELD(R_BUTTON))
+                    return INPUT_SCROLL_RIGHT;
+            }
+
+            if (JOY_NEW(A_BUTTON))
+            {
+                AnimateBoxScrollArrows(FALSE);
+                AddBoxOptionsMenu();
+                return INPUT_BOX_OPTIONS;
+            }
+        }
+        else if (JOY_NEW(A_BUTTON | DPAD_LEFT | DPAD_RIGHT))
         {
-            AnimateBoxScrollArrows(FALSE);
-            AddBoxOptionsMenu();
-            return INPUT_BOX_OPTIONS;
+            PlaySE(SE_FAILURE);
+            return INPUT_NONE;
         }
 
         if (JOY_NEW(B_BUTTON))
@@ -7668,10 +8080,7 @@ static u8 HandleInput_OnButtons(void)
             retVal = INPUT_MOVE_CURSOR;
             cursorArea = CURSOR_AREA_IN_BOX;
             sStorage->cursorVerticalWrap = -1;
-            if (sCursorPosition == 0)
-                cursorPosition = IN_BOX_COUNT - 1 - 5;
-            else
-                cursorPosition = IN_BOX_COUNT - 1;
+            cursorPosition = DECK_SIZE - 1;
             sStorage->cursorFlipTimer = 1;
             break;
         }
@@ -7685,24 +8094,16 @@ static u8 HandleInput_OnButtons(void)
             break;
         }
 
-        if (JOY_REPEAT(DPAD_LEFT))
+        if (JOY_REPEAT(DPAD_LEFT) || JOY_REPEAT(DPAD_RIGHT))
         {
             retVal = INPUT_MOVE_CURSOR;
-            if (--cursorPosition < 0)
-                cursorPosition = 1;
-            break;
-        }
-        else if (JOY_REPEAT(DPAD_RIGHT))
-        {
-            retVal = INPUT_MOVE_CURSOR;
-            if (++cursorPosition > 1)
-                cursorPosition = 0;
+            cursorPosition = 1;
             break;
         }
 
         // Button was pressed, determine which
         if (JOY_NEW(A_BUTTON))
-            return (cursorPosition == 0) ? INPUT_SHOW_PARTY : INPUT_CLOSE_BOX;
+            return INPUT_CLOSE_BOX;
 
         if (JOY_NEW(B_BUTTON))
             return INPUT_PRESSED_B;
@@ -7751,6 +8152,23 @@ static u8 HandleInput(void)
 static void AddBoxOptionsMenu(void)
 {
     InitMenu();
+    if (gTcgBattleState.pcStorageMode == TCG_PC_MODE_DEFAULT_DECKS)
+    {
+        SetMenuText(MENU_SET_CURRENT);
+        SetMenuText(MENU_JUMP);
+        SetMenuText(MENU_CANCEL);
+        return;
+    }
+    else if (gTcgBattleState.pcStorageMode == TCG_PC_MODE_CUSTOM_DECKS)
+    {
+        SetMenuText(MENU_SET_CURRENT);
+        SetMenuText(MENU_ADD_CARDS);
+        SetMenuText(MENU_NAME);
+        SetMenuText(MENU_WALLPAPER);
+        SetMenuText(MENU_JUMP);
+        SetMenuText(MENU_CANCEL);
+        return;
+    }
     SetMenuText(MENU_JUMP);
     SetMenuText(MENU_WALLPAPER);
     SetMenuText(MENU_NAME);
@@ -7769,6 +8187,56 @@ static u8 SetSelectionMenuTexts(void)
 static bool8 SetMenuTexts_Mon(void)
 {
     enum Species species = GetSpeciesAtCursorPosition();
+
+    if (gMain.inBattle || gTcgBattleState.pcStorageMode == TCG_PC_MODE_VIEW_ONLY)
+    {
+        if (species == SPECIES_NONE)
+            return FALSE;
+        SetMenuText(MENU_SUMMARY);
+        SetMenuText(MENU_CANCEL);
+        return TRUE;
+    }
+    else if (gTcgBattleState.pcStorageMode == TCG_PC_MODE_DEFAULT_DECKS)
+    {
+        if (species == SPECIES_NONE)
+            return FALSE;
+        SetMenuText(MENU_SUMMARY);
+        SetMenuText(MENU_SET_CURRENT);
+        SetMenuText(MENU_CANCEL);
+        return TRUE;
+    }
+    else if (gTcgBattleState.pcStorageMode == TCG_PC_MODE_CUSTOM_DECKS)
+    {
+        if (sIsMonBeingMoved)
+        {
+            if (species != SPECIES_NONE)
+                SetMenuText(MENU_SHIFT);
+            else
+                SetMenuText(MENU_PLACE);
+            SetMenuText(MENU_RELEASE);
+            SetMenuText(MENU_CANCEL);
+            return TRUE;
+        }
+        else
+        {
+            if (species != SPECIES_NONE)
+            {
+                SetMenuText(MENU_MOVE);
+                SetMenuText(MENU_SUMMARY);
+                SetMenuText(MENU_ADD_CARDS);
+                SetMenuText(MENU_SET_CURRENT);
+                SetMenuText(MENU_RELEASE);
+                SetMenuText(MENU_CANCEL);
+            }
+            else
+            {
+                SetMenuText(MENU_ADD_CARDS);
+                SetMenuText(MENU_SET_CURRENT);
+                SetMenuText(MENU_CANCEL);
+            }
+            return TRUE;
+        }
+    }
 
     switch (sStorage->boxOption)
     {
@@ -8007,6 +8475,14 @@ static void CreateCursorSprites(void)
     {
         sStorage->cursorShadowSprite = NULL;
     }
+
+    sStorage->cursorTargetX = x;
+    sStorage->cursorTargetY = y;
+    sStorage->cursorNewX = x << 8;
+    sStorage->cursorNewY = y << 8;
+    sStorage->cursorMoveSteps = 0;
+    sStorage->newCursorArea = sCursorArea;
+    sStorage->newCursorPosition = sCursorPosition;
 }
 
 static void ToggleCursorAutoAction(void)
@@ -8115,9 +8591,11 @@ static const u8 *const sMenuTexts[] =
     [MENU_SKY]        = COMPOUND_STRING("SKY"),
     [MENU_POLKADOT]   = COMPOUND_STRING("POLKA-DOT"),
     [MENU_POKECENTER] = COMPOUND_STRING("POKéCENTER"),
-    [MENU_MACHINE]    = COMPOUND_STRING("MACHINE"),
-    [MENU_SIMPLE]     = COMPOUND_STRING("SIMPLE"),
-    [MENU_SELECT]     = COMPOUND_STRING("SELECT"),
+    [MENU_MACHINE]     = COMPOUND_STRING("MACHINE"),
+    [MENU_SIMPLE]      = COMPOUND_STRING("SIMPLE"),
+    [MENU_SELECT]      = COMPOUND_STRING("SELECT"),
+    [MENU_SET_CURRENT] = COMPOUND_STRING("SET CURRENT"),
+    [MENU_ADD_CARDS]   = COMPOUND_STRING("ADD CARDS"),
 };
 
 static void SetMenuText(u8 textId)

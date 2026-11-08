@@ -42,6 +42,7 @@
 #include "trainer_tower.h"
 #include "test_runner.h"
 #include "test/battle.h"
+#include "tcg.h"
 
 static void OpponentHandleDrawTrainerPic(enum BattlerId battler);
 static void OpponentHandleTrainerSlideBack(enum BattlerId battler);
@@ -424,86 +425,187 @@ static void OpponentHandleTrainerSlideBack(enum BattlerId battler)
     BtlController_HandleTrainerSlideBack(battler, 35, FALSE);
 }
 
+static void OpponentSkipTcgTurn(enum BattlerId battler)
+{
+    BtlController_EmitTwoReturnValues(battler, B_COMM_TO_ENGINE, B_ACTION_NOTHING_FAINTED, 0);
+    BtlController_Complete(battler);
+}
+
+static bool8 IsSupportedOpponentTrainer(u16 cardId)
+{
+    switch (cardId)
+    {
+    case CARD_BILL:
+    case CARD_PROFESSOR_OAK:
+    case CARD_BILLS_TELEPORTER:
+    case CARD_POTION:
+    case CARD_SUPER_POTION:
+    case CARD_PLUSPOWER:
+    case CARD_DEFENDER:
+    case CARD_ENERGY_REMOVAL:
+    case CARD_SUPER_ENERGY_REMOVAL:
+    case CARD_SWITCH:
+    case CARD_GUST_OF_WIND:
+        return TRUE;
+    default:
+        return FALSE;
+    }
+}
+
+static s8 FindOpponentTrainerCard(void)
+{
+    for (u8 i = 0; i < gTcgBattleState.opponentHandCount; i++)
+    {
+        u16 cardId = gTcgBattleState.opponentHand[i];
+        const struct TcgCardInfo *info = GetTcgCardInfo(cardId);
+        if (!info)
+            continue;
+        if (info->cardType == CARD_TYPE_TRAINER_SUPPORTER
+         && gTcgBattleState.supporterUsedBySide[B_SIDE_OPPONENT])
+            continue;
+        if (IsSupportedOpponentTrainer(cardId))
+            return i;
+    }
+    return -1;
+}
+
+static void Task_OpponentTrainerCard(u8 taskId)
+{
+    s16 *data = gTasks[taskId].data;
+    enum BattlerId battler = data[2];
+    u16 cardId = data[3];
+    const struct TcgCardInfo *info = GetTcgCardInfo(cardId);
+    u8 line[64];
+
+    switch (data[0])
+    {
+    case 0:
+        {
+            u8 *ptr = StringCopy(line, COMPOUND_STRING("The foe played\n"));
+            ptr = StringCopy(ptr, info ? info->name : COMPOUND_STRING("a card"));
+            *ptr++ = CHAR_EXCL_MARK;
+            *ptr = EOS;
+            BattlePutTextOnWindow(line, B_WIN_MSG);
+            BattlePutTextOnWindow(COMPOUND_STRING(""), B_WIN_ACTION_PROMPT);
+            BattlePutTextOnWindow(COMPOUND_STRING(""), B_WIN_ACTION_MENU);
+            data[1] = 0;
+            data[0]++;
+        }
+        break;
+    case 1:
+        if (++data[1] > 60)
+        {
+            data[1] = 0;
+            data[0]++;
+        }
+        break;
+    case 2:
+        {
+            bool8 success = ExecuteOpponentTrainerCardEffect(cardId);
+            for (u8 b = 0; b < gBattlersCount; b++)
+            {
+                SyncBattlerStructFromPartyMon(b);
+                if (gBattlerSpriteIds[b] < MAX_SPRITES && gSprites[gBattlerSpriteIds[b]].inUse)
+                    BattleLoadMonSpriteGfx(GetBattlerMon(b), b);
+                if (gHealthboxSpriteIds[b] < MAX_SPRITES && gSprites[gHealthboxSpriteIds[b]].inUse)
+                    UpdateHealthboxAttribute(gHealthboxSpriteIds[b], GetBattlerMon(b), HEALTHBOX_ALL);
+            }
+            UpdateTcgBenchHealthboxes();
+            DoBounceEffect(1, BOUNCE_MON, 7, 1);
+
+            u8 *ptr;
+            if (success)
+            {
+                PlaySE(SE_USE_ITEM);
+                ptr = StringCopy(line, info ? info->name : COMPOUND_STRING("The card"));
+                ptr = StringCopy(ptr, COMPOUND_STRING("'s effect\nresolved!"));
+            }
+            else
+            {
+                PlaySE(SE_FAILURE);
+                ptr = StringCopy(line, COMPOUND_STRING("It had no effect!"));
+            }
+            *ptr = EOS;
+            BattlePutTextOnWindow(line, B_WIN_MSG);
+            data[1] = 0;
+            data[0]++;
+        }
+        break;
+    case 3:
+        if (++data[1] > 60)
+        {
+            BtlController_EmitTwoReturnValues(battler, B_COMM_TO_ENGINE, B_ACTION_NOTHING_FAINTED, 0);
+            BtlController_Complete(battler);
+            DestroyTask(taskId);
+        }
+        break;
+    }
+}
+
 static void OpponentHandleChooseAction(enum BattlerId battler)
 {
-    AI_TrySwitchOrUseItem(battler);
+    if (gTcgBattleState.currentTurnSide != B_SIDE_OPPONENT)
+    {
+        OpponentSkipTcgTurn(battler);
+        return;
+    }
+
+    BeginTcgTurn(B_SIDE_OPPONENT);
+
+    // The player going first cannot attack on the first turn of the game.
+    if (gBattleTurnCounter == 0)
+    {
+        OpponentSkipTcgTurn(battler);
+        return;
+    }
+
+    bool8 canAttack = GetTcgBestAffordableMove(B_SIDE_OPPONENT, 0, NULL) != 0xFF;
+    s8 trainerIndex = FindOpponentTrainerCard();
+
+    if (trainerIndex >= 0 && (!canAttack || (Random() & 1) == 0))
+    {
+        u16 cardId = gTcgBattleState.opponentHand[trainerIndex];
+        for (u8 i = trainerIndex; i + 1 < gTcgBattleState.opponentHandCount; i++)
+            gTcgBattleState.opponentHand[i] = gTcgBattleState.opponentHand[i + 1];
+        gTcgBattleState.opponentHand[--gTcgBattleState.opponentHandCount] = 0;
+
+        gBattlerControllerFuncs[battler] = BattleControllerDummy;
+        u8 task = CreateTask(Task_OpponentTrainerCard, 1);
+        gTasks[task].data[0] = 0;
+        gTasks[task].data[1] = 0;
+        gTasks[task].data[2] = battler;
+        gTasks[task].data[3] = cardId;
+        return;
+    }
+
+    if (!canAttack)
+    {
+        OpponentSkipTcgTurn(battler);
+        return;
+    }
+
+    BtlController_EmitTwoReturnValues(battler, B_COMM_TO_ENGINE, B_ACTION_USE_MOVE, 0);
     BtlController_Complete(battler);
 }
 
 static void OpponentHandleChooseMove(enum BattlerId battler)
 {
-    if (gBattleTypeFlags & (BATTLE_TYPE_TRAINER | BATTLE_TYPE_FIRST_BATTLE | BATTLE_TYPE_SAFARI | BATTLE_TYPE_ROAMER)
-     || IsWildMonSmart())
+    if (gTcgBattleState.currentTurnSide != B_SIDE_OPPONENT || gBattleTurnCounter == 0)
     {
-        if (gBattleTypeFlags & BATTLE_TYPE_PALACE)
-        {
-            BtlController_EmitTwoReturnValues(battler, B_COMM_TO_ENGINE, B_ACTION_EXEC_SCRIPT, ChooseMoveAndTargetInBattlePalace(battler));
-        }
-        else if (gAiBattleData->actionFlee)
-        {
-            gAiBattleData->actionFlee = FALSE;
-            BtlController_EmitTwoReturnValues(battler, B_COMM_TO_ENGINE, B_ACTION_RUN, 0);
-        }
-        else if (gAiBattleData->choiceWatch)
-        {
-            gAiBattleData->choiceWatch = FALSE;
-            BtlController_EmitTwoReturnValues(battler, B_COMM_TO_ENGINE, B_ACTION_SAFARI_WATCH_CAREFULLY, 0);
-        }
-        else
-        {
-            SetFinalChosenTarget(battler, FALSE);
-        }
-        BtlController_Complete(battler);
+        OpponentSkipTcgTurn(battler);
+        return;
     }
-    else // Wild Pokémon - use random move
+
+    u8 moveSlot = GetTcgBestAffordableMove(B_SIDE_OPPONENT, 0, NULL);
+    if (moveSlot == 0xFF)
     {
-        enum Move move = MOVE_NONE;
-        u32 chosenMoveIndex = 0;
-        struct ChooseMoveStruct *moveInfo = (struct ChooseMoveStruct *)(&gBattleResources->bufferA[battler][4]);
-
-        do
-        {
-            chosenMoveIndex = Random() & (MAX_MON_MOVES - 1);
-            move = moveInfo->moves[chosenMoveIndex];
-        } while (move == MOVE_NONE);
-
-        enum MoveTarget moveTarget = GetBattlerMoveSelectionTargetType(battler, move);
-        if (moveTarget == TARGET_USER || moveTarget == TARGET_USER_OR_ALLY || moveTarget == TARGET_ALLY)
-        {
-            BtlController_EmitTwoReturnValues(battler, B_COMM_TO_ENGINE, B_ACTION_EXEC_SCRIPT, (chosenMoveIndex) | (GetDefaultSelectionTarget(battler, moveTarget) << 8));
-        }
-        else if (IsDoubleBattle())
-        {
-            enum BattlerId targetBattler;
-            do {
-                enum BattlerPosition pos = RandomPercentage(RNG_WILD_MON_TARGET, 50) ? B_POSITION_PLAYER_LEFT : B_POSITION_PLAYER_RIGHT;
-                targetBattler = GetBattlerAtPosition(pos);
-            } while (!CanTargetBattler(battler, targetBattler, move));
-
-            // Don't bother to check if they're enemies if the move can't attack ally
-            if (WE_WILD_NATURAL_ENEMIES && moveTarget != TARGET_BOTH)
-            {
-                enum Species speciesAttacker, speciesTarget;
-                speciesAttacker = gBattleMons[battler].species;
-                speciesTarget = gBattleMons[GetPartnerBattler(battler)].species;
-
-                bool32 isPartnerEnemy = IsNaturalEnemy(speciesAttacker, speciesTarget);
-
-                if (isPartnerEnemy && CanTargetBattler(battler, GetPartnerBattler(battler), move))
-                    BtlController_EmitTwoReturnValues(battler, B_COMM_TO_ENGINE, B_ACTION_EXEC_SCRIPT, (chosenMoveIndex) | (GetPartnerBattler(battler) << 8));
-                else
-                    BtlController_EmitTwoReturnValues(battler, B_COMM_TO_ENGINE, B_ACTION_EXEC_SCRIPT, (chosenMoveIndex) | (targetBattler << 8));
-            }
-            else
-            {
-                BtlController_EmitTwoReturnValues(battler, B_COMM_TO_ENGINE, B_ACTION_EXEC_SCRIPT, (chosenMoveIndex) | (targetBattler << 8));
-            }
-        }
-        else
-            BtlController_EmitTwoReturnValues(battler, B_COMM_TO_ENGINE, B_ACTION_EXEC_SCRIPT, (chosenMoveIndex) | (GetBattlerAtPosition(B_POSITION_PLAYER_LEFT) << 8));
-
-        BtlController_Complete(battler);
+        OpponentSkipTcgTurn(battler);
+        return;
     }
+
+    enum BattlerId target = GetBattlerAtPosition(B_POSITION_PLAYER_LEFT);
+    BtlController_EmitTwoReturnValues(battler, B_COMM_TO_ENGINE, B_ACTION_EXEC_SCRIPT, moveSlot | (target << 8));
+    BtlController_Complete(battler);
 }
 
 static void OpponentHandleChooseItem(enum BattlerId battler)
