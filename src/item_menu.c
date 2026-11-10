@@ -124,6 +124,9 @@ struct ListBuffer2 {
 struct TempWallyBag {
     struct ItemSlot bagPocket_Items[BAG_ITEMS_COUNT];
     struct ItemSlot bagPocket_PokeBalls[BAG_POKEBALLS_COUNT];
+    struct ItemSlot bagPocket_TcgPokemon[BAG_TCG_POKEMON_COUNT];
+    struct ItemSlot bagPocket_TcgItems[BAG_TCG_ITEMS_COUNT];
+    struct ItemSlot bagPocket_TcgSupporters[BAG_TCG_SUPPORTERS_COUNT];
     u16 cursorPosition[POCKETS_COUNT];
     u16 scrollPosition[POCKETS_COUNT];
     u16 unused;
@@ -368,6 +371,12 @@ static const u8 sContextMenuItems_ItemsLegPocket[] = {
 static const u8 sContextMenuItems_TcgCardsPocket[] = {
     ACTION_SUMMARY,     ACTION_TOSS,
     ACTION_CANCEL,      ACTION_DUMMY
+};
+
+// In battle the Bag only displays card summaries for TCG pockets; cards are
+// played from HAND, never as vanilla items.
+static const u8 sContextMenuItems_TcgCardsBattle[] = {
+    ACTION_SUMMARY,     ACTION_CANCEL
 };
 
 static const u8 sContextMenuItems_TcgCardsPcBox[] = {
@@ -1711,7 +1720,15 @@ static void OpenContextMenu(u8 taskId)
     case ITEMMENULOCATION_BATTLE:
     case ITEMMENULOCATION_WALLY:
     case ITEMMENULOCATION_RAIDEND:
-        if (GetItemBattleUsage(gSpecialVar_ItemId))
+        if (gBagPosition.pocket >= POCKET_TCG_POKEMON
+         && gBagPosition.pocket <= POCKET_TCG_SUPPORTERS)
+        {
+            // TCG pockets store card IDs, not item IDs. Never route them
+            // through GetItemBattleUsage/ItemUseInBattle.
+            gBagMenu->contextMenuItemsPtr = sContextMenuItems_TcgCardsBattle;
+            gBagMenu->contextMenuNumItems = ARRAY_COUNT(sContextMenuItems_TcgCardsBattle);
+        }
+        else if (GetItemBattleUsage(gSpecialVar_ItemId))
         {
             gBagMenu->contextMenuItemsPtr = sContextMenuItems_BattleUse;
             gBagMenu->contextMenuNumItems = ARRAY_COUNT(sContextMenuItems_BattleUse);
@@ -2574,6 +2591,9 @@ static void PrepareBagForWallyTutorial(void)
     sTempWallyBag = AllocZeroed(sizeof(*sTempWallyBag));
     memcpy(sTempWallyBag->bagPocket_Items, gSaveBlock1Ptr->bag.items, sizeof(gSaveBlock1Ptr->bag.items));
     memcpy(sTempWallyBag->bagPocket_PokeBalls, gSaveBlock1Ptr->bag.pokeBalls, sizeof(gSaveBlock1Ptr->bag.pokeBalls));
+    memcpy(sTempWallyBag->bagPocket_TcgPokemon, gSaveBlock1Ptr->bag.tcgPokemon, sizeof(gSaveBlock1Ptr->bag.tcgPokemon));
+    memcpy(sTempWallyBag->bagPocket_TcgItems, gSaveBlock1Ptr->bag.tcgItems, sizeof(gSaveBlock1Ptr->bag.tcgItems));
+    memcpy(sTempWallyBag->bagPocket_TcgSupporters, gSaveBlock1Ptr->bag.tcgSupporters, sizeof(gSaveBlock1Ptr->bag.tcgSupporters));
     sTempWallyBag->pocket = gBagPosition.pocket;
     for (i = 0; i < POCKETS_COUNT; i++)
     {
@@ -2582,6 +2602,9 @@ static void PrepareBagForWallyTutorial(void)
     }
     memset(gSaveBlock1Ptr->bag.items, 0, sizeof(gSaveBlock1Ptr->bag.items));
     memset(gSaveBlock1Ptr->bag.pokeBalls, 0, sizeof(gSaveBlock1Ptr->bag.pokeBalls));
+    memset(gSaveBlock1Ptr->bag.tcgPokemon, 0, sizeof(gSaveBlock1Ptr->bag.tcgPokemon));
+    memset(gSaveBlock1Ptr->bag.tcgItems, 0, sizeof(gSaveBlock1Ptr->bag.tcgItems));
+    memset(gSaveBlock1Ptr->bag.tcgSupporters, 0, sizeof(gSaveBlock1Ptr->bag.tcgSupporters));
     ResetBagScrollPositions();
 }
 
@@ -2591,6 +2614,9 @@ static void RestoreBagAfterWallyTutorial(void)
 
     memcpy(gSaveBlock1Ptr->bag.items, sTempWallyBag->bagPocket_Items, sizeof(sTempWallyBag->bagPocket_Items));
     memcpy(gSaveBlock1Ptr->bag.pokeBalls, sTempWallyBag->bagPocket_PokeBalls, sizeof(sTempWallyBag->bagPocket_PokeBalls));
+    memcpy(gSaveBlock1Ptr->bag.tcgPokemon, sTempWallyBag->bagPocket_TcgPokemon, sizeof(sTempWallyBag->bagPocket_TcgPokemon));
+    memcpy(gSaveBlock1Ptr->bag.tcgItems, sTempWallyBag->bagPocket_TcgItems, sizeof(sTempWallyBag->bagPocket_TcgItems));
+    memcpy(gSaveBlock1Ptr->bag.tcgSupporters, sTempWallyBag->bagPocket_TcgSupporters, sizeof(sTempWallyBag->bagPocket_TcgSupporters));
     gBagPosition.pocket = sTempWallyBag->pocket;
     for (i = 0; i < POCKETS_COUNT; i++)
     {
@@ -2605,7 +2631,7 @@ void DoWallyTutorialBagMenu(void)
     PrepareBagForWallyTutorial();
     AddBagItem(ITEM_POTION, 1);
     AddBagItem(ITEM_POKE_BALL, 1);
-    GoToBagMenu(ITEMMENULOCATION_WALLY, POCKET_ITEMS, CB2_SetUpReshowBattleScreenAfterMenu2);
+    GoToBagMenu(ITEMMENULOCATION_WALLY, POCKET_TCG_ITEMS, CB2_SetUpReshowBattleScreenAfterMenu2);
 }
 
 void InitOldManBag(void)
@@ -2613,7 +2639,7 @@ void InitOldManBag(void)
     PrepareBagForWallyTutorial();
     AddBagItem(ITEM_POTION, 1);
     AddBagItem(ITEM_POKE_BALL, 1);
-    GoToBagMenu(ITEMMENULOCATION_WALLY, POCKET_ITEMS, CB2_SetUpReshowBattleScreenAfterMenu2);
+    GoToBagMenu(ITEMMENULOCATION_WALLY, POCKET_TCG_ITEMS, CB2_SetUpReshowBattleScreenAfterMenu2);
 }
 
 #define tTimer data[8]
@@ -2628,9 +2654,15 @@ static void Task_WallyTutorialBagMenu(u8 taskId)
         switch (tTimer)
         {
         case WALLY_BAG_DELAY * 1:
+            // TCG Items -> TCG Supporters -> Poké Balls, one transition per step.
             PlaySE(SE_SELECT);
+            tTimer = WALLY_BAG_DELAY * 1 + 1;
             SwitchBagPocket(taskId, MENU_CURSOR_DELTA_RIGHT, FALSE);
-            tTimer++;
+            break;
+        case WALLY_BAG_DELAY * 1 + 1:
+            PlaySE(SE_SELECT);
+            tTimer = WALLY_BAG_DELAY * 2;
+            SwitchBagPocket(taskId, MENU_CURSOR_DELTA_RIGHT, FALSE);
             break;
         case WALLY_BAG_DELAY * 2:
             PlaySE(SE_SELECT);

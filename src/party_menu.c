@@ -2752,13 +2752,18 @@ static void DisplayPartyPokemonBarDetailToFit(u8 windowId, const u8 *str, u8 col
 
 static void DisplayPartyPokemonNickname(struct Pokemon *mon, struct PartyMenuBox *menuBox, u8 c)
 {
-    u8 nickname[POKEMON_NAME_LENGTH + 1];
+    u8 nickname[32];
+    const struct TcgCardInfo *cardInfo = GetTcgCardInfo(GetMonCardId(mon));
 
     if (GetMonData(mon, MON_DATA_SPECIES) != SPECIES_NONE)
     {
         if (c == 1)
             menuBox->infoRects->blitFunc(menuBox->windowId, menuBox->infoRects->dimensions[0] >> 3, menuBox->infoRects->dimensions[1] >> 3, menuBox->infoRects->dimensions[2] >> 3, menuBox->infoRects->dimensions[3] >> 3, FALSE);
-        GetMonNickname(mon, nickname);
+        if (cardInfo != NULL)
+            StringCopyN(nickname, cardInfo->name, sizeof(nickname) - 1);
+        else
+            GetMonNickname(mon, nickname);
+        nickname[sizeof(nickname) - 1] = EOS;
         DisplayPartyPokemonBarDetailToFit(menuBox->windowId, nickname, 0, menuBox->infoRects->dimensions, 50);
     }
 }

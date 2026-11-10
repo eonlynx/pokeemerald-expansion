@@ -1,5 +1,6 @@
 #include "global.h"
 #include "tcg.h"
+#include "tcg_battle_text.h"
 #include "pokemon_storage_system.h"
 #include "battle.h"
 #include "battle_anim.h"
@@ -38,6 +39,7 @@
 #include "window.h"
 #include "line_break.h"
 #include "constants/battle_anim.h"
+#include "data/tcg_trainer_anims.h"
 #include "constants/battle_move_effects.h"
 #include "constants/battle_partner.h"
 #include "constants/items.h"
@@ -196,6 +198,13 @@ static void PlayerBufferRunCommand(enum BattlerId battler)
     }
 }
 
+// Used by the opponent controller to play a Trainer animation on the player's
+// side without exposing the static dispatch table.
+void Tcg_PlayerBufferRunCommand(enum BattlerId battler)
+{
+    PlayerBufferRunCommand(battler);
+}
+
 static void CompleteOnBattlerSpritePosX_0(enum BattlerId battler)
 {
     if (gSprites[gBattlerSpriteIds[battler]].x2 == 0)
@@ -329,9 +338,60 @@ static EWRAM_DATA u8 sTrainerTargetSlot = 0;
 
 static bool8 Tcg_TrainerNeedsTarget(u16 cardId)
 {
-    return cardId == CARD_POTION
-        || cardId == CARD_SUPER_POTION
-        || cardId == CARD_FULL_HEAL;
+    switch (cardId)
+    {
+    case CARD_POTION:
+    case CARD_SUPER_POTION:
+    case CARD_FULL_HEAL:
+    case CARD_SWITCH:
+    case CARD_SCOOP_UP:
+    case CARD_SUPER_SCOOP_UP:
+    case CARD_MR_FUJI:
+    case CARD_GUST_OF_WIND:
+    case CARD_DEVOLUTION_SPRAY:
+    case CARD_POKEMON_BREEDER:
+        return TRUE;
+    default:
+        return FALSE;
+    }
+}
+
+enum {
+    TCG_TARGET_NONE,
+    TCG_TARGET_OWN_ANY,
+    TCG_TARGET_OWN_BENCH,
+    TCG_TARGET_OPP_BENCH,
+    TCG_TARGET_OWN_EVOLVED,
+    TCG_TARGET_OWN_BASIC,
+};
+
+static u8 Tcg_TrainerTargetMode(u16 cardId)
+{
+    switch (cardId)
+    {
+    case CARD_POTION:
+    case CARD_SUPER_POTION:
+    case CARD_FULL_HEAL:
+        return TCG_TARGET_OWN_ANY;
+    case CARD_SWITCH:
+    case CARD_SCOOP_UP:
+    case CARD_SUPER_SCOOP_UP:
+    case CARD_MR_FUJI:
+        return TCG_TARGET_OWN_BENCH;
+    case CARD_GUST_OF_WIND:
+        return TCG_TARGET_OPP_BENCH;
+    case CARD_DEVOLUTION_SPRAY:
+        return TCG_TARGET_OWN_EVOLVED;
+    case CARD_POKEMON_BREEDER:
+        return TCG_TARGET_OWN_BASIC;
+    default:
+        return TCG_TARGET_NONE;
+    }
+}
+
+static u8 Tcg_TrainerTargetSide(u16 cardId)
+{
+    return Tcg_TrainerTargetMode(cardId) == TCG_TARGET_OPP_BENCH ? B_SIDE_OPPONENT : B_SIDE_PLAYER;
 }
 
 static bool8 Tcg_TrainerTargetIsValid(u16 cardId, u8 slot)
@@ -339,11 +399,30 @@ static bool8 Tcg_TrainerTargetIsValid(u16 cardId, u8 slot)
     if (slot >= MAX_FIELD_POKEMON)
         return FALSE;
 
-    struct Pokemon *mon = &gParties[B_TRAINER_PLAYER][slot];
+    u8 mode = Tcg_TrainerTargetMode(cardId);
+    u8 side = Tcg_TrainerTargetSide(cardId);
+    struct Pokemon *party = (side == B_SIDE_PLAYER) ? gParties[B_TRAINER_PLAYER] : gParties[B_TRAINER_OPPONENT_A];
+    struct Pokemon *mon = &party[slot];
     u16 species = GetMonData(mon, MON_DATA_SPECIES);
     u16 hp = GetMonData(mon, MON_DATA_HP);
     if (species == SPECIES_NONE || hp == 0)
         return FALSE;
+
+    if (mode == TCG_TARGET_OWN_BENCH || mode == TCG_TARGET_OPP_BENCH)
+        return slot > 0;
+
+    if (mode == TCG_TARGET_OWN_EVOLVED || mode == TCG_TARGET_OWN_BASIC)
+    {
+        const struct TcgCardInfo *targetInfo = GetTcgCardInfo(GetMonCardId(mon));
+        if (targetInfo == NULL)
+            return FALSE;
+        if (mode == TCG_TARGET_OWN_EVOLVED)
+            return targetInfo->cardType == CARD_TYPE_POKEMON_STAGE1 || targetInfo->cardType == CARD_TYPE_POKEMON_STAGE2;
+        return targetInfo->cardType == CARD_TYPE_POKEMON_BASIC
+            && targetInfo->species != SPECIES_NONE
+            && GetMonCardId(mon) != CARD_MYSTERIOUS_FOSSIL
+            && GetMonCardId(mon) != CARD_CLEFAIRY_DOLL;
+    }
 
     if (cardId == CARD_POTION || cardId == CARD_SUPER_POTION)
         return hp < GetMonData(mon, MON_DATA_MAX_HP);
@@ -351,7 +430,7 @@ static bool8 Tcg_TrainerTargetIsValid(u16 cardId, u8 slot)
     if (cardId == CARD_FULL_HEAL)
     {
         u32 status = GetMonData(mon, MON_DATA_STATUS);
-        return status != 0 || (slot == 0 && gBattleMons[gBattlerAtPosition(B_POSITION_PLAYER_LEFT)].volatiles.confusionTimer > 0);
+        return status != 0 || (slot == 0 && gBattleMons[GetBattlerAtPosition(B_POSITION_PLAYER_LEFT)].volatiles.confusionTimer > 0);
     }
 
     return TRUE;
@@ -359,7 +438,9 @@ static bool8 Tcg_TrainerTargetIsValid(u16 cardId, u8 slot)
 
 static u8 Tcg_FindFirstTrainerTarget(u16 cardId)
 {
-    for (u8 slot = 0; slot < MAX_FIELD_POKEMON; slot++)
+    u8 mode = Tcg_TrainerTargetMode(cardId);
+    u8 start = (mode == TCG_TARGET_OWN_BENCH || mode == TCG_TARGET_OPP_BENCH) ? 1 : 0;
+    for (u8 slot = start; slot < MAX_FIELD_POKEMON; slot++)
     {
         if (Tcg_TrainerTargetIsValid(cardId, slot))
             return slot;
@@ -375,11 +456,15 @@ static void Tcg_ReturnPendingCardToHand(void)
     gTcgBattleState.pendingTrainerTarget = 0;
 }
 
+static void Tcg_SetBattlerSpriteInvisible(enum BattlerId battler, bool8 invisible);
+
 static void Task_TcgTrainerTargetSelection(u8 taskId)
 {
     s16 *data = gTasks[taskId].data;
     enum BattlerId battler = data[0];
     u16 cardId = gTcgBattleState.pendingTrainerCard;
+    u8 targetSide = Tcg_TrainerTargetSide(cardId);
+    enum BattlerId targetBattler = (targetSide == B_SIDE_PLAYER) ? B_BATTLER_0 : B_BATTLER_1;
 
     if (++data[1] >= 16)
     {
@@ -387,8 +472,7 @@ static void Task_TcgTrainerTargetSelection(u8 taskId)
         gTcgBattleState.fieldTargetBlinkState ^= 1;
         if (sTrainerTargetSlot == 0)
         {
-            if (gBattlerSpriteIds[battler] < MAX_SPRITES)
-                gSprites[gBattlerSpriteIds[battler]].invisible = gTcgBattleState.fieldTargetBlinkState;
+            Tcg_SetBattlerSpriteInvisible(targetBattler, gTcgBattleState.fieldTargetBlinkState);
         }
         else
         {
@@ -400,8 +484,7 @@ static void Task_TcgTrainerTargetSelection(u8 taskId)
     {
         PlaySE(SE_SELECT);
         gTcgBattleState.fieldTargetBlinkState = 0;
-        if (gBattlerSpriteIds[battler] < MAX_SPRITES)
-            gSprites[gBattlerSpriteIds[battler]].invisible = FALSE;
+        Tcg_SetBattlerSpriteInvisible(targetBattler, FALSE);
         Tcg_ReturnPendingCardToHand();
         UpdateTcgBenchHealthboxes();
         PlayerHandleChooseAction(battler);
@@ -431,8 +514,7 @@ static void Task_TcgTrainerTargetSelection(u8 taskId)
         sTrainerTargetSlot = slot;
         gTcgBattleState.selectedFieldSlot = sTrainerTargetSlot;
         gTcgBattleState.fieldTargetBlinkState = 0;
-        if (gBattlerSpriteIds[battler] < MAX_SPRITES)
-            gSprites[gBattlerSpriteIds[battler]].invisible = FALSE;
+        Tcg_SetBattlerSpriteInvisible(targetBattler, FALSE);
         UpdateTcgBenchHealthboxes();
         PlaySE(SE_SELECT);
     }
@@ -441,8 +523,7 @@ static void Task_TcgTrainerTargetSelection(u8 taskId)
     {
         PlaySE(SE_SELECT);
         gTcgBattleState.fieldTargetBlinkState = 0;
-        if (gBattlerSpriteIds[battler] < MAX_SPRITES)
-            gSprites[gBattlerSpriteIds[battler]].invisible = FALSE;
+        Tcg_SetBattlerSpriteInvisible(targetBattler, FALSE);
         gTcgBattleState.pendingTrainerTarget = sTrainerTargetSlot;
 
         u8 newTask = CreateTask(Task_TcgTrainerActivate, 1);
@@ -452,6 +533,141 @@ static void Task_TcgTrainerTargetSelection(u8 taskId)
         gBattlerControllerFuncs[battler] = BattleControllerDummy;
         DestroyTask(taskId);
     }
+}
+
+static void Tcg_GetSlotNickname(u8 side, u8 slot, u8 *out)
+{
+    struct Pokemon *party = (side == B_SIDE_PLAYER) ? gParties[B_TRAINER_PLAYER] : gParties[B_TRAINER_OPPONENT_A];
+
+    out[0] = EOS;
+    if (slot >= PARTY_SIZE || GetMonData(&party[slot], MON_DATA_SPECIES) == SPECIES_NONE)
+        return;
+
+    GetMonData(&party[slot], MON_DATA_NICKNAME, out);
+    StringGet_Nickname(out);
+    out[8] = EOS;
+}
+
+static void Tcg_BuildTrainerResultMessage(u16 cardId, u8 target, const u8 *targetNick, u8 *line)
+{
+    const struct TcgCardInfo *info = GetTcgCardInfo(cardId);
+    const u8 *cardName = info ? info->name : COMPOUND_STRING("The card");
+    u8 *ptr = line;
+
+    switch (cardId)
+    {
+    case CARD_POTION:
+    case CARD_SUPER_POTION:
+        ptr = StringCopy(ptr, cardName);
+        ptr = StringCopy(ptr, TCG_TEXT_RESTORED);
+        ptr = StringCopy(ptr, targetNick);
+        ptr = StringCopy(ptr, TCG_TEXT_HP_SUFFIX);
+        break;
+    case CARD_FULL_HEAL:
+        ptr = StringCopy(ptr, cardName);
+        ptr = StringCopy(ptr, TCG_TEXT_CURED);
+        ptr = StringCopy(ptr, targetNick);
+        ptr = StringCopy(ptr, TCG_TEXT_CURED_SUFFIX);
+        break;
+    case CARD_POKEMON_CENTER:
+        ptr = StringCopy(ptr, TCG_TEXT_HEALED_ALL);
+        break;
+    case CARD_REVIVE:
+    case CARD_MAX_REVIVE:
+        ptr = StringCopy(ptr, TCG_TEXT_PLACED_GENERIC);
+        break;
+    case CARD_POKEMON_FLUTE:
+        ptr = StringCopy(ptr, TCG_TEXT_PLACED_FOE_BENCH);
+        break;
+    case CARD_SWITCH:
+        ptr = StringCopy(ptr, targetNick);
+        ptr = StringCopy(ptr, TCG_TEXT_SWITCHED_ACTIVE);
+        break;
+    case CARD_GUST_OF_WIND:
+        ptr = StringCopy(ptr, targetNick);
+        ptr = StringCopy(ptr, TCG_TEXT_DRAGGED_OUT);
+        break;
+    case CARD_SCOOP_UP:
+    case CARD_SUPER_SCOOP_UP:
+        ptr = StringCopy(ptr, targetNick);
+        ptr = StringCopy(ptr, TCG_TEXT_RETURNED_TO_HAND);
+        break;
+    case CARD_MR_FUJI:
+        ptr = StringCopy(ptr, targetNick);
+        ptr = StringCopy(ptr, TCG_TEXT_SHUFFLED_INTO_DECK);
+        break;
+    case CARD_DEVOLUTION_SPRAY:
+        ptr = StringCopy(ptr, targetNick);
+        ptr = StringCopy(ptr, TCG_TEXT_DEVOLVED);
+        break;
+    case CARD_POKEMON_BREEDER:
+        ptr = StringCopy(ptr, targetNick);
+        ptr = StringCopy(ptr, TCG_TEXT_EVOLVED);
+        break;
+    case CARD_ENERGY_REMOVAL:
+    case CARD_SUPER_ENERGY_REMOVAL:
+    {
+        u8 foeNick[POKEMON_NAME_LENGTH + 1];
+        Tcg_GetSlotNickname(B_SIDE_OPPONENT, 0, foeNick);
+        ptr = StringCopy(ptr, TCG_TEXT_ENERGY_REMOVED);
+        ptr = StringCopy(ptr, foeNick);
+        ptr = StringCopy(ptr, TCG_TEXT_EXCLAMATION);
+        break;
+    }
+    case CARD_PLUSPOWER:
+        ptr = StringCopy(ptr, targetNick);
+        ptr = StringCopy(ptr, TCG_TEXT_ATTACK_ROSE);
+        break;
+    case CARD_DEFENDER:
+        ptr = StringCopy(ptr, targetNick);
+        ptr = StringCopy(ptr, TCG_TEXT_DEFENSE_ROSE);
+        break;
+    case CARD_SLEEP:
+    {
+        u8 foeNick[POKEMON_NAME_LENGTH + 1];
+        Tcg_GetSlotNickname(B_SIDE_OPPONENT, 0, foeNick);
+        ptr = StringCopy(ptr, foeNick);
+        ptr = StringCopy(ptr, TCG_TEXT_ASLEEP);
+        break;
+    }
+    case CARD_IMAKUNI:
+        ptr = StringCopy(ptr, targetNick);
+        ptr = StringCopy(ptr, TCG_TEXT_CONFUSED);
+        break;
+    case CARD_GOOP_GAS_ATTACK:
+        ptr = StringCopy(ptr, TCG_TEXT_POWERS_BLOCKED);
+        break;
+    case CARD_BILL:
+    case CARD_PROFESSOR_OAK:
+    case CARD_BILLS_TELEPORTER:
+    case CARD_CHALLENGE:
+    case CARD_HERE_COMES_TEAM_ROCKET:
+    case CARD_COMPUTER_ERROR:
+    case CARD_GAMBLER:
+        ptr = StringCopy(ptr, gSaveBlock2Ptr->playerName);
+        ptr = StringCopy(ptr, TCG_TEXT_DREW_CARDS);
+        break;
+    case CARD_MASTER_BALL:
+    case CARD_POKE_RECEIVER:
+    case CARD_BILLS_PC:
+    case CARD_MOON_STONE:
+    case CARD_THE_BOSSS_WAY:
+    case CARD_COMPUTER_SEARCH:
+    case CARD_ITEM_FINDER:
+    case CARD_FOSSIL_EXCAVATION:
+    case CARD_POKEMON_RETRANSFER:
+    case CARD_NIGHTLY_GARBAGE_RUN:
+    case CARD_RECYCLE:
+    case CARD_POKEDEX:
+        ptr = StringCopy(ptr, gSaveBlock2Ptr->playerName);
+        ptr = StringCopy(ptr, TCG_TEXT_SEARCHED_DECK);
+        break;
+    default:
+        ptr = StringCopy(ptr, cardName);
+        ptr = StringCopy(ptr, TCG_TEXT_EFFECT_RESOLVED);
+        break;
+    }
+    *ptr = EOS;
 }
 
 static void Task_TcgTrainerActivate(u8 taskId)
@@ -468,8 +684,8 @@ static void Task_TcgTrainerActivate(u8 taskId)
         {
             u8 line[64];
             u8 *ptr = StringCopy(line, gSaveBlock2Ptr->playerName);
-            ptr = StringCopy(ptr, COMPOUND_STRING(" played\n"));
-            ptr = StringCopy(ptr, info ? info->name : COMPOUND_STRING("a card"));
+            ptr = StringCopy(ptr, TCG_TEXT_PLAYED_PREFIX);
+            ptr = StringCopy(ptr, info ? info->name : TCG_TEXT_A_CARD);
             *ptr++ = CHAR_EXCL_MARK;
             *ptr = EOS;
             BattlePutTextOnWindow(line, B_WIN_MSG);
@@ -482,69 +698,65 @@ static void Task_TcgTrainerActivate(u8 taskId)
         if (JOY_NEW(A_BUTTON) || ++data[1] > 70)
         {
             data[1] = 0;
-            data[0]++;
+            gBattlerControllerFuncs[0] = PlayerBufferRunCommand;
+            BtlController_EmitBattleAnimation(0, B_COMM_TO_CONTROLLER, sTcgTrainerAnimations[cardId], 0);
+            MarkBattlerForControllerExec(0);
+            data[3] = 0;
+            data[0] = 5;
+        }
+        break;
+    case 5:
+        if (!IsBattlerMarkedForControllerExec(0) || ++data[3] > 180)
+        {
+            data[1] = 0;
+            data[0] = 2;
         }
         break;
     case 2:
         {
+            u8 targetSide = Tcg_TrainerTargetSide(cardId);
+            u8 targetNick[POKEMON_NAME_LENGTH + 1];
+            Tcg_GetSlotNickname(targetSide, target, targetNick);
             bool8 success = ExecuteTrainerCardEffect(cardId, battler, target);
+            TcgHandleDirectFaints();
 
-            SyncBattlerStructFromPartyMon(0);
-            if (gBattlerSpriteIds[0] < MAX_SPRITES && gSprites[gBattlerSpriteIds[0]].inUse)
-                BattleLoadMonSpriteGfx(GetBattlerMon(0), 0);
-            if (gHealthboxSpriteIds[0] < MAX_SPRITES && gSprites[gHealthboxSpriteIds[0]].inUse)
-                UpdateHealthboxAttribute(gHealthboxSpriteIds[0], GetBattlerMon(0), HEALTHBOX_ALL);
+            for (u8 b = 0; b < gBattlersCount; b++)
+            {
+                SyncBattlerStructFromPartyMon(b);
+                if (gBattlerSpriteIds[b] < MAX_SPRITES && gSprites[gBattlerSpriteIds[b]].inUse)
+                    BattleLoadMonSpriteGfx(GetBattlerMon(b), b);
+                if (gHealthboxSpriteIds[b] < MAX_SPRITES && gSprites[gHealthboxSpriteIds[b]].inUse)
+                    UpdateHealthboxAttribute(gHealthboxSpriteIds[b], GetBattlerMon(b), HEALTHBOX_ALL);
+            }
             UpdateTcgBenchHealthboxes();
             CalculatePlayerPartyCount();
 
-            if (target == 0 && gBattlerSpriteIds[0] < MAX_SPRITES)
-                DoBounceEffect(0, BOUNCE_MON, 7, 1);
-            else if (target > 0 && gHealthboxSpriteIds[2] < MAX_SPRITES && gSprites[gHealthboxSpriteIds[2]].inUse)
-                DoBounceEffect(2, BOUNCE_HEALTHBOX, 7, 1);
+            enum BattlerId targetBattler = (targetSide == B_SIDE_PLAYER)
+                ? (target == 0 ? B_BATTLER_0 : B_BATTLER_2)
+                : (target == 0 ? B_BATTLER_1 : B_BATTLER_3);
+
+            if (targetBattler == B_BATTLER_0 || targetBattler == B_BATTLER_1)
+            {
+                if (gBattlerSpriteIds[targetBattler] < MAX_SPRITES && gSprites[gBattlerSpriteIds[targetBattler]].inUse)
+                    DoBounceEffect(targetBattler, BOUNCE_MON, 7, 1);
+            }
+            else if (gHealthboxSpriteIds[targetBattler] < MAX_SPRITES && gSprites[gHealthboxSpriteIds[targetBattler]].inUse)
+            {
+                DoBounceEffect(targetBattler, BOUNCE_HEALTHBOX, 7, 1);
+            }
 
             u8 line[64];
-            u8 *ptr = line;
             if (!success)
             {
                 PlaySE(SE_FAILURE);
-                ptr = StringCopy(ptr, COMPOUND_STRING("It had no effect!"));
+                StringCopy(line, TCG_TEXT_NO_EFFECT);
                 Tcg_ReturnPendingCardToHand();
             }
             else
             {
                 PlaySE(SE_USE_ITEM);
-                if (cardId == CARD_POTION || cardId == CARD_SUPER_POTION)
-                {
-                    u8 nick[POKEMON_NAME_LENGTH + 1];
-                    GetMonData(&gParties[B_TRAINER_PLAYER][target], MON_DATA_NICKNAME, nick);
-                    StringGet_Nickname(nick);
-                    ptr = StringCopy(ptr, info->name);
-                    ptr = StringCopy(ptr, COMPOUND_STRING(" restored\n"));
-                    ptr = StringCopy(ptr, nick);
-                    ptr = StringCopy(ptr, COMPOUND_STRING("'s HP!"));
-                }
-                else if (cardId == CARD_FULL_HEAL)
-                {
-                    u8 nick[POKEMON_NAME_LENGTH + 1];
-                    GetMonData(&gParties[B_TRAINER_PLAYER][target], MON_DATA_NICKNAME, nick);
-                    StringGet_Nickname(nick);
-                    ptr = StringCopy(ptr, info->name);
-                    ptr = StringCopy(ptr, COMPOUND_STRING(" cured\n"));
-                    ptr = StringCopy(ptr, nick);
-                    *ptr++ = CHAR_EXCL_MARK;
-                }
-                else if (cardId == CARD_BILL || cardId == CARD_PROFESSOR_OAK || cardId == CARD_BILLS_TELEPORTER)
-                {
-                    ptr = StringCopy(ptr, gSaveBlock2Ptr->playerName);
-                    ptr = StringCopy(ptr, COMPOUND_STRING(" drew\ncards!"));
-                }
-                else
-                {
-                    ptr = StringCopy(ptr, info->name);
-                    ptr = StringCopy(ptr, COMPOUND_STRING("'s effect\nresolved!"));
-                }
+                Tcg_BuildTrainerResultMessage(cardId, target, targetNick, line);
             }
-            *ptr = EOS;
             BattlePutTextOnWindow(line, B_WIN_MSG);
             data[1] = 0;
             data[0]++;
@@ -557,7 +769,15 @@ static void Task_TcgTrainerActivate(u8 taskId)
             gTcgBattleState.pendingTrainerTarget = 0;
             gTcgBattleState.fieldTargetBlinkState = 0;
             UpdateTcgBenchHealthboxes();
-            PlayerHandleChooseAction(battler);
+            if (gBattleOutcome != 0)
+            {
+                BtlController_EmitTwoReturnValues(battler, B_COMM_TO_ENGINE, B_ACTION_NOTHING_FAINTED, 0);
+                BtlController_Complete(battler);
+            }
+            else
+            {
+                PlayerHandleChooseAction(battler);
+            }
             DestroyTask(taskId);
         }
         break;
@@ -567,9 +787,18 @@ static void Task_TcgTrainerActivate(u8 taskId)
 static void Tcg_StartTrainerCardFlow(enum BattlerId battler)
 {
     u16 cardId = gTcgBattleState.pendingTrainerCard;
+    const struct TcgCardInfo *cardInfo = GetTcgCardInfo(cardId);
+
+    if (cardInfo == NULL)
+    {
+        Tcg_ReturnPendingCardToHand();
+        PlayerHandleChooseAction(battler);
+        return;
+    }
 
     gTcgBattleState.fieldTargetBlinkState = 0;
-    gTcgBattleState.selectedFieldSide = B_SIDE_PLAYER;
+    u8 targetSide = Tcg_TrainerTargetSide(cardId);
+    gTcgBattleState.selectedFieldSide = targetSide;
 
     if (Tcg_TrainerNeedsTarget(cardId))
     {
@@ -589,8 +818,10 @@ static void Tcg_StartTrainerCardFlow(enum BattlerId battler)
         gTasks[task].data[1] = 0;
 
         u8 prompt[48];
-        u8 *ptr = StringCopy(prompt, COMPOUND_STRING("Choose a {PKMN}\nfor "));
-        ptr = StringCopy(ptr, GetTcgCardInfo(cardId)->name);
+        u8 *ptr = StringCopy(prompt, (targetSide == B_SIDE_OPPONENT)
+            ? TCG_TEXT_CHOOSE_FOE_PKMN
+            : TCG_TEXT_CHOOSE_PKMN);
+        ptr = StringCopy(ptr, cardInfo->name);
         *ptr = EOS;
         BattlePutTextOnWindow(prompt, B_WIN_ACTION_PROMPT);
         BattlePutTextOnWindow(COMPOUND_STRING(""), B_WIN_ACTION_MENU);
@@ -700,7 +931,7 @@ static void Task_HandlePokemonActionSubMenu(enum BattlerId battler)
     {
         PlaySE(SE_SELECT);
         ActionSelectionDestroyCursorAt(gActionSelectionCursor[battler]);
-        BattlePutTextOnWindow(COMPOUND_STRING("Select a {PKMN}.\n{B_BUTTON}CANCEL"), B_WIN_ACTION_PROMPT);
+        BattlePutTextOnWindow(TCG_TEXT_SELECT_PKMN, B_WIN_ACTION_PROMPT);
         BattlePutTextOnWindow(gText_BattleMenu, B_WIN_ACTION_MENU);
         gBattlerControllerFuncs[battler] = Task_HandleFieldSelection;
     }
@@ -715,10 +946,10 @@ static void Task_HandlePokemonActionSubMenu(enum BattlerId battler)
                 PlaySE(SE_FAILURE);
                 return;
             }
-            if (gBattleTurnCounter == 0)
+            if (gBattleTurnCounter == 0 && gTcgBattleState.firstTurnFirstPlayer)
             {
                 PlaySE(SE_FAILURE);
-                BattlePutTextOnWindow(COMPOUND_STRING("Turn 1: Cannot attack!"), B_WIN_ACTION_PROMPT);
+                BattlePutTextOnWindow(TCG_TEXT_TURN1_NO_ATTACK, B_WIN_ACTION_PROMPT);
                 return;
             }
             PlaySE(SE_SELECT);
@@ -733,17 +964,17 @@ static void Task_HandlePokemonActionSubMenu(enum BattlerId battler)
                 PlaySE(SE_FAILURE);
                 return;
             }
-            if (gBattleTurnCounter == 0)
+            if (gBattleTurnCounter == 0 && gTcgBattleState.firstTurnFirstPlayer)
             {
                 PlaySE(SE_FAILURE);
-                BattlePutTextOnWindow(COMPOUND_STRING("Turn 1: No energy\navailable!"), B_WIN_ACTION_PROMPT);
+                BattlePutTextOnWindow(TCG_TEXT_TURN1_NO_ENERGY, B_WIN_ACTION_PROMPT);
                 return;
             }
             if (gTcgBattleState.energyAttachedSide == B_SIDE_PLAYER
              || !gTcgBattleState.energyAvailable[B_SIDE_PLAYER])
             {
                 PlaySE(SE_FAILURE);
-                BattlePutTextOnWindow(COMPOUND_STRING("Energy was already\nattached this turn!"), B_WIN_ACTION_PROMPT);
+                BattlePutTextOnWindow(TCG_TEXT_ENERGY_ALREADY, B_WIN_ACTION_PROMPT);
                 return;
             }
             AttachTurnEnergyToSlot(B_SIDE_PLAYER, slot);
@@ -762,9 +993,9 @@ static void Task_HandlePokemonActionSubMenu(enum BattlerId battler)
                 StringGet_Nickname(nick);
                 nick[8] = EOS;
                 u8 lineBuf[48];
-                u8 *ptr = StringCopy(lineBuf, COMPOUND_STRING("Attached "));
+                u8 *ptr = StringCopy(lineBuf, TCG_TEXT_ATTACHED);
                 ptr = StringCopy(ptr, sTcgEnergyNames[eType]);
-                ptr = StringCopy(ptr, COMPOUND_STRING(" Energy\nto "));
+                ptr = StringCopy(ptr, TCG_TEXT_ENERGY_TO);
                 ptr = StringCopy(ptr, nick);
                 *ptr++ = CHAR_EXCL_MARK;
                 *ptr = EOS;
@@ -794,7 +1025,7 @@ static void InitPokemonActionSubMenu(enum BattlerId battler)
 
     if (side == B_SIDE_PLAYER)
     {
-        BattlePutTextOnWindow(COMPOUND_STRING("Do what with\nthis {PKMN}?"), B_WIN_ACTION_PROMPT);
+        BattlePutTextOnWindow(TCG_TEXT_DO_WHAT_WITH, B_WIN_ACTION_PROMPT);
         if (slot == 0)
         {
             BattlePutTextOnWindow(COMPOUND_STRING("FIGHT{CLEAR_TO 56}ENERGY\nSUMMARY{CLEAR_TO 56}DONE"), B_WIN_ACTION_MENU);
@@ -808,13 +1039,21 @@ static void InitPokemonActionSubMenu(enum BattlerId battler)
     }
     else
     {
-        BattlePutTextOnWindow(COMPOUND_STRING("Foe {PKMN} in play.\n{B_BUTTON}BACK"), B_WIN_ACTION_PROMPT);
+        BattlePutTextOnWindow(TCG_TEXT_FOE_IN_PLAY, B_WIN_ACTION_PROMPT);
         BattlePutTextOnWindow(COMPOUND_STRING("-----{CLEAR_TO 56}-----\nSUMMARY{CLEAR_TO 56}DONE"), B_WIN_ACTION_MENU);
         gActionSelectionCursor[battler] = 2;
     }
 
     ActionSelectionCreateCursorAt(gActionSelectionCursor[battler], 0);
     gBattlerControllerFuncs[battler] = Task_HandlePokemonActionSubMenu;
+}
+
+static void Tcg_SetBattlerSpriteInvisible(enum BattlerId battler, bool8 invisible)
+{
+    if (battler < gBattlersCount
+     && gBattlerSpriteIds[battler] < MAX_SPRITES
+     && gSprites[gBattlerSpriteIds[battler]].inUse)
+        gSprites[gBattlerSpriteIds[battler]].invisible = invisible;
 }
 
 static void Task_HandleFieldSelection(enum BattlerId battler)
@@ -827,8 +1066,8 @@ static void Task_HandleFieldSelection(enum BattlerId battler)
         gTcgBattleState.fieldTargetBlinkState ^= 1;
         if (gTcgBattleState.selectedFieldSlot == 0)
         {
-            u8 bId = (gTcgBattleState.selectedFieldSide == B_SIDE_PLAYER) ? 0 : 1;
-            gSprites[gBattlerSpriteIds[bId]].invisible = gTcgBattleState.fieldTargetBlinkState;
+            u8 bId = (gTcgBattleState.selectedFieldSide == B_SIDE_PLAYER) ? B_BATTLER_0 : B_BATTLER_1;
+            Tcg_SetBattlerSpriteInvisible(bId, gTcgBattleState.fieldTargetBlinkState);
         }
         else
         {
@@ -840,8 +1079,8 @@ static void Task_HandleFieldSelection(enum BattlerId battler)
     {
         PlaySE(SE_SELECT);
         gTcgBattleState.fieldTargetBlinkState = 0;
-        gSprites[gBattlerSpriteIds[0]].invisible = FALSE;
-        gSprites[gBattlerSpriteIds[1]].invisible = FALSE;
+        Tcg_SetBattlerSpriteInvisible(B_BATTLER_0, FALSE);
+        Tcg_SetBattlerSpriteInvisible(B_BATTLER_1, FALSE);
         UpdateTcgBenchHealthboxes();
         PlayerHandleChooseAction(battler);
         return;
@@ -860,8 +1099,8 @@ static void Task_HandleFieldSelection(enum BattlerId battler)
                 gTcgBattleState.selectedFieldSlot = 0;
             }
         }
-        gSprites[gBattlerSpriteIds[0]].invisible = FALSE;
-        gSprites[gBattlerSpriteIds[1]].invisible = FALSE;
+        Tcg_SetBattlerSpriteInvisible(B_BATTLER_0, FALSE);
+        Tcg_SetBattlerSpriteInvisible(B_BATTLER_1, FALSE);
         sBlinkTimer = 0;
         gTcgBattleState.fieldTargetBlinkState = 0;
         UpdateTcgBenchHealthboxes();
@@ -891,8 +1130,8 @@ static void Task_HandleFieldSelection(enum BattlerId battler)
         if (next != curr)
         {
             gTcgBattleState.selectedFieldSlot = next;
-            gSprites[gBattlerSpriteIds[0]].invisible = FALSE;
-            gSprites[gBattlerSpriteIds[1]].invisible = FALSE;
+            Tcg_SetBattlerSpriteInvisible(B_BATTLER_0, FALSE);
+            Tcg_SetBattlerSpriteInvisible(B_BATTLER_1, FALSE);
             sBlinkTimer = 0;
             gTcgBattleState.fieldTargetBlinkState = 0;
             UpdateTcgBenchHealthboxes();
@@ -923,8 +1162,8 @@ static void Task_HandleFieldSelection(enum BattlerId battler)
         if (prev != curr)
         {
             gTcgBattleState.selectedFieldSlot = prev;
-            gSprites[gBattlerSpriteIds[0]].invisible = FALSE;
-            gSprites[gBattlerSpriteIds[1]].invisible = FALSE;
+            Tcg_SetBattlerSpriteInvisible(B_BATTLER_0, FALSE);
+            Tcg_SetBattlerSpriteInvisible(B_BATTLER_1, FALSE);
             sBlinkTimer = 0;
             gTcgBattleState.fieldTargetBlinkState = 0;
             UpdateTcgBenchHealthboxes();
@@ -935,8 +1174,8 @@ static void Task_HandleFieldSelection(enum BattlerId battler)
     {
         PlaySE(SE_SELECT);
         gTcgBattleState.fieldTargetBlinkState = 0;
-        gSprites[gBattlerSpriteIds[0]].invisible = FALSE;
-        gSprites[gBattlerSpriteIds[1]].invisible = FALSE;
+        Tcg_SetBattlerSpriteInvisible(B_BATTLER_0, FALSE);
+        Tcg_SetBattlerSpriteInvisible(B_BATTLER_1, FALSE);
         UpdateTcgBenchHealthboxes();
         InitPokemonActionSubMenu(battler);
     }
@@ -958,7 +1197,7 @@ static void InitFieldSelection(enum BattlerId battler)
     gTcgBattleState.selectedFieldSlot = 0;
     gTcgBattleState.fieldTargetBlinkState = 0;
 
-    BattlePutTextOnWindow(COMPOUND_STRING("Select a {PKMN}.\n{B_BUTTON}CANCEL"), B_WIN_ACTION_PROMPT);
+    BattlePutTextOnWindow(TCG_TEXT_SELECT_PKMN, B_WIN_ACTION_PROMPT);
     BattlePutTextOnWindow(gText_BattleMenu, B_WIN_ACTION_MENU);
     gBattlerControllerFuncs[battler] = Task_HandleFieldSelection;
 }
@@ -1452,8 +1691,8 @@ void HandleInputChooseMove(enum BattlerId battler)
         u16 activeCardId = GetMonData(&gParties[B_TRAINER_PLAYER][0], MON_DATA_EXP);
         const struct TcgCardInfo *cardInfo = GetTcgCardInfo(activeCardId);
 
-        // TCG Pocket Rule: First turn player cannot attack
-        if (gBattleTurnCounter == 0)
+        // TCG Pocket Rule: only the player going first cannot attack on turn 1.
+        if (gBattleTurnCounter == 0 && gTcgBattleState.firstTurnFirstPlayer)
         {
             PlaySE(SE_FAILURE);
             return;
@@ -1473,11 +1712,22 @@ void HandleInputChooseMove(enum BattlerId battler)
             if (ExecutePokemonPower(activeCardId, 0, battler))
             {
                 PlaySE(SE_USE_ITEM);
+                TcgHandleDirectFaints();
+                if (gBattleOutcome != 0)
+                {
+                    BtlController_EmitTwoReturnValues(battler, B_COMM_TO_ENGINE, B_ACTION_NOTHING_FAINTED, 0);
+                    BtlController_Complete(battler);
+                    return;
+                }
                 for (u8 b = 0; b < gBattlersCount; b++)
                 {
                     SyncBattlerStructFromPartyMon(b);
-                    UpdateHealthboxAttribute(gHealthboxSpriteIds[b], GetBattlerMon(b), HEALTHBOX_ALL);
+                    if (gBattlerSpriteIds[b] < MAX_SPRITES && gSprites[gBattlerSpriteIds[b]].inUse)
+                        BattleLoadMonSpriteGfx(GetBattlerMon(b), b);
+                    if (gHealthboxSpriteIds[b] < MAX_SPRITES && gSprites[gHealthboxSpriteIds[b]].inUse)
+                        UpdateHealthboxAttribute(gHealthboxSpriteIds[b], GetBattlerMon(b), HEALTHBOX_ALL);
                 }
+                UpdateTcgBenchHealthboxes();
                 return;
             }
             PlaySE(SE_FAILURE);
@@ -1504,9 +1754,9 @@ void HandleInputChooseMove(enum BattlerId battler)
                     return;
                 }
 
-                // Deduct retreat cost from Active slot
-                DiscardEnergyFromSlot(B_SIDE_PLAYER, 0, cardInfo->retreatCost);
-                gTcgBattleState.retreatedThisTurn = TRUE;
+                // The cost is paid in HandleAction_Switch, once the
+                // replacement is actually confirmed. Backing out of the party
+                // menu must not consume the retreat.
                 gTcgBattleState.viewingHandInPartyMenu = FALSE;
 
                 TryToHideMoveInfoWindow();
@@ -3013,15 +3263,15 @@ static void Task_TcgTurnStartMessage(u8 taskId)
     switch (data[0])
     {
     case 0:
-        if (gBattleTurnCounter == 0)
+        if (gBattleTurnCounter == 0 && gTcgBattleState.firstTurnFirstPlayer)
         {
-            StringCopy(line, COMPOUND_STRING("Turn 1: no Energy."));
+            StringCopy(line, TCG_TEXT_TURN1_NO_ENERGY_MSG);
         }
         else if (gTcgBattleState.lastGeneratedEnergyType[B_SIDE_PLAYER] < NUM_ENERGY_TYPES)
         {
-            u8 *ptr = StringCopy(line, COMPOUND_STRING("Generated a "));
+            u8 *ptr = StringCopy(line, TCG_TEXT_ENERGY_GENERATED);
             ptr = StringCopy(ptr, sTcgEnergyNames[gTcgBattleState.lastGeneratedEnergyType[B_SIDE_PLAYER]]);
-            ptr = StringCopy(ptr, COMPOUND_STRING(" Energy!"));
+            ptr = StringCopy(ptr, TCG_TEXT_ENERGY_GENERATED_SUFFIX);
         }
         else
         {
@@ -3054,9 +3304,9 @@ static void Task_TcgTurnStartMessage(u8 taskId)
             StringGet_Nickname(nick);
             nick[8] = EOS;
 
-            u8 *ptr = StringCopy(line, COMPOUND_STRING("Foe attached "));
+            u8 *ptr = StringCopy(line, TCG_TEXT_FOE_ATTACHED);
             ptr = StringCopy(ptr, sTcgEnergyNames[gTcgBattleState.lastAttachedEnergyType[B_SIDE_OPPONENT]]);
-            ptr = StringCopy(ptr, COMPOUND_STRING(" Energy\nto "));
+            ptr = StringCopy(ptr, TCG_TEXT_ENERGY_TO);
             ptr = StringCopy(ptr, nick);
             *ptr++ = CHAR_EXCL_MARK;
             *ptr = EOS;
@@ -3131,9 +3381,9 @@ static void PlayerHandleChooseAction(enum BattlerId battler)
 
     {
         u8 *ptr = gDisplayedStringBattle;
-        ptr = StringCopy(ptr, COMPOUND_STRING("What will "));
+        ptr = StringCopy(ptr, TCG_TEXT_WHAT_WILL);
         ptr = StringCopy(ptr, gSaveBlock2Ptr->playerName);
-        ptr = StringCopy(ptr, COMPOUND_STRING(" do?"));
+        ptr = StringCopy(ptr, TCG_TEXT_DO);
         *ptr = EOS;
         BattleStringExpandPlaceholdersToDisplayedString(gDisplayedStringBattle);
     }

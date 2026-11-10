@@ -185,12 +185,12 @@ When the player selects `PLAY` from the main battle action menu (`PLAY`, `DECK`,
 Trainer cards are no longer resolved inside the party menu. Selecting one from `HAND` closes the menu and starts a visible battle-screen sequence:
 
 1. The card is removed from the hand into `gTcgBattleState.pendingTrainerCard`.
-2. `CompleteWhenUsedHand()` starts either target selection (Potion/Super Potion/Full Heal) or activation.
-3. Target selection uses the battlefield: the Active sprite or the bench-healthbox name blinks, D-Pad cycles valid targets, A confirms, B cancels and returns the card to the hand.
-4. Activation shows `"{PLAYER} played {CARD}!"` in `B_WIN_MSG`, plays the item/stat sound and a bounce on the target, executes `ExecuteTrainerCardEffect(cardId, battler, targetSlot)`, then shows the result in `B_WIN_MSG`.
-5. The action menu is only rebuilt after the result message is acknowledged.
+2. `CompleteWhenUsedHand()` starts either target selection or activation.
+3. Target selection uses the battlefield for every card with more than one legal Pokémon: Potion / Super Potion / Full Heal (own Active or Bench), Switch / Scoop Up / Super Scoop Up / Mr. Fuji (own Bench), Gust of Wind (opponent Bench), Devolution Spray (own evolved Pokémon), and Pokémon Breeder (own Basic Pokémon). The Active sprite or the bench-healthbox name blinks, D-Pad cycles valid targets, A confirms, B cancels and returns the card to the hand.
+4. Activation shows `"{PLAYER} played {CARD}!"` in `B_WIN_MSG`, then plays the card's animation from `src/data/tcg_trainer_anims.h` (one unique `B_ANIM_*` per Trainer card), executes `ExecuteTrainerCardEffect(cardId, battler, targetSlot)`, and shows the result in `B_WIN_MSG`.
+5. The action menu is only rebuilt after the result message is acknowledged. The card is resolved immediately; the hand is not reopened.
 
-The opponent uses `ExecuteOpponentTrainerCardEffect()` plus `Task_OpponentTrainerCard()` for a supported subset (Bill, Professor Oak, Bill's Teleporter, Potion, Super Potion, PlusPower, Defender, Energy Removal, Super Energy Removal, Switch, Gust of Wind). It shows the same activation/result messages and animations; the card is consumed from `opponentHand`.
+The opponent uses `ExecuteOpponentTrainerCardEffect()` plus `Task_OpponentTrainerCard()` for all 48 Trainer cards. It selects legal targets automatically (best heal target, highest-HP Bench Pokémon for Switch/Gust, lowest-HP Bench Pokémon for Scoop Up/Mr. Fuji), shows the same activation/result messages and animations, consumes the card from `opponentHand`, and then continues its turn (it may play another Item before attacking).
 
 Energy feedback is separate from the action menu:
 - `Task_TcgTurnStartMessage()` shows `"Generated a {Type} Energy!"` and `"Foe attached {Type} Energy to {Mon}!"` in `B_WIN_MSG` before the `What will {PLAYER} do?` menu is drawn.
@@ -200,19 +200,42 @@ Energy feedback is separate from the action menu:
 
 ## 7. Battle Literals & Messages
 
-Canonical string IDs kept in `include/constants/battle_string_ids.h` and defined in `src/battle_message.c`:
+All player-visible battle strings live in **`include/tcg_battle_text.h`**. Controllers must use the `TCG_TEXT_*` macros instead of inline `COMPOUND_STRING` literals. This is the single review point for wording, line lengths and GBC reference parity.
+
+Canonical string IDs kept in `include/constants/battle_string_ids.h` and defined in `src/battle_message.c` via the header macros:
 - `STRINGID_TCG_DREW_CARDS_TRAINER`: `"{B_PLAYER_NAME} and {B_TRAINER1_NAME}\ndrew 5 cards!\p"`
 - `STRINGID_TCG_DREW_CARDS_WILD`: `"{B_PLAYER_NAME} drew 5 cards!\p"`
 - `STRINGID_TCG_FIRST_TURN_PLAYER`: `"Coin flip: HEADS!\n{B_PLAYER_NAME} takes the 1st turn!\p"`
 - `STRINGID_TCG_FIRST_TURN_OPPONENT`: `"Coin flip: TAILS!\n{B_TRAINER1_NAME} takes the 1st turn!\p"`
 - `STRINGID_TCG_FIRST_TURN_WILD`: `"Coin flip: TAILS!\nThe wild {B_OPPONENT_MON1_NAME}\ntakes the 1st turn!\p"`
+- `STRINGID_TCG_CHOOSE_INITIAL`: `"Choose a Basic {PKMN}\nto place in the Arena.\p"`
 - `STRINGID_TCG_FOUND_HELD_ITEM`: `"Also obtained a {STR_VAR_1}!\p"`
 
-Coin flips, Energy attachment feedback and already-attached warnings are rendered directly on the battle windows (`BattlePutTextOnWindow`), because damage resolution cannot safely call `PrepareStringBattle`. The old duplicate `STRINGID_TCG_*` placeholders were removed.
+Coin flips, Energy attachment feedback, trainer activation/results and already-attached warnings are rendered directly on the battle windows (`BattlePutTextOnWindow`), because damage resolution cannot safely call `PrepareStringBattle`.
 
 At the start of each player turn the system messages are shown separately from the action menu:
 - `"Generated a {Type} Energy!"` / `"Foe attached {Type} Energy to {Mon}!"` in `B_WIN_MSG`.
 - The action prompt is only `"What will {Player} do?"`; it never shares its window with Energy text.
+
+### 7.1. Message routing and GBC reference text
+
+| Message class | Source | Window |
+|:--|:--|:--|
+| Intro "drew 5 cards", coin flip, opening Active prompt | `STRINGID_TCG_*` in `battle_message.c` via `PrepareStringBattle` | `B_WIN_MSG` |
+| Turn Energy / Energy attachment / trainer activation / result | `Task_TcgTurnStartMessage`, `Task_TcgTrainerActivate`, `Task_OpponentTrainerCard` | `B_WIN_MSG` |
+| Root menu, PLAY prompt, action sub-menu | `PlayerHandleChooseAction`, `InitFieldSelection`, `InitPokemonActionSubMenu` | `B_WIN_ACTION_PROMPT` / `B_WIN_ACTION_MENU` |
+| Coin/damage feedback inside damage calc | `ApplyModifiersAfterDmgRoll` | `B_WIN_ACTION_PROMPT` |
+
+All strings are defined in `include/tcg_battle_text.h`. The reference decompilation text is in `poketcg/src/text/text1.asm` and `poketcg2-en/src/text/` (not committed). Key strings reviewed there:
+- `UsedText` (`"Used <RAMTEXT>."`) -> represented by `"{PLAYER} played {CARD}!"`.
+- `MayOnlyAttachOneEnergyCardText` -> represented by `"Energy was already attached this turn!"`.
+- `AttachedEnergyToPokemonText` -> `"Attached {Type} Energy to {Mon}!"`.
+- `RetreatedToTheBenchText` -> `"{Mon} retreated to the Bench!"`.
+- `PlacedOnTheBenchText` -> `"A {PKMN} was placed on the Bench!"`.
+- `ChooseBasicPkmnToPlaceInArenaText` -> `"Choose a Basic {PKMN} to place in the Arena."`.
+- `DrewNPrizesText` -> not displayed yet; prize totals are tracked silently.
+- `ChooseEnergyCardToDiscardText` -> not displayed yet; energy removal picks the first valid energy.
+- `DamageToSelfDueToConfusionText` -> replaced by the TCG Pocket 50% fail/no-recoil rule.
 
 ---
 
@@ -229,7 +252,7 @@ At the start of each player turn the system messages are shown separately from t
 
 - **Deduplication Threshold**: Decks sharing $\ge 15/20$ cards were deduplicated.
 - **Coverage**: All 431 canonical cards are actively featured across **246 total decks** (**0 unused cards**).
-- **Static Deterministic Mapping**: The table `gTrainerToDeckMap[TRAINERS_COUNT]` assigns a fixed thematic deck to all **624 trainers in FireRed**.
+- **Static Deterministic Mapping**: The table `gTrainerToDeckMap[TRAINERS_COUNT]` assigns a fixed thematic deck to all **624 trainers in FireRed**. It is generated by `tools/generate_trainer_deck_map.py`, which scores every thematic deck against the trainer's vanilla party species and elemental types instead of using a round-robin index.
 - **Formal Validation (`tools/validate_all_decks.py`)**:
   - Exactly 20 cards per deck.
   - At least 1 real Basic Pokémon.
@@ -252,8 +275,12 @@ At the start of each player turn the system messages are shown separately from t
 
 - **Battle State Location**: `gTcgBattleState` and the saved overworld party live in EWRAM. They must never be moved back to IWRAM: the IWRAM stack gap is only ~3.7 KiB and the extra battle state caused stack corruption/resets.
 - **Summary Screen Buffer**: `sSummaryScreenData` is a static EWRAM buffer. Its four BG tilemap buffers alone are 8 KiB; allocating it from the heap caused `out of memory` when opened from the PC or Bag.
-- **Turn Model**: One engine round is one side's turn. `gTcgBattleState.currentTurnSide` is flipped at the end of each round; the inactive controller immediately returns `B_ACTION_NOTHING_FAINTED`. `BeginTcgTurn` performs the draw and Energy Zone generation once per side turn.
-- **Initial Active**: The player starts with an empty field. `BATTLE_INTRO_STATE_PRINT_PLAYER_SEND_OUT_TEXT` opens the opening hand in the party menu only after every battler controller has finished the opponent's send-out animation; the chosen Basic is copied to `gBattleMons` in `BATTLE_INTRO_STATE_WAIT_FOR_INITIAL_MON`. Do not open the party menu from `DoBattleIntro` earlier than that.
+- **Turn Model**: One engine round is one side's turn. `gTcgBattleState.currentTurnSide` is flipped at the end of each round; the inactive controller immediately returns `B_ACTION_NOTHING_FAINTED`. `BeginTcgTurn` performs the draw and Energy Zone generation once per side turn. `GenerateTurnEnergy` suppresses Energy only for the side that takes the first turn; the player going second has a normal first turn with Energy and can attack.
+- **Initial Active**: The player starts with an empty field. `BATTLE_INTRO_STATE_PRINT_PLAYER_SEND_OUT_TEXT` waits for every battler controller to finish the opponent's send-out animation, prints `STRINGID_TCG_CHOOSE_INITIAL` ("Choose a Basic {PKMN}..."), and only then opens the opening hand in the party menu. The chosen Basic is copied to `gBattleMons` in `BATTLE_INTRO_STATE_WAIT_FOR_INITIAL_MON`. Do not open the party menu from `DoBattleIntro` earlier than that.
+- **Direct Faints**: Trainer cards and Pokémon Powers can deal damage outside a move script. After any such effect call `TcgHandleDirectFaints()`; it awards prizes (0 for Clefairy Doll), discards the card, promotes the first living Bench Pokémon, and sets the battle outcome when no Bench remains. Do not leave a 0-HP Active behind the action menu.
+- **Starter Mapping**: FireRed `PLAYER_STARTER_NUM`/`VAR_STARTER_MON` is 0 = Charmander, 1 = Bulbasaur, 2 = Squirtle. `GiveStarterDeck()` must follow that mapping.
+- **Opponent Deck**: The opponent's 20-card deck is Fisher–Yates shuffled and guaranteed to contain a real Basic in the opening five, exactly like the player's deck.
+- **Battle Bag Safety**: TCG pockets store card IDs, not item IDs. `OpenContextMenu()` must never call `GetItemBattleUsage()` for `POCKET_TCG_POKEMON`, `POCKET_TCG_ITEMS` or `POCKET_TCG_SUPPORTERS`; in battle those pockets only offer SUMMARY/CANCEL.
 - **Battle Graphics Lifetime**: `CloseMainBattleScreen()` frees windows but keeps `gBattleAnimBgTileBuffer`/`gBattleAnimBgTilemapBuffer` allocated while the hand, Summary or PC replaces the battle screen. `FreeBattleResources()` releases them once when the battle ends. Re-allocating the 8 KiB tile buffer from a fragmented heap was the PC "out of memory" crash.
 - **Wild Bag Shortcut**: `L` in a wild battle sets `gBagPosition.pocket = POCKET_POKE_BALLS`; `CB2_BagMenuFromBattle()` must pass that explicit pocket and `GoToBagMenu()` must not reset it to the Pokémon pocket.
 - **Confusion**: TCG Pocket confusion is a 50% attack failure with **no recoil**. `CancelerConfused()` must not call `BattleScript_MoveUsedIsConfused` (that script performs vanilla self-damage and ends with `return`).
@@ -282,18 +309,31 @@ The old prompt/error/report `.txt` files in `tools/` were consolidated into this
 
 - `arm-none-eabi-gcc -fsyntax-only` on all modified `.c` files: no errors.
 - `git diff --check`: clean.
-- `tools/validate_all_decks.py`: **PASS**, 246 decks, 0 size/basic/copy/orphan errors.
+- `tools/validate_all_decks.py`: **PASS**, 246 decks, 0 size/basic/copy/orphan/mapping errors. The validator now requires an actual Stage 1 card for each Stage 2, excludes card ID 0, and rejects card ID/name false positives for Basics.
+- `tools/generate_trainer_deck_map.py`: regenerates all 624 trainer mappings by species/type affinity. Species overlap improved from 151 total hits / 560 zero-hit trainers to 1142 hits / 21 zero-hit trainers.
 - 431 card descriptions: no line longer than 18 characters.
 - 48 Trainer cards: 48 distinct `equivItemId` values, 0 `ITEM_NONE`.
+- 48 Trainer cards: 48 unique `B_ANIM_*` values in `src/data/tcg_trainer_anims.h` (0 duplicates).
+- 48 Trainer cards: all have both a player dispatcher case and an opponent dispatcher case; target-requiring cards are listed in `Tcg_TrainerNeedsTarget()`.
+- 27 Pokémon Power IDs have explicit active implementations (Energy Trans, Solar Power, Sneak Attack, Pollen Stench, Heal, Poison Mist, Gather Fire, Energy Burn, Firegiver, Rain Dance, Rebirth, Prehistoric Dream, Fossil Guidance, Quickfreeze, Magnet, Peal of Thunder, Matter Exchange, Damage Swap, Strange Behavior, Reel In, Curse, Long-Distance Hypnosis, Trickery, Helping Hand, Evolutionary Light, Special Delivery, Summon Minions).
+- Passive damage powers wired into `ApplyModifiersAfterDmgRoll`: Green Shield, Dark Wave, Frenzy, Kabuto Armor, Dampening Shield, Invisible Wall, Neutralizing Shield, Darkness Veil.
+- Field slots keep an evolution stack (`fieldCardStack`/`fieldCardDepth`). Devolution Spray restores the actual under-card instead of fabricating one, and faints discard the whole stack.
+- Direct-damage trainer/power effects call `TcgHandleDirectFaints()` so a 0-HP Active cannot leave the action menu stuck; prizes, Bench promotion and battle outcome are resolved immediately.
+- Opponent decks are shuffled and guaranteed a Basic; FireRed starter mapping is 0 = Charmander, 1 = Bulbasaur, 2 = Squirtle.
+- Pokedex ownership is derived from card quantities in the Bag, not from `FLAG_GET_CAUGHT`.
 
 ### 12.3. Honest known gaps
 
 These are the parts that are structurally present but not yet guaranteed to be a faithful 1:1 copy of every GBC card:
 
-1. Individual move effects are approximate for some of the 431 cards. The 1:1 move/icon/animation mapping exists, but several cards still share a vanilla effect whose script can add behavior the TCG card does not have.
-2. Pokémon Powers: 12 species-specific powers are implemented; 60 unique power IDs exist in the data. Unimplemented powers use a generic fallback rather than their exact card text.
-3. Trainer cards: all 48 have a dispatcher case; the remaining approximations are Pokédex (top-5 reorder), Pokémon Breeder/Devolution Spray (evolution/de-evolution target flow), Pokémon Flute (opponent discard), and the top-7 look of Master Ball.
-4. The opponent AI now uses a supported subset of Trainer cards with visible activation messages, but does not yet use all 48 cards, activate Powers, retreat, or place Bench Pokémon strategically.
-5. Trainer activation currently uses the shared item/stat sound plus a bounce on the target, not a per-card move animation. The hook point for linking a card to a move animation is `Task_TcgTrainerActivate()`.
-6. No ROM compile or emulator run was done in the audit sessions, so runtime timing/VRAM behavior of the reworked intro, PC, Summary, trainer and Energy sequences still needs one play-test.
+1. Individual move effects are approximate for some of the 431 cards. The 1:1 move/icon/animation mapping exists, but 35 vanilla move IDs are still shared by two card attacks, and several cards share a vanilla effect whose script can add behavior the TCG card does not have.
+2. Pokémon Powers: 27 unique power IDs have an explicit active implementation and 8 passive damage powers are wired into damage calculation. The remaining IDs are mostly retreat/status locks, on-play triggers, bench protection and card-specific exceptions; they still fall back to a generic effect instead of their exact card text.
+3. Trainer cards: all 48 have player and opponent dispatcher cases. Remaining approximations are Pokédex (top-5 reorder is simplified to a draw), Master Ball (top-7 look is simplified to a Pokémon search), Pokémon Trader (search instead of swapping a Pokémon from hand), Challenge (draw 2 instead of the optional Bench fill), and Computer Error's simultaneous draw animation.
+4. The opponent AI uses every Trainer card with automatic target selection, but does not yet activate Pokémon Powers, retreat strategically, or choose Bench placement with a long-term plan. Its opening hand is not rewritten to the trainer's vanilla species, although its Active/Bench party is.
+5. Each Trainer card has a unique `B_ANIM_*` entry in `src/data/tcg_trainer_anims.h`, but the animations are existing generic battle animations chosen for visual fit, not bespoke animations authored for each card.
+6. PC/DECK rendering can still exhaust GBA OBJ palettes in a 20-card deck with many distinct Trainer icons, and trainer icons can share Unown tile slots after cross-box moves. The current code mitigates this by palette reuse and position-derived species, but a full per-card tile/palette allocator is still needed.
+7. Custom decks can be edited/released into an invalid state. `SET CURRENT` validates, but closing the editor does not revalidate `currentDeckIndex`; `InitTcgBattleState` then falls back to default deck 0.
+8. Default deck selection requires owning the cards, but the starter deck still grants its 20 cards on first acquisition to keep a new save playable. This is a deliberate deviation from the "empty gifted deck" wording.
+9. Some battle move names exceed the narrow right-column move-name windows; the text is drawn but may clip. A fitting/short-name pass is still needed.
+10. No ROM compile or emulator run was done in the audit sessions, so runtime timing/VRAM behavior of the reworked intro, PC, Summary, trainer and Energy sequences still needs one play-test.
 

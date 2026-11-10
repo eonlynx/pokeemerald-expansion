@@ -3302,9 +3302,13 @@ static void PrintNotEggInfo(void)
 {
     struct Pokemon *mon = &sMonSummaryScreen->currentMon;
     struct PokeSummary *summary = &sMonSummaryScreen->summary;
+    u16 cardId = GetMonCardId(mon);
+    const struct TcgCardInfo *cardInfo = GetTcgCardInfo(cardId);
+    bool8 isTrainerCard = (cardInfo != NULL
+        && (cardInfo->cardType == CARD_TYPE_TRAINER_ITEM || cardInfo->cardType == CARD_TYPE_TRAINER_SUPPORTER));
     u16 dexNum = SpeciesToPokedexNum(summary->species);
 
-    if (dexNum != 0xFFFF)
+    if (!isTrainerCard && dexNum != 0xFFFF)
     {
         u8 digitCount = (NATIONAL_DEX_COUNT > 999 && IsNationalPokedexEnabled()) ? 4 : 3;
         StringCopy(gStringVar1, &gText_NumberClear01[0]);
@@ -3330,8 +3334,6 @@ static void PrintNotEggInfo(void)
         else
             SetMonPicBackgroundPalette(TRUE);
     }
-    u16 cardId = GetMonCardId(mon);
-    const struct TcgCardInfo *cardInfo = GetTcgCardInfo(cardId);
     if (cardId != 0)
     {
         gStringVar1[0] = CHAR_EXTRA_SYMBOL;
@@ -3345,7 +3347,10 @@ static void PrintNotEggInfo(void)
         ConvertIntToDecimalStringN(gStringVar1 + 2, summary->level, STR_CONV_MODE_LEFT_ALIGN, 3);
     }
     PrintTextOnWindow(PSS_LABEL_WINDOW_PORTRAIT_SPECIES, gStringVar1, 24, 17, 0, 1);
-    GetMonNickname(mon, gStringVar1);
+    if (cardInfo != NULL)
+        StringCopy(gStringVar1, cardInfo->name);
+    else
+        GetMonNickname(mon, gStringVar1);
     PrintTextOnWindowToFitPx(PSS_LABEL_WINDOW_PORTRAIT_NICKNAME, gStringVar1, 0, 1, 0, 1, WindowWidthPx(PSS_LABEL_WINDOW_PORTRAIT_NICKNAME) - 9);
     PrintTextOnWindow(PSS_LABEL_WINDOW_PORTRAIT_SPECIES, gText_Slash, 0, 1, 0, 1);
     if (cardInfo != NULL && (cardInfo->cardType == CARD_TYPE_TRAINER_ITEM || cardInfo->cardType == CARD_TYPE_TRAINER_SUPPORTER))
@@ -5167,6 +5172,9 @@ static inline bool32 ShouldShowMoveRelearner(void)
 
 static inline bool32 ShouldShowRename(void)
 {
+    if (GetTcgCardInfo(GetMonCardId(&sMonSummaryScreen->currentMon)) != NULL)
+        return FALSE;
+
     return (P_SUMMARY_SCREEN_RENAME
          && !sMonSummaryScreen->lockMovesFlag
          && !sMonSummaryScreen->summary.isEgg
@@ -5178,6 +5186,9 @@ static inline bool32 ShouldShowRename(void)
 
 static inline bool32 ShouldShowIvEvPrompt(void)
 {
+    if (GetTcgCardInfo(GetMonCardId(&sMonSummaryScreen->currentMon)) != NULL)
+        return FALSE;
+
     if (P_SUMMARY_SCREEN_IV_EV_BOX_ONLY)
     {
         return (P_SUMMARY_SCREEN_IV_EV_INFO || FlagGet(P_FLAG_SUMMARY_SCREEN_IV_EV_INFO))

@@ -3228,17 +3228,8 @@ static void Cmd_getswitchedmondata(void)
             gBattleMons[battler].volatiles.confusionTimer = 0;
         }
 
+        // SwapSlotEnergies also swaps the per-slot placement/evolution markers.
         SwapSlotEnergies(GetBattlerSide(battler), 0, targetSlot);
-        if (GetBattlerSide(battler) == B_SIDE_PLAYER)
-        {
-            u8 tmpPlaced = gTcgBattleState.turnMonPlaced[0];
-            gTcgBattleState.turnMonPlaced[0] = gTcgBattleState.turnMonPlaced[targetSlot];
-            gTcgBattleState.turnMonPlaced[targetSlot] = tmpPlaced;
-
-            u8 tmpEvolved = gTcgBattleState.turnMonEvolved[0];
-            gTcgBattleState.turnMonEvolved[0] = gTcgBattleState.turnMonEvolved[targetSlot];
-            gTcgBattleState.turnMonEvolved[targetSlot] = tmpEvolved;
-        }
 
         // If the outgoing mon was fainted (HP == 0), clear its Bench slot so the slot is now open
         if (GetMonData(&party[targetSlot], MON_DATA_HP) == 0)

@@ -27,6 +27,8 @@ def load_cards_info():
         if not m_id:
             continue
         cid = int(m_id.group(1))
+        if cid == 0:
+            continue
         
         m_name = re.search(r'\.name\s*=\s*sCardName_\d+', b)
         m_spec = re.search(r'\.species\s*=\s*([A-Za-z0-9_]+)', b)
@@ -93,7 +95,10 @@ def validate_all():
 
         # 2. Real Basic Pokémon
         has_real_basic = any(
-            cards[c]['cardType'] == 'CARD_TYPE_POKEMON_BASIC' and 'FOSSIL' not in cards[c].get('name', '').upper()
+            cards[c]['cardType'] == 'CARD_TYPE_POKEMON_BASIC'
+            and cards[c]['species'] != 'SPECIES_NONE'
+            and 'FOSSIL' not in cards[c].get('name', '').upper()
+            and 'CLEFAIRY_DOLL' not in cards[c].get('name', '').upper()
             for c in deck
         )
         if not has_real_basic:
@@ -131,17 +136,24 @@ def validate_all():
                     print(f"ERROR: Deck {d_idx} ({dname}) has Stage 2 {cinfo.get('name', c)} missing Stage 1 {stage1_req}.")
                     orphan_errors += 1
                 else:
-                    # Find Stage 1 card and check its Basic pre-evo
-                    s1_cards = [cards[x] for x in deck if cards[x]['species'] == stage1_req]
-                    basic_req = s1_cards[0]['preEvoSpecies']
-                    if basic_req not in deck_species:
-                        print(f"ERROR: Deck {d_idx} ({dname}) has Stage 2 {cinfo.get('name', c)} missing Basic {basic_req}.")
+                    # Find the actual Stage 1 card and check its Basic pre-evo.
+                    s1_cards = [cards[x] for x in deck
+                                if cards[x]['species'] == stage1_req
+                                and cards[x]['cardType'] == 'CARD_TYPE_POKEMON_STAGE1']
+                    if not s1_cards:
+                        print(f"ERROR: Deck {d_idx} ({dname}) has Stage 2 {cinfo.get('name', c)} but {stage1_req} is not a Stage 1 card.")
                         orphan_errors += 1
+                    else:
+                        basic_req = s1_cards[0]['preEvoSpecies']
+                        if basic_req not in deck_species:
+                            print(f"ERROR: Deck {d_idx} ({dname}) has Stage 2 {cinfo.get('name', c)} missing Basic {basic_req}.")
+                            orphan_errors += 1
 
-    # 5. Trainer mappings
+    # 5. Trainer mappings must index gThematicDecks (214), not the 32 default aliases.
+    thematic_count = 214
     for t_const, deck_idx in trainer_map:
-        if deck_idx >= total_decks:
-            print(f"ERROR: Trainer {t_const} maps to out-of-range deck index {deck_idx}.")
+        if deck_idx >= thematic_count:
+            print(f"ERROR: Trainer {t_const} maps to out-of-range thematic deck index {deck_idx}.")
             mapping_errors += 1
 
     total_errors = orphan_errors + size_errors + basic_errors + copy_errors + mapping_errors

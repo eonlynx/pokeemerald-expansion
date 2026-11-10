@@ -14,6 +14,7 @@
 #include "international_string_util.h"
 #include "item.h"
 #include "link.h"
+#include "tcg_battle_text.h"
 #include "menu.h"
 #include "palette.h"
 #include "recorded_battle.h"
@@ -905,11 +906,12 @@ const u8 *const gBattleStringsTable[STRINGID_COUNT] =
     [STRINGID_LOSTSOMEOFITSHP]                      = COMPOUND_STRING("{B_ATK_NAME_WITH_PREFIX} lost some of its HP!"),
     [STRINGID_BELCHCANTUSE]                         = COMPOUND_STRING("{B_ATK_NAME_WITH_PREFIX} hasn't eaten any held Berries, so it can't possibly belch!\p"),
     [STRINGID_TCG_FOUND_HELD_ITEM]                  = COMPOUND_STRING("Also obtained a {STR_VAR_1}!\p"),
-    [STRINGID_TCG_DREW_CARDS_TRAINER]               = COMPOUND_STRING("{B_PLAYER_NAME} and {B_TRAINER1_NAME}\ndrew 5 cards!\p"),
-    [STRINGID_TCG_DREW_CARDS_WILD]                  = COMPOUND_STRING("{B_PLAYER_NAME} drew 5 cards!\p"),
-    [STRINGID_TCG_FIRST_TURN_PLAYER]                = COMPOUND_STRING("Coin flip: HEADS!\n{B_PLAYER_NAME} takes the 1st turn!\p"),
-    [STRINGID_TCG_FIRST_TURN_OPPONENT]              = COMPOUND_STRING("Coin flip: TAILS!\n{B_TRAINER1_NAME} takes the 1st turn!\p"),
-    [STRINGID_TCG_FIRST_TURN_WILD]                  = COMPOUND_STRING("Coin flip: TAILS!\nThe wild {B_OPPONENT_MON1_NAME}\ntakes the 1st turn!\p"),
+    [STRINGID_TCG_DREW_CARDS_TRAINER]               = TCG_TEXT_INTRO_DRAW_TRAINER,
+    [STRINGID_TCG_DREW_CARDS_WILD]                  = TCG_TEXT_INTRO_DRAW_WILD,
+    [STRINGID_TCG_FIRST_TURN_PLAYER]                = TCG_TEXT_INTRO_FIRST_PLAYER,
+    [STRINGID_TCG_FIRST_TURN_OPPONENT]              = TCG_TEXT_INTRO_FIRST_OPPONENT,
+    [STRINGID_TCG_FIRST_TURN_WILD]                  = TCG_TEXT_INTRO_FIRST_WILD,
+    [STRINGID_TCG_CHOOSE_INITIAL]                   = TCG_TEXT_INTRO_CHOOSE_BASIC,
 };
 
 const u16 gTrainerUsedItemStringIds[] =

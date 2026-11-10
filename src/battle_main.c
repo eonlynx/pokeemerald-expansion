@@ -3378,9 +3378,8 @@ static void DoBattleIntro(void)
         if (!(gBattleTypeFlags & BATTLE_TYPE_SAFARI) && !gTcgBattleState.activeMonPlaced)
         {
             battler = GetBattlerAtPosition(B_POSITION_PLAYER_LEFT);
-            BtlController_EmitChoosePokemon(battler, B_COMM_TO_CONTROLLER, PARTY_ACTION_SEND_OUT, PARTY_SIZE, ABILITY_NONE, 0, gBattleStruct->battlerPartyOrders[battler]);
-            MarkBattlerForControllerExec(battler);
-            gBattleStruct->eventState.battleIntro = BATTLE_INTRO_STATE_WAIT_FOR_INITIAL_MON;
+            PrepareStringBattle(STRINGID_TCG_CHOOSE_INITIAL, battler);
+            gBattleStruct->eventState.battleIntro = BATTLE_INTRO_STATE_WAIT_FOR_TCG_CHOOSE_INITIAL_TEXT;
             break;
         }
 
@@ -3403,6 +3402,15 @@ static void DoBattleIntro(void)
             PrepareStringBattle(STRINGID_INTROSENDOUT, battler);
         }
         gBattleStruct->eventState.battleIntro++;
+        break;
+    case BATTLE_INTRO_STATE_WAIT_FOR_TCG_CHOOSE_INITIAL_TEXT:
+        battler = GetBattlerAtPosition(B_POSITION_PLAYER_LEFT);
+        if (!IsBattlerMarkedForControllerExec(battler))
+        {
+            BtlController_EmitChoosePokemon(battler, B_COMM_TO_CONTROLLER, PARTY_ACTION_SEND_OUT, PARTY_SIZE, ABILITY_NONE, 0, gBattleStruct->battlerPartyOrders[battler]);
+            MarkBattlerForControllerExec(battler);
+            gBattleStruct->eventState.battleIntro = BATTLE_INTRO_STATE_WAIT_FOR_INITIAL_MON;
+        }
         break;
     case BATTLE_INTRO_STATE_WAIT_FOR_INITIAL_MON:
         battler = GetBattlerAtPosition(B_POSITION_PLAYER_LEFT);

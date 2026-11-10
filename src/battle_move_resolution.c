@@ -12,6 +12,7 @@
 #include "battle_z_move.h"
 #include "battle_anim_scripts.h"
 #include "item.h"
+#include "tcg.h"
 #include "battle_controllers.h"
 #include "move.h"
 #include "test_runner.h"
@@ -122,6 +123,16 @@ static void DefrostBattler(enum BattlerId battler, u32 status)
 static enum CancelerResult CancelerAsleepOrFrozen(struct BattleCalcValues *cv)
 {
     enum CancelerResult result = CANCELER_RESULT_RUN_SCRIPT_AND_INCREMENT;
+
+    const struct TcgCardInfo *tcgInfo = GetTcgCardInfo(GetMonCardId(GetBattlerMon(cv->battlerAtk)));
+    if (tcgInfo != NULL && tcgInfo->species != SPECIES_NONE
+     && (gBattleMons[cv->battlerAtk].status1 & STATUS1_SLEEP))
+    {
+        // TCG Pocket Sleep is cleared only by the checkup coin flip, never by
+        // spending sleep turns on failed attack attempts.
+        gBattlescriptCurrInstr = BattleScript_MoveUsedIsAsleep;
+        return CANCELER_RESULT_FAILURE;
+    }
 
     if (gBattleMons[cv->battlerAtk].status1 & STATUS1_SLEEP)
     {
@@ -431,9 +442,12 @@ static enum CancelerResult CancelerGhost(struct BattleCalcValues *cv) // GHOST i
 
 static enum CancelerResult CancelerParalyzed(struct BattleCalcValues *cv)
 {
+    const struct TcgCardInfo *tcgInfo = GetTcgCardInfo(GetMonCardId(GetBattlerMon(cv->battlerAtk)));
+    bool8 isTcgCard = (tcgInfo != NULL && tcgInfo->species != SPECIES_NONE);
+
     if (gBattleMons[cv->battlerAtk].status1 & STATUS1_PARALYSIS
         && !(B_MAGIC_GUARD == GEN_4 && IsAbilityAndRecord(cv->battlerAtk, cv->abilities[cv->battlerAtk], ABILITY_MAGIC_GUARD))
-        && (RandomWeighted(RNG_PARALYSIS, (GetConfig(B_PARALYSIS_CHANCE) >= GEN_CHAMPIONS ? 7 : 3), 1)))
+        && (isTcgCard || RandomWeighted(RNG_PARALYSIS, (GetConfig(B_PARALYSIS_CHANCE) >= GEN_CHAMPIONS ? 7 : 3), 1)))
     {
         CancelMultiTurnMoves(gBattlerAttacker);
         gBattlescriptCurrInstr = BattleScript_MoveUsedIsParalyzed;

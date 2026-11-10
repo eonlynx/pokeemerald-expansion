@@ -43,6 +43,10 @@
 #include "test_runner.h"
 #include "test/battle.h"
 #include "tcg.h"
+#include "tcg_battle_text.h"
+#include "data/tcg_trainer_anims.h"
+
+void Tcg_PlayerBufferRunCommand(enum BattlerId battler);
 
 static void OpponentHandleDrawTrainerPic(enum BattlerId battler);
 static void OpponentHandleTrainerSlideBack(enum BattlerId battler);
@@ -433,23 +437,10 @@ static void OpponentSkipTcgTurn(enum BattlerId battler)
 
 static bool8 IsSupportedOpponentTrainer(u16 cardId)
 {
-    switch (cardId)
-    {
-    case CARD_BILL:
-    case CARD_PROFESSOR_OAK:
-    case CARD_BILLS_TELEPORTER:
-    case CARD_POTION:
-    case CARD_SUPER_POTION:
-    case CARD_PLUSPOWER:
-    case CARD_DEFENDER:
-    case CARD_ENERGY_REMOVAL:
-    case CARD_SUPER_ENERGY_REMOVAL:
-    case CARD_SWITCH:
-    case CARD_GUST_OF_WIND:
-        return TRUE;
-    default:
+    const struct TcgCardInfo *info = GetTcgCardInfo(cardId);
+    if (info == NULL)
         return FALSE;
-    }
+    return info->cardType == CARD_TYPE_TRAINER_ITEM || info->cardType == CARD_TYPE_TRAINER_SUPPORTER;
 }
 
 static s8 FindOpponentTrainerCard(void)
@@ -469,6 +460,106 @@ static s8 FindOpponentTrainerCard(void)
     return -1;
 }
 
+static void Tcg_BuildOpponentTrainerResultMessage(u16 cardId, u8 *line)
+{
+    const struct TcgCardInfo *info = GetTcgCardInfo(cardId);
+    const u8 *cardName = info ? info->name : TCG_TEXT_THE_CARD;
+    u8 *ptr = line;
+
+    switch (cardId)
+    {
+    case CARD_BILL:
+    case CARD_PROFESSOR_OAK:
+    case CARD_BILLS_TELEPORTER:
+    case CARD_CHALLENGE:
+    case CARD_HERE_COMES_TEAM_ROCKET:
+    case CARD_COMPUTER_ERROR:
+    case CARD_GAMBLER:
+        ptr = StringCopy(ptr, TCG_TEXT_OPPONENT_DREW_CARDS);
+        break;
+    case CARD_MASTER_BALL:
+    case CARD_POKE_RECEIVER:
+    case CARD_BILLS_PC:
+    case CARD_MOON_STONE:
+    case CARD_THE_BOSSS_WAY:
+    case CARD_COMPUTER_SEARCH:
+    case CARD_ITEM_FINDER:
+    case CARD_FOSSIL_EXCAVATION:
+    case CARD_POKEMON_RETRANSFER:
+    case CARD_NIGHTLY_GARBAGE_RUN:
+    case CARD_RECYCLE:
+    case CARD_POKEDEX:
+        ptr = StringCopy(ptr, TCG_TEXT_OPPONENT_SEARCHED);
+        break;
+    case CARD_POTION:
+    case CARD_SUPER_POTION:
+        ptr = StringCopy(ptr, cardName);
+        ptr = StringCopy(ptr, COMPOUND_STRING(" restored\nHP!"));
+        break;
+    case CARD_FULL_HEAL:
+        ptr = StringCopy(ptr, cardName);
+        ptr = StringCopy(ptr, COMPOUND_STRING(" cured\nstatus!"));
+        break;
+    case CARD_POKEMON_CENTER:
+        ptr = StringCopy(ptr, TCG_TEXT_OPPONENT_HEALED_ALL);
+        break;
+    case CARD_REVIVE:
+    case CARD_MAX_REVIVE:
+        ptr = StringCopy(ptr, TCG_TEXT_PLACED_FOE_BENCH);
+        break;
+    case CARD_SWITCH:
+        ptr = StringCopy(ptr, TCG_TEXT_OPPONENT_SWITCHED);
+        break;
+    case CARD_GUST_OF_WIND:
+        ptr = StringCopy(ptr, TCG_TEXT_DRAGGED_OUT);
+        break;
+    case CARD_SCOOP_UP:
+    case CARD_SUPER_SCOOP_UP:
+        ptr = StringCopy(ptr, TCG_TEXT_OPPONENT_RETURNED);
+        break;
+    case CARD_MR_FUJI:
+        ptr = StringCopy(ptr, TCG_TEXT_OPPONENT_SHUFFLED);
+        break;
+    case CARD_DEVOLUTION_SPRAY:
+        ptr = StringCopy(ptr, TCG_TEXT_OPPONENT_DEVOLVED);
+        break;
+    case CARD_POKEMON_BREEDER:
+        ptr = StringCopy(ptr, TCG_TEXT_OPPONENT_EVOLVED);
+        break;
+    case CARD_ENERGY_REMOVAL:
+    case CARD_SUPER_ENERGY_REMOVAL:
+        ptr = StringCopy(ptr, TCG_TEXT_ENERGY_REMOVED);
+        ptr = StringCopy(ptr, COMPOUND_STRING("your {PKMN}!"));
+        break;
+    case CARD_PLUSPOWER:
+        ptr = StringCopy(ptr, TCG_TEXT_OPPONENT_ATTACK_ROSE);
+        break;
+    case CARD_DEFENDER:
+        ptr = StringCopy(ptr, TCG_TEXT_OPPONENT_DEFENSE_ROSE);
+        break;
+    case CARD_SLEEP:
+        ptr = StringCopy(ptr, TCG_TEXT_YOUR_MON_ASLEEP);
+        break;
+    case CARD_IMAKUNI:
+        ptr = StringCopy(ptr, TCG_TEXT_OPPONENT_MON_CONFUSED);
+        break;
+    case CARD_GOOP_GAS_ATTACK:
+        ptr = StringCopy(ptr, TCG_TEXT_POWERS_BLOCKED);
+        break;
+    case CARD_DIGGER:
+        ptr = StringCopy(ptr, TCG_TEXT_DIGGER_RESULT);
+        break;
+    case CARD_POKEMON_FLUTE:
+        ptr = StringCopy(ptr, TCG_TEXT_PLACED_YOUR_BENCH);
+        break;
+    default:
+        ptr = StringCopy(ptr, cardName);
+        ptr = StringCopy(ptr, TCG_TEXT_EFFECT_RESOLVED);
+        break;
+    }
+    *ptr = EOS;
+}
+
 static void Task_OpponentTrainerCard(u8 taskId)
 {
     s16 *data = gTasks[taskId].data;
@@ -481,8 +572,8 @@ static void Task_OpponentTrainerCard(u8 taskId)
     {
     case 0:
         {
-            u8 *ptr = StringCopy(line, COMPOUND_STRING("The foe played\n"));
-            ptr = StringCopy(ptr, info ? info->name : COMPOUND_STRING("a card"));
+            u8 *ptr = StringCopy(line, TCG_TEXT_OPPONENT_PLAYED_PREFIX);
+            ptr = StringCopy(ptr, info ? info->name : TCG_TEXT_A_CARD);
             *ptr++ = CHAR_EXCL_MARK;
             *ptr = EOS;
             BattlePutTextOnWindow(line, B_WIN_MSG);
@@ -496,12 +587,24 @@ static void Task_OpponentTrainerCard(u8 taskId)
         if (++data[1] > 60)
         {
             data[1] = 0;
-            data[0]++;
+            gBattlerControllerFuncs[0] = Tcg_PlayerBufferRunCommand;
+            BtlController_EmitBattleAnimation(0, B_COMM_TO_CONTROLLER, sTcgTrainerAnimations[cardId], 0);
+            MarkBattlerForControllerExec(0);
+            data[4] = 0;
+            data[0] = 5;
+        }
+        break;
+    case 5:
+        if (!IsBattlerMarkedForControllerExec(0) || ++data[4] > 180)
+        {
+            data[1] = 0;
+            data[0] = 2;
         }
         break;
     case 2:
         {
             bool8 success = ExecuteOpponentTrainerCardEffect(cardId);
+            TcgHandleDirectFaints();
             for (u8 b = 0; b < gBattlersCount; b++)
             {
                 SyncBattlerStructFromPartyMon(b);
@@ -513,19 +616,16 @@ static void Task_OpponentTrainerCard(u8 taskId)
             UpdateTcgBenchHealthboxes();
             DoBounceEffect(1, BOUNCE_MON, 7, 1);
 
-            u8 *ptr;
             if (success)
             {
                 PlaySE(SE_USE_ITEM);
-                ptr = StringCopy(line, info ? info->name : COMPOUND_STRING("The card"));
-                ptr = StringCopy(ptr, COMPOUND_STRING("'s effect\nresolved!"));
+                Tcg_BuildOpponentTrainerResultMessage(cardId, line);
             }
             else
             {
                 PlaySE(SE_FAILURE);
-                ptr = StringCopy(line, COMPOUND_STRING("It had no effect!"));
+                StringCopy(line, TCG_TEXT_NO_EFFECT);
             }
-            *ptr = EOS;
             BattlePutTextOnWindow(line, B_WIN_MSG);
             data[1] = 0;
             data[0]++;
@@ -534,8 +634,15 @@ static void Task_OpponentTrainerCard(u8 taskId)
     case 3:
         if (++data[1] > 60)
         {
-            BtlController_EmitTwoReturnValues(battler, B_COMM_TO_ENGINE, B_ACTION_NOTHING_FAINTED, 0);
-            BtlController_Complete(battler);
+            if (gBattleOutcome != 0)
+            {
+                BtlController_EmitTwoReturnValues(battler, B_COMM_TO_ENGINE, B_ACTION_NOTHING_FAINTED, 0);
+                BtlController_Complete(battler);
+            }
+            else
+            {
+                OpponentHandleChooseAction(battler);
+            }
             DestroyTask(taskId);
         }
         break;
@@ -552,14 +659,12 @@ static void OpponentHandleChooseAction(enum BattlerId battler)
 
     BeginTcgTurn(B_SIDE_OPPONENT);
 
-    // The player going first cannot attack on the first turn of the game.
-    if (gBattleTurnCounter == 0)
-    {
-        OpponentSkipTcgTurn(battler);
-        return;
-    }
-
+    // Only the side going first cannot attack on the first turn of the game.
+    // It may still play Item/Supporter cards.
     bool8 canAttack = GetTcgBestAffordableMove(B_SIDE_OPPONENT, 0, NULL) != 0xFF;
+    if (gBattleTurnCounter == 0 && !gTcgBattleState.firstTurnFirstPlayer)
+        canAttack = FALSE;
+
     s8 trainerIndex = FindOpponentTrainerCard();
 
     if (trainerIndex >= 0 && (!canAttack || (Random() & 1) == 0))
@@ -590,7 +695,8 @@ static void OpponentHandleChooseAction(enum BattlerId battler)
 
 static void OpponentHandleChooseMove(enum BattlerId battler)
 {
-    if (gTcgBattleState.currentTurnSide != B_SIDE_OPPONENT || gBattleTurnCounter == 0)
+    if (gTcgBattleState.currentTurnSide != B_SIDE_OPPONENT
+     || (gBattleTurnCounter == 0 && !gTcgBattleState.firstTurnFirstPlayer))
     {
         OpponentSkipTcgTurn(battler);
         return;

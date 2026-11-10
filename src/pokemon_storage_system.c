@@ -7493,6 +7493,9 @@ static void SetDisplayMonData(void *pokemon, u8 mode)
             cardId = GetMonData(&gParties[B_TRAINER_PLAYER][sCursorPosition], MON_DATA_EXP);
 
         const struct TcgCardInfo *cardInfo = GetTcgCardInfo(cardId);
+        if (cardInfo != NULL)
+            StringCopyPadded(sStorage->displayMonNameText, cardInfo->name, CHAR_SPACE, 5);
+
         if (cardInfo && (cardInfo->cardType == CARD_TYPE_TRAINER_ITEM || cardInfo->cardType == CARD_TYPE_TRAINER_SUPPORTER))
         {
             if (cardInfo->cardType == CARD_TYPE_TRAINER_SUPPORTER)

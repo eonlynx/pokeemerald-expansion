@@ -186,8 +186,12 @@ struct TcgBattleState {
     u8 lastAttachedEnergyType[NUM_BATTLE_SIDES];
     u8 turnMonPlaced[PARTY_SIZE * 2];
     u8 turnMonEvolved[PARTY_SIZE * 2];
+    // Evolution under-card stack for each field slot (Basic -> Stage 1 -> Stage 2).
+    u16 fieldCardStack[NUM_BATTLE_SIDES][MAX_FIELD_POKEMON][3];
+    u8 fieldCardDepth[NUM_BATTLE_SIDES][MAX_FIELD_POKEMON];
     bool8 powerUsedThisTurn[PARTY_SIZE];
     bool8 goopGasActive[NUM_BATTLE_SIDES];
+    u8 goopGasTurns;
     u16 playerHand[10];
     u8 playerHandCount;
     u16 opponentHand[10];
@@ -198,6 +202,8 @@ struct TcgBattleState {
     u8 opponentDeckRemainingCount;
     u16 playerDiscardPile[DECK_SIZE];
     u8 playerDiscardCount;
+    u16 opponentDiscardPile[DECK_SIZE];
+    u8 opponentDiscardCount;
     u8 plusPowerBonus[MAX_BATTLERS_COUNT];
     u8 defenderBonus[MAX_BATTLERS_COUNT];
     u8 handScrollOffset;
@@ -224,6 +230,7 @@ void CreateTempMonFromCardId(struct Pokemon *mon, u16 cardId);
 u16 GetMonCardId(const struct Pokemon *mon);
 void SetMonCardId(struct Pokemon *mon, u16 cardId);
 u16 GetCardIdFromSpecies(u16 species);
+u16 GetRandomCardIdFromSpecies(u16 species);
 u16 GetCardIdFromItemId(u16 itemId);
 
 u16 GetCardQuantityInBag(u16 cardId);
@@ -252,6 +259,12 @@ void AttachTurnEnergyToSlot(u8 side, u8 slot);
 void DiscardEnergyFromSlot(u8 side, u8 slot, u8 count);
 void SwapSlotEnergies(u8 side, u8 slotA, u8 slotB);
 void RecordDiscardedCard(u8 side, u16 cardId);
+void TcgHandleDirectFaints(void);
+void TcgSetFieldCardStack(u8 side, u8 slot, u16 cardId);
+void TcgPushFieldCard(u8 side, u8 slot, u16 cardId);
+u16 TcgPopFieldCard(u8 side, u8 slot);
+u16 TcgPeekFieldUnderCard(u8 side, u8 slot);
+void TcgClearFieldCardStack(u8 side, u8 slot);
 bool8 DrawCardForPlayer(void);
 bool8 DrawCardForOpponent(void);
 void RemoveCardFromPlayerHandAt(u8 handIndex);

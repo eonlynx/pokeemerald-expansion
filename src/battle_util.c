@@ -600,6 +600,18 @@ void HandleAction_Switch(void)
 {
     gBattlerAttacker = gBattlerByTurnOrder[gCurrentTurnActionNumber];
 
+    // Pay the TCG retreat cost only when the switch is actually executed.
+    if (gTcgBattleState.activeMonPlaced
+     && GetBattlerSide(gBattlerAttacker) == B_SIDE_PLAYER)
+    {
+        const struct TcgCardInfo *retreatInfo = GetTcgCardInfo(GetMonCardId(GetBattlerMon(gBattlerAttacker)));
+        if (retreatInfo != NULL && retreatInfo->retreatCost > 0)
+        {
+            DiscardEnergyFromSlot(B_SIDE_PLAYER, 0, retreatInfo->retreatCost);
+            gTcgBattleState.retreatedThisTurn = TRUE;
+        }
+    }
+
     enum BattlerId partnerAtk = GetPartnerBattler(gBattlerAttacker);
     // if switching to a mon that is already on field, cancel switch
     if (!(gAbsentBattlerFlags & (1u << partnerAtk))
@@ -1899,9 +1911,12 @@ bool32 HandleFaintedMonActions(void)
                     u8 side = GetBattlerSide(fBattler);
                     u16 cardId = GetMonCardId(GetBattlerMon(fBattler));
                     const struct TcgCardInfo *cInfo = GetTcgCardInfo(cardId);
-                    u8 points = (cInfo && cInfo->isRareShiny) ? 2 : 1;
+                    u8 points = (cardId == CARD_CLEFAIRY_DOLL) ? 0 : ((cInfo && cInfo->isRareShiny) ? 2 : 1);
 
                     RecordDiscardedCard(side, cardId);
+                    for (u8 s = 0; s < gTcgBattleState.fieldCardDepth[side][0]; s++)
+                        RecordDiscardedCard(side, gTcgBattleState.fieldCardStack[side][0][s]);
+                    TcgClearFieldCardStack(side, 0);
                     DiscardEnergyFromSlot(side, 0, 99);
 
                     if (IsOnPlayerSide(fBattler))
@@ -7751,7 +7766,18 @@ s32 ApplyModifiersAfterDmgRoll(struct DamageContext *ctx, s32 dmg)
     // TCG Pocket: Weakness adds flat +20 damage only to active Pokémon (never bench) and only if base damage > 0
     if (dmg > 0 && ctx->battlerDef == gBattlerTarget)
     {
-        if (infoAtk && infoDef && infoDef->weaknessType != NUM_ENERGY_TYPES)
+        bool8 ignoreWeakness = FALSE;
+        if (infoAtk && infoAtk->pokemonPowerId == 46)
+            ignoreWeakness = TRUE; // Mr. Mime: Dampening Shield
+        if (infoDef)
+        {
+            if (infoDef->pokemonPowerId == 46)
+                ignoreWeakness = TRUE;
+            if (infoDef->pokemonPowerId == 4 && infoDef->energyType == ENERGY_GRASS)
+                ignoreWeakness = TRUE; // Metapod: Green Shield
+        }
+
+        if (!ignoreWeakness && infoAtk && infoDef && infoDef->weaknessType != NUM_ENERGY_TYPES)
         {
             if (infoAtk->energyType == infoDef->weaknessType)
                 dmg += 20;
@@ -7763,6 +7789,27 @@ s32 ApplyModifiersAfterDmgRoll(struct DamageContext *ctx, s32 dmg)
             dmg += gTcgBattleState.plusPowerBonus[ctx->battlerAtk];
             if (!ctx->aiCalc)
                 gTcgBattleState.plusPowerBonus[ctx->battlerAtk] = 0;
+        }
+
+        // Passive Pokémon Powers that modify damage.
+        if (infoAtk != NULL)
+        {
+            if (infoAtk->pokemonPowerId == 48 && infoAtk->energyType == ENERGY_DARKNESS)
+                dmg += 10; // Mewtwo: Dark Wave
+            if (infoAtk->pokemonPowerId == 31 && gBattleMons[ctx->battlerAtk].volatiles.confusionTimer > 0)
+                dmg += 30; // Primeape: Frenzy
+        }
+        if (infoDef != NULL)
+        {
+            if (infoDef->pokemonPowerId == 33)
+                dmg /= 2; // Kabuto: Kabuto Armor
+            else if (infoDef->pokemonPowerId == 51 && infoDef->energyType == ENERGY_DARKNESS)
+                dmg -= 10; // Clefable: Darkness Veil
+            else if (infoDef->pokemonPowerId == 47 && dmg >= 30)
+                dmg = 0; // Mr. Mime: Invisible Wall
+            else if (infoDef->pokemonPowerId == 49 && infoAtk != NULL
+                  && (infoAtk->cardType == CARD_TYPE_POKEMON_STAGE1 || infoAtk->cardType == CARD_TYPE_POKEMON_STAGE2))
+                dmg = 0; // Mew: Neutralizing Shield
         }
 
         // TCG Pocket Defender: -20 damage received
@@ -7840,8 +7887,11 @@ s32 ApplyModifiersAfterDmgRoll(struct DamageContext *ctx, s32 dmg)
                         u8 defSide = GetBattlerSide(ctx->battlerDef);
                         u16 bCid = GetMonCardId(&targetParty[b]);
                         const struct TcgCardInfo *bInfo = GetTcgCardInfo(bCid);
-                        u8 pts = (bInfo && bInfo->isRareShiny) ? 2 : 1;
+                        u8 pts = (bCid == CARD_CLEFAIRY_DOLL) ? 0 : ((bInfo && bInfo->isRareShiny) ? 2 : 1);
                         RecordDiscardedCard(defSide, bCid);
+                        for (u8 s = 0; s < gTcgBattleState.fieldCardDepth[defSide][b]; s++)
+                            RecordDiscardedCard(defSide, gTcgBattleState.fieldCardStack[defSide][b][s]);
+                        TcgClearFieldCardStack(defSide, b);
                         DiscardEnergyFromSlot(defSide, b, 99);
                         ZeroMonData(&targetParty[b]);
                         if (defSide == B_SIDE_PLAYER)
@@ -10899,6 +10949,11 @@ bool32 DoesOHKOMoveMissTarget(struct BattleCalcValues *cv)
 
 bool32 DoesMoveMissTarget(struct BattleCalcValues *cv)
 {
+    // TCG Pocket attacks never miss; accuracy and evasion do not exist.
+    const struct TcgCardInfo *tcgInfo = GetTcgCardInfo(GetMonCardId(GetBattlerMon(cv->battlerAtk)));
+    if (tcgInfo != NULL && tcgInfo->species != SPECIES_NONE)
+        return FALSE;
+
     if (GetMoveEffect(cv->move) == EFFECT_OHKO)
         return DoesOHKOMoveMissTarget(cv);
 

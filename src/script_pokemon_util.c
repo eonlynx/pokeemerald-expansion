@@ -385,7 +385,7 @@ u32 ScriptGiveMonParameterized(u8 side, u8 slot, struct PokemonTemplate *monTemp
 
 u32 ScriptGiveMon(enum Species species, u8 level, enum Item item)
 {
-    u16 cardId = GetCardIdFromSpecies(species);
+    u16 cardId = GetRandomCardIdFromSpecies(species);
     if (cardId != 0)
         AddCardToBag(cardId, 1);
 
