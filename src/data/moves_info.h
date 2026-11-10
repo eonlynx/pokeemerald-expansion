@@ -73,7 +73,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
             "Defending Pokémon."),
         .effect = EFFECT_HIT,
         .power = 50,
-        .type = B_UPDATED_MOVE_TYPES >= GEN_2 ? TYPE_FIGHTING : TYPE_NORMAL,
+        .type = TYPE_FIGHTING,
         .accuracy = 100,
         .criticalHitStage = B_UPDATED_MOVE_DATA >= GEN_3 ? 1 : 2,
         .pp = 25,
@@ -97,7 +97,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
             "times number of heads."),
         .effect = EFFECT_TCG_MULTI_COIN_HIT,
         .power = 10,
-        .type = TYPE_NORMAL,
+        .type = TYPE_WATER,
         .accuracy = 85,
         .pp = 10,
         .target = TARGET_SELECTED,
@@ -145,7 +145,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
             "Defending Pokémon."),
         .effect = EFFECT_HIT,
         .power = 50,
-        .type = TYPE_NORMAL,
+        .type = TYPE_GRASS,
         .accuracy = 85,
         .pp = 20,
         .target = TARGET_SELECTED,
@@ -214,7 +214,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
             "Defending mon is Paralyzed."),
         .effect = EFFECT_TCG_INFLICT_PARALYSIS,
         .power = 10,
-        .type = TYPE_ICE,
+        .type = TYPE_WATER,
         .accuracy = 100,
         .pp = 15,
         .target = TARGET_SELECTED,
@@ -262,7 +262,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
             "Defending Pokémon."),
         .effect = EFFECT_HIT,
         .power = 20,
-        .type = TYPE_NORMAL,
+        .type = TYPE_FIGHTING,
         .accuracy = 100,
         .pp = 35,
         .target = TARGET_SELECTED,
@@ -306,7 +306,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
             "Defending Pokémon."),
         .effect = EFFECT_HIT,
         .power = 50,
-        .type = TYPE_NORMAL,
+        .type = TYPE_GRASS,
         .accuracy = 30,
         .pp = 5,
         .target = TARGET_SELECTED,
@@ -323,11 +323,11 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_RAZOR_WIND] =
     {
-        .name = COMPOUND_STRING("Poison Seed"),
+        .name = COMPOUND_STRING("Stiffen"),
         .description = COMPOUND_STRING(
-            "The Defending Pokémon is\n"
-            "now Poisoned (10 HP/turn)."),
-        .effect = EFFECT_TCG_INFLICT_POISON,
+            "Reduces damage taken during\n"
+            "opponent's next turn."),
+        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
         .power = 0,
         .type = TYPE_NORMAL,
         .accuracy = B_UPDATED_MOVE_DATA >= GEN_3 ? 100 : 75,
@@ -361,7 +361,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
             "against the next attack."),
         .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
         .power = 0,
-        .type = TYPE_NORMAL,
+        .type = TYPE_GRASS,
         .accuracy = 0,
         .pp = B_UPDATED_MOVE_DATA >= GEN_6 ? 20 : 30,
         .target = TARGET_USER,
@@ -382,11 +382,11 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_CUT] =
     {
-        .name = COMPOUND_STRING("Fury Strikes"),
+        .name = COMPOUND_STRING("Tail Wag"),
         .description = COMPOUND_STRING(
-            "Deals 10 HP damage to 1 of\n"
-            "opponent's Benched Pokémon."),
-        .effect = EFFECT_TCG_BENCH_SNIPER,
+            "Reduces damage taken during\n"
+            "opponent's next turn."),
+        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
         .power = 0,
         .type = TYPE_NORMAL,
         .accuracy = 95,
@@ -411,7 +411,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
             "Defending Pokémon."),
         .effect = EFFECT_HIT,
         .power = 10,
-        .type = B_UPDATED_MOVE_TYPES >= GEN_2 ? TYPE_FLYING : TYPE_NORMAL,
+        .type = TYPE_NORMAL,
         .accuracy = 100,
         .pp = 35,
         .target = TARGET_SELECTED,
@@ -434,8 +434,8 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
             "Deals 30 HP damage to the\n"
             "Defending Pokémon."),
         .effect = EFFECT_HIT,
-        .power = B_UPDATED_MOVE_DATA >= GEN_2 ? 60 : 35,
-        .type = TYPE_FLYING,
+        .power = 30,
+        .type = TYPE_NORMAL,
         .accuracy = 100,
         .pp = 35,
         .target = TARGET_SELECTED,
@@ -496,8 +496,8 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
             "Reduces damage taken during\n"
             "opponent's next turn."),
         .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
-        .power = B_UPDATED_MOVE_DATA >= GEN_4 ? 90 : 70,
-        .type = TYPE_FLYING,
+        .power = 30,
+        .type = TYPE_NORMAL,
         .accuracy = 95,
         .pp = 15,
         .target = TARGET_SELECTED,
@@ -525,7 +525,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
             "Defending mon is Paralyzed."),
         .effect = EFFECT_TCG_INFLICT_PARALYSIS,
         .power = 20,
-        .type = TYPE_NORMAL,
+        .type = TYPE_GRASS,
         .accuracy = B_UPDATED_MOVE_DATA >= GEN_5 ? 85 : 75,
         .pp = 20,
         .target = TARGET_SELECTED,
@@ -579,7 +579,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .pp = 10,
     #endif
         .effect = EFFECT_HIT,
-        .power = B_UPDATED_MOVE_DATA >= GEN_6 ? 45 : 35,
+        .power = 30,
         .type = TYPE_GRASS,
         .accuracy = 100,
         .target = TARGET_SELECTED,
@@ -626,7 +626,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
             "times number of heads."),
         .effect = EFFECT_TCG_MULTI_COIN_HIT,
         .power = 30,
-        .type = TYPE_FIGHTING,
+        .type = TYPE_GRASS,
         .accuracy = 100,
         .pp = 30,
         .target = TARGET_SELECTED,
@@ -650,7 +650,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
             "Defending Pokémon."),
         .effect = EFFECT_HIT,
         .power = 30,
-        .type = TYPE_NORMAL,
+        .type = TYPE_FIGHTING,
         .accuracy = 75,
         .pp = 5,
         .target = TARGET_SELECTED,
@@ -667,12 +667,18 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_JUMP_KICK] =
     {
-        .name = COMPOUND_STRING("Horrid Polle"),
+        .name = COMPOUND_STRING("Sand Veil"),
         .description = COMPOUND_STRING(
-            "The Defending Pokémon is\n"
-            "now Poisoned (10 HP/turn)."),
-            .power = 30,
-        .effect = EFFECT_TCG_INFLICT_POISON,
+            "Foe must flip a coin to hit\n"
+            "during their next turn."),
+    #if B_UPDATED_MOVE_DATA >= GEN_5
+        .power = 0,
+    #elif B_UPDATED_MOVE_DATA == GEN_4
+        .power = 0,
+    #else
+        .power = 0,
+    #endif
+        .effect = EFFECT_TCG_BLIND_TARGET,
         .type = TYPE_FIGHTING,
         .accuracy = 95,
         .pp = B_UPDATED_MOVE_DATA >= GEN_5 ? 10 : 25,
@@ -721,7 +727,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
             "opponent's next turn."),
         .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
         .power = 10,
-        .type = B_UPDATED_MOVE_TYPES >= GEN_2 ? TYPE_GROUND : TYPE_NORMAL,
+        .type = TYPE_FIGHTING,
         .accuracy = 100,
         .pp = 15,
         .target = TARGET_SELECTED,
@@ -745,7 +751,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
             "Defending Pokémon."),
         .effect = EFFECT_HIT,
         .power = 10,
-        .type = TYPE_NORMAL,
+        .type = TYPE_WATER,
         .accuracy = 100,
         .pp = 15,
         .target = TARGET_SELECTED,
@@ -768,7 +774,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
             "Defending Pokémon."),
         .effect = EFFECT_HIT,
         .power = 10,
-        .type = TYPE_NORMAL,
+        .type = TYPE_WATER,
         .accuracy = 100,
         .pp = 25,
         .target = TARGET_SELECTED,
@@ -813,7 +819,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
             "Defending Pokémon."),
         .effect = EFFECT_HIT,
         .power = 50,
-        .type = TYPE_NORMAL,
+        .type = TYPE_GRASS,
         .accuracy = 30,
         .pp = 5,
         .target = TARGET_SELECTED,
@@ -834,7 +840,13 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .description = COMPOUND_STRING(
             "Deals 10 HP damage to the\n"
             "Defending Pokémon."),
-            .power = 10,
+    #if B_UPDATED_MOVE_DATA >= GEN_7
+        .power = 10,
+    #elif B_UPDATED_MOVE_DATA >= GEN_5
+        .power = 10,
+    #else
+        .power = 10,
+    #endif
         .effect = EFFECT_HIT,
         .type = TYPE_NORMAL,
         .accuracy = B_UPDATED_MOVE_DATA >= GEN_5 ? 100 : 95,
@@ -858,7 +870,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
             "Defending mon is Paralyzed."),
         .effect = EFFECT_TCG_INFLICT_PARALYSIS,
         .power = 20,
-        .type = TYPE_NORMAL,
+        .type = TYPE_WATER,
         .accuracy = 100,
         .pp = 15,
         .target = TARGET_SELECTED,
@@ -883,7 +895,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
             "Defending mon is Paralyzed."),
         .effect = EFFECT_TCG_INFLICT_PARALYSIS,
         .power = 20,
-        .type = TYPE_NORMAL,
+        .type = TYPE_GRASS,
         .accuracy = B_UPDATED_MOVE_DATA >= GEN_5 ? 90 : 85,
         .pp = 20,
         .target = TARGET_SELECTED,
@@ -907,7 +919,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
             "takes 20 HP recoil damage."),
         .effect = EFFECT_TCG_SELF_DAMAGE_COIN,
         .power = 50,
-        .type = TYPE_NORMAL,
+        .type = TYPE_FIRE,
         .accuracy = 85,
         .pp = 20,
         .target = TARGET_SELECTED,
@@ -930,8 +942,8 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
             "Flip a coin. If heads, this\n"
             "attack deals +20 damage."),
         .effect = EFFECT_TCG_COIN_DAMAGE_BONUS,
-        .power = B_UPDATED_MOVE_DATA >= GEN_5 ? 120 : 90,
-        .type = TYPE_NORMAL,
+        .power = 30,
+        .type = TYPE_GRASS,
         .accuracy = 100,
         .pp = B_UPDATED_MOVE_DATA >= GEN_5 ? 10 : 20,
         .target = TARGET_RANDOM,
@@ -954,7 +966,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
             "Powerful strike; user also\n"
             "takes 20 HP recoil damage."),
         .effect = EFFECT_TCG_SELF_DAMAGE_COIN,
-        .power = B_UPDATED_MOVE_DATA >= GEN_2 ? 120 : 100,
+        .power = 40,
         .type = TYPE_NORMAL,
         .accuracy = 100,
         .pp = 15,
@@ -973,12 +985,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_TAIL_WHIP] =
     {
-        .name = COMPOUND_STRING("Mysterious P"),
+        .name = COMPOUND_STRING("Ram"),
         .description = COMPOUND_STRING(
-            "Flip a coin. If heads, the\n"
-            "Defending mon is Confused."),
-        .effect = EFFECT_TCG_INFLICT_CONFUSION,
-        .power = 20,
+            "Deals 10 HP damage to the\n"
+            "Defending Pokémon."),
+        .effect = EFFECT_HIT,
+        .power = 10,
         .type = TYPE_NORMAL,
         .accuracy = 100,
         .pp = 30,
@@ -1002,7 +1014,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
             "Defending mon is Poisoned."),
         .effect = EFFECT_TCG_INFLICT_POISON,
         .power = 10,
-        .type = TYPE_POISON,
+        .type = TYPE_GRASS,
         .accuracy = 100,
         .pp = 35,
         .target = TARGET_SELECTED,
@@ -1023,7 +1035,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
             "times number of heads."),
         .effect = EFFECT_TCG_MULTI_COIN_HIT,
         .power = 30,
-        .type = TYPE_BUG,
+        .type = TYPE_NORMAL,
         .accuracy = 100,
         .pp = 20,
         .target = TARGET_SELECTED,
@@ -1046,8 +1058,8 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
             "Flip coins: deals 20 damage\n"
             "times number of heads."),
         .effect = EFFECT_TCG_MULTI_COIN_HIT,
-        .power = B_UPDATED_MOVE_DATA >= GEN_6 ? 25 : 14,
-        .type = TYPE_BUG,
+        .power = 20,
+        .type = TYPE_ELECTRIC,
         .accuracy = B_UPDATED_MOVE_DATA >= GEN_6 ? 95 : 85,
         .pp = 20,
         .target = TARGET_SELECTED,
@@ -1092,7 +1104,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
             "Defending Pokémon."),
         .effect = EFFECT_HIT,
         .power = 10,
-        .type = B_UPDATED_MOVE_TYPES >= GEN_2 ? TYPE_DARK : TYPE_NORMAL,
+        .type = TYPE_WATER,
         .accuracy = 100,
         .pp = 25,
         .target = TARGET_SELECTED,
@@ -1135,7 +1147,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_ROAR] =
     {
-        .name = COMPOUND_STRING("Stiffen"),
+        .name = COMPOUND_STRING("Sway"),
         .description = COMPOUND_STRING(
             "Reduces damage taken during\n"
             "opponent's next turn."),
@@ -1203,7 +1215,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
             "Defending mon is Confused."),
         .effect = EFFECT_TCG_INFLICT_CONFUSION,
         .power = 0,
-        .type = TYPE_NORMAL,
+        .type = TYPE_WATER,
         .accuracy = 55,
         .pp = 20,
         .target = TARGET_SELECTED,
@@ -1229,7 +1241,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
             "Defending Pokémon."),
         .effect = EFFECT_HIT,
         .power = 20,
-        .type = TYPE_NORMAL,
+        .type = TYPE_ELECTRIC,
         .accuracy = 90,
         .pp = 20,
         .target = TARGET_SELECTED,
@@ -1283,7 +1295,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
             "attack deals +20 damage."),
         .effect = EFFECT_TCG_COIN_DAMAGE_BONUS,
         .power = 20,
-        .type = TYPE_POISON,
+        .type = TYPE_GRASS,
         .accuracy = 100,
         .pp = 30,
         .target = TARGET_BOTH,
@@ -1324,7 +1336,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
             "Discard 1 Energy attached\n"
             "to this Pokémon to attack."),
         .effect = EFFECT_TCG_DISCARD_USER_ENERGY,
-        .power = B_UPDATED_MOVE_DATA >= GEN_6 ? 90 : 95,
+        .power = 50,
         .type = TYPE_FIRE,
         .accuracy = 100,
         .pp = 15,
@@ -1341,11 +1353,11 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_MIST] =
     {
-        .name = COMPOUND_STRING("Poison Horn"),
+        .name = COMPOUND_STRING("Mist"),
         .description = COMPOUND_STRING(
-            "The Defending Pokémon is\n"
-            "now Poisoned (10 HP/turn)."),
-        .effect = EFFECT_TCG_INFLICT_POISON,
+            "Creates a mist that stops\n"
+            "lowering of allies' stats."),
+        .effect = EFFECT_MIST,
         .power = 0,
         .type = TYPE_ICE,
         .accuracy = 0,
@@ -1393,7 +1405,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
             "Deals +10 extra damage for\n"
             "each extra Energy attached."),
         .effect = EFFECT_TCG_ENERGY_BOOST,
-        .power = B_UPDATED_MOVE_DATA >= GEN_6 ? 110 : 120,
+        .power = 40,
         .type = TYPE_WATER,
         .accuracy = 80,
         .pp = 5,
@@ -1415,7 +1427,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
             "Deals 30 HP damage to the\n"
             "Defending Pokémon."),
         .effect = EFFECT_HIT,
-        .power = B_UPDATED_MOVE_DATA >= GEN_6 ? 90 : 95,
+        .power = 30,
         .type = TYPE_WATER,
         .accuracy = 100,
         .pp = 15,
@@ -1439,8 +1451,8 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
             "Flip a coin. If heads, the\n"
             "Defending mon is Paralyzed."),
         .effect = EFFECT_TCG_INFLICT_PARALYSIS,
-        .power = B_UPDATED_MOVE_DATA >= GEN_6 ? 90 : 95,
-        .type = TYPE_ICE,
+        .power = 20,
+        .type = TYPE_WATER,
         .accuracy = 100,
         .pp = 10,
         .target = TARGET_SELECTED,
@@ -1461,8 +1473,8 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
             "Deals 10 HP damage to 1 of\n"
             "opponent's Benched Pokémon."),
         .effect = EFFECT_TCG_BENCH_SNIPER,
-        .power = B_UPDATED_MOVE_DATA >= GEN_6 ? 110 : 120,
-        .type = TYPE_ICE,
+        .power = 50,
+        .type = TYPE_WATER,
         .accuracy = B_UPDATED_MOVE_DATA >= GEN_2 ? 70 : 90,
         .pp = 5,
         .target = TARGET_BOTH,
@@ -1486,7 +1498,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
             "Defending mon is Confused."),
         .effect = EFFECT_TCG_INFLICT_CONFUSION,
         .power = 20,
-        .type = TYPE_PSYCHIC,
+        .type = TYPE_GRASS,
         .accuracy = 100,
         .pp = 20,
         .target = TARGET_SELECTED,
@@ -1529,7 +1541,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
             "Defending Pokémon."),
         .effect = EFFECT_HIT,
         .power = 50,
-        .type = TYPE_ICE,
+        .type = TYPE_WATER,
         .accuracy = 100,
         .pp = 20,
         .target = TARGET_SELECTED,
@@ -1550,7 +1562,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
             "to the Defending Pokémon."),
         .effect = EFFECT_TCG_DISCARD_TARGET_ENERGY,
         .power = 20,
-        .type = TYPE_NORMAL,
+        .type = TYPE_WATER,
         .accuracy = 90,
         .pp = 5,
         .target = TARGET_SELECTED,
@@ -1573,7 +1585,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
             "Defending Pokémon."),
         .effect = EFFECT_HIT,
         .power = 10,
-        .type = TYPE_FLYING,
+        .type = TYPE_NORMAL,
         .accuracy = 100,
         .pp = 35,
         .target = TARGET_SELECTED,
@@ -1595,7 +1607,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
             "Defending Pokémon."),
         .effect = EFFECT_HIT,
         .power = 40,
-        .type = TYPE_FLYING,
+        .type = TYPE_NORMAL,
         .accuracy = 100,
         .pp = 20,
         .target = TARGET_SELECTED,
@@ -1640,8 +1652,8 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .description = COMPOUND_STRING(
             "Deals 20 HP damage to the\n"
             "Defending Pokémon."),
-        .effect = B_UPDATED_MOVE_DATA >= GEN_3 ? EFFECT_LOW_KICK : EFFECT_HIT,
-        .power = B_UPDATED_MOVE_DATA >= GEN_3 ? 1 : 50,
+        .effect = EFFECT_HIT,
+        .power = 20,
         .type = TYPE_FIGHTING,
         .accuracy = B_UPDATED_MOVE_DATA >= GEN_3 ? 100 : 90,
         .pp = 20,
@@ -1659,12 +1671,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_COUNTER] =
     {
-        .name = COMPOUND_STRING("Spit Poison"),
+        .name = COMPOUND_STRING("Rolling Need"),
         .description = COMPOUND_STRING(
-            "Flip a coin. If heads, the\n"
-            "Defending mon is Poisoned."),
-        .effect = EFFECT_TCG_INFLICT_POISON,
-        .power = 0,
+            "Flip a coin. If heads, this\n"
+            "attack deals +20 damage."),
+        .effect = EFFECT_TCG_COIN_DAMAGE_BONUS,
+        .power = 40,
         .type = TYPE_FIGHTING,
         .accuracy = 100,
         .pp = 20,
@@ -1717,11 +1729,11 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_STRENGTH] =
     {
-        .name = COMPOUND_STRING("Terror Strik"),
+        .name = COMPOUND_STRING("Nasty Goo"),
         .description = COMPOUND_STRING(
-            "Deals 10 HP damage to 1 of\n"
-            "opponent's Benched Pokémon."),
-        .effect = EFFECT_TCG_BENCH_SNIPER,
+            "Flip a coin. If heads, the\n"
+            "Defending mon is Paralyzed."),
+        .effect = EFFECT_TCG_INFLICT_PARALYSIS,
         .power = 10,
         .type = TYPE_NORMAL,
         .accuracy = 100,
@@ -1746,7 +1758,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
             "this Pokémon."),
         .effect = EFFECT_TCG_HEAL_USER,
         .power = 40,
-        .type = TYPE_GRASS,
+        .type = TYPE_FIGHTING,
         .accuracy = 100,
         .pp = B_UPDATED_MOVE_DATA >= GEN_4 ? 25 : 20,
         .target = TARGET_SELECTED,
@@ -1811,12 +1823,17 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_GROWTH] =
     {
-        .name = COMPOUND_STRING("Deadly Poiso"),
+        .name = COMPOUND_STRING("Growth"),
         .description = COMPOUND_STRING(
-            "Flip a coin. If heads, this\n"
-            "attack deals +20 damage."),
-        .effect = EFFECT_TCG_COIN_DAMAGE_BONUS,
-        .power = 30,
+        #if B_GROWTH_STAT_RAISE >= GEN_5
+            "Forces the body to grow and\n"
+            "raises Attack and Sp. Atk."),
+        #else
+            "Forces the body to grow\n"
+            "and raises Sp. Atk."),
+        #endif
+        .effect = EFFECT_GROWTH,
+        .power = 0,
         .type = B_UPDATED_MOVE_TYPES >= GEN_CHAMPIONS ? TYPE_GRASS : TYPE_NORMAL,
         .accuracy = 0,
         .pp = B_UPDATED_MOVE_DATA >= GEN_6 ? 20 : 40,
@@ -1827,6 +1844,11 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .ignoresProtect = TRUE,
         .mirrorMoveBanned = TRUE,
         .snatchAffected = TRUE,
+        .additionalEffects = ADDITIONAL_EFFECTS({
+            .moveEffect = STAT_CHANGE_EFFECT_PLUS,
+            .attack = B_UPDATED_MOVE_DATA >= GEN_5 ? 1 : 0,
+            .spAtk = 1,
+        }),
         .contestEffect = CONTEST_EFFECT_IMPROVE_CONDITION_PREVENT_NERVOUSNESS,
         .contestCategory = CONTEST_CATEGORY_BEAUTY,
         .contestComboStarterId = COMBO_STARTER_GROWTH,
@@ -1892,7 +1914,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
             "now Poisoned (10 HP/turn)."),
         .effect = EFFECT_TCG_INFLICT_POISON,
         .power = 20,
-        .type = TYPE_POISON,
+        .type = TYPE_GRASS,
         .accuracy = 75,
         .pp = 35,
         .target = TARGET_SELECTED,
@@ -1968,7 +1990,13 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .description = COMPOUND_STRING(
             "Flip coins: deals 40 damage\n"
             "times number of heads."),
-            .power = 40,
+    #if B_UPDATED_MOVE_DATA >= GEN_5
+        .power = 40,
+    #elif B_UPDATED_MOVE_DATA == GEN_4
+        .power = 40,
+    #else
+        .power = 40,
+    #endif
         .effect = EFFECT_TCG_MULTI_COIN_HIT,
         .type = TYPE_GRASS,
         .accuracy = 100,
@@ -1995,7 +2023,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
             "Defending mon is Paralyzed."),
         .effect = EFFECT_TCG_INFLICT_PARALYSIS,
         .power = 10,
-        .type = TYPE_BUG,
+        .type = TYPE_GRASS,
         .accuracy = 95,
         .pp = 40,
         .target = TARGET_BOTH,
@@ -2018,7 +2046,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
             "Defending Pokémon."),
         .effect = EFFECT_HIT,
         .power = 50,
-        .type = TYPE_DRAGON,
+        .type = TYPE_WATER,
         .accuracy = 100,
         .pp = 10,
         .target = TARGET_SELECTED,
@@ -2041,7 +2069,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
             "Discard 1 Energy attached\n"
             "to this Pokémon to attack."),
         .effect = EFFECT_TCG_DISCARD_USER_ENERGY,
-        .power = B_UPDATED_MOVE_DATA >= GEN_5 ? 35 : 15,
+        .power = 100,
         .type = TYPE_FIRE,
         .accuracy = B_UPDATED_MOVE_DATA >= GEN_5 ? 85 : 70,
         .pp = 15,
@@ -2085,7 +2113,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
             "Discard 1 Energy attached\n"
             "to this Pokémon to attack."),
         .effect = EFFECT_TCG_DISCARD_USER_ENERGY,
-        .power = B_UPDATED_MOVE_DATA >= GEN_6 ? 90 : 95,
+        .power = 50,
         .type = TYPE_ELECTRIC,
         .accuracy = 100,
         .pp = 15,
@@ -2132,7 +2160,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
             "Flip a coin. If heads, this\n"
             "attack deals +20 damage."),
         .effect = EFFECT_TCG_COIN_DAMAGE_BONUS,
-        .power = B_UPDATED_MOVE_DATA >= GEN_6 ? 110 : 120,
+        .power = 60,
         .type = TYPE_ELECTRIC,
         .accuracy = 70,
         .pp = 10,
@@ -2158,7 +2186,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
             "Defending Pokémon."),
         .effect = EFFECT_HIT,
         .power = 40,
-        .type = TYPE_ROCK,
+        .type = TYPE_FIGHTING,
         .accuracy = B_UPDATED_MOVE_DATA >= GEN_2 ? 90 : 65,
         .pp = 15,
         .target = TARGET_SELECTED,
@@ -2179,7 +2207,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
             "opponent's Benched Pokémon."),
         .effect = EFFECT_TCG_BENCH_SNIPER,
         .power = 70,
-        .type = TYPE_GROUND,
+        .type = TYPE_FIGHTING,
         .accuracy = 100,
         .pp = 10,
         .target = TARGET_FOES_AND_ALLY,
@@ -2198,12 +2226,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_FISSURE] =
     {
-        .name = COMPOUND_STRING("Stare"),
+        .name = COMPOUND_STRING("Fissure"),
         .description = COMPOUND_STRING(
-            "Bolsters defense and guards\n"
-            "against the next attack."),
-        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
-        .power = 0,
+            "A one-hit KO move that\n"
+            "drops the foe in a fissure."),
+        .effect = EFFECT_OHKO,
+        .power = 1,
         .type = TYPE_GROUND,
         .accuracy = 30,
         .pp = 5,
@@ -2227,8 +2255,14 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
             "Deals 10 HP damage to the\n"
             "Defending Pokémon."),
         .effect = EFFECT_HIT,
-            .power = 10,
-        .type = TYPE_GROUND,
+    #if B_UPDATED_MOVE_DATA >= GEN_4
+        .power = 10,
+    #elif B_UPDATED_MOVE_DATA >= GEN_2
+        .power = 10,
+    #else
+        .power = 10,
+    #endif
+        .type = TYPE_FIGHTING,
         .accuracy = 100,
         .pp = 10,
         .target = TARGET_SELECTED,
@@ -2256,7 +2290,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
             "now Poisoned (10 HP/turn)."),
         .effect = EFFECT_TCG_INFLICT_POISON,
         .power = 20,
-        .type = TYPE_POISON,
+        .type = TYPE_GRASS,
         .accuracy = B_UPDATED_MOVE_DATA >= GEN_5 ? 90 : 85,
         .pp = 10,
         .target = TARGET_SELECTED,
@@ -2276,12 +2310,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_CONFUSION] =
     {
-        .name = COMPOUND_STRING("Poison Vapor"),
+        .name = COMPOUND_STRING("Headache"),
         .description = COMPOUND_STRING(
-            "Deals 10 HP damage to 1 of\n"
-            "opponent's Benched Pokémon."),
-        .effect = EFFECT_TCG_BENCH_SNIPER,
-        .power = 10,
+            "Bolsters defense and guards\n"
+            "against the next attack."),
+        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
+        .power = 0,
         .type = TYPE_PSYCHIC,
         .accuracy = 100,
         .pp = 25,
@@ -2376,7 +2410,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
             "opponent's next turn."),
         .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
         .power = 30,
-        .type = TYPE_PSYCHIC,
+        .type = TYPE_ELECTRIC,
         .accuracy = 0,
         .pp = 30,
         .target = TARGET_USER,
@@ -2425,7 +2459,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
             "10 HP damage on this mon."),
         .effect = EFFECT_TCG_RAGE_DAMAGE_BOOST,
         .power = 10,
-        .type = TYPE_NORMAL,
+        .type = TYPE_FIGHTING,
         .accuracy = 100,
         .pp = 20,
         .target = TARGET_SELECTED,
@@ -2441,13 +2475,13 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_TELEPORT] =
     {
-        .name = COMPOUND_STRING("Retreat"),
+        .name = COMPOUND_STRING("Teleport"),
         .description = COMPOUND_STRING(
-            "Switch Active {PKMN} with\n"
-            "a Bench {PKMN}."),
-        .effect = EFFECT_TELEPORT,
+            "Deals 10 HP damage to 1 of\n"
+            "opponent's Benched Pokémon."),
+        .effect = EFFECT_TCG_BENCH_SNIPER,
         .power = 0,
-        .type = TYPE_NORMAL,
+        .type = TYPE_PSYCHIC,
         .accuracy = 0,
         .pp = 20,
         .target = TARGET_USER,
@@ -2465,12 +2499,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_NIGHT_SHADE] =
     {
-        .name = COMPOUND_STRING("Tail Wag"),
+        .name = COMPOUND_STRING("Night Shade"),
         .description = COMPOUND_STRING(
-            "Reduces damage taken during\n"
-            "opponent's next turn."),
-        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
-        .power = 0,
+            "Inflicts damage identical\n"
+            "to the user's level."),
+        .effect = EFFECT_LEVEL_DAMAGE,
+        .power = 1,
         .type = TYPE_GHOST,
         .accuracy = 100,
         .pp = 15,
@@ -2487,12 +2521,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_MIMIC] =
     {
-        .name = COMPOUND_STRING("Call for Fam"),
+        .name = COMPOUND_STRING("Big Eggsplos"),
         .description = COMPOUND_STRING(
-            "Draws 1 card from your deck\n"
-            "after attacking."),
-        .effect = EFFECT_TCG_DRAW_CARD,
-        .power = 0,
+            "Flip coins: deals 20 damage\n"
+            "times number of heads."),
+        .effect = EFFECT_TCG_MULTI_COIN_HIT,
+        .power = 20,
         .type = TYPE_NORMAL,
         .accuracy = B_UPDATED_MOVE_DATA >= GEN_3 ? 0 : 100,
         .pp = 10,
@@ -2518,11 +2552,11 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_SCREECH] =
     {
-        .name = COMPOUND_STRING("Strength in "),
+        .name = COMPOUND_STRING("Nail Flick"),
         .description = COMPOUND_STRING(
-            "Flip a coin. If heads, this\n"
-            "attack deals +20 damage."),
-        .effect = EFFECT_TCG_COIN_DAMAGE_BONUS,
+            "Deals 10 HP damage to the\n"
+            "Defending Pokémon."),
+        .effect = EFFECT_HIT,
         .power = 10,
         .type = TYPE_NORMAL,
         .accuracy = 85,
@@ -2544,12 +2578,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_DOUBLE_TEAM] =
     {
-        .name = COMPOUND_STRING("Boyfriends"),
+        .name = COMPOUND_STRING("Errand-Runni"),
         .description = COMPOUND_STRING(
-            "Flip a coin. If heads, this\n"
-            "attack deals +20 damage."),
-        .effect = EFFECT_TCG_COIN_DAMAGE_BONUS,
-        .power = 20,
+            "Draws 1 card from your deck\n"
+            "after attacking."),
+        .effect = EFFECT_TCG_DRAW_CARD,
+        .power = 0,
         .type = TYPE_NORMAL,
         .accuracy = 0,
         .pp = 15,
@@ -2583,7 +2617,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
     #endif
         .effect = EFFECT_TCG_DISCARD_USER_ENERGY,
         .power = 0,
-        .type = TYPE_NORMAL,
+        .type = TYPE_PSYCHIC,
         .accuracy = 0,
         .target = TARGET_USER,
         .priority = 0,
@@ -2609,7 +2643,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
             "opponent's next turn."),
         .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
         .power = 0,
-        .type = TYPE_NORMAL,
+        .type = TYPE_FIGHTING,
         .accuracy = 0,
         .pp = 30,
         .target = TARGET_USER,
@@ -2635,7 +2669,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
             "opponent's next turn."),
         .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
         .power = 0,
-        .type = TYPE_NORMAL,
+        .type = TYPE_GRASS,
         .accuracy = 0,
         .pp = B_UPDATED_MOVE_DATA >= GEN_6 ? 10 : 20,
         .target = TARGET_USER,
@@ -2661,7 +2695,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
             "opponent's next turn."),
         .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
         .power = 10,
-        .type = TYPE_NORMAL,
+        .type = TYPE_FIRE,
         .accuracy = 100,
         .pp = 20,
         .target = TARGET_SELECTED,
@@ -2685,7 +2719,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
             "Defending mon is Confused."),
         .effect = EFFECT_TCG_INFLICT_CONFUSION,
         .power = 10,
-        .type = TYPE_GHOST,
+        .type = TYPE_PSYCHIC,
         .accuracy = 100,
         .pp = 10,
         .target = TARGET_SELECTED,
@@ -2729,12 +2763,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_DEFENSE_CURL] =
     {
-        .name = COMPOUND_STRING("Horn Hazard"),
+        .name = COMPOUND_STRING("Smash Kick"),
         .description = COMPOUND_STRING(
-            "Flip a coin. If heads, this\n"
-            "attack deals +20 damage."),
-        .effect = EFFECT_TCG_COIN_DAMAGE_BONUS,
-        .power = 30,
+            "Deals 10 HP damage to the\n"
+            "Defending Pokémon."),
+        .effect = EFFECT_HIT,
+        .power = 10,
         .type = TYPE_NORMAL,
         .accuracy = 0,
         .pp = 40,
@@ -2787,7 +2821,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
             "opponent's next turn."),
         .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
         .power = 0,
-        .type = TYPE_PSYCHIC,
+        .type = TYPE_ELECTRIC,
         .accuracy = 0,
         .pp = 30,
         .target = TARGET_USER,
@@ -2807,12 +2841,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_HAZE] =
     {
-        .name = COMPOUND_STRING("Horn Rush"),
+        .name = COMPOUND_STRING("Haze"),
         .description = COMPOUND_STRING(
-            "Flip a coin. If heads, this\n"
-            "attack deals +20 damage."),
-        .effect = EFFECT_TCG_COIN_DAMAGE_BONUS,
-        .power = 40,
+            "Creates a black haze that\n"
+            "eliminates all stat changes."),
+        .effect = EFFECT_HAZE,
+        .power = 0,
         .type = TYPE_ICE,
         .accuracy = 0,
         .pp = 30,
@@ -2833,12 +2867,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_REFLECT] =
     {
-        .name = COMPOUND_STRING("Swift Lunge"),
+        .name = COMPOUND_STRING("Dizziness"),
         .description = COMPOUND_STRING(
-            "Flip a coin. If tails, this\n"
-            "Pokémon takes 20 HP recoil."),
-        .effect = EFFECT_TCG_SELF_DAMAGE_COIN,
-        .power = 60,
+            "Draws 1 card from your deck\n"
+            "after attacking."),
+        .effect = EFFECT_TCG_DRAW_CARD,
+        .power = 0,
         .type = TYPE_PSYCHIC,
         .accuracy = 0,
         .pp = 20,
@@ -2886,12 +2920,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_BIDE] =
     {
-        .name = COMPOUND_STRING("Ram"),
+        .name = COMPOUND_STRING("Kick Away"),
         .description = COMPOUND_STRING(
-            "Deals 10 HP damage to the\n"
-            "Defending Pokémon."),
-        .effect = EFFECT_HIT,
-        .power = 10,
+            "Deals 10 HP damage to 1 of\n"
+            "opponent's Benched Pokémon."),
+        .effect = EFFECT_TCG_BENCH_SNIPER,
+        .power = 20,
         .type = TYPE_NORMAL,
         .accuracy = (B_UPDATED_MOVE_DATA >= GEN_4 || B_UPDATED_MOVE_DATA == GEN_1) ? 0 : 100,
         .pp = 10,
@@ -2948,7 +2982,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
             "against the next attack."),
         .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
         .power = 0,
-        .type = TYPE_FLYING,
+        .type = TYPE_NORMAL,
         .accuracy = 0,
         .pp = 20,
         .target = TARGET_DEPENDS,
@@ -2979,8 +3013,8 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
             "Deals massive damage; this\n"
             "Pokémon also takes recoil."),
         .effect = EFFECT_TCG_SELFDESTRUCT,
-        .power = B_UPDATED_MOVE_DATA >= GEN_2 ? 200 : 130,
-        .type = TYPE_NORMAL,
+        .power = 60,
+        .type = TYPE_ELECTRIC,
         .accuracy = 100,
         .pp = 5,
         .target = TARGET_FOES_AND_ALLY,
@@ -2999,12 +3033,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_EGG_BOMB] =
     {
-        .name = COMPOUND_STRING("Suspicious S"),
+        .name = COMPOUND_STRING("Rear Kick"),
         .description = COMPOUND_STRING(
-            "Flip a coin. If heads, the\n"
-            "Defending mon is Confused."),
-        .effect = EFFECT_TCG_INFLICT_CONFUSION,
-        .power = 10,
+            "Deals 20 HP damage to the\n"
+            "Defending Pokémon."),
+        .effect = EFFECT_HIT,
+        .power = 20,
         .type = TYPE_NORMAL,
         .accuracy = 75,
         .pp = 10,
@@ -3027,8 +3061,8 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
             "Flip a coin. If heads, the\n"
             "Defending mon is Paralyzed."),
         .effect = EFFECT_TCG_INFLICT_PARALYSIS,
-        .power = B_UPDATED_MOVE_DATA >= GEN_6 ? 30 : 20,
-        .type = TYPE_GHOST,
+        .power = 10,
+        .type = TYPE_PSYCHIC,
         .accuracy = 100,
         .pp = 30,
         .target = TARGET_SELECTED,
@@ -3050,8 +3084,8 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
             "Flip a coin. If heads, the\n"
             "Defending mon is Poisoned."),
         .effect = EFFECT_TCG_INFLICT_POISON,
-        .power = B_UPDATED_MOVE_DATA >= GEN_6 ? 30 : 20,
-        .type = TYPE_POISON,
+        .power = 20,
+        .type = TYPE_FIRE,
         .accuracy = 70,
         .pp = 20,
         .target = TARGET_SELECTED,
@@ -3072,7 +3106,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
             "Defending mon is Poisoned."),
         .effect = EFFECT_TCG_INFLICT_POISON,
         .power = 30,
-        .type = TYPE_POISON,
+        .type = TYPE_GRASS,
         .accuracy = 100,
         .pp = 20,
         .target = TARGET_SELECTED,
@@ -3087,18 +3121,22 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_BONE_CLUB] =
     {
-        .name = COMPOUND_STRING("Nosedive"),
+        .name = COMPOUND_STRING("Bone Club"),
         .description = COMPOUND_STRING(
-            "Flip a coin. If tails, this\n"
-            "Pokémon takes 20 HP recoil."),
-        .effect = EFFECT_TCG_SELF_DAMAGE_COIN,
-        .power = 60,
+            "Clubs the foe with a bone.\n"
+            "May cause flinching."),
+        .effect = EFFECT_HIT,
+        .power = 65,
         .type = TYPE_GROUND,
         .accuracy = 85,
         .pp = 20,
         .target = TARGET_SELECTED,
         .priority = 0,
         .category = DAMAGE_CATEGORY_PHYSICAL,
+        .additionalEffects = ADDITIONAL_EFFECTS({
+            .moveEffect = MOVE_EFFECT_FLINCH,
+            .chance = 10,
+        }),
         .contestEffect = C_UPDATED_MOVE_EFFECTS >= GEN_6 ? CONTEST_EFFECT_REPETITION_NOT_BORING : CONTEST_EFFECT_STARTLE_MON_WITH_JUDGES_ATTENTION,
         .contestCategory = CONTEST_CATEGORY_TOUGH,
         .contestComboStarterId = COMBO_STARTER_BONE_CLUB,
@@ -3113,7 +3151,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
             "Discard 1 Energy attached\n"
             "to this Pokémon to attack."),
         .effect = EFFECT_TCG_DISCARD_USER_ENERGY,
-        .power = B_UPDATED_MOVE_DATA >= GEN_6 ? 110 : 120,
+        .power = 80,
         .type = TYPE_FIRE,
         .accuracy = 85,
         .pp = 5,
@@ -3183,7 +3221,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
             "Defending Pokémon."),
         .effect = EFFECT_HIT,
         .power = 20,
-        .type = TYPE_NORMAL,
+        .type = TYPE_FIGHTING,
         .accuracy = 0,
         .pp = 20,
         .target = TARGET_BOTH,
@@ -3204,8 +3242,8 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
             "Deals 20 HP damage to the\n"
             "Defending Pokémon."),
         .effect = EFFECT_HIT,
-        .power = B_UPDATED_MOVE_DATA >= GEN_6 ? 130 : 100,
-        .type = TYPE_NORMAL,
+        .power = 20,
+        .type = TYPE_WATER,
         .accuracy = 100,
         .pp = B_UPDATED_MOVE_DATA >= GEN_6 ? 10 : 15,
         .target = TARGET_SELECTED,
@@ -3231,7 +3269,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
             "times number of heads."),
         .effect = EFFECT_TCG_MULTI_COIN_HIT,
         .power = 30,
-        .type = TYPE_NORMAL,
+        .type = TYPE_WATER,
         .accuracy = 100,
         .pp = 15,
         .target = TARGET_SELECTED,
@@ -3247,12 +3285,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_CONSTRICT] =
     {
-        .name = COMPOUND_STRING("Flitter"),
+        .name = COMPOUND_STRING("Shell Attack"),
         .description = COMPOUND_STRING(
-            "Deals 10 HP damage to 1 of\n"
-            "opponent's Benched Pokémon."),
-        .effect = EFFECT_TCG_BENCH_SNIPER,
-        .power = 0,
+            "Deals 20 HP damage to the\n"
+            "Defending Pokémon."),
+        .effect = EFFECT_HIT,
+        .power = 20,
         .type = TYPE_NORMAL,
         .accuracy = 100,
         .pp = 35,
@@ -3275,7 +3313,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
             "attacks on their next turn."),
         .effect = EFFECT_TCG_DISABLE_MOVE,
         .power = 0,
-        .type = TYPE_PSYCHIC,
+        .type = TYPE_WATER,
         .accuracy = 0,
         .pp = 20,
         .target = TARGET_USER,
@@ -3295,7 +3333,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_KINESIS] =
     {
-        .name = COMPOUND_STRING("Sprout"),
+        .name = COMPOUND_STRING("Third Eye"),
         .description = COMPOUND_STRING(
             "Draws 1 card from your deck\n"
             "after attacking."),
@@ -3319,12 +3357,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_SOFT_BOILED] =
     {
-        .name = COMPOUND_STRING("Foul Odor"),
+        .name = COMPOUND_STRING("Hide"),
         .description = COMPOUND_STRING(
-            "The Defending Pokémon is\n"
-            "now Confused."),
-        .effect = EFFECT_TCG_INFLICT_CONFUSION,
-        .power = 20,
+            "Reduces damage taken during\n"
+            "opponent's next turn."),
+        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
+        .power = 0,
         .type = TYPE_NORMAL,
         .accuracy = 0,
         .pp = B_UPDATED_MOVE_DATA >= GEN_9 ? 5 : 10,
@@ -3350,7 +3388,13 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .description = COMPOUND_STRING(
             "Deals 50 HP damage to the\n"
             "Defending Pokémon."),
-            .power = 50,
+    #if B_UPDATED_MOVE_DATA >= GEN_5
+        .power = 50,
+    #elif B_UPDATED_MOVE_DATA == GEN_4
+        .power = 50,
+    #else
+        .power = 50,
+    #endif
         .effect = EFFECT_HIT,
         .type = TYPE_FIGHTING,
         .accuracy = 90,
@@ -3370,10 +3414,10 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_GLARE] =
     {
-        .name = COMPOUND_STRING("Petal Whirlw"),
+        .name = COMPOUND_STRING("Flop"),
         .description = COMPOUND_STRING(
-            "Flip coins: deals 30 damage\n"
-            "times number of heads."),
+            "Deals 10 HP damage to the\n"
+            "Defending Pokémon."),
     #if B_UPDATED_MOVE_DATA >= GEN_6
         .accuracy = 100,
     #elif B_UPDATED_MOVE_DATA == GEN_5
@@ -3381,8 +3425,8 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
     #else
         .accuracy = 75,
     #endif
-        .effect = EFFECT_TCG_MULTI_COIN_HIT,
-        .power = 30,
+        .effect = EFFECT_HIT,
+        .power = 10,
         .type = TYPE_NORMAL,
         .pp = 30,
         .target = TARGET_SELECTED,
@@ -3437,7 +3481,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
     #endif
         .effect = EFFECT_TCG_INFLICT_POISON,
         .power = 0,
-        .type = TYPE_POISON,
+        .type = TYPE_GRASS,
         .pp = 40,
         .target = B_UPDATED_MOVE_DATA >= GEN_5 ? TARGET_BOTH : TARGET_SELECTED,
         .priority = 0,
@@ -3454,12 +3498,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_BARRAGE] =
     {
-        .name = COMPOUND_STRING("Scatter Spor"),
+        .name = COMPOUND_STRING("Rolling Tack"),
         .description = COMPOUND_STRING(
-            "Draws 1 card from your deck\n"
-            "after attacking."),
-        .effect = EFFECT_TCG_DRAW_CARD,
-        .power = 0,
+            "Deals 20 HP damage to the\n"
+            "Defending Pokémon."),
+        .effect = EFFECT_HIT,
+        .power = 20,
         .type = TYPE_NORMAL,
         .accuracy = 85,
         .pp = 20,
@@ -3482,8 +3526,8 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
             "Heals 20 HP of damage from\n"
             "this Pokémon."),
         .effect = EFFECT_TCG_HEAL_USER,
-        .power = B_UPDATED_MOVE_DATA >= GEN_7 ? 80 : 20,
-        .type = TYPE_BUG,
+        .power = 10,
+        .type = TYPE_GRASS,
         .accuracy = 100,
         .pp = B_UPDATED_MOVE_DATA >= GEN_7 ? 10 : 15,
         .target = TARGET_SELECTED,
@@ -3501,11 +3545,11 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_LOVELY_KISS] =
     {
-        .name = COMPOUND_STRING("Toxic Spore"),
+        .name = COMPOUND_STRING("Gnaw"),
         .description = COMPOUND_STRING(
-            "The Defending Pokémon is\n"
-            "now Poisoned (10 HP/turn)."),
-        .effect = EFFECT_TCG_INFLICT_POISON,
+            "Deals 10 HP damage to the\n"
+            "Defending Pokémon."),
+        .effect = EFFECT_HIT,
         .power = 10,
         .type = TYPE_NORMAL,
         .accuracy = 75,
@@ -3526,12 +3570,22 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_SKY_ATTACK] =
     {
-        .name = COMPOUND_STRING("Stir Up Twis"),
+        .name = COMPOUND_STRING("Sky Attack"),
+    #if B_UPDATED_MOVE_DATA >= GEN_3
         .description = COMPOUND_STRING(
-            "Deals 10 HP damage to 1 of\n"
-            "opponent's Benched Pokémon."),
-        .effect = EFFECT_TCG_BENCH_SNIPER,
-        .power = 20,
+            "2-turn move. May flinch and\n"
+            "has a high critical-hit rate."),
+        .additionalEffects = ADDITIONAL_EFFECTS({
+            .moveEffect = MOVE_EFFECT_FLINCH,
+            .chance = 30,
+        }),
+    #else
+        .description = COMPOUND_STRING(
+            "Searches out weak spots,\n"
+            "then strikes the next turn."),
+    #endif
+        .effect = EFFECT_TWO_TURNS_ATTACK,
+        .power = 140,
         .type = TYPE_FLYING,
         .accuracy = 90,
         .pp = 5,
@@ -3552,12 +3606,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_TRANSFORM] =
     {
-        .name = COMPOUND_STRING("Rainbow Powd"),
+        .name = COMPOUND_STRING("Stun Needle"),
         .description = COMPOUND_STRING(
             "Flip a coin. If heads, the\n"
-            "Defending mon is Poisoned."),
-        .effect = EFFECT_TCG_INFLICT_POISON,
-        .power = 20,
+            "Defending mon is Paralyzed."),
+        .effect = EFFECT_TCG_INFLICT_PARALYSIS,
+        .power = 30,
         .type = TYPE_NORMAL,
         .accuracy = 0,
         .pp = 10,
@@ -3589,7 +3643,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
             "Flip a coin. If heads, the\n"
             "Defending mon is Paralyzed."),
         .effect = EFFECT_TCG_INFLICT_PARALYSIS,
-        .power = B_UPDATED_MOVE_DATA >= GEN_6 ? 40 : 20,
+        .power = 10,
         .type = TYPE_WATER,
         .accuracy = 100,
         .pp = 30,
@@ -3655,12 +3709,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_FLASH] =
     {
-        .name = COMPOUND_STRING("Venom Powder"),
+        .name = COMPOUND_STRING("Mischief"),
         .description = COMPOUND_STRING(
-            "Flip a coin. If heads, the\n"
-            "Defending mon is Poisoned."),
-        .effect = EFFECT_TCG_INFLICT_POISON,
-        .power = 10,
+            "Bolsters defense and guards\n"
+            "against the next attack."),
+        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
+        .power = 0,
         .type = TYPE_NORMAL,
         .accuracy = B_UPDATED_MOVE_DATA >= GEN_4 ? 100 : 70,
         .pp = 20,
@@ -3701,10 +3755,10 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_SPLASH] =
     {
-        .name = COMPOUND_STRING("Sway"),
+        .name = COMPOUND_STRING("Focused One "),
         .description = COMPOUND_STRING(
-            "Reduces damage taken during\n"
-            "opponent's next turn."),
+            "Bolsters defense and guards\n"
+            "against the next attack."),
         .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
         .power = 0,
         .type = TYPE_NORMAL,
@@ -3726,11 +3780,11 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_ACID_ARMOR] =
     {
-        .name = COMPOUND_STRING("Regeneration"),
+        .name = COMPOUND_STRING("Acid Armor"),
         .description = COMPOUND_STRING(
-            "Heals 20 HP of damage from\n"
-            "this Pokémon."),
-        .effect = EFFECT_TCG_HEAL_USER,
+            "Liquifies the user's body\n"
+            "to sharply raise Defense."),
+        .effect = EFFECT_STAT_CHANGE,
         .power = 0,
         .type = TYPE_POISON,
         .accuracy = 0,
@@ -3747,6 +3801,10 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .contestComboStarterId = 0,
         .contestComboMoves = {0},
         .battleAnimScript = gBattleAnimMove_AcidArmor,
+        .additionalEffects = ADDITIONAL_EFFECTS({
+            .moveEffect = STAT_CHANGE_EFFECT_PLUS,
+            .defense = 2,
+        }),
         .validApprenticeMove = TRUE,
     },
 
@@ -3757,7 +3815,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
             "Deals 40 HP damage to the\n"
             "Defending Pokémon."),
         .effect = EFFECT_HIT,
-        .power = B_UPDATED_MOVE_DATA >= GEN_6 ? 100 : 90,
+        .power = 40,
         .type = TYPE_WATER,
         #if B_UPDATED_MOVE_DATA >= GEN_CHAMPIONS
             .accuracy = 95,
@@ -3782,12 +3840,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_EXPLOSION] =
     {
-        .name = COMPOUND_STRING("Dissolve"),
+        .name = COMPOUND_STRING("Punch"),
         .description = COMPOUND_STRING(
-            "Discards 1 Energy attached\n"
-            "to the Defending Pokémon."),
-        .effect = EFFECT_TCG_DISCARD_TARGET_ENERGY,
-        .power = B_UPDATED_MOVE_DATA >= GEN_2 ? 250 : 170,
+            "Deals 20 HP damage to the\n"
+            "Defending Pokémon."),
+        .effect = EFFECT_HIT,
+        .power = 20,
         .type = TYPE_NORMAL,
         .accuracy = 100,
         .pp = 5,
@@ -3813,7 +3871,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
             "times number of heads."),
         .effect = EFFECT_TCG_MULTI_COIN_HIT,
         .power = 10,
-        .type = TYPE_NORMAL,
+        .type = TYPE_FIGHTING,
         .accuracy = 80,
         .pp = 15,
         .target = TARGET_SELECTED,
@@ -3836,7 +3894,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
             "times number of heads."),
         .effect = EFFECT_TCG_MULTI_COIN_HIT,
         .power = 30,
-        .type = TYPE_GROUND,
+        .type = TYPE_FIGHTING,
         .accuracy = 90,
         .pp = 10,
         .target = TARGET_SELECTED,
@@ -3859,7 +3917,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
             "this Pokémon."),
         .effect = EFFECT_TCG_HEAL_USER,
         .power = 0,
-        .type = TYPE_PSYCHIC,
+        .type = TYPE_NORMAL,
         .accuracy = 0,
         .pp = B_UPDATED_MOVE_DATA >= GEN_9 ? 5 : 10,
         .target = TARGET_USER,
@@ -3880,12 +3938,22 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_ROCK_SLIDE] =
     {
-        .name = COMPOUND_STRING("Lure"),
+        .name = COMPOUND_STRING("Rock Slide"),
+    #if B_UPDATED_MOVE_DATA >= GEN_2
         .description = COMPOUND_STRING(
-            "Deals 10 HP damage to 1 of\n"
-            "opponent's Benched Pokémon."),
-        .effect = EFFECT_TCG_BENCH_SNIPER,
-        .power = 0,
+            "Large boulders are hurled.\n"
+            "May cause flinching."),
+        .additionalEffects = ADDITIONAL_EFFECTS({
+            .moveEffect = MOVE_EFFECT_FLINCH,
+            .chance = 30,
+        }),
+    #else
+        .description = COMPOUND_STRING(
+            "Hits the foes with an\n"
+            "avalanche of boulders."),
+    #endif
+        .effect = EFFECT_HIT,
+        .power = 75,
         .type = TYPE_ROCK,
         .accuracy = 90,
         .pp = 10,
@@ -3926,12 +3994,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_SHARPEN] =
     {
-        .name = COMPOUND_STRING("Sticky Hands"),
+        .name = COMPOUND_STRING("Snivel"),
         .description = COMPOUND_STRING(
-            "Flip a coin. If heads, this\n"
-            "attack deals +20 damage."),
-        .effect = EFFECT_TCG_COIN_DAMAGE_BONUS,
-        .power = 10,
+            "Reduces damage taken during\n"
+            "opponent's next turn."),
+        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
+        .power = 0,
         .type = TYPE_NORMAL,
         .accuracy = 0,
         .pp = 30,
@@ -3952,11 +4020,11 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_CONVERSION] =
     {
-        .name = COMPOUND_STRING("Nasty Goo"),
+        .name = COMPOUND_STRING("Sharp Claws"),
         .description = COMPOUND_STRING(
-            "Flip a coin. If heads, the\n"
-            "Defending mon is Paralyzed."),
-        .effect = EFFECT_TCG_INFLICT_PARALYSIS,
+            "Flip a coin. If heads, this\n"
+            "attack deals +20 damage."),
+        .effect = EFFECT_TCG_COIN_DAMAGE_BONUS,
         .power = 10,
         .type = TYPE_NORMAL,
         .accuracy = 0,
@@ -4030,8 +4098,8 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
             "Deals 30 HP damage to the\n"
             "Defending Pokémon."),
         .effect = EFFECT_HIT,
-        .power = B_UPDATED_MOVE_DATA == GEN_CHAMPIONS ? 80 : 70,
-        .type = TYPE_NORMAL,
+        .power = 30,
+        .type = TYPE_FIGHTING,
         .accuracy = 100,
         .criticalHitStage = B_UPDATED_MOVE_DATA >= GEN_3 ? 1 : 2,
         .pp = 20,
@@ -4050,12 +4118,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_SUBSTITUTE] =
     {
-        .name = COMPOUND_STRING("Sludge Punch"),
+        .name = COMPOUND_STRING("Tailspin Att"),
         .description = COMPOUND_STRING(
-            "The Defending Pokémon is\n"
-            "now Poisoned (10 HP/turn)."),
-        .effect = EFFECT_TCG_INFLICT_POISON,
-        .power = 20,
+            "Powerful strike; user also\n"
+            "takes 20 HP recoil damage."),
+        .effect = EFFECT_TCG_SELF_DAMAGE_COIN,
+        .power = 40,
         .type = TYPE_NORMAL,
         .accuracy = 0,
         .pp = 10,
@@ -4077,18 +4145,22 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_STRUGGLE] =
     {
-        .name = COMPOUND_STRING("Big Eggsplos"),
+        .name = COMPOUND_STRING("Struggle"),
         .description = COMPOUND_STRING(
-            "Flip coins: deals 20 damage\n"
-            "times number of heads."),
+            "Used only if all PP are gone.\n"
+            "Also hurts the user a little."),
         .effect = B_UPDATED_MOVE_DATA >= GEN_4 ? EFFECT_STRUGGLE : EFFECT_RECOIL,
     #if B_UPDATED_MOVE_DATA >= GEN_4
+        .additionalEffects = ADDITIONAL_EFFECTS({
+            .moveEffect = MOVE_EFFECT_RECOIL_HP_25,
+            .self = TRUE,
+        }),
     #elif B_UPDATED_MOVE_DATA >= GEN_2
         .argument = { .recoilPercentage = 25 },
     #else
         .argument = { .recoilPercentage = 50 },
     #endif
-        .power = 20,
+        .power = 50,
         .type = B_UPDATED_MOVE_TYPES >= GEN_2 ? TYPE_MYSTERY : TYPE_NORMAL,
         .accuracy = B_UPDATED_MOVE_DATA >= GEN_4 ? 0 : 100,
         .pp = B_UPDATED_MOVE_DATA >= GEN_2 ? 1: 10,
@@ -4148,12 +4220,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_TRIPLE_KICK] =
     {
-        .name = COMPOUND_STRING("Foul Gas"),
+        .name = COMPOUND_STRING("Dig Under"),
         .description = COMPOUND_STRING(
-            "Flip a coin. If heads, the\n"
-            "Defending mon is Poisoned."),
-        .effect = EFFECT_TCG_INFLICT_POISON,
-        .power = 10,
+            "Deals 10 HP damage to 1 of\n"
+            "opponent's Benched Pokémon."),
+        .effect = EFFECT_TCG_BENCH_SNIPER,
+        .power = 0,
         .type = TYPE_FIGHTING,
         .accuracy = 90,
         .pp = 10,
@@ -4172,11 +4244,11 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_THIEF] =
     {
-        .name = COMPOUND_STRING("Confusion Ga"),
+        .name = COMPOUND_STRING("Thief"),
         .description = COMPOUND_STRING(
-            "Flip a coin. If heads, the\n"
-            "Defending mon is Confused."),
-        .effect = EFFECT_TCG_INFLICT_CONFUSION,
+            "While attacking, it\n"
+            "steals the foe's held item."),
+        .effect = EFFECT_STEAL_ITEM,
         .power = B_UPDATED_MOVE_DATA >= GEN_6 ? 60 : 40,
         .type = TYPE_DARK,
         .accuracy = 100,
@@ -4200,12 +4272,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_SPIDER_WEB] =
     {
-        .name = COMPOUND_STRING("Gas Explosio"),
+        .name = COMPOUND_STRING("Spider Web"),
         .description = COMPOUND_STRING(
-            "Powerful strike; user also\n"
-            "takes 20 HP recoil damage."),
-        .effect = EFFECT_TCG_SELF_DAMAGE_COIN,
-        .power = 40,
+            "Ensnares the foe to stop it\n"
+            "from fleeing or switching."),
+        .effect = EFFECT_MEAN_LOOK,
+        .power = 0,
         .type = TYPE_BUG,
         .accuracy = 0,
         .pp = 10,
@@ -4225,12 +4297,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_MIND_READER] =
     {
-        .name = COMPOUND_STRING("Mass Explosi"),
+        .name = COMPOUND_STRING("Afternoon Na"),
         .description = COMPOUND_STRING(
-            "Flip coins: deals 20 damage\n"
-            "times number of heads."),
-        .effect = EFFECT_TCG_MULTI_COIN_HIT,
-        .power = 20,
+            "Draws 1 card from your deck\n"
+            "after attacking."),
+        .effect = EFFECT_TCG_DRAW_CARD,
+        .power = 0,
         .type = TYPE_NORMAL,
         .accuracy = B_UPDATED_MOVE_DATA >= GEN_4 ? 0 : 100,
         .pp = 5,
@@ -4254,7 +4326,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
             "now Asleep."),
         .effect = EFFECT_TCG_INFLICT_SLEEP,
         .power = 10,
-        .type = TYPE_GHOST,
+        .type = TYPE_PSYCHIC,
         .accuracy = B_UPDATED_MOVE_DATA >= GEN_4 ? 100 : 0,
         .pp = 15,
         .target = TARGET_SELECTED,
@@ -4272,11 +4344,11 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_FLAME_WHEEL] =
     {
-        .name = COMPOUND_STRING("Stun Gas"),
+        .name = COMPOUND_STRING("Fire Tail"),
         .description = COMPOUND_STRING(
-            "Flip a coin. If heads, the\n"
-            "Defending mon is Poisoned."),
-        .effect = EFFECT_TCG_INFLICT_POISON,
+            "Deals 20 HP damage to the\n"
+            "Defending Pokémon."),
+        .effect = EFFECT_HIT,
         .power = 20,
         .type = TYPE_FIRE,
         .accuracy = 100,
@@ -4295,12 +4367,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_SNORE] =
     {
-        .name = COMPOUND_STRING("Poison Whip"),
+        .name = COMPOUND_STRING("Spacing Out"),
         .description = COMPOUND_STRING(
-            "The Defending Pokémon is\n"
-            "now Poisoned (10 HP/turn)."),
-        .effect = EFFECT_TCG_INFLICT_POISON,
-        .power = B_UPDATED_MOVE_DATA >= GEN_6 ? 50 : 40,
+            "Heals 20 HP of damage from\n"
+            "this Pokémon."),
+        .effect = EFFECT_TCG_HEAL_USER,
+        .power = 0,
         .type = TYPE_NORMAL,
         .accuracy = 100,
         .pp = 15,
@@ -4320,12 +4392,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_CURSE] =
     {
-        .name = COMPOUND_STRING("Slashing Str"),
+        .name = COMPOUND_STRING("Curse"),
         .description = COMPOUND_STRING(
-            "Deals 40 HP damage to the\n"
-            "Defending Pokémon."),
-        .effect = EFFECT_HIT,
-        .power = 40,
+            "A move that functions\n"
+            "differently for Ghosts."),
+        .effect = EFFECT_CURSE,
+        .power = 0,
         .type = B_UPDATED_MOVE_TYPES >= GEN_5 ? TYPE_GHOST : TYPE_MYSTERY,
         .accuracy = 0,
         .pp = 10,
@@ -4340,6 +4412,15 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .contestCategory = CONTEST_CATEGORY_TOUGH,
         .contestComboStarterId = COMBO_STARTER_CURSE,
         .contestComboMoves = {0},
+        .additionalEffects = ADDITIONAL_EFFECTS({
+            .moveEffect = STAT_CHANGE_EFFECT_MINUS,
+            .speed = 1,
+        },
+        {
+            .moveEffect = STAT_CHANGE_EFFECT_PLUS,
+            .attack = 1,
+            .defense = 1,
+        }),
         .battleAnimScript = gBattleAnimMove_Curse,
         .validApprenticeMove = TRUE,
     },
@@ -4352,7 +4433,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
             "times number of heads."),
         .effect = EFFECT_TCG_MULTI_COIN_HIT,
         .power = 10,
-        .type = TYPE_NORMAL,
+        .type = TYPE_WATER,
         .accuracy = 100,
         .pp = 15,
         .target = TARGET_SELECTED,
@@ -4401,7 +4482,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
             "attack deals +20 damage."),
         .effect = EFFECT_TCG_COIN_DAMAGE_BONUS,
         .power = 20,
-        .type = TYPE_FLYING,
+        .type = TYPE_NORMAL,
         .accuracy = 95,
         .criticalHitStage = B_UPDATED_MOVE_DATA >= GEN_3 ? 1 : 2,
         .pp = 5,
@@ -4419,12 +4500,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_COTTON_SPORE] =
     {
-        .name = COMPOUND_STRING("Slicing Thro"),
+        .name = COMPOUND_STRING("Poison Seed"),
         .description = COMPOUND_STRING(
-            "Flip a coin. If heads, this\n"
-            "attack deals +20 damage."),
-        .effect = EFFECT_TCG_COIN_DAMAGE_BONUS,
-        .power = 10,
+            "The Defending Pokémon is\n"
+            "now Poisoned (10 HP/turn)."),
+        .effect = EFFECT_TCG_INFLICT_POISON,
+        .power = 0,
         .type = TYPE_GRASS,
         .accuracy = B_UPDATED_MOVE_DATA >= GEN_5 ? 100 : 85,
         .pp = 40,
@@ -4444,11 +4525,11 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_REVERSAL] =
     {
-        .name = COMPOUND_STRING("Irongrip"),
+        .name = COMPOUND_STRING("Trip Over"),
         .description = COMPOUND_STRING(
-            "Flip a coin. If heads, the\n"
-            "Defending mon is Paralyzed."),
-        .effect = EFFECT_TCG_INFLICT_PARALYSIS,
+            "Flip a coin. If heads, this\n"
+            "attack deals +20 damage."),
+        .effect = EFFECT_TCG_COIN_DAMAGE_BONUS,
         .power = 20,
         .type = TYPE_FIGHTING,
         .accuracy = 100,
@@ -4467,12 +4548,16 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_SPITE] =
     {
-        .name = COMPOUND_STRING("Fire Tail"),
+        .name = COMPOUND_STRING("Spite"),
         .description = COMPOUND_STRING(
-            "Deals 20 HP damage to the\n"
-            "Defending Pokémon."),
-        .effect = EFFECT_HIT,
-        .power = 20,
+            "Spitefully cuts the PP of\n"
+        #if B_PP_REDUCED_BY_SPITE >= GEN_4
+            "the foe's last move by 4."),
+        #else
+            "the foe's last move by 2-5."),
+        #endif
+        .effect = EFFECT_SPITE,
+        .power = 0,
         .type = TYPE_GHOST,
         .accuracy = 100,
         .pp = 10,
@@ -4492,18 +4577,26 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_POWDER_SNOW] =
     {
-        .name = COMPOUND_STRING("Tail Slap"),
+        .name = COMPOUND_STRING("Powder Snow"),
         .description = COMPOUND_STRING(
-            "Deals 20 HP damage to the\n"
-            "Defending Pokémon."),
+            "Blasts the foes with a snowy\n"
+        #if B_USE_FROSTBITE
+            "gust. May cause frostbite."),
+        #else
+            "gust. May cause freezing."),
+        #endif
         .effect = EFFECT_HIT,
-        .power = 20,
+        .power = 40,
         .type = TYPE_ICE,
         .accuracy = 100,
         .pp = 25,
         .target = TARGET_BOTH,
         .priority = 0,
         .category = DAMAGE_CATEGORY_SPECIAL,
+        .additionalEffects = ADDITIONAL_EFFECTS({
+            .moveEffect = MOVE_EFFECT_FREEZE_OR_FROSTBITE,
+            .chance = 10,
+        }),
         .contestEffect = CONTEST_EFFECT_HIGHLY_APPEALING,
         .contestCategory = CONTEST_CATEGORY_BEAUTY,
         .contestComboStarterId = COMBO_STARTER_POWDER_SNOW,
@@ -4513,12 +4606,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_PROTECT] =
     {
-        .name = COMPOUND_STRING("Fireball"),
+        .name = COMPOUND_STRING("Spookify"),
         .description = COMPOUND_STRING(
-            "Discard 1 Energy attached\n"
-            "to this Pokémon to attack."),
-        .effect = EFFECT_TCG_DISCARD_USER_ENERGY,
-        .power = 70,
+            "Bolsters defense and guards\n"
+            "against the next attack."),
+        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
+        .power = 0,
         .type = TYPE_NORMAL,
         .accuracy = 0,
         .pp = B_UPDATED_MOVE_DATA >= GEN_CHAMPIONS ? 5 : 10,
@@ -4572,12 +4665,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_SCARY_FACE] =
     {
-        .name = COMPOUND_STRING("Nail Flick"),
+        .name = COMPOUND_STRING("Slicing Wind"),
         .description = COMPOUND_STRING(
-            "Deals 10 HP damage to the\n"
-            "Defending Pokémon."),
-        .effect = EFFECT_HIT,
-        .power = 10,
+            "Deals 10 HP damage to 1 of\n"
+            "opponent's Benched Pokémon."),
+        .effect = EFFECT_TCG_BENCH_SNIPER,
+        .power = 0,
         .type = TYPE_NORMAL,
         .accuracy = B_UPDATED_MOVE_DATA >= GEN_5 ? 100 : 90,
         .pp = 10,
@@ -4596,12 +4689,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_FEINT_ATTACK] =
     {
-        .name = COMPOUND_STRING("Continuous F"),
+        .name = COMPOUND_STRING("Feint Attack"),
         .description = COMPOUND_STRING(
-            "Flip coins: deals 50 damage\n"
-            "times number of heads."),
-        .effect = EFFECT_TCG_MULTI_COIN_HIT,
-        .power = 50,
+            "Draws the foe close, then\n"
+            "strikes without fail."),
+        .effect = EFFECT_HIT,
+        .power = 60,
         .type = TYPE_DARK,
         .accuracy = 0,
         .pp = 20,
@@ -4619,12 +4712,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_SWEET_KISS] =
     {
-        .name = COMPOUND_STRING("Foxfire"),
+        .name = COMPOUND_STRING("Sweet Kiss"),
         .description = COMPOUND_STRING(
-            "Deals 10 HP damage to 1 of\n"
-            "opponent's Benched Pokémon."),
-        .effect = EFFECT_TCG_BENCH_SNIPER,
-        .power = 10,
+            "Demands a kiss with a cute\n"
+            "look. Causes confusion."),
+        .effect = EFFECT_CONFUSE,
+        .power = 0,
         .type = B_UPDATED_MOVE_TYPES >= GEN_6 ? TYPE_FAIRY : TYPE_NORMAL,
         .accuracy = 75,
         .pp = 10,
@@ -4643,12 +4736,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_BELLY_DRUM] =
     {
-        .name = COMPOUND_STRING("Mix-Up"),
+        .name = COMPOUND_STRING("Gale"),
         .description = COMPOUND_STRING(
-            "Bolsters defense and guards\n"
-            "against the next attack."),
-        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
-        .power = 0,
+            "Deals 10 HP damage to 1 of\n"
+            "opponent's Benched Pokémon."),
+        .effect = EFFECT_TCG_BENCH_SNIPER,
+        .power = 20,
         .type = TYPE_NORMAL,
         .accuracy = 0,
         .pp = 10,
@@ -4669,12 +4762,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_SLUDGE_BOMB] =
     {
-        .name = COMPOUND_STRING("Dancing Embe"),
+        .name = COMPOUND_STRING("Sludge Bomb"),
         .description = COMPOUND_STRING(
-            "Flip coins: deals 10 damage\n"
-            "times number of heads."),
-        .effect = EFFECT_TCG_MULTI_COIN_HIT,
-        .power = 10,
+            "Sludge is hurled to inflict\n"
+            "damage. May also poison."),
+        .effect = EFFECT_HIT,
+        .power = 90,
         .type = TYPE_POISON,
         .accuracy = 100,
         .pp = 10,
@@ -4682,6 +4775,10 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .priority = 0,
         .category = DAMAGE_CATEGORY_SPECIAL,
         .ballisticMove = TRUE,
+        .additionalEffects = ADDITIONAL_EFFECTS({
+            .moveEffect = MOVE_EFFECT_POISON,
+            .chance = 30,
+        }),
         .contestEffect = CONTEST_EFFECT_STARTLE_MON_WITH_JUDGES_ATTENTION,
         .contestCategory = CONTEST_CATEGORY_TOUGH,
         .contestComboStarterId = COMBO_STARTER_SLUDGE_BOMB,
@@ -4698,7 +4795,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
             "Defending Pokémon."),
         .effect = EFFECT_HIT,
         .power = 30,
-        .type = TYPE_GROUND,
+        .type = TYPE_FIGHTING,
         .accuracy = 100,
         .pp = 10,
         .target = TARGET_SELECTED,
@@ -4714,11 +4811,11 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_OCTAZOOKA] =
     {
-        .name = COMPOUND_STRING("Perplex"),
+        .name = COMPOUND_STRING("Water Power"),
         .description = COMPOUND_STRING(
-            "Draws 1 card from your deck\n"
-            "after attacking."),
-        .effect = EFFECT_TCG_DRAW_CARD,
+            "Bolsters defense and guards\n"
+            "against the next attack."),
+        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
         .power = 0,
         .type = TYPE_WATER,
         .accuracy = 85,
@@ -4737,12 +4834,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_SPIKES] =
     {
-        .name = COMPOUND_STRING("Nine Tails"),
+        .name = COMPOUND_STRING("Spikes"),
         .description = COMPOUND_STRING(
-            "Flip coins: deals 10 damage\n"
-            "times number of heads."),
-        .effect = EFFECT_TCG_MULTI_COIN_HIT,
-        .power = 10,
+            "Sets spikes that hurt a \n"
+            "foe switching in."),
+        .effect = EFFECT_SPIKES,
+        .power = 0,
         .type = TYPE_GROUND,
         .accuracy = 0,
         .pp = 20,
@@ -4765,12 +4862,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_ZAP_CANNON] =
     {
-        .name = COMPOUND_STRING("Lunge"),
+        .name = COMPOUND_STRING("Thunder Jolt"),
         .description = COMPOUND_STRING(
-            "Flip a coin. If heads, this\n"
-            "attack deals +20 damage."),
-        .effect = EFFECT_TCG_COIN_DAMAGE_BONUS,
-        .power = B_UPDATED_MOVE_DATA >= GEN_4 ? 120 : 100,
+            "Flip a coin. If tails, this\n"
+            "Pokémon takes 20 HP recoil."),
+        .effect = EFFECT_TCG_SELF_DAMAGE_COIN,
+        .power = 30,
         .type = TYPE_ELECTRIC,
         .accuracy = 50,
         .pp = 5,
@@ -4788,12 +4885,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_FORESIGHT] =
     {
-        .name = COMPOUND_STRING("Errand-Runni"),
+        .name = COMPOUND_STRING("Drill Descen"),
         .description = COMPOUND_STRING(
-            "Draws 1 card from your deck\n"
-            "after attacking."),
-        .effect = EFFECT_TCG_DRAW_CARD,
-        .power = 0,
+            "Flip a coin. If heads, this\n"
+            "attack deals +20 damage."),
+        .effect = EFFECT_TCG_COIN_DAMAGE_BONUS,
+        .power = 50,
         .type = TYPE_NORMAL,
         .accuracy = B_UPDATED_MOVE_DATA >= GEN_5 ? 0 : 100,
         .pp = 40,
@@ -4819,7 +4916,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
             "against the next attack."),
         .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
         .power = 0,
-        .type = TYPE_GHOST,
+        .type = TYPE_PSYCHIC,
         .accuracy = 0,
         .pp = 5,
         .target = TARGET_USER,
@@ -4842,12 +4939,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_PERISH_SONG] =
     {
-        .name = COMPOUND_STRING("Flare"),
+        .name = COMPOUND_STRING("Fly High"),
         .description = COMPOUND_STRING(
-            "Deals 20 HP damage to the\n"
-            "Defending Pokémon."),
-        .effect = EFFECT_HIT,
-        .power = 20,
+            "Bolsters defense and guards\n"
+            "against the next attack."),
+        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
+        .power = 0,
         .type = TYPE_NORMAL,
         .accuracy = 0,
         .pp = 5,
@@ -4869,12 +4966,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_ICY_WIND] =
     {
-        .name = COMPOUND_STRING("Flames of Ra"),
+        .name = COMPOUND_STRING("Icy Wind"),
         .description = COMPOUND_STRING(
-            "Deals +10 extra damage for\n"
-            "each extra Energy attached."),
-        .effect = EFFECT_TCG_ENERGY_BOOST,
-        .power = 40,
+            "A chilling attack that\n"
+            "lowers the foes' Speed."),
+        .effect = EFFECT_HIT,
+        .power = 55,
         .type = TYPE_ICE,
         .accuracy = 95,
         .pp = 15,
@@ -4882,6 +4979,11 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .priority = 0,
         .category = DAMAGE_CATEGORY_SPECIAL,
         .windMove = TRUE,
+        .additionalEffects = ADDITIONAL_EFFECTS({
+            .moveEffect = MOVE_EFFECT_STAT_MINUS,
+            .speed = 1,
+            .chance = 100,
+        }),
         .contestEffect = CONTEST_EFFECT_BADLY_STARTLE_PREV_MONS,
         .contestCategory = CONTEST_CATEGORY_BEAUTY,
         .contestComboStarterId = 0,
@@ -4892,12 +4994,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_DETECT] =
     {
-        .name = COMPOUND_STRING("Smash Kick"),
+        .name = COMPOUND_STRING("Earth Wave"),
         .description = COMPOUND_STRING(
-            "Deals 10 HP damage to the\n"
-            "Defending Pokémon."),
-        .effect = EFFECT_HIT,
-        .power = 10,
+            "Deals 10 HP damage to 1 of\n"
+            "opponent's Benched Pokémon."),
+        .effect = EFFECT_TCG_BENCH_SNIPER,
+        .power = 30,
         .type = TYPE_FIGHTING,
         .accuracy = 0,
         .pp = 5,
@@ -4927,11 +5029,11 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_BONE_RUSH] =
     {
-        .name = COMPOUND_STRING("Fireworks"),
+        .name = COMPOUND_STRING("Bone Rush"),
         .description = COMPOUND_STRING(
-            "Discard 1 Energy attached\n"
-            "to this Pokémon to attack."),
-        .effect = EFFECT_TCG_DISCARD_USER_ENERGY,
+            "Strikes the foe with a bone\n"
+            "in hand 2 to 5 times."),
+        .effect = EFFECT_HIT,
         .power = B_UPDATED_MOVE_DATA >= GEN_CHAMPIONS ? 30 : 25,
         .type = TYPE_GROUND,
         .accuracy = B_UPDATED_MOVE_DATA >= GEN_5 ? 90 : 80,
@@ -4949,12 +5051,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_LOCK_ON] =
     {
-        .name = COMPOUND_STRING("Flame Tail"),
+        .name = COMPOUND_STRING("Drill Dive"),
         .description = COMPOUND_STRING(
-            "Deals 30 HP damage to the\n"
+            "Deals 40 HP damage to the\n"
             "Defending Pokémon."),
         .effect = EFFECT_HIT,
-        .power = 30,
+        .power = 40,
         .type = TYPE_NORMAL,
         .accuracy = B_UPDATED_MOVE_DATA >= GEN_4 ? 0 : 100,
         .pp = 5,
@@ -4972,11 +5074,11 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_OUTRAGE] =
     {
-        .name = COMPOUND_STRING("Flame Infern"),
+        .name = COMPOUND_STRING("Outrage"),
         .description = COMPOUND_STRING(
-            "Deals +10 extra damage for\n"
-            "each extra Energy attached."),
-        .effect = EFFECT_TCG_ENERGY_BOOST,
+            "A rampage of 2 to 3 turns\n"
+            "that confuses the user."),
+        .effect = EFFECT_HIT,
         .power = B_UPDATED_MOVE_DATA >= GEN_4 ? 120 : 90,
         .type = TYPE_DRAGON,
         .accuracy = 100,
@@ -4986,6 +5088,10 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .category = DAMAGE_CATEGORY_PHYSICAL,
         .makesContact = TRUE,
         .instructBanned = TRUE,
+        .additionalEffects = ADDITIONAL_EFFECTS({
+            .moveEffect = MOVE_EFFECT_THRASH,
+            .self = TRUE,
+        }),
         .contestEffect = C_UPDATED_MOVE_EFFECTS >= GEN_6 ? CONTEST_EFFECT_USER_MORE_EASILY_STARTLED : CONTEST_EFFECT_JAMS_OTHERS_BUT_MISS_ONE_TURN,
         .contestCategory = CONTEST_CATEGORY_COOL,
         .contestComboStarterId = 0,
@@ -4996,12 +5102,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_SANDSTORM] =
     {
-        .name = COMPOUND_STRING("Kick Away"),
+        .name = COMPOUND_STRING("Sandstorm"),
         .description = COMPOUND_STRING(
-            "Deals 10 HP damage to 1 of\n"
-            "opponent's Benched Pokémon."),
-        .effect = EFFECT_TCG_BENCH_SNIPER,
-        .power = 20,
+            "Causes a sandstorm that\n"
+            "rages for 5 turns."),
+        .effect = EFFECT_WEATHER,
+        .power = 0,
         .type = TYPE_ROCK,
         .accuracy = 0,
         .pp = B_UPDATED_MOVE_DATA >= GEN_CHAMPIONS ? 5 : 10,
@@ -5023,12 +5129,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_GIGA_DRAIN] =
     {
-        .name = COMPOUND_STRING("Rear Kick"),
+        .name = COMPOUND_STRING("Fury Strikes"),
         .description = COMPOUND_STRING(
-            "Deals 20 HP damage to the\n"
-            "Defending Pokémon."),
-        .effect = EFFECT_HIT,
-        .power = B_UPDATED_MOVE_DATA >= GEN_5 ? 75 : 60,
+            "Deals 10 HP damage to 1 of\n"
+            "opponent's Benched Pokémon."),
+        .effect = EFFECT_TCG_BENCH_SNIPER,
+        .power = 0,
         .type = TYPE_GRASS,
         .accuracy = 100,
         .pp = B_UPDATED_MOVE_DATA >= GEN_4 ? 10 : 5,
@@ -5047,12 +5153,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_ENDURE] =
     {
-        .name = COMPOUND_STRING("Flame Pillar"),
+        .name = COMPOUND_STRING("Shining Fing"),
         .description = COMPOUND_STRING(
-            "Deals 10 HP damage to 1 of\n"
-            "opponent's Benched Pokémon."),
-        .effect = EFFECT_TCG_BENCH_SNIPER,
-        .power = 30,
+            "The Defending Pokémon is\n"
+            "now Asleep."),
+        .effect = EFFECT_TCG_INFLICT_SLEEP,
+        .power = 10,
         .type = TYPE_NORMAL,
         .accuracy = 0,
         .pp = 10,
@@ -5082,12 +5188,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_CHARM] =
     {
-        .name = COMPOUND_STRING("Burning Fire"),
+        .name = COMPOUND_STRING("Charm"),
         .description = COMPOUND_STRING(
-            "Deals +10 extra damage for\n"
-            "each extra Energy attached."),
-        .effect = EFFECT_TCG_ENERGY_BOOST,
-        .power = 10,
+            "Charms the foe and harshly\n"
+            "lowers its Attack."),
+        .effect = EFFECT_STAT_CHANGE,
+        .power = 0,
         .type = B_UPDATED_MOVE_TYPES >= GEN_6 ? TYPE_FAIRY : TYPE_NORMAL,
         .accuracy = 100,
         .pp = 20,
@@ -5100,6 +5206,10 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .contestCategory = CONTEST_CATEGORY_CUTE,
         .contestComboStarterId = COMBO_STARTER_CHARM,
         .contestComboMoves = {0},
+        .additionalEffects = ADDITIONAL_EFFECTS({
+            .moveEffect = STAT_CHANGE_EFFECT_MINUS,
+            .attack = 2,
+        }),
         .battleAnimScript = gBattleAnimMove_Charm,
         .validApprenticeMove = TRUE,
     },
@@ -5112,7 +5222,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
             "Defending Pokémon."),
         .effect = EFFECT_HIT,
         .power = 10,
-        .type = TYPE_ROCK,
+        .type = TYPE_NORMAL,
         .accuracy = 90,
         .pp = 20,
         .target = TARGET_SELECTED,
@@ -5131,12 +5241,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_FALSE_SWIPE] =
     {
-        .name = COMPOUND_STRING("Magma Punch"),
+        .name = COMPOUND_STRING("Dark Song"),
         .description = COMPOUND_STRING(
-            "Deals 40 HP damage to the\n"
-            "Defending Pokémon."),
-        .effect = EFFECT_HIT,
-        .power = 40,
+            "Deals 10 HP damage to 1 of\n"
+            "opponent's Benched Pokémon."),
+        .effect = EFFECT_TCG_BENCH_SNIPER,
+        .power = 20,
         .type = TYPE_NORMAL,
         .accuracy = 100,
         .pp = 40,
@@ -5154,12 +5264,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_SWAGGER] =
     {
-        .name = COMPOUND_STRING("Playing with"),
+        .name = COMPOUND_STRING("Friendship S"),
         .description = COMPOUND_STRING(
-            "Deals +10 extra damage for\n"
-            "each extra Energy attached."),
-        .effect = EFFECT_TCG_ENERGY_BOOST,
-        .power = 30,
+            "Bolsters defense and guards\n"
+            "against the next attack."),
+        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
+        .power = 0,
         .type = TYPE_NORMAL,
         .accuracy = B_UPDATED_MOVE_DATA >= GEN_7 ? 85 : 90,
         .pp = 15,
@@ -5179,12 +5289,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_MILK_DRINK] =
     {
-        .name = COMPOUND_STRING("Wildfire"),
+        .name = COMPOUND_STRING("Expand"),
         .description = COMPOUND_STRING(
-            "Bolsters defense and guards\n"
-            "against the next attack."),
+            "Reduces damage taken during\n"
+            "opponent's next turn."),
         .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
-        .power = 0,
+        .power = 10,
         .type = TYPE_NORMAL,
         .accuracy = 0,
         .pp = B_UPDATED_MOVE_DATA >= GEN_9 ? 5 : 10,
@@ -5228,12 +5338,18 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_FURY_CUTTER] =
     {
-        .name = COMPOUND_STRING("Dive Bomb"),
+        .name = COMPOUND_STRING("Fury Cutter"),
         .description = COMPOUND_STRING(
-            "Flip a coin. If heads, this\n"
-            "attack deals +20 damage."),
-            .power = 80,
-        .effect = EFFECT_TCG_COIN_DAMAGE_BONUS,
+            "An attack that intensifies\n"
+            "on each successive hit."),
+    #if B_UPDATED_MOVE_DATA >= GEN_6
+        .power = 40,
+    #elif B_UPDATED_MOVE_DATA == GEN_5
+        .power = 20,
+    #else
+        .power = 10,
+    #endif
+        .effect = EFFECT_FURY_CUTTER,
         .type = TYPE_BUG,
         .accuracy = 95,
         .pp = 20,
@@ -5252,12 +5368,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_STEEL_WING] =
     {
-        .name = COMPOUND_STRING("Dry Up"),
+        .name = COMPOUND_STRING("Steel Wing"),
         .description = COMPOUND_STRING(
-            "Bolsters defense and guards\n"
-            "against the next attack."),
-        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
-        .power = 0,
+            "Strikes the foe with hard\n"
+            "wings. May raise Defense."),
+        .effect = EFFECT_HIT,
+        .power = 70,
         .type = TYPE_STEEL,
         .accuracy = 90,
         .pp = 25,
@@ -5266,6 +5382,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .category = DAMAGE_CATEGORY_PHYSICAL,
         .makesContact = TRUE,
         .ignoresKingsRock = B_UPDATED_MOVE_FLAGS < GEN_3,
+        .additionalEffects = ADDITIONAL_EFFECTS({
+            .moveEffect = MOVE_EFFECT_STAT_PLUS,
+            .defense = 1,
+            .self = TRUE,
+            .chance = 10,
+        }),
         .contestEffect = C_UPDATED_MOVE_EFFECTS >= GEN_6 ? CONTEST_EFFECT_AFFECTED_BY_PREV_APPEAL : CONTEST_EFFECT_BETTER_IF_SAME_TYPE,
         .contestCategory = CONTEST_CATEGORY_COOL,
         .contestComboStarterId = 0,
@@ -5276,12 +5398,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_MEAN_LOOK] =
     {
-        .name = COMPOUND_STRING("Fire Wing"),
+        .name = COMPOUND_STRING("Lullaby"),
         .description = COMPOUND_STRING(
-            "Deals 50 HP damage to the\n"
-            "Defending Pokémon."),
-        .effect = EFFECT_HIT,
-        .power = 50,
+            "The Defending Pokémon is\n"
+            "now Asleep."),
+        .effect = EFFECT_TCG_INFLICT_SLEEP,
+        .power = 0,
         .type = TYPE_NORMAL,
         .accuracy = 0,
         .pp = 5,
@@ -5301,12 +5423,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_ATTRACT] =
     {
-        .name = COMPOUND_STRING("Water Power"),
+        .name = COMPOUND_STRING("Do the Wave"),
         .description = COMPOUND_STRING(
-            "Bolsters defense and guards\n"
-            "against the next attack."),
-        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
-        .power = 0,
+            "Flip a coin. If heads, this\n"
+            "attack deals +20 damage."),
+        .effect = EFFECT_TCG_COIN_DAMAGE_BONUS,
+        .power = 10,
         .type = TYPE_NORMAL,
         .accuracy = 100,
         .pp = 15,
@@ -5326,12 +5448,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_SLEEP_TALK] =
     {
-        .name = COMPOUND_STRING("Shell Attack"),
+        .name = COMPOUND_STRING("Coin Hurl"),
         .description = COMPOUND_STRING(
-            "Deals 20 HP damage to the\n"
-            "Defending Pokémon."),
-        .effect = EFFECT_HIT,
-        .power = 20,
+            "Deals 10 HP damage to 1 of\n"
+            "opponent's Benched Pokémon."),
+        .effect = EFFECT_TCG_BENCH_SNIPER,
+        .power = 0,
         .type = TYPE_NORMAL,
         .accuracy = 0,
         .pp = 10,
@@ -5358,11 +5480,11 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_HEAL_BELL] =
     {
-        .name = COMPOUND_STRING("Mirror Shell"),
+        .name = COMPOUND_STRING("Cat Punch"),
         .description = COMPOUND_STRING(
-            "Bolsters defense and guards\n"
-            "against the next attack."),
-        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
+            "Deals 10 HP damage to 1 of\n"
+            "opponent's Benched Pokémon."),
+        .effect = EFFECT_TCG_BENCH_SNIPER,
         .power = 0,
         .type = TYPE_NORMAL,
         .accuracy = 0,
@@ -5386,12 +5508,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_RETURN] =
     {
-        .name = COMPOUND_STRING("Rocket Tackl"),
+        .name = COMPOUND_STRING("Clear Profit"),
         .description = COMPOUND_STRING(
-            "Flip a coin. If tails, this\n"
-            "Pokémon takes 20 HP recoil."),
-        .effect = EFFECT_TCG_SELF_DAMAGE_COIN,
-        .power = 40,
+            "Draws 1 card from your deck\n"
+            "after attacking."),
+        .effect = EFFECT_TCG_DRAW_CARD,
+        .power = 0,
         .type = TYPE_NORMAL,
         .accuracy = 100,
         .pp = 20,
@@ -5409,11 +5531,11 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_PRESENT] =
     {
-        .name = COMPOUND_STRING("Headache"),
+        .name = COMPOUND_STRING("Fascinate"),
         .description = COMPOUND_STRING(
-            "Bolsters defense and guards\n"
-            "against the next attack."),
-        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
+            "Deals 10 HP damage to 1 of\n"
+            "opponent's Benched Pokémon."),
+        .effect = EFFECT_TCG_BENCH_SNIPER,
         .power = 0,
         .type = TYPE_NORMAL,
         .accuracy = 90,
@@ -5432,12 +5554,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_FRUSTRATION] =
     {
-        .name = COMPOUND_STRING("Dizziness"),
+        .name = COMPOUND_STRING("Poison Claws"),
         .description = COMPOUND_STRING(
-            "Draws 1 card from your deck\n"
-            "after attacking."),
-        .effect = EFFECT_TCG_DRAW_CARD,
-        .power = 0,
+            "Flip a coin. If heads, the\n"
+            "Defending mon is Poisoned."),
+        .effect = EFFECT_TCG_INFLICT_POISON,
+        .power = 10,
         .type = TYPE_NORMAL,
         .accuracy = 100,
         .pp = 20,
@@ -5455,12 +5577,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_SAFEGUARD] =
     {
-        .name = COMPOUND_STRING("Psyshock"),
+        .name = COMPOUND_STRING("Leek Slap"),
         .description = COMPOUND_STRING(
-            "Flip a coin. If heads, the\n"
-            "Defending mon is Paralyzed."),
-        .effect = EFFECT_TCG_INFLICT_PARALYSIS,
-        .power = 10,
+            "Flip a coin. If heads, this\n"
+            "attack deals +20 damage."),
+        .effect = EFFECT_TCG_COIN_DAMAGE_BONUS,
+        .power = 30,
         .type = TYPE_NORMAL,
         .accuracy = 0,
         .pp = 25,
@@ -5481,12 +5603,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_PAIN_SPLIT] =
     {
-        .name = COMPOUND_STRING("Wave Splash"),
+        .name = COMPOUND_STRING("Pot Smash"),
         .description = COMPOUND_STRING(
-            "Deals 40 HP damage to the\n"
+            "Deals 30 HP damage to the\n"
             "Defending Pokémon."),
         .effect = EFFECT_HIT,
-        .power = 40,
+        .power = 30,
         .type = TYPE_NORMAL,
         .accuracy = B_UPDATED_MOVE_DATA >= GEN_3 ? 0 : 100,
         .pp = 20,
@@ -5504,12 +5626,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_SACRED_FIRE] =
     {
-        .name = COMPOUND_STRING("Third Eye"),
+        .name = COMPOUND_STRING("Fireball"),
         .description = COMPOUND_STRING(
-            "Draws 1 card from your deck\n"
-            "after attacking."),
-        .effect = EFFECT_TCG_DRAW_CARD,
-        .power = 0,
+            "Discard 1 Energy attached\n"
+            "to this Pokémon to attack."),
+        .effect = EFFECT_TCG_DISCARD_USER_ENERGY,
+        .power = 70,
         .type = TYPE_FIRE,
         .accuracy = 95,
         .pp = 5,
@@ -5527,12 +5649,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_MAGNITUDE] =
     {
-        .name = COMPOUND_STRING("Super Psy"),
+        .name = COMPOUND_STRING("Magnitude"),
         .description = COMPOUND_STRING(
-            "Deals 50 HP damage to the\n"
-            "Defending Pokémon."),
-        .effect = EFFECT_HIT,
-        .power = 50,
+            "A ground-shaking attack\n"
+            "of random intensity."),
+        .effect = EFFECT_MAGNITUDE,
+        .power = 1,
         .type = TYPE_GROUND,
         .accuracy = 100,
         .pp = 30,
@@ -5550,12 +5672,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_DYNAMIC_PUNCH] =
     {
-        .name = COMPOUND_STRING("Twiddle"),
+        .name = COMPOUND_STRING("Knock Down"),
         .description = COMPOUND_STRING(
-            "Flip a coin. If heads, the\n"
-            "Defending mon is Asleep."),
-        .effect = EFFECT_TCG_INFLICT_SLEEP,
-        .power = 0,
+            "Flip a coin. If heads, this\n"
+            "attack deals +20 damage."),
+        .effect = EFFECT_TCG_COIN_DAMAGE_BONUS,
+        .power = 20,
         .type = TYPE_FIGHTING,
         .accuracy = 50,
         .pp = 5,
@@ -5574,12 +5696,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_MEGAHORN] =
     {
-        .name = COMPOUND_STRING("Jellyfish St"),
+        .name = COMPOUND_STRING("Megahorn"),
         .description = COMPOUND_STRING(
-            "The Defending Pokémon is\n"
-            "now Poisoned (10 HP/turn)."),
-        .effect = EFFECT_TCG_INFLICT_POISON,
-        .power = 10,
+            "A brutal ramming attack\n"
+            "using out-thrust horns."),
+        .effect = EFFECT_HIT,
+        .power = 120,
         .type = TYPE_BUG,
         .accuracy = 85,
         .pp = 10,
@@ -5597,12 +5719,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_DRAGON_BREATH] =
     {
-        .name = COMPOUND_STRING("Aurora Wave"),
+        .name = COMPOUND_STRING("Dragon Breath"),
         .description = COMPOUND_STRING(
-            "Flip a coin. If heads, the\n"
-            "Defending mon is Confused."),
-        .effect = EFFECT_TCG_INFLICT_CONFUSION,
-        .power = 30,
+            "Strikes the foe with a blast\n"
+            "of breath. May paralyze."),
+        .effect = EFFECT_HIT,
+        .power = 60,
         .type = TYPE_DRAGON,
         .accuracy = 100,
         .pp = 20,
@@ -5610,6 +5732,10 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .priority = 0,
         .category = DAMAGE_CATEGORY_SPECIAL,
         .ignoresKingsRock = B_UPDATED_MOVE_FLAGS < GEN_3,
+        .additionalEffects = ADDITIONAL_EFFECTS({
+            .moveEffect = MOVE_EFFECT_PARALYSIS,
+            .chance = 30,
+        }),
         .contestEffect = C_UPDATED_MOVE_EFFECTS >= GEN_6 ? CONTEST_EFFECT_STARTLE_PREV_MON : CONTEST_EFFECT_BADLY_STARTLE_PREV_MONS,
         .contestCategory = CONTEST_CATEGORY_COOL,
         .contestComboStarterId = COMBO_STARTER_DRAGON_BREATH,
@@ -5620,12 +5746,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_BATON_PASS] =
     {
-        .name = COMPOUND_STRING("Hide in Shel"),
+        .name = COMPOUND_STRING("Tongue Wrap"),
         .description = COMPOUND_STRING(
-            "Reduces damage taken during\n"
-            "opponent's next turn."),
-        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
-        .power = 0,
+            "Flip a coin. If heads, the\n"
+            "Defending mon is Paralyzed."),
+        .effect = EFFECT_TCG_INFLICT_PARALYSIS,
+        .power = 10,
         .type = TYPE_NORMAL,
         .accuracy = 0,
         .pp = 40,
@@ -5645,11 +5771,11 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_ENCORE] =
     {
-        .name = COMPOUND_STRING("Salt Water"),
+        .name = COMPOUND_STRING("Scrunch"),
         .description = COMPOUND_STRING(
-            "Draws 1 card from your deck\n"
-            "after attacking."),
-        .effect = EFFECT_TCG_DRAW_CARD,
+            "Reduces damage taken during\n"
+            "opponent's next turn."),
+        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
         .power = 0,
         .type = TYPE_NORMAL,
         .accuracy = 100,
@@ -5671,12 +5797,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_PURSUIT] =
     {
-        .name = COMPOUND_STRING("Double-Edged"),
+        .name = COMPOUND_STRING("Pursuit"),
         .description = COMPOUND_STRING(
-            "Deals 80 HP damage to the\n"
-            "Defending Pokémon."),
-        .effect = EFFECT_HIT,
-        .power = 80,
+            "Inflicts double damage if\n"
+            "used on a foe switching out."),
+        .effect = EFFECT_PURSUIT,
+        .power = 40,
         .type = TYPE_DARK,
         .accuracy = 100,
         .pp = 20,
@@ -5695,12 +5821,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_RAPID_SPIN] =
     {
-        .name = COMPOUND_STRING("Hide"),
+        .name = COMPOUND_STRING("Tail Drop"),
         .description = COMPOUND_STRING(
-            "Reduces damage taken during\n"
-            "opponent's next turn."),
-        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
-        .power = B_UPDATED_MOVE_DATA >= GEN_8 ? 50 : 20,
+            "Deals 80 HP damage to the\n"
+            "Defending Pokémon."),
+        .effect = EFFECT_HIT,
+        .power = 80,
         .type = TYPE_NORMAL,
         .accuracy = 100,
         .pp = 40,
@@ -5718,12 +5844,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_SWEET_SCENT] =
     {
-        .name = COMPOUND_STRING("Water Bomb"),
+        .name = COMPOUND_STRING("Fetch"),
         .description = COMPOUND_STRING(
-            "Deals 10 HP damage to 1 of\n"
-            "opponent's Benched Pokémon."),
-        .effect = EFFECT_TCG_BENCH_SNIPER,
-        .power = 20,
+            "Draws 1 card from your deck\n"
+            "after attacking."),
+        .effect = EFFECT_TCG_DRAW_CARD,
+        .power = 0,
         .type = TYPE_NORMAL,
         .accuracy = 100,
         .pp = 20,
@@ -5742,12 +5868,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_IRON_TAIL] =
     {
-        .name = COMPOUND_STRING("Slap"),
+        .name = COMPOUND_STRING("Iron Tail"),
         .description = COMPOUND_STRING(
-            "Deals 20 HP damage to the\n"
-            "Defending Pokémon."),
+            "Attacks with a rock-hard\n"
+            "tail. May lower Defense."),
         .effect = EFFECT_HIT,
-        .power = 20,
+        .power = 100,
         .type = TYPE_STEEL,
         .accuracy = 75,
         .pp = 15,
@@ -5755,6 +5881,11 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .priority = 0,
         .category = DAMAGE_CATEGORY_PHYSICAL,
         .makesContact = TRUE,
+        .additionalEffects = ADDITIONAL_EFFECTS({
+            .moveEffect = MOVE_EFFECT_STAT_MINUS,
+            .defense = 1,
+            .chance = 30,
+        }),
         .contestEffect = C_UPDATED_MOVE_EFFECTS >= GEN_6 ? CONTEST_EFFECT_HIGHLY_APPEALING : CONTEST_EFFECT_BADLY_STARTLE_FRONT_MON,
         .contestCategory = CONTEST_CATEGORY_COOL,
         .contestComboStarterId = 0,
@@ -5765,12 +5896,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_METAL_CLAW] =
     {
-        .name = COMPOUND_STRING("Strange Beam"),
+        .name = COMPOUND_STRING("Metal Claw"),
         .description = COMPOUND_STRING(
-            "Deals 10 HP damage to the\n"
-            "Defending Pokémon."),
+            "A claw attack that may\n"
+            "raise the user's Attack."),
         .effect = EFFECT_HIT,
-        .power = 10,
+        .power = 50,
         .type = TYPE_STEEL,
         .accuracy = 95,
         .pp = 35,
@@ -5779,6 +5910,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .category = DAMAGE_CATEGORY_PHYSICAL,
         .makesContact = TRUE,
         .slicingMove = B_UPDATED_MOVE_FLAGS >= GEN_CHAMPIONS,
+        .additionalEffects = ADDITIONAL_EFFECTS({
+            .moveEffect = MOVE_EFFECT_STAT_PLUS,
+            .attack = 1,
+            .self = TRUE,
+            .chance = 10,
+        }),
         .contestEffect = CONTEST_EFFECT_HIGHLY_APPEALING,
         .contestCategory = CONTEST_CATEGORY_COOL,
         .contestComboStarterId = 0,
@@ -5789,11 +5926,11 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_VITAL_THROW] =
     {
-        .name = COMPOUND_STRING("Spinning Att"),
+        .name = COMPOUND_STRING("Anger"),
         .description = COMPOUND_STRING(
-            "Deals 20 HP damage to the\n"
-            "Defending Pokémon."),
-        .effect = EFFECT_HIT,
+            "Flip a coin. If heads, this\n"
+            "attack deals +20 damage."),
+        .effect = EFFECT_TCG_COIN_DAMAGE_BONUS,
         .power = 20,
         .type = TYPE_FIGHTING,
         .accuracy = 0,
@@ -5812,11 +5949,11 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_MORNING_SUN] =
     {
-        .name = COMPOUND_STRING("Star Freeze"),
+        .name = COMPOUND_STRING("Rampage"),
         .description = COMPOUND_STRING(
-            "Flip a coin. If heads, the\n"
-            "Defending mon is Paralyzed."),
-        .effect = EFFECT_TCG_INFLICT_PARALYSIS,
+            "Deals +10 extra damage per\n"
+            "10 HP damage on this mon."),
+        .effect = EFFECT_TCG_RAGE_DAMAGE_BOOST,
         .power = 20,
         .type = TYPE_NORMAL,
         .accuracy = 0,
@@ -5839,12 +5976,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_SYNTHESIS] =
     {
-        .name = COMPOUND_STRING("Spinning Sho"),
+        .name = COMPOUND_STRING("Horrid Polle"),
         .description = COMPOUND_STRING(
-            "Deals 10 HP damage to 1 of\n"
-            "opponent's Benched Pokémon."),
-        .effect = EFFECT_TCG_BENCH_SNIPER,
-        .power = 0,
+            "The Defending Pokémon is\n"
+            "now Poisoned (10 HP/turn)."),
+        .effect = EFFECT_TCG_INFLICT_POISON,
+        .power = 30,
         .type = TYPE_GRASS,
         .accuracy = 0,
         .pp = 5,
@@ -5866,12 +6003,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_MOONLIGHT] =
     {
-        .name = COMPOUND_STRING("Flop"),
+        .name = COMPOUND_STRING("Moonlight"),
         .description = COMPOUND_STRING(
-            "Deals 10 HP damage to the\n"
-            "Defending Pokémon."),
-        .effect = EFFECT_HIT,
-        .power = 10,
+            "Restores HP. The amount\n"
+            "varies with the weather."),
+        .effect = EFFECT_MOONLIGHT,
+        .power = 0,
         .type = B_UPDATED_MOVE_TYPES >= GEN_6 ? TYPE_FAIRY : TYPE_NORMAL,
         .accuracy = 0,
         .pp = 5,
@@ -5893,12 +6030,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_HIDDEN_POWER] =
     {
-        .name = COMPOUND_STRING("Rapid Evolut"),
+        .name = COMPOUND_STRING("Kicking and "),
         .description = COMPOUND_STRING(
-            "Draws 1 card from your deck\n"
-            "after attacking."),
-        .power = B_HIDDEN_POWER_DMG >= GEN_6 ? 60 : 1,
-        .effect = EFFECT_TCG_DRAW_CARD,
+            "Flip a coin. If heads, this\n"
+            "attack deals +20 damage."),
+        .power = 20,
+        .effect = EFFECT_TCG_COIN_DAMAGE_BONUS,
         .type = TYPE_NORMAL,
         .accuracy = 100,
         .pp = 15,
@@ -5915,12 +6052,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_CROSS_CHOP] =
     {
-        .name = COMPOUND_STRING("Trickle"),
+        .name = COMPOUND_STRING("Tantrum"),
         .description = COMPOUND_STRING(
-            "Flip coins: deals 10 damage\n"
-            "times number of heads."),
-        .effect = EFFECT_TCG_MULTI_COIN_HIT,
-        .power = 10,
+            "Flip a coin. If heads, the\n"
+            "Defending mon is Confused."),
+        .effect = EFFECT_TCG_INFLICT_CONFUSION,
+        .power = 50,
         .type = TYPE_FIGHTING,
         .accuracy = 80,
         .criticalHitStage = B_UPDATED_MOVE_DATA >= GEN_3 ? 1 : 2,
@@ -5945,7 +6082,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
             "attack deals +20 damage."),
         .effect = EFFECT_TCG_COIN_DAMAGE_BONUS,
         .power = 20,
-        .type = TYPE_DRAGON,
+        .type = TYPE_NORMAL,
         .accuracy = 100,
         .pp = 20,
         .target = TARGET_BOTH,
@@ -5963,12 +6100,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_RAIN_DANCE] =
     {
-        .name = COMPOUND_STRING("Rolling Tack"),
+        .name = COMPOUND_STRING("Mirror Shell"),
         .description = COMPOUND_STRING(
-            "Deals 20 HP damage to the\n"
-            "Defending Pokémon."),
-        .effect = EFFECT_HIT,
-        .power = 20,
+            "Bolsters defense and guards\n"
+            "against the next attack."),
+        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
+        .power = 0,
         .type = TYPE_WATER,
         .accuracy = 0,
         .pp = 5,
@@ -5989,12 +6126,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_SUNNY_DAY] =
     {
-        .name = COMPOUND_STRING("Tentacle Gri"),
+        .name = COMPOUND_STRING("Continuous F"),
         .description = COMPOUND_STRING(
-            "Draws 1 card from your deck\n"
-            "after attacking."),
-        .effect = EFFECT_TCG_DRAW_CARD,
-        .power = 0,
+            "Flip coins: deals 50 damage\n"
+            "times number of heads."),
+        .effect = EFFECT_TCG_MULTI_COIN_HIT,
+        .power = 50,
         .type = TYPE_FIRE,
         .accuracy = 0,
         .pp = 5,
@@ -6015,12 +6152,16 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_CRUNCH] =
     {
-        .name = COMPOUND_STRING("Corrosive Li"),
+        .name = COMPOUND_STRING("Crunch"),
         .description = COMPOUND_STRING(
-            "Flip a coin. If heads, the\n"
-            "Defending mon is Paralyzed."),
-        .effect = EFFECT_TCG_INFLICT_PARALYSIS,
-        .power = 40,
+            "Crunches with sharp fangs.\n"
+        #if B_UPDATED_MOVE_DATA >= GEN_4
+            "May lower Defense."),
+        #else
+            "May lower Sp. Def."),
+        #endif
+        .effect = EFFECT_HIT,
+        .power = 80,
         .type = TYPE_DARK,
         .accuracy = 100,
         .pp = 15,
@@ -6029,6 +6170,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .category = DAMAGE_CATEGORY_PHYSICAL,
         .makesContact = TRUE,
         .bitingMove = TRUE,
+        .additionalEffects = ADDITIONAL_EFFECTS({
+            .moveEffect = MOVE_EFFECT_STAT_MINUS,
+            .defense = B_UPDATED_MOVE_DATA >= GEN_4 ? 1 : 0,
+            .spDef = B_UPDATED_MOVE_DATA < GEN_4 ? 1 : 0,
+            .chance = 20,
+        }),
         .contestEffect = CONTEST_EFFECT_BADLY_STARTLE_FRONT_MON,
         .contestCategory = CONTEST_CATEGORY_TOUGH,
         .contestComboStarterId = 0,
@@ -6039,12 +6186,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_MIRROR_COAT] =
     {
-        .name = COMPOUND_STRING("Freeze Dry"),
+        .name = COMPOUND_STRING("Super Psy"),
         .description = COMPOUND_STRING(
-            "Flip a coin. If heads, the\n"
-            "Defending mon is Paralyzed."),
-        .effect = EFFECT_TCG_INFLICT_PARALYSIS,
-        .power = 30,
+            "Deals 50 HP damage to the\n"
+            "Defending Pokémon."),
+        .effect = EFFECT_HIT,
+        .power = 50,
         .type = TYPE_PSYCHIC,
         .accuracy = 100,
         .pp = 20,
@@ -6071,11 +6218,11 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_PSYCH_UP] =
     {
-        .name = COMPOUND_STRING("Ice Breath"),
+        .name = COMPOUND_STRING("Morph"),
         .description = COMPOUND_STRING(
-            "Deals 10 HP damage to 1 of\n"
-            "opponent's Benched Pokémon."),
-        .effect = EFFECT_TCG_BENCH_SNIPER,
+            "Heals 20 HP of damage from\n"
+            "this Pokémon."),
+        .effect = EFFECT_TCG_HEAL_USER,
         .power = 0,
         .type = TYPE_NORMAL,
         .accuracy = 0,
@@ -6098,12 +6245,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_EXTREME_SPEED] =
     {
-        .name = COMPOUND_STRING("Gnaw"),
+        .name = COMPOUND_STRING("Conversion 1"),
         .description = COMPOUND_STRING(
-            "Deals 10 HP damage to the\n"
-            "Defending Pokémon."),
-        .effect = EFFECT_HIT,
-        .power = 10,
+            "Bolsters defense and guards\n"
+            "against the next attack."),
+        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
+        .power = 0,
         .type = TYPE_NORMAL,
         .accuracy = 100,
         .pp = 5,
@@ -6121,12 +6268,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_ANCIENT_POWER] =
     {
-        .name = COMPOUND_STRING("Thunder Jolt"),
+        .name = COMPOUND_STRING("Ancient Power"),
         .description = COMPOUND_STRING(
-            "Flip a coin. If tails, this\n"
-            "Pokémon takes 20 HP recoil."),
-        .effect = EFFECT_TCG_SELF_DAMAGE_COIN,
-        .power = 30,
+            "An attack that may raise\n"
+            "all stats."),
+        .effect = EFFECT_HIT,
+        .power = 60,
         .type = TYPE_ROCK,
         .accuracy = 100,
         .pp = 5,
@@ -6134,6 +6281,16 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .priority = 0,
         .category = DAMAGE_CATEGORY_SPECIAL,
         .makesContact = B_UPDATED_MOVE_DATA < GEN_4,
+        .additionalEffects = ADDITIONAL_EFFECTS({
+            .moveEffect = MOVE_EFFECT_STAT_PLUS,
+            .attack = 1,
+            .defense = 1,
+            .spDef = 1,
+            .spAtk = 1,
+            .speed = 1,
+            .self = TRUE,
+            .chance = 10,
+        }),
         .contestEffect = CONTEST_EFFECT_IMPROVE_CONDITION_PREVENT_NERVOUSNESS,
         .contestCategory = CONTEST_CATEGORY_TOUGH,
         .contestComboStarterId = 0,
@@ -6144,12 +6301,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_SHADOW_BALL] =
     {
-        .name = COMPOUND_STRING("Recharge"),
+        .name = COMPOUND_STRING("Shadow Ball"),
         .description = COMPOUND_STRING(
-            "Draws 1 card from your deck\n"
-            "after attacking."),
-        .effect = EFFECT_TCG_DRAW_CARD,
-        .power = 0,
+            "Hurls a black blob that may\n"
+            "lower the foe's Sp. Def."),
+        .effect = EFFECT_HIT,
+        .power = 80,
         .type = TYPE_GHOST,
         .accuracy = 100,
         .pp = 15,
@@ -6157,6 +6314,11 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .priority = 0,
         .category = DAMAGE_CATEGORY_SPECIAL,
         .ballisticMove = TRUE,
+        .additionalEffects = ADDITIONAL_EFFECTS({
+            .moveEffect = MOVE_EFFECT_STAT_MINUS,
+            .spDef = 1,
+            .chance = 20,
+        }),
         .contestEffect = C_UPDATED_MOVE_EFFECTS >= GEN_6 ? CONTEST_EFFECT_HIGHLY_APPEALING : CONTEST_EFFECT_SHIFT_JUDGE_ATTENTION,
         .contestCategory = CONTEST_CATEGORY_SMART,
         .contestComboStarterId = 0,
@@ -6167,12 +6329,18 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_FUTURE_SIGHT] =
     {
-        .name = COMPOUND_STRING("Short Circui"),
+        .name = COMPOUND_STRING("Psychic Beam"),
         .description = COMPOUND_STRING(
-            "Bolsters defense and guards\n"
-            "against the next attack."),
-            .power = 0,
-        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
+            "Deals 10 HP damage to 1 of\n"
+            "opponent's Benched Pokémon."),
+    #if B_UPDATED_MOVE_DATA >= GEN_6
+        .power = 0,
+    #elif B_UPDATED_MOVE_DATA == GEN_5
+        .power = 0,
+    #else
+        .power = 0,
+    #endif
+        .effect = EFFECT_TCG_BENCH_SNIPER,
         .type = TYPE_PSYCHIC,
         .accuracy = B_UPDATED_MOVE_DATA >= GEN_5 ? 100 : 90,
         .pp = B_UPDATED_MOVE_DATA >= GEN_5 ? 10 : 15,
@@ -6191,12 +6359,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_ROCK_SMASH] =
     {
-        .name = COMPOUND_STRING("Sparking Kic"),
+        .name = COMPOUND_STRING("Frenzied Att"),
         .description = COMPOUND_STRING(
-            "Flip a coin. If heads, the\n"
-            "Defending mon is Paralyzed."),
-        .effect = EFFECT_TCG_INFLICT_PARALYSIS,
-        .power = B_UPDATED_MOVE_DATA >= GEN_4 ? 40 : 20,
+            "The Defending Pokémon is\n"
+            "now Confused."),
+        .effect = EFFECT_TCG_INFLICT_CONFUSION,
+        .power = 40,
         .type = TYPE_FIGHTING,
         .accuracy = 100,
         .pp = 15,
@@ -6219,7 +6387,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
             "Discards 1 Energy attached\n"
             "to the Defending Pokémon."),
         .effect = EFFECT_TCG_DISCARD_TARGET_ENERGY,
-        .power = B_UPDATED_MOVE_DATA >= GEN_5 ? 35 : 15,
+        .power = 40,
         .type = TYPE_WATER,
         .accuracy = B_UPDATED_MOVE_DATA >= GEN_5 ? 85 : 70,
         .pp = 15,
@@ -6238,11 +6406,11 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_BEAT_UP] =
     {
-        .name = COMPOUND_STRING("Gigashock"),
+        .name = COMPOUND_STRING("Beat Up"),
         .description = COMPOUND_STRING(
-            "Deals 10 HP damage to 1 of\n"
-            "opponent's Benched Pokémon."),
-        .effect = EFFECT_TCG_BENCH_SNIPER,
+            "Summons party Pokémon to\n"
+            "join in the attack."),
+        .effect = EFFECT_BEAT_UP,
         .power = B_UPDATED_MOVE_DATA >= GEN_5 ? 1 : 10,
         .type = TYPE_DARK,
         .accuracy = 100,
@@ -6250,6 +6418,11 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .target = TARGET_SELECTED,
         .priority = 0,
         .category = DAMAGE_CATEGORY_PHYSICAL,
+        .additionalEffects = ADDITIONAL_EFFECTS({
+            .moveEffect = MOVE_EFFECT_BEAT_UP_MESSAGE,
+            .preAttackEffect = TRUE,
+            .self = TRUE,
+        }),
         .contestEffect = C_UPDATED_MOVE_EFFECTS >= GEN_6 ? CONTEST_EFFECT_BETTER_WITH_GOOD_CONDITION : CONTEST_EFFECT_BADLY_STARTLE_MONS_WITH_GOOD_APPEALS,
         .contestCategory = CONTEST_CATEGORY_SMART,
         .contestComboStarterId = 0,
@@ -6287,12 +6460,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_UPROAR] =
     {
-        .name = COMPOUND_STRING("Surprise Thu"),
+        .name = COMPOUND_STRING("3-D Attack"),
         .description = COMPOUND_STRING(
-            "Deals 10 HP damage to 1 of\n"
-            "opponent's Benched Pokémon."),
-        .effect = EFFECT_TCG_BENCH_SNIPER,
-        .power = B_UPDATED_MOVE_DATA >= GEN_5 ? 90 : 50,
+            "Flip coins: deals 10 damage\n"
+            "times number of heads."),
+        .effect = EFFECT_TCG_MULTI_COIN_HIT,
+        .power = 10,
         .type = TYPE_NORMAL,
         .accuracy = 100,
         .pp = 10,
@@ -6314,12 +6487,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_STOCKPILE] =
     {
-        .name = COMPOUND_STRING("Magnetism"),
+        .name = COMPOUND_STRING("Texture Magi"),
         .description = COMPOUND_STRING(
-            "Flip a coin. If heads, this\n"
-            "attack deals +20 damage."),
-        .effect = EFFECT_TCG_COIN_DAMAGE_BONUS,
-        .power = 10,
+            "Bolsters defense and guards\n"
+            "against the next attack."),
+        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
+        .power = 0,
         .type = TYPE_NORMAL,
         .accuracy = 0,
         .pp = B_UPDATED_MOVE_DATA >= GEN_4 ? 20 : 10,
@@ -6340,12 +6513,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_SPIT_UP] =
     {
-        .name = COMPOUND_STRING("Magnetic Sto"),
+        .name = COMPOUND_STRING("Roll Over"),
         .description = COMPOUND_STRING(
-            "Heals 20 HP of damage from\n"
-            "this Pokémon."),
-        .effect = EFFECT_TCG_HEAL_USER,
-        .power = 0,
+            "Flip a coin. If heads, the\n"
+            "Defending mon is Asleep."),
+        .effect = EFFECT_TCG_INFLICT_SLEEP,
+        .power = 30,
         .type = TYPE_NORMAL,
         .accuracy = 100,
         .pp = 10,
@@ -6363,11 +6536,11 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_SWALLOW] =
     {
-        .name = COMPOUND_STRING("Superconduct"),
+        .name = COMPOUND_STRING("Eat"),
         .description = COMPOUND_STRING(
-            "Deals 10 HP damage to 1 of\n"
-            "opponent's Benched Pokémon."),
-        .effect = EFFECT_TCG_BENCH_SNIPER,
+            "Bolsters defense and guards\n"
+            "against the next attack."),
+        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
         .power = 0,
         .type = TYPE_NORMAL,
         .accuracy = 0,
@@ -6390,12 +6563,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_HEAT_WAVE] =
     {
-        .name = COMPOUND_STRING("Microwave"),
+        .name = COMPOUND_STRING("Foxfire"),
         .description = COMPOUND_STRING(
-            "Bolsters defense and guards\n"
-            "against the next attack."),
-        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
-        .power = B_UPDATED_MOVE_DATA >= GEN_6 ? 95 : 100,
+            "Deals 10 HP damage to 1 of\n"
+            "opponent's Benched Pokémon."),
+        .effect = EFFECT_TCG_BENCH_SNIPER,
+        .power = 10,
         .type = TYPE_FIRE,
         .accuracy = 90,
         .pp = 10,
@@ -6413,12 +6586,17 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_HAIL] =
     {
-        .name = COMPOUND_STRING("Magnetic Lin"),
+        .name = COMPOUND_STRING("Hail"),
         .description = COMPOUND_STRING(
-            "Deals 10 HP damage to 1 of\n"
-            "opponent's Benched Pokémon."),
-        .effect = EFFECT_TCG_BENCH_SNIPER,
-        .power = 30,
+        #if B_PREFERRED_ICE_WEATHER == B_ICE_WEATHER_SNOW
+            "Boosts the Defense of Ice-\n"
+            "type Pokémon for 5 turns."),
+        #else
+            "Summons a hailstorm that\n"
+            "strikes every turn."),
+        #endif
+        .effect = EFFECT_WEATHER,
+        .power = 0,
         .type = TYPE_ICE,
         .accuracy = 0,
         .pp = 10,
@@ -6439,12 +6617,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_TORMENT] =
     {
-        .name = COMPOUND_STRING("Group Spark"),
+        .name = COMPOUND_STRING("Torment"),
         .description = COMPOUND_STRING(
-            "Flip a coin. If heads, this\n"
-            "attack deals +20 damage."),
-        .effect = EFFECT_TCG_COIN_DAMAGE_BONUS,
-        .power = 20,
+            "Torments the foe and stops\n"
+            "successive use of a move."),
+        .effect = EFFECT_TORMENT,
+        .power = 0,
         .type = TYPE_DARK,
         .accuracy = 100,
         .pp = 15,
@@ -6463,12 +6641,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_FLATTER] =
     {
-        .name = COMPOUND_STRING("Speed Ball"),
+        .name = COMPOUND_STRING("Flatter"),
         .description = COMPOUND_STRING(
-            "Deals 20 HP damage to the\n"
-            "Defending Pokémon."),
-        .effect = EFFECT_HIT,
-        .power = 20,
+            "Confuses the foe, but\n"
+            "sharply raises its Sp. Atk."),
+        .effect = EFFECT_SWAGGER,
+        .power = 0,
         .type = TYPE_DARK,
         .accuracy = 100,
         .pp = 15,
@@ -6481,17 +6659,21 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .contestCategory = CONTEST_CATEGORY_SMART,
         .contestComboStarterId = 0,
         .contestComboMoves = {COMBO_STARTER_CHARM},
+        .additionalEffects = ADDITIONAL_EFFECTS({
+            .moveEffect = STAT_CHANGE_EFFECT_PLUS,
+            .spAtk = 1,
+        }),
         .battleAnimScript = gBattleAnimMove_Flatter,
         .validApprenticeMove = TRUE,
     },
 
     [MOVE_WILL_O_WISP] =
     {
-        .name = COMPOUND_STRING("Energy Spike"),
+        .name = COMPOUND_STRING("Mix-Up"),
         .description = COMPOUND_STRING(
-            "Draws 1 card from your deck\n"
-            "after attacking."),
-        .effect = EFFECT_TCG_DRAW_CARD,
+            "Bolsters defense and guards\n"
+            "against the next attack."),
+        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
         .power = 0,
         .type = TYPE_FIRE,
         .accuracy = B_UPDATED_MOVE_DATA >= GEN_6 ? 85 : 75,
@@ -6512,12 +6694,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_MEMENTO] =
     {
-        .name = COMPOUND_STRING("Chain Lightn"),
+        .name = COMPOUND_STRING("Memento"),
         .description = COMPOUND_STRING(
-            "Deals 10 HP damage to 1 of\n"
-            "opponent's Benched Pokémon."),
-        .effect = EFFECT_TCG_BENCH_SNIPER,
-        .power = 20,
+            "The user faints and harshly\n"
+            "lowers the foe's offenses."),
+        .effect = EFFECT_MEMENTO,
+        .power = 0,
         .type = TYPE_DARK,
         .accuracy = B_UPDATED_MOVE_DATA >= GEN_4 ? 100 : 0,
         .pp = 10,
@@ -6530,17 +6712,22 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .contestComboStarterId = 0,
         .contestComboMoves = {COMBO_STARTER_MEAN_LOOK, COMBO_STARTER_BLOCK},
         .battleAnimScript = gBattleAnimMove_Memento,
+        .additionalEffects = ADDITIONAL_EFFECTS({
+            .moveEffect = STAT_CHANGE_EFFECT_MINUS,
+            .attack = 2,
+            .spAtk = 2,
+        }),
         .validApprenticeMove = TRUE,
     },
 
     [MOVE_FACADE] =
     {
-        .name = COMPOUND_STRING("Energy Bomb"),
+        .name = COMPOUND_STRING("Rollout"),
         .description = COMPOUND_STRING(
-            "Deals 10 HP damage to 1 of\n"
-            "opponent's Benched Pokémon."),
-        .effect = EFFECT_TCG_BENCH_SNIPER,
-        .power = 30,
+            "Flip a coin. If heads, this\n"
+            "attack deals +20 damage."),
+        .effect = EFFECT_TCG_COIN_DAMAGE_BONUS,
+        .power = 20,
         .type = TYPE_NORMAL,
         .accuracy = 100,
         .pp = 20,
@@ -6558,11 +6745,11 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_FOCUS_PUNCH] =
     {
-        .name = COMPOUND_STRING("Stun Needle"),
+        .name = COMPOUND_STRING("Corkscrew Pu"),
         .description = COMPOUND_STRING(
-            "Flip a coin. If heads, the\n"
-            "Defending mon is Paralyzed."),
-        .effect = EFFECT_TCG_INFLICT_PARALYSIS,
+            "Deals 30 HP damage to the\n"
+            "Defending Pokémon."),
+        .effect = EFFECT_HIT,
         .power = 30,
         .type = TYPE_FIGHTING,
         .accuracy = 100,
@@ -6589,12 +6776,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_SMELLING_SALTS] =
     {
-        .name = COMPOUND_STRING("Lightning Fl"),
+        .name = COMPOUND_STRING("Tail Strike"),
         .description = COMPOUND_STRING(
-            "Reduces damage taken during\n"
-            "opponent's next turn."),
-        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
-        .power = B_UPDATED_MOVE_DATA >= GEN_6 ? 70 : 60,
+            "Flip a coin. If heads, this\n"
+            "attack deals +20 damage."),
+        .effect = EFFECT_TCG_COIN_DAMAGE_BONUS,
+        .power = 20,
         .type = TYPE_NORMAL,
         .accuracy = 100,
         .pp = 10,
@@ -6641,12 +6828,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_NATURE_POWER] =
     {
-        .name = COMPOUND_STRING("Thunder Atta"),
+        .name = COMPOUND_STRING("Supersonic F"),
         .description = COMPOUND_STRING(
-            "Flip a coin. If heads, the\n"
-            "Defending mon is Paralyzed."),
-        .effect = EFFECT_TCG_INFLICT_PARALYSIS,
-        .power = 30,
+            "Flip a coin. If heads, this\n"
+            "attack deals +20 damage."),
+        .effect = EFFECT_TCG_COIN_DAMAGE_BONUS,
+        .power = 60,
         .type = TYPE_NORMAL,
         .accuracy = 0,
         .pp = 20,
@@ -6672,12 +6859,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_CHARGE] =
     {
-        .name = COMPOUND_STRING("Raging Thund"),
+        .name = COMPOUND_STRING("Recharge"),
         .description = COMPOUND_STRING(
-            "Flip a coin. If heads, this\n"
-            "attack deals +20 damage."),
-        .effect = EFFECT_TCG_COIN_DAMAGE_BONUS,
-        .power = 50,
+            "Draws 1 card from your deck\n"
+            "after attacking."),
+        .effect = EFFECT_TCG_DRAW_CARD,
+        .power = 0,
         .type = TYPE_ELECTRIC,
         .accuracy = 0,
         .pp = 20,
@@ -6700,12 +6887,18 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_TAUNT] =
     {
-        .name = COMPOUND_STRING("Thunder Cras"),
+        .name = COMPOUND_STRING("Taunt"),
         .description = COMPOUND_STRING(
-            "Flip a coin. If heads, this\n"
-            "attack deals +20 damage."),
-        .effect = EFFECT_TCG_COIN_DAMAGE_BONUS,
-        .power = 50,
+            "The foe can use only attack\n"
+        #if B_TAUNT_TURNS >= GEN_5
+            "moves for 3 turns."),
+        #elif B_TAUNT_TURNS == GEN_4
+            "moves for 2 to 4 turns."),
+        #else
+            "moves for 2 turns."),
+        #endif
+        .effect = EFFECT_TAUNT,
+        .power = 0,
         .type = TYPE_DARK,
         .accuracy = 100,
         .pp = 20,
@@ -6726,12 +6919,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_HELPING_HAND] =
     {
-        .name = COMPOUND_STRING("Thunderstorm"),
+        .name = COMPOUND_STRING("Giant Tail"),
         .description = COMPOUND_STRING(
-            "Flip a coin. If tails, this\n"
-            "Pokémon takes 20 HP recoil."),
-        .effect = EFFECT_TCG_SELF_DAMAGE_COIN,
-        .power = 40,
+            "Flip a coin. If heads, this\n"
+            "attack deals +20 damage."),
+        .effect = EFFECT_TCG_COIN_DAMAGE_BONUS,
+        .power = 70,
         .type = TYPE_NORMAL,
         .accuracy = 0,
         .pp = 20,
@@ -6755,7 +6948,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_TRICK] =
     {
-        .name = COMPOUND_STRING("Big Thunder"),
+        .name = COMPOUND_STRING("Vanish"),
         .description = COMPOUND_STRING(
             "Bolsters defense and guards\n"
             "against the next attack."),
@@ -6781,12 +6974,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_ROLE_PLAY] =
     {
-        .name = COMPOUND_STRING("Sand Veil"),
+        .name = COMPOUND_STRING("Psycho Panic"),
         .description = COMPOUND_STRING(
-            "Foe must flip a coin to hit\n"
-            "during their next turn."),
-        .effect = EFFECT_TCG_BLIND_TARGET,
-        .power = 0,
+            "Deals 30 HP damage to the\n"
+            "Defending Pokémon."),
+        .effect = EFFECT_HIT,
+        .power = 30,
         .type = TYPE_PSYCHIC,
         .accuracy = 0,
         .pp = 10,
@@ -6807,12 +7000,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_WISH] =
     {
-        .name = COMPOUND_STRING("Rolling Need"),
+        .name = COMPOUND_STRING("Mini-Metrono"),
         .description = COMPOUND_STRING(
-            "Flip a coin. If heads, this\n"
-            "attack deals +20 damage."),
-        .effect = EFFECT_TCG_COIN_DAMAGE_BONUS,
-        .power = 40,
+            "Bolsters defense and guards\n"
+            "against the next attack."),
+        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
+        .power = 0,
         .type = TYPE_NORMAL,
         .accuracy = 0,
         .pp = B_UPDATED_MOVE_DATA >= GEN_CHAMPIONS ? 5 : 10,
@@ -6834,11 +7027,11 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_ASSIST] =
     {
-        .name = COMPOUND_STRING("Dig Under"),
+        .name = COMPOUND_STRING("Assist"),
         .description = COMPOUND_STRING(
-            "Deals 10 HP damage to 1 of\n"
-            "opponent's Benched Pokémon."),
-        .effect = EFFECT_TCG_BENCH_SNIPER,
+            "Attacks randomly with one\n"
+            "of the party's moves."),
+        .effect = EFFECT_ASSIST,
         .power = 0,
         .type = TYPE_NORMAL,
         .accuracy = 0,
@@ -6865,11 +7058,11 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_INGRAIN] =
     {
-        .name = COMPOUND_STRING("Trip Over"),
+        .name = COMPOUND_STRING("Mysterious P"),
         .description = COMPOUND_STRING(
-            "Flip a coin. If heads, this\n"
-            "attack deals +20 damage."),
-        .effect = EFFECT_TCG_COIN_DAMAGE_BONUS,
+            "Flip a coin. If heads, the\n"
+            "Defending mon is Confused."),
+        .effect = EFFECT_TCG_INFLICT_CONFUSION,
         .power = 20,
         .type = TYPE_GRASS,
         .accuracy = 0,
@@ -6892,11 +7085,11 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_SUPERPOWER] =
     {
-        .name = COMPOUND_STRING("Earth Wave"),
+        .name = COMPOUND_STRING("Kick"),
         .description = COMPOUND_STRING(
-            "Deals 10 HP damage to 1 of\n"
-            "opponent's Benched Pokémon."),
-        .effect = EFFECT_TCG_BENCH_SNIPER,
+            "Deals 30 HP damage to the\n"
+            "Defending Pokémon."),
+        .effect = EFFECT_HIT,
         .power = 30,
         .type = TYPE_FIGHTING,
         .accuracy = 100,
@@ -6915,12 +7108,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_MAGIC_COAT] =
     {
-        .name = COMPOUND_STRING("Knock Down"),
+        .name = COMPOUND_STRING("Blink"),
         .description = COMPOUND_STRING(
-            "Flip a coin. If heads, this\n"
-            "attack deals +20 damage."),
-        .effect = EFFECT_TCG_COIN_DAMAGE_BONUS,
-        .power = 20,
+            "Reduces damage taken during\n"
+            "opponent's next turn."),
+        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
+        .power = 30,
         .type = TYPE_PSYCHIC,
         .accuracy = 0,
         .pp = 15,
@@ -6940,11 +7133,11 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_RECYCLE] =
     {
-        .name = COMPOUND_STRING("Mischief"),
+        .name = COMPOUND_STRING("Recycle"),
         .description = COMPOUND_STRING(
-            "Bolsters defense and guards\n"
-            "against the next attack."),
-        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
+            "Recycles a used item for\n"
+            "one more use."),
+        .effect = EFFECT_RECYCLE,
         .power = 0,
         .type = TYPE_NORMAL,
         .accuracy = 0,
@@ -6966,11 +7159,11 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_REVENGE] =
     {
-        .name = COMPOUND_STRING("Anger"),
+        .name = COMPOUND_STRING("Wicked Jab"),
         .description = COMPOUND_STRING(
-            "Flip a coin. If heads, this\n"
-            "attack deals +20 damage."),
-        .effect = EFFECT_TCG_COIN_DAMAGE_BONUS,
+            "Flip a coin. If heads, the\n"
+            "Defending mon is Paralyzed."),
+        .effect = EFFECT_TCG_INFLICT_PARALYSIS,
         .power = 20,
         .type = TYPE_FIGHTING,
         .accuracy = 100,
@@ -6989,12 +7182,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_BRICK_BREAK] =
     {
-        .name = COMPOUND_STRING("Tantrum"),
+        .name = COMPOUND_STRING("Steady Punch"),
         .description = COMPOUND_STRING(
-            "Flip a coin. If heads, the\n"
-            "Defending mon is Confused."),
-        .effect = EFFECT_TCG_INFLICT_CONFUSION,
-        .power = 50,
+            "Flip a coin. If heads, this\n"
+            "attack deals +20 damage."),
+        .effect = EFFECT_TCG_COIN_DAMAGE_BONUS,
+        .power = 30,
         .type = TYPE_FIGHTING,
         .accuracy = 100,
         .pp = 15,
@@ -7012,12 +7205,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_YAWN] =
     {
-        .name = COMPOUND_STRING("Frenzied Att"),
+        .name = COMPOUND_STRING("Yawn"),
         .description = COMPOUND_STRING(
-            "The Defending Pokémon is\n"
-            "now Confused."),
-        .effect = EFFECT_TCG_INFLICT_CONFUSION,
-        .power = 40,
+            "Lulls the foe into yawning,\n"
+            "then sleeping next turn."),
+        .effect = EFFECT_YAWN,
+        .power = 0,
         .type = TYPE_NORMAL,
         .accuracy = 0,
         .pp = 10,
@@ -7037,11 +7230,16 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_KNOCK_OFF] =
     {
-        .name = COMPOUND_STRING("Focused One "),
+        .name = COMPOUND_STRING("Knock Off"),
         .description = COMPOUND_STRING(
-            "Bolsters defense and guards\n"
-            "against the next attack."),
-        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
+        #if B_KNOCK_OFF_DMG >= GEN_6 && B_KNOCK_OFF_REMOVAL >= GEN_5
+            "Deals more damage to a foe\n"
+            "with an item and removes it."),
+        #else
+            "Knocks down the foe's held\n"
+            "item to prevent its use."),
+        #endif
+        .effect = EFFECT_KNOCK_OFF,
         .power = B_UPDATED_MOVE_DATA >= GEN_6 ? 65 : 20,
         .type = TYPE_DARK,
         .accuracy = 100,
@@ -7060,12 +7258,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_ENDEAVOR] =
     {
-        .name = COMPOUND_STRING("Corkscrew Pu"),
+        .name = COMPOUND_STRING("Endeavor"),
         .description = COMPOUND_STRING(
-            "Deals 30 HP damage to the\n"
-            "Defending Pokémon."),
-        .effect = EFFECT_HIT,
-        .power = 30,
+            "Cuts down the foe's HP\n"
+            "to equal the user's HP."),
+        .effect = EFFECT_ENDEAVOR,
+        .power = 1,
         .type = TYPE_NORMAL,
         .accuracy = 100,
         .pp = 5,
@@ -7084,12 +7282,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_ERUPTION] =
     {
-        .name = COMPOUND_STRING("Punch"),
+        .name = COMPOUND_STRING("Dancing Embe"),
         .description = COMPOUND_STRING(
-            "Deals 20 HP damage to the\n"
-            "Defending Pokémon."),
-        .effect = EFFECT_HIT,
-        .power = 20,
+            "Flip coins: deals 10 damage\n"
+            "times number of heads."),
+        .effect = EFFECT_TCG_MULTI_COIN_HIT,
+        .power = 10,
         .type = TYPE_FIRE,
         .accuracy = 100,
         .pp = 5,
@@ -7106,7 +7304,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_SKILL_SWAP] =
     {
-        .name = COMPOUND_STRING("Kick"),
+        .name = COMPOUND_STRING("Mind Shock"),
         .description = COMPOUND_STRING(
             "Deals 30 HP damage to the\n"
             "Defending Pokémon."),
@@ -7130,12 +7328,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_IMPRISON] =
     {
-        .name = COMPOUND_STRING("Wicked Jab"),
+        .name = COMPOUND_STRING("Trans Damage"),
         .description = COMPOUND_STRING(
-            "Flip a coin. If heads, the\n"
-            "Defending mon is Paralyzed."),
-        .effect = EFFECT_TCG_INFLICT_PARALYSIS,
-        .power = 20,
+            "Discards 1 Energy attached\n"
+            "to the Defending Pokémon."),
+        .effect = EFFECT_TCG_DISCARD_TARGET_ENERGY,
+        .power = 0,
         .type = TYPE_PSYCHIC,
         .accuracy = 0,
         .pp = 10,
@@ -7158,11 +7356,11 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_REFRESH] =
     {
-        .name = COMPOUND_STRING("Focus Blast"),
+        .name = COMPOUND_STRING("Refresh"),
         .description = COMPOUND_STRING(
-            "Deals 10 HP damage to 1 of\n"
-            "opponent's Benched Pokémon."),
-        .effect = EFFECT_TCG_BENCH_SNIPER,
+            "Heals poisoning, paralysis,\n"
+            "or a burn."),
+        .effect = EFFECT_REFRESH,
         .power = 0,
         .type = TYPE_NORMAL,
         .accuracy = 0,
@@ -7190,7 +7388,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
             "attack deals +20 damage."),
         .effect = EFFECT_TCG_COIN_DAMAGE_BONUS,
         .power = 20,
-        .type = TYPE_GHOST,
+        .type = TYPE_PSYCHIC,
         .accuracy = 0,
         .pp = 5,
         .target = TARGET_USER,
@@ -7210,12 +7408,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_SNATCH] =
     {
-        .name = COMPOUND_STRING("Steady Punch"),
+        .name = COMPOUND_STRING("Snatch"),
         .description = COMPOUND_STRING(
-            "Flip a coin. If heads, this\n"
-            "attack deals +20 damage."),
-        .effect = EFFECT_TCG_COIN_DAMAGE_BONUS,
-        .power = 30,
+            "Steals the next healing\n"
+            "or stat-changing move."),
+        .effect = EFFECT_SNATCH,
+        .power = 0,
         .type = TYPE_DARK,
         .accuracy = 0,
         .pp = 10,
@@ -7240,12 +7438,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_SECRET_POWER] =
     {
-        .name = COMPOUND_STRING("Drag Off"),
+        .name = COMPOUND_STRING("Secret Power"),
         .description = COMPOUND_STRING(
-            "Deals 10 HP damage to 1 of\n"
-            "opponent's Benched Pokémon."),
-        .effect = EFFECT_TCG_BENCH_SNIPER,
-        .power = 20,
+            "An attack with effects\n"
+            "that vary by location."),
+        .effect = EFFECT_SECRET_POWER,
+        .power = 70,
         .type = TYPE_NORMAL,
         .accuracy = 100,
         .pp = 20,
@@ -7253,6 +7451,9 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .priority = 0,
         .category = DAMAGE_CATEGORY_PHYSICAL,
         .argument = { .secondaryEffectChance = 30 },
+        .additionalEffects = ADDITIONAL_EFFECTS({
+            .sheerForceOverride = TRUE,
+        }),
         .contestEffect = CONTEST_EFFECT_BETTER_WITH_GOOD_CONDITION,
         .contestCategory = CONTEST_CATEGORY_SMART,
         .contestComboStarterId = 0,
@@ -7263,12 +7464,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_DIVE] =
     {
-        .name = COMPOUND_STRING("Knock Back"),
+        .name = COMPOUND_STRING("Rocket Tackl"),
         .description = COMPOUND_STRING(
-            "Deals 10 HP damage to 1 of\n"
-            "opponent's Benched Pokémon."),
-        .effect = EFFECT_TCG_BENCH_SNIPER,
-        .power = B_UPDATED_MOVE_DATA >= GEN_4 ? 80 : 60,
+            "Flip a coin. If tails, this\n"
+            "Pokémon takes 20 HP recoil."),
+        .effect = EFFECT_TCG_SELF_DAMAGE_COIN,
+        .power = 40,
         .type = TYPE_WATER,
         .accuracy = 100,
         .pp = 10,
@@ -7291,11 +7492,11 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_ARM_THRUST] =
     {
-        .name = COMPOUND_STRING("Seething Ang"),
+        .name = COMPOUND_STRING("Drag Off"),
         .description = COMPOUND_STRING(
-            "Deals +10 extra damage per\n"
-            "10 HP damage on this mon."),
-        .effect = EFFECT_TCG_RAGE_DAMAGE_BOOST,
+            "Deals 10 HP damage to 1 of\n"
+            "opponent's Benched Pokémon."),
+        .effect = EFFECT_TCG_BENCH_SNIPER,
         .power = 20,
         .type = TYPE_FIGHTING,
         .accuracy = 100,
@@ -7314,12 +7515,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_CAMOUFLAGE] =
     {
-        .name = COMPOUND_STRING("Fling"),
+        .name = COMPOUND_STRING("Camouflage"),
         .description = COMPOUND_STRING(
-            "Deals 10 HP damage to 1 of\n"
-            "opponent's Benched Pokémon."),
-        .effect = EFFECT_TCG_BENCH_SNIPER,
-        .power = 50,
+            "Alters the Pokémon's type\n"
+            "depending on the location."),
+        .effect = EFFECT_CAMOUFLAGE,
+        .power = 0,
         .type = TYPE_NORMAL,
         .accuracy = 0,
         .pp = 20,
@@ -7340,12 +7541,17 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_TAIL_GLOW] =
     {
-        .name = COMPOUND_STRING("Stone Barrag"),
+        .name = COMPOUND_STRING("Tail Glow"),
         .description = COMPOUND_STRING(
-            "Flip coins: deals 10 damage\n"
-            "times number of heads."),
-        .effect = EFFECT_TCG_MULTI_COIN_HIT,
-        .power = 10,
+        #if B_UPDATED_MOVE_DATA >= GEN_5
+            "Flashes a light that\n"
+            "drastically raises Sp. Atk."),
+        #else
+            "Flashes a light that sharply\n"
+            "raises Sp. Atk."),
+        #endif
+        .effect = EFFECT_STAT_CHANGE,
+        .power = 0,
         .type = TYPE_BUG,
         .accuracy = 0,
         .pp = 20,
@@ -7361,17 +7567,21 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .contestComboStarterId = 0,
         .contestComboMoves = {0},
         .battleAnimScript = gBattleAnimMove_TailGlow,
+        .additionalEffects = ADDITIONAL_EFFECTS({
+            .moveEffect = STAT_CHANGE_EFFECT_PLUS,
+            .spAtk = B_UPDATED_MOVE_DATA >= GEN_5 ? 3 : 2,
+        }),
         .validApprenticeMove = TRUE,
     },
 
     [MOVE_LUSTER_PURGE] =
     {
-        .name = COMPOUND_STRING("Boulder Smas"),
+        .name = COMPOUND_STRING("Teleport Bla"),
         .description = COMPOUND_STRING(
             "Deals 10 HP damage to 1 of\n"
             "opponent's Benched Pokémon."),
         .effect = EFFECT_TCG_BENCH_SNIPER,
-        .power = (B_UPDATED_MOVE_DATA >= GEN_9) ? 95 : 70,
+        .power = 30,
         .type = TYPE_PSYCHIC,
         .accuracy = 100,
         .pp = 5,
@@ -7388,12 +7598,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_MIST_BALL] =
     {
-        .name = COMPOUND_STRING("Avalanche"),
+        .name = COMPOUND_STRING("Amnesia"),
         .description = COMPOUND_STRING(
-            "Deals 60 HP damage to the\n"
-            "Defending Pokémon."),
-        .effect = EFFECT_HIT,
-        .power = (B_UPDATED_MOVE_DATA >= GEN_9) ? 95 : 70,
+            "Bolsters defense and guards\n"
+            "against the next attack."),
+        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
+        .power = 0,
         .type = TYPE_PSYCHIC,
         .accuracy = 100,
         .pp = 5,
@@ -7411,12 +7621,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_FEATHER_DANCE] =
     {
-        .name = COMPOUND_STRING("Rock Seal"),
+        .name = COMPOUND_STRING("Feather Dance"),
         .description = COMPOUND_STRING(
-            "Flip a coin. If heads, this\n"
-            "attack deals +20 damage."),
-        .effect = EFFECT_TCG_COIN_DAMAGE_BONUS,
-        .power = 20,
+            "Envelops the foe with down\n"
+            "to harshly lower Attack."),
+        .effect = EFFECT_STAT_CHANGE,
+        .power = 0,
         .type = TYPE_FLYING,
         .accuracy = 100,
         .pp = 15,
@@ -7430,17 +7640,20 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .contestCategory = CONTEST_CATEGORY_BEAUTY,
         .contestComboStarterId = 0,
         .contestComboMoves = {0},
+        .additionalEffects = ADDITIONAL_EFFECTS({
+            .moveEffect = STAT_CHANGE_EFFECT_MINUS,
+            .attack = 2,
+        }),
         .battleAnimScript = gBattleAnimMove_FeatherDance,
         .validApprenticeMove = TRUE,
     },
 
     [MOVE_TEETER_DANCE] =
     {
-        .name = COMPOUND_STRING("Snivel"),
+        .name = COMPOUND_STRING("Teeter Dance"),
         .description = COMPOUND_STRING(
-            "Reduces damage taken during\n"
-            "opponent's next turn."),
-        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
+            "Confuses all others."),
+        .effect = EFFECT_CONFUSE,
         .power = 0,
         .type = TYPE_NORMAL,
         .accuracy = 100,
@@ -7461,11 +7674,11 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_BLAZE_KICK] =
     {
-        .name = COMPOUND_STRING("Bone Toss"),
+        .name = COMPOUND_STRING("Perplex"),
         .description = COMPOUND_STRING(
-            "Deals 10 HP damage to 1 of\n"
-            "opponent's Benched Pokémon."),
-        .effect = EFFECT_TCG_BENCH_SNIPER,
+            "Draws 1 card from your deck\n"
+            "after attacking."),
+        .effect = EFFECT_TCG_DRAW_CARD,
         .power = 0,
         .type = TYPE_FIRE,
         .accuracy = 90,
@@ -7485,11 +7698,16 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_MUD_SPORT] =
     {
-        .name = COMPOUND_STRING("Call for Fri"),
+        .name = COMPOUND_STRING("Mud Sport"),
         .description = COMPOUND_STRING(
-            "Draws 1 card from your deck\n"
-            "after attacking."),
-        .effect = EFFECT_TCG_DRAW_CARD,
+        #if B_UPDATED_MOVE_DATA >= GEN_6
+            "Mud weakens Electric-\n"
+            "type moves for 5 turns."),
+        #else
+            "Covers the user in mud to\n"
+            "weaken all Electric moves."),
+        #endif
+        .effect = EFFECT_MUD_SPORT,
         .power = 0,
         .type = TYPE_GROUND,
         .accuracy = 0,
@@ -7511,12 +7729,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_ICE_BALL] =
     {
-        .name = COMPOUND_STRING("Bone Attack"),
+        .name = COMPOUND_STRING("Ice Ball"),
         .description = COMPOUND_STRING(
-            "Reduces damage taken during\n"
-            "opponent's next turn."),
-        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
-        .power = 10,
+            "A 5-turn attack that gains\n"
+            "power on successive hits."),
+        .effect = EFFECT_ROLLOUT,
+        .power = 30,
         .type = TYPE_ICE,
         .accuracy = 90,
         .pp = 20,
@@ -7536,11 +7754,11 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_NEEDLE_ARM] =
     {
-        .name = COMPOUND_STRING("Wail"),
+        .name = COMPOUND_STRING("Poison Horn"),
         .description = COMPOUND_STRING(
-            "Bolsters defense and guards\n"
-            "against the next attack."),
-        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
+            "The Defending Pokémon is\n"
+            "now Poisoned (10 HP/turn)."),
+        .effect = EFFECT_TCG_INFLICT_POISON,
         .power = 0,
         .type = TYPE_GRASS,
         .accuracy = 100,
@@ -7560,12 +7778,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_SLACK_OFF] =
     {
-        .name = COMPOUND_STRING("Bone Headbut"),
+        .name = COMPOUND_STRING("Slack Off"),
         .description = COMPOUND_STRING(
-            "Deals 10 HP damage to 1 of\n"
-            "opponent's Benched Pokémon."),
-        .effect = EFFECT_TCG_BENCH_SNIPER,
-        .power = 20,
+            "Slacks off and restores\n"
+            "half the maximum HP."),
+        .effect = EFFECT_RESTORE_HP,
+        .power = 0,
         .type = TYPE_NORMAL,
         .accuracy = 0,
         .pp = B_UPDATED_MOVE_DATA >= GEN_9 ? 5 : 10,
@@ -7587,12 +7805,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_HYPER_VOICE] =
     {
-        .name = COMPOUND_STRING("Stretch Kick"),
+        .name = COMPOUND_STRING("Hyper Voice"),
         .description = COMPOUND_STRING(
-            "Deals 10 HP damage to 1 of\n"
-            "opponent's Benched Pokémon."),
-        .effect = EFFECT_TCG_BENCH_SNIPER,
-        .power = 0,
+            "A loud attack that uses\n"
+            "sound waves to injure."),
+        .effect = EFFECT_HIT,
+        .power = 90,
         .type = TYPE_NORMAL,
         .accuracy = 100,
         .pp = 10,
@@ -7617,7 +7835,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
             "now Poisoned (10 HP/turn)."),
         .effect = EFFECT_TCG_INFLICT_POISON,
         .power = 20,
-        .type = TYPE_POISON,
+        .type = TYPE_GRASS,
         .accuracy = 100,
         .pp = 15,
         .target = TARGET_SELECTED,
@@ -7634,12 +7852,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_CRUSH_CLAW] =
     {
-        .name = COMPOUND_STRING("Jab"),
+        .name = COMPOUND_STRING("Crush Claw"),
         .description = COMPOUND_STRING(
-            "Deals 20 HP damage to the\n"
-            "Defending Pokémon."),
+            "Tears at the foe with sharp\n"
+            "claws. May lower Defense."),
         .effect = EFFECT_HIT,
-        .power = 20,
+        .power = 75,
         .type = TYPE_NORMAL,
         .accuracy = 95,
         .pp = 10,
@@ -7648,6 +7866,11 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .category = DAMAGE_CATEGORY_PHYSICAL,
         .makesContact = TRUE,
         .slicingMove = B_UPDATED_MOVE_FLAGS >= GEN_CHAMPIONS,
+        .additionalEffects = ADDITIONAL_EFFECTS({
+            .moveEffect = MOVE_EFFECT_STAT_MINUS,
+            .defense = 1,
+            .chance = 50,
+        }),
         .contestEffect = CONTEST_EFFECT_BADLY_STARTLE_FRONT_MON,
         .contestCategory = CONTEST_CATEGORY_COOL,
         .contestComboStarterId = 0,
@@ -7658,12 +7881,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_BLAST_BURN] =
     {
-        .name = COMPOUND_STRING("Special Punc"),
+        .name = COMPOUND_STRING("Nine Tails"),
         .description = COMPOUND_STRING(
-            "Deals 40 HP damage to the\n"
-            "Defending Pokémon."),
-        .effect = EFFECT_HIT,
-        .power = 40,
+            "Flip coins: deals 10 damage\n"
+            "times number of heads."),
+        .effect = EFFECT_TCG_MULTI_COIN_HIT,
+        .power = 10,
         .type = TYPE_FIRE,
         .accuracy = 90,
         .pp = 5,
@@ -7702,10 +7925,10 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_METEOR_MASH] =
     {
-        .name = COMPOUND_STRING("Mountain Bre"),
+        .name = COMPOUND_STRING("Meteor Mash"),
         .description = COMPOUND_STRING(
-            "Deals 10 HP damage to the\n"
-            "Defending Pokémon."),
+            "Fires a meteor-like punch.\n"
+            "May raise Attack."),
         .effect = EFFECT_HIT,
         .power = B_UPDATED_MOVE_DATA >= GEN_6 ? 90 : 100,
         .type = TYPE_STEEL,
@@ -7716,6 +7939,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .category = DAMAGE_CATEGORY_PHYSICAL,
         .makesContact = TRUE,
         .punchingMove = TRUE,
+        .additionalEffects = ADDITIONAL_EFFECTS({
+            .moveEffect = MOVE_EFFECT_STAT_PLUS,
+            .attack = 1,
+            .self = TRUE,
+            .chance = 20,
+        }),
         .contestEffect = C_UPDATED_MOVE_EFFECTS >= GEN_6 ? CONTEST_EFFECT_REPETITION_NOT_BORING : CONTEST_EFFECT_BETTER_IF_SAME_TYPE,
         .contestCategory = CONTEST_CATEGORY_COOL,
         .contestComboStarterId = 0,
@@ -7726,11 +7955,11 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_ASTONISH] =
     {
-        .name = COMPOUND_STRING("One-Two Stri"),
+        .name = COMPOUND_STRING("Astonish"),
         .description = COMPOUND_STRING(
-            "Flip a coin. If heads, this\n"
-            "attack deals +20 damage."),
-        .effect = EFFECT_TCG_COIN_DAMAGE_BONUS,
+            "An attack that may shock\n"
+            "the foe into flinching."),
+        .effect = EFFECT_HIT,
         .power = 30,
         .type = TYPE_GHOST,
         .accuracy = 100,
@@ -7740,6 +7969,10 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .category = DAMAGE_CATEGORY_PHYSICAL,
         .makesContact = TRUE,
         .minimizeDoubleDamage = B_UPDATED_MOVE_FLAGS < GEN_4,
+        .additionalEffects = ADDITIONAL_EFFECTS({
+            .moveEffect = MOVE_EFFECT_FLINCH,
+            .chance = 30,
+        }),
         .contestEffect = CONTEST_EFFECT_STARTLE_PREV_MON,
         .contestCategory = C_UPDATED_MOVE_CATEGORIES >= GEN_6 ? CONTEST_CATEGORY_CUTE : CONTEST_CATEGORY_SMART,
         .contestComboStarterId = 0,
@@ -7750,12 +7983,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_WEATHER_BALL] =
     {
-        .name = COMPOUND_STRING("Sharp Claws"),
+        .name = COMPOUND_STRING("Weather Ball"),
         .description = COMPOUND_STRING(
-            "Flip a coin. If heads, this\n"
-            "attack deals +20 damage."),
-        .effect = EFFECT_TCG_COIN_DAMAGE_BONUS,
-        .power = 10,
+            "The move's type and power\n"
+            "change with the weather."),
+        .effect = EFFECT_WEATHER_BALL,
+        .power = 50,
         .type = TYPE_NORMAL,
         .accuracy = 100,
         .pp = 10,
@@ -7774,12 +8007,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_AROMATHERAPY] =
     {
-        .name = COMPOUND_STRING("Sharp Sickle"),
+        .name = COMPOUND_STRING("Spit Poison"),
         .description = COMPOUND_STRING(
-            "Deals 30 HP damage to the\n"
-            "Defending Pokémon."),
-        .effect = EFFECT_HIT,
-        .power = 30,
+            "Flip a coin. If heads, the\n"
+            "Defending mon is Poisoned."),
+        .effect = EFFECT_TCG_INFLICT_POISON,
+        .power = 0,
         .type = TYPE_GRASS,
         .accuracy = 0,
         .pp = 5,
@@ -7801,12 +8034,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_FAKE_TEARS] =
     {
-        .name = COMPOUND_STRING("Tailspin Att"),
+        .name = COMPOUND_STRING("Fake Tears"),
         .description = COMPOUND_STRING(
-            "Powerful strike; user also\n"
-            "takes 20 HP recoil damage."),
-        .effect = EFFECT_TCG_SELF_DAMAGE_COIN,
-        .power = 40,
+            "Feigns crying to harshly\n"
+            "lower the foe's Sp. Def."),
+        .effect = EFFECT_STAT_CHANGE,
+        .power = 0,
         .type = TYPE_DARK,
         .accuracy = 100,
         .pp = 20,
@@ -7819,17 +8052,21 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .contestCategory = C_UPDATED_MOVE_CATEGORIES >= GEN_6 ? CONTEST_CATEGORY_CUTE : CONTEST_CATEGORY_SMART,
         .contestComboStarterId = 0,
         .contestComboMoves = {0},
+        .additionalEffects = ADDITIONAL_EFFECTS({
+            .moveEffect = STAT_CHANGE_EFFECT_MINUS,
+            .spDef = 2,
+        }),
         .battleAnimScript = gBattleAnimMove_FakeTears,
         .validApprenticeMove = TRUE,
     },
 
     [MOVE_AIR_CUTTER] =
     {
-        .name = COMPOUND_STRING("Psychic Beam"),
+        .name = COMPOUND_STRING("Air Cutter"),
         .description = COMPOUND_STRING(
-            "Deals 10 HP damage to 1 of\n"
-            "opponent's Benched Pokémon."),
-        .effect = EFFECT_TCG_BENCH_SNIPER,
+            "Hacks with razorlike wind.\n"
+            "High critical-hit ratio."),
+        .effect = EFFECT_HIT,
         .power = B_UPDATED_MOVE_DATA >= GEN_6 ? 60 : 55,
         .type = TYPE_FLYING,
         .accuracy = 95,
@@ -7850,12 +8087,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_OVERHEAT] =
     {
-        .name = COMPOUND_STRING("Vanish"),
+        .name = COMPOUND_STRING("Flare"),
         .description = COMPOUND_STRING(
-            "Bolsters defense and guards\n"
-            "against the next attack."),
-        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
-        .power = B_UPDATED_MOVE_DATA >= GEN_6 ? 130 : 140,
+            "Deals 20 HP damage to the\n"
+            "Defending Pokémon."),
+        .effect = EFFECT_HIT,
+        .power = 20,
         .type = TYPE_FIRE,
         .accuracy = 90,
         .pp = 5,
@@ -7873,12 +8110,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_ODOR_SLEUTH] =
     {
-        .name = COMPOUND_STRING("Psycho Panic"),
+        .name = COMPOUND_STRING("Odor Sleuth"),
         .description = COMPOUND_STRING(
-            "Deals 30 HP damage to the\n"
-            "Defending Pokémon."),
-        .effect = EFFECT_HIT,
-        .power = 30,
+            "Negates evasion and the\n"
+            "Ghost type's immunities."),
+        .effect = EFFECT_FORESIGHT,
+        .power = 0,
         .type = TYPE_NORMAL,
         .accuracy = B_UPDATED_MOVE_DATA >= GEN_4 ? 0 : 100,
         .pp = 40,
@@ -7898,11 +8135,11 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_ROCK_TOMB] =
     {
-        .name = COMPOUND_STRING("Blink"),
+        .name = COMPOUND_STRING("Rock Tomb"),
         .description = COMPOUND_STRING(
-            "Reduces damage taken during\n"
-            "opponent's next turn."),
-        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
+            "Stops the foe from moving\n"
+            "with rocks and lowers Speed."),
+        .effect = EFFECT_HIT,
         .power = B_UPDATED_MOVE_DATA >= GEN_6 ? 60 : 50,
         .type = TYPE_ROCK,
         .accuracy = B_UPDATED_MOVE_DATA >= GEN_6 ? 95 : 80,
@@ -7910,6 +8147,11 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .target = TARGET_SELECTED,
         .priority = 0,
         .category = DAMAGE_CATEGORY_PHYSICAL,
+        .additionalEffects = ADDITIONAL_EFFECTS({
+            .moveEffect = MOVE_EFFECT_STAT_MINUS,
+            .speed = 1,
+            .chance = 100,
+        }),
         .contestEffect = C_UPDATED_MOVE_EFFECTS >= GEN_6 ? CONTEST_EFFECT_SHIFT_JUDGE_ATTENTION : CONTEST_EFFECT_DONT_EXCITE_AUDIENCE,
         .contestCategory = CONTEST_CATEGORY_SMART,
         .contestComboStarterId = 0,
@@ -7920,12 +8162,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_SILVER_WIND] =
     {
-        .name = COMPOUND_STRING("Mind Shock"),
+        .name = COMPOUND_STRING("Silver Wind"),
         .description = COMPOUND_STRING(
-            "Deals 30 HP damage to the\n"
-            "Defending Pokémon."),
+            "A powdery attack that may\n"
+            "raise all stats."),
         .effect = EFFECT_HIT,
-        .power = 30,
+        .power = 60,
         .type = TYPE_BUG,
         .accuracy = 100,
         .pp = 5,
@@ -7933,6 +8175,16 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .priority = 0,
         .category = DAMAGE_CATEGORY_SPECIAL,
         .windMove = B_EXTRAPOLATED_MOVE_FLAGS,
+        .additionalEffects = ADDITIONAL_EFFECTS({
+            .moveEffect = MOVE_EFFECT_STAT_PLUS,
+            .attack = 1,
+            .defense = 1,
+            .spDef = 1,
+            .spAtk = 1,
+            .speed = 1,
+            .self = TRUE,
+            .chance = 10,
+        }),
         .contestEffect = CONTEST_EFFECT_IMPROVE_CONDITION_PREVENT_NERVOUSNESS,
         .contestCategory = CONTEST_CATEGORY_BEAUTY,
         .contestComboStarterId = 0,
@@ -7943,11 +8195,11 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_METAL_SOUND] =
     {
-        .name = COMPOUND_STRING("Trans Damage"),
+        .name = COMPOUND_STRING("Metal Sound"),
         .description = COMPOUND_STRING(
-            "Discards 1 Energy attached\n"
-            "to the Defending Pokémon."),
-        .effect = EFFECT_TCG_DISCARD_TARGET_ENERGY,
+            "Emits a horrible screech\n"
+            "that harshly lowers Sp. Def."),
+        .effect = EFFECT_STAT_CHANGE,
         .power = 0,
         .type = TYPE_STEEL,
         .accuracy = 85,
@@ -7963,18 +8215,22 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .contestCategory = CONTEST_CATEGORY_SMART,
         .contestComboStarterId = COMBO_STARTER_METAL_SOUND,
         .contestComboMoves = {0},
+        .additionalEffects = ADDITIONAL_EFFECTS({
+            .moveEffect = STAT_CHANGE_EFFECT_MINUS,
+            .spDef = 2,
+        }),
         .battleAnimScript = gBattleAnimMove_MetalSound,
         .validApprenticeMove = TRUE,
     },
 
     [MOVE_GRASS_WHISTLE] =
     {
-        .name = COMPOUND_STRING("Teleport Bla"),
+        .name = COMPOUND_STRING("Terror Strik"),
         .description = COMPOUND_STRING(
             "Deals 10 HP damage to 1 of\n"
             "opponent's Benched Pokémon."),
         .effect = EFFECT_TCG_BENCH_SNIPER,
-        .power = 30,
+        .power = 10,
         .type = TYPE_GRASS,
         .accuracy = 55,
         .pp = 15,
@@ -7996,11 +8252,11 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_TICKLE] =
     {
-        .name = COMPOUND_STRING("Afternoon Na"),
+        .name = COMPOUND_STRING("Tickle"),
         .description = COMPOUND_STRING(
-            "Draws 1 card from your deck\n"
-            "after attacking."),
-        .effect = EFFECT_TCG_DRAW_CARD,
+            "Makes the foe laugh to\n"
+            "lower Attack and Defense."),
+        .effect = EFFECT_STAT_CHANGE,
         .power = 0,
         .type = TYPE_NORMAL,
         .accuracy = 100,
@@ -8015,17 +8271,22 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .contestCategory = CONTEST_CATEGORY_CUTE,
         .contestComboStarterId = 0,
         .contestComboMoves = {0},
+        .additionalEffects = ADDITIONAL_EFFECTS({
+            .moveEffect = STAT_CHANGE_EFFECT_MINUS,
+            .attack = 1,
+            .defense = 1,
+        }),
         .battleAnimScript = gBattleAnimMove_Tickle,
         .validApprenticeMove = TRUE,
     },
 
     [MOVE_COSMIC_POWER] =
     {
-        .name = COMPOUND_STRING("Spacing Out"),
+        .name = COMPOUND_STRING("Scavenge"),
         .description = COMPOUND_STRING(
-            "Heals 20 HP of damage from\n"
-            "this Pokémon."),
-        .effect = EFFECT_TCG_HEAL_USER,
+            "Discard 1 Energy attached\n"
+            "to this Pokémon to attack."),
+        .effect = EFFECT_TCG_DISCARD_USER_ENERGY,
         .power = 0,
         .type = TYPE_PSYCHIC,
         .accuracy = 0,
@@ -8069,18 +8330,22 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_SIGNAL_BEAM] =
     {
-        .name = COMPOUND_STRING("Scavenge"),
+        .name = COMPOUND_STRING("Signal Beam"),
         .description = COMPOUND_STRING(
-            "Discard 1 Energy attached\n"
-            "to this Pokémon to attack."),
-        .effect = EFFECT_TCG_DISCARD_USER_ENERGY,
-        .power = 0,
+            "A strange beam attack that\n"
+            "may confuse the foe."),
+        .effect = EFFECT_HIT,
+        .power = 75,
         .type = TYPE_BUG,
         .accuracy = 100,
         .pp = 15,
         .target = TARGET_SELECTED,
         .priority = 0,
         .category = DAMAGE_CATEGORY_SPECIAL,
+        .additionalEffects = ADDITIONAL_EFFECTS({
+            .moveEffect = MOVE_EFFECT_CONFUSION,
+            .chance = 10,
+        }),
         .contestEffect = C_UPDATED_MOVE_EFFECTS >= GEN_6 ? CONTEST_EFFECT_SHIFT_JUDGE_ATTENTION : CONTEST_EFFECT_SCRAMBLE_NEXT_TURN_ORDER,
         .contestCategory = CONTEST_CATEGORY_BEAUTY,
         .contestComboStarterId = 0,
@@ -8091,12 +8356,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_SHADOW_PUNCH] =
     {
-        .name = COMPOUND_STRING("Big Yawn"),
+        .name = COMPOUND_STRING("Shadow Punch"),
         .description = COMPOUND_STRING(
-            "The Defending Pokémon is\n"
-            "now Asleep."),
-        .effect = EFFECT_TCG_INFLICT_SLEEP,
-        .power = 0,
+            "An unavoidable punch that\n"
+            "is thrown from shadows."),
+        .effect = EFFECT_HIT,
+        .power = 60,
         .type = TYPE_GHOST,
         .accuracy = 0,
         .pp = 20,
@@ -8115,12 +8380,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_EXTRASENSORY] =
     {
-        .name = COMPOUND_STRING("Big Snore"),
+        .name = COMPOUND_STRING("Big Yawn"),
         .description = COMPOUND_STRING(
             "The Defending Pokémon is\n"
             "now Asleep."),
         .effect = EFFECT_TCG_INFLICT_SLEEP,
-        .power = 30,
+        .power = 0,
         .type = TYPE_PSYCHIC,
         .accuracy = 100,
         .pp = B_UPDATED_MOVE_DATA >= GEN_6 ? 20 : 30,
@@ -8138,12 +8403,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_SKY_UPPERCUT] =
     {
-        .name = COMPOUND_STRING("Fickle Attac"),
+        .name = COMPOUND_STRING("Knock Back"),
         .description = COMPOUND_STRING(
-            "Flip a coin. If heads, this\n"
-            "attack deals +20 damage."),
-        .effect = EFFECT_TCG_COIN_DAMAGE_BONUS,
-        .power = 40,
+            "Deals 10 HP damage to 1 of\n"
+            "opponent's Benched Pokémon."),
+        .effect = EFFECT_TCG_BENCH_SNIPER,
+        .power = 30,
         .type = TYPE_FIGHTING,
         .accuracy = 90,
         .pp = 15,
@@ -8163,11 +8428,11 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_SAND_TOMB] =
     {
-        .name = COMPOUND_STRING("Sleeping Gas"),
+        .name = COMPOUND_STRING("Sand Tomb"),
         .description = COMPOUND_STRING(
-            "Flip a coin. If heads, the\n"
-            "Defending mon is Asleep."),
-        .effect = EFFECT_TCG_INFLICT_SLEEP,
+            "Traps and hurts the foe in\n"
+            "quicksand for "BINDING_TURNS" turns."),
+        .effect = EFFECT_HIT,
         .power = B_UPDATED_MOVE_DATA >= GEN_5 ? 35 : 15,
         .type = TYPE_GROUND,
         .accuracy = B_UPDATED_MOVE_DATA >= GEN_5 ? 85 : 70,
@@ -8175,6 +8440,10 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .target = TARGET_SELECTED,
         .priority = 0,
         .category = DAMAGE_CATEGORY_PHYSICAL,
+        .additionalEffects = ADDITIONAL_EFFECTS({
+            .moveEffect = MOVE_EFFECT_WRAP,
+            .argument.wrapped = B_MSG_WRAPPED_SAND_TOMB,
+        }),
         .contestEffect = CONTEST_EFFECT_DONT_EXCITE_AUDIENCE,
         .contestCategory = CONTEST_CATEGORY_SMART,
         .contestComboStarterId = 0,
@@ -8185,12 +8454,17 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_SHEER_COLD] =
     {
-        .name = COMPOUND_STRING("Spookify"),
+        .name = COMPOUND_STRING("Sheer Cold"),
         .description = COMPOUND_STRING(
-            "Bolsters defense and guards\n"
-            "against the next attack."),
-        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
-        .power = 0,
+        #if B_SHEER_COLD_ACC >= GEN_7
+            "Causes fainting. Unlikely to\n"
+            "hit if user isn't Ice-type."),
+        #else
+            "A chilling attack that\n"
+            "causes fainting if it hits."),
+        #endif
+        .effect = EFFECT_OHKO,
+        .power = 1,
         .type = TYPE_ICE,
         .accuracy = 30,
         .pp = 5,
@@ -8209,12 +8483,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_MUDDY_WATER] =
     {
-        .name = COMPOUND_STRING("Fade to Blac"),
+        .name = COMPOUND_STRING("Wave Splash"),
         .description = COMPOUND_STRING(
-            "Flip a coin. If heads, the\n"
-            "Defending mon is Confused."),
-        .effect = EFFECT_TCG_INFLICT_CONFUSION,
-        .power = B_UPDATED_MOVE_DATA >= GEN_6 ? 90 : 95,
+            "Deals 40 HP damage to the\n"
+            "Defending Pokémon."),
+        .effect = EFFECT_HIT,
+        .power = 40,
         .type = TYPE_WATER,
         .accuracy = 85,
         .pp = 10,
@@ -8232,12 +8506,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_BULLET_SEED] =
     {
-        .name = COMPOUND_STRING("Energy Conve"),
+        .name = COMPOUND_STRING("Deadly Poiso"),
         .description = COMPOUND_STRING(
-            "Bolsters defense and guards\n"
-            "against the next attack."),
-        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
-        .power = B_UPDATED_MOVE_DATA >= GEN_5 ? 25 : 10,
+            "Flip a coin. If heads, this\n"
+            "attack deals +20 damage."),
+        .effect = EFFECT_TCG_COIN_DAMAGE_BONUS,
+        .power = 30,
         .type = TYPE_GRASS,
         .accuracy = 100,
         .pp = 30,
@@ -8255,12 +8529,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_AERIAL_ACE] =
     {
-        .name = COMPOUND_STRING("Eerie Light"),
+        .name = COMPOUND_STRING("Aerial Ace"),
         .description = COMPOUND_STRING(
-            "Flip a coin. If heads, the\n"
-            "Defending mon is Confused."),
-        .effect = EFFECT_TCG_INFLICT_CONFUSION,
-        .power = 0,
+            "An extremely speedy and\n"
+            "unavoidable attack."),
+        .effect = EFFECT_HIT,
+        .power = 60,
         .type = TYPE_FLYING,
         .accuracy = 0,
         .pp = 20,
@@ -8279,11 +8553,11 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_ICICLE_SPEAR] =
     {
-        .name = COMPOUND_STRING("Poltergeist"),
+        .name = COMPOUND_STRING("Icicle Spear"),
         .description = COMPOUND_STRING(
-            "Flip coins: deals 10 damage\n"
-            "times number of heads."),
-        .effect = EFFECT_TCG_MULTI_COIN_HIT,
+            "Attacks the foe by firing\n"
+            "2 to 5 icicles in a row."),
+        .effect = EFFECT_HIT,
         .power = B_UPDATED_MOVE_DATA >= GEN_5 ? 25 : 10,
         .type = TYPE_ICE,
         .accuracy = 100,
@@ -8301,12 +8575,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_IRON_DEFENSE] =
     {
-        .name = COMPOUND_STRING("Bad Dreams"),
+        .name = COMPOUND_STRING("Iron Defense"),
         .description = COMPOUND_STRING(
-            "Flip a coin. If heads, the\n"
-            "Defending mon is Asleep."),
-        .effect = EFFECT_TCG_INFLICT_SLEEP,
-        .power = 20,
+            "Hardens the body's surface\n"
+            "to sharply raise Defense."),
+        .effect = EFFECT_STAT_CHANGE,
+        .power = 0,
         .type = TYPE_STEEL,
         .accuracy = 0,
         .pp = 15,
@@ -8322,17 +8596,21 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .contestComboStarterId = 0,
         .contestComboMoves = {0},
         .battleAnimScript = gBattleAnimMove_IronDefense,
+        .additionalEffects = ADDITIONAL_EFFECTS({
+            .moveEffect = STAT_CHANGE_EFFECT_PLUS,
+            .defense = 2,
+        }),
         .validApprenticeMove = TRUE,
     },
 
     [MOVE_BLOCK] =
     {
-        .name = COMPOUND_STRING("Bother"),
+        .name = COMPOUND_STRING("Block"),
         .description = COMPOUND_STRING(
-            "Flip a coin. If heads, this\n"
-            "attack deals +20 damage."),
-        .effect = EFFECT_TCG_COIN_DAMAGE_BONUS,
-        .power = 30,
+            "Blocks the foe's way to\n"
+            "prevent escape."),
+        .effect = EFFECT_MEAN_LOOK,
+        .power = 0,
         .type = TYPE_NORMAL,
         .accuracy = 0,
         .pp = 5,
@@ -8352,12 +8630,17 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_HOWL] =
     {
-        .name = COMPOUND_STRING("Dark Mind"),
+        .name = COMPOUND_STRING("Howl"),
         .description = COMPOUND_STRING(
-            "Deals 10 HP damage to 1 of\n"
-            "opponent's Benched Pokémon."),
-        .power = 30,
-        .effect = EFFECT_TCG_BENCH_SNIPER,
+        #if B_UPDATED_MOVE_DATA >= GEN_8
+            "Howls to raise the spirit\n"
+            "and raises allies' Attack."),
+        #else
+            "Howls to raise the spirit\n"
+            "and raises Attack."),
+        #endif
+        .power = 0,
+        .effect = EFFECT_STAT_CHANGE,
         .type = TYPE_NORMAL,
         .accuracy = 0,
         .pp = 40,
@@ -8375,17 +8658,21 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .contestComboStarterId = 0,
         .contestComboMoves = {0},
         .battleAnimScript = gBattleAnimMove_Howl,
+        .additionalEffects = ADDITIONAL_EFFECTS({
+            .moveEffect = STAT_CHANGE_EFFECT_PLUS,
+            .attack = 1,
+        }),
         .validApprenticeMove = TRUE,
     },
 
     [MOVE_DRAGON_CLAW] =
     {
-        .name = COMPOUND_STRING("Psy Horror"),
+        .name = COMPOUND_STRING("Dragon Claw"),
         .description = COMPOUND_STRING(
-            "Flip a coin. If heads, the\n"
-            "Defending mon is Asleep."),
-        .effect = EFFECT_TCG_INFLICT_SLEEP,
-        .power = 30,
+            "Slashes the foe with sharp\n"
+            "claws."),
+        .effect = EFFECT_HIT,
+        .power = 80,
         .type = TYPE_DRAGON,
         .accuracy = 100,
         .pp = 15,
@@ -8404,7 +8691,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_FRENZY_PLANT] =
     {
-        .name = COMPOUND_STRING("Push Aside"),
+        .name = COMPOUND_STRING("Stare"),
         .description = COMPOUND_STRING(
             "Bolsters defense and guards\n"
             "against the next attack."),
@@ -8427,12 +8714,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_BULK_UP] =
     {
-        .name = COMPOUND_STRING("Prophecy"),
+        .name = COMPOUND_STRING("Seething Ang"),
         .description = COMPOUND_STRING(
-            "Bolsters defense and guards\n"
-            "against the next attack."),
-        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
-        .power = 0,
+            "Deals +10 extra damage per\n"
+            "10 HP damage on this mon."),
+        .effect = EFFECT_TCG_RAGE_DAMAGE_BOOST,
+        .power = 20,
         .type = TYPE_FIGHTING,
         .accuracy = 0,
         .pp = 20,
@@ -8453,12 +8740,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_BOUNCE] =
     {
-        .name = COMPOUND_STRING("Psypunch"),
+        .name = COMPOUND_STRING("Bounce"),
         .description = COMPOUND_STRING(
-            "Deals 20 HP damage to the\n"
-            "Defending Pokémon."),
-        .effect = EFFECT_HIT,
-        .power = 20,
+            "Bounces up, then down the\n"
+            "next turn. May paralyze."),
+        .effect = EFFECT_SEMI_INVULNERABLE,
+        .power = 85,
         .type = TYPE_FLYING,
         .accuracy = 85,
         .pp = 5,
@@ -8471,6 +8758,10 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .instructBanned = TRUE,
         .assistBanned = B_UPDATED_MOVE_FLAGS >= GEN_6,
         .argument.twoTurnAttack = { .stringId = STRINGID_PKMNSPRANGUP, .state = STATE_ON_AIR },
+        .additionalEffects = ADDITIONAL_EFFECTS({
+            .moveEffect = MOVE_EFFECT_PARALYSIS,
+            .chance = 30,
+        }),
         .contestEffect = CONTEST_EFFECT_AVOID_STARTLE,
         .contestCategory = CONTEST_CATEGORY_CUTE,
         .contestComboStarterId = 0,
@@ -8481,18 +8772,23 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_MUD_SHOT] =
     {
-        .name = COMPOUND_STRING("Bench Manipu"),
+        .name = COMPOUND_STRING("Mud Shot"),
         .description = COMPOUND_STRING(
-            "Flip coins: deals 20 damage\n"
-            "times number of heads."),
-        .effect = EFFECT_TCG_MULTI_COIN_HIT,
-        .power = 20,
+            "Hurls mud at the foe and\n"
+            "lowers Speed."),
+        .effect = EFFECT_HIT,
+        .power = 55,
         .type = TYPE_GROUND,
         .accuracy = 95,
         .pp = 15,
         .target = TARGET_SELECTED,
         .priority = 0,
         .category = DAMAGE_CATEGORY_SPECIAL,
+        .additionalEffects = ADDITIONAL_EFFECTS({
+            .moveEffect = MOVE_EFFECT_STAT_MINUS,
+            .speed = 1,
+            .chance = 100,
+        }),
         .contestEffect = C_UPDATED_MOVE_EFFECTS >= GEN_6 ? CONTEST_EFFECT_HIGHLY_APPEALING : CONTEST_EFFECT_BADLY_STARTLE_PREV_MONS,
         .contestCategory = CONTEST_CATEGORY_TOUGH,
         .contestComboStarterId = 0,
@@ -8502,12 +8798,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_POISON_TAIL] =
     {
-        .name = COMPOUND_STRING("Juggling"),
+        .name = COMPOUND_STRING("Poison Tail"),
         .description = COMPOUND_STRING(
-            "Flip coins: deals 10 damage\n"
-            "times number of heads."),
-        .effect = EFFECT_TCG_MULTI_COIN_HIT,
-        .power = 10,
+            "Has a high critical-hit\n"
+            "ratio. May also poison."),
+        .effect = EFFECT_HIT,
+        .power = 50,
         .type = TYPE_POISON,
         .accuracy = 100,
         .criticalHitStage = B_UPDATED_MOVE_DATA >= GEN_3 ? 1 : 2,
@@ -8516,6 +8812,10 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .priority = 0,
         .category = DAMAGE_CATEGORY_PHYSICAL,
         .makesContact = TRUE,
+        .additionalEffects = ADDITIONAL_EFFECTS({
+            .moveEffect = MOVE_EFFECT_POISON,
+            .chance = 10,
+        }),
         .contestEffect = CONTEST_EFFECT_WORSEN_CONDITION_OF_PREV_MONS,
         .contestCategory = CONTEST_CATEGORY_SMART,
         .contestComboStarterId = 0,
@@ -8526,11 +8826,11 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_COVET] =
     {
-        .name = COMPOUND_STRING("Cold Breath"),
+        .name = COMPOUND_STRING("Covet"),
         .description = COMPOUND_STRING(
-            "Flip a coin. If heads, the\n"
-            "Defending mon is Asleep."),
-        .effect = EFFECT_TCG_INFLICT_SLEEP,
+            "Cutely begs to obtain an\n"
+            "item held by the foe."),
+        .effect = EFFECT_STEAL_ITEM,
         .power = B_UPDATED_MOVE_DATA >= GEN_5 ? 60 : 40,
         .type = TYPE_NORMAL,
         .accuracy = 100,
@@ -8553,11 +8853,11 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_VOLT_TACKLE] =
     {
-        .name = COMPOUND_STRING("Telekinesis"),
+        .name = COMPOUND_STRING("Short Circui"),
         .description = COMPOUND_STRING(
-            "Deals 10 HP damage to 1 of\n"
-            "opponent's Benched Pokémon."),
-        .effect = EFFECT_TCG_BENCH_SNIPER,
+            "Bolsters defense and guards\n"
+            "against the next attack."),
+        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
         .power = 0,
         .type = TYPE_ELECTRIC,
         .accuracy = 100,
@@ -8577,11 +8877,11 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_MAGICAL_LEAF] =
     {
-        .name = COMPOUND_STRING("Psycrush"),
+        .name = COMPOUND_STRING("Poison Vapor"),
         .description = COMPOUND_STRING(
-            "Flip coins: deals 10 damage\n"
-            "times number of heads."),
-        .effect = EFFECT_TCG_MULTI_COIN_HIT,
+            "Deals 10 HP damage to 1 of\n"
+            "opponent's Benched Pokémon."),
+        .effect = EFFECT_TCG_BENCH_SNIPER,
         .power = 10,
         .type = TYPE_GRASS,
         .accuracy = 0,
@@ -8599,11 +8899,11 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_WATER_SPORT] =
     {
-        .name = COMPOUND_STRING("Energy Absor"),
+        .name = COMPOUND_STRING("Twiddle"),
         .description = COMPOUND_STRING(
-            "Bolsters defense and guards\n"
-            "against the next attack."),
-        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
+            "Flip a coin. If heads, the\n"
+            "Defending mon is Asleep."),
+        .effect = EFFECT_TCG_INFLICT_SLEEP,
         .power = 0,
         .type = TYPE_WATER,
         .accuracy = 0,
@@ -8625,12 +8925,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_CALM_MIND] =
     {
-        .name = COMPOUND_STRING("Psyburn"),
+        .name = COMPOUND_STRING("Big Snore"),
         .description = COMPOUND_STRING(
-            "Deals 40 HP damage to the\n"
-            "Defending Pokémon."),
-        .effect = EFFECT_HIT,
-        .power = 40,
+            "The Defending Pokémon is\n"
+            "now Asleep."),
+        .effect = EFFECT_TCG_INFLICT_SLEEP,
+        .power = 30,
         .type = TYPE_PSYCHIC,
         .accuracy = 0,
         .pp = 20,
@@ -8651,12 +8951,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_LEAF_BLADE] =
     {
-        .name = COMPOUND_STRING("Complete Rec"),
+        .name = COMPOUND_STRING("Call for Fam"),
         .description = COMPOUND_STRING(
-            "Heals 20 HP of damage from\n"
-            "this Pokémon."),
-        .effect = EFFECT_TCG_HEAL_USER,
-        .power = B_UPDATED_MOVE_DATA >= GEN_4 ? 90 : 70,
+            "Draws 1 card from your deck\n"
+            "after attacking."),
+        .effect = EFFECT_TCG_DRAW_CARD,
+        .power = 0,
         .type = TYPE_GRASS,
         .accuracy = 100,
         .criticalHitStage = B_UPDATED_MOVE_DATA >= GEN_3 ? 1 : 2,
@@ -8676,12 +8976,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_DRAGON_DANCE] =
     {
-        .name = COMPOUND_STRING("Psycho Blast"),
+        .name = COMPOUND_STRING("Dragon Dance"),
         .description = COMPOUND_STRING(
-            "Discards 1 Energy attached\n"
-            "to the Defending Pokémon."),
-        .effect = EFFECT_TCG_DISCARD_TARGET_ENERGY,
-        .power = 30,
+            "A mystical dance that\n"
+            "raises Attack and Speed."),
+        .effect = EFFECT_STAT_CHANGE,
+        .power = 0,
         .type = TYPE_DRAGON,
         .accuracy = 0,
         .pp = 20,
@@ -8697,6 +8997,11 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .contestCategory = CONTEST_CATEGORY_COOL,
         .contestComboStarterId = COMBO_STARTER_DRAGON_DANCE,
         .contestComboMoves = {COMBO_STARTER_DRAGON_BREATH, COMBO_STARTER_DRAGON_RAGE, COMBO_STARTER_DRAGON_RUSH, COMBO_STARTER_DRAGON_TAIL},
+        .additionalEffects = ADDITIONAL_EFFECTS({
+            .moveEffect = STAT_CHANGE_EFFECT_PLUS,
+            .attack = 1,
+            .speed = 1,
+        }),
         .battleAnimScript = gBattleAnimMove_DragonDance,
         .validApprenticeMove = TRUE,
     },
@@ -8709,7 +9014,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
             "against the next attack."),
         .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
         .power = 0,
-        .type = TYPE_ROCK,
+        .type = TYPE_FIGHTING,
         .accuracy = B_UPDATED_MOVE_DATA >= GEN_5 ? 90 : 80,
         .pp = 10,
         .target = TARGET_SELECTED,
@@ -8726,12 +9031,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_SHOCK_WAVE] =
     {
-        .name = COMPOUND_STRING("Dark Amplifi"),
+        .name = COMPOUND_STRING("Sparking Kic"),
         .description = COMPOUND_STRING(
-            "Flip a coin. If heads, this\n"
-            "attack deals +20 damage."),
-        .effect = EFFECT_TCG_COIN_DAMAGE_BONUS,
-        .power = 20,
+            "Flip a coin. If heads, the\n"
+            "Defending mon is Paralyzed."),
+        .effect = EFFECT_TCG_INFLICT_PARALYSIS,
+        .power = 30,
         .type = TYPE_ELECTRIC,
         .accuracy = 0,
         .pp = 20,
@@ -8748,12 +9053,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_WATER_PULSE] =
     {
-        .name = COMPOUND_STRING("Mystery Atta"),
+        .name = COMPOUND_STRING("Acid"),
         .description = COMPOUND_STRING(
-            "Bolsters defense and guards\n"
-            "against the next attack."),
-        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
-        .power = 0,
+            "Deals 10 HP damage to the\n"
+            "Defending Pokémon."),
+        .effect = EFFECT_HIT,
+        .power = 10,
         .type = TYPE_WATER,
         .accuracy = 100,
         .pp = 20,
@@ -8771,11 +9076,11 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_DOOM_DESIRE] =
     {
-        .name = COMPOUND_STRING("Devolution B"),
+        .name = COMPOUND_STRING("Doom Desire"),
         .description = COMPOUND_STRING(
-            "Bolsters defense and guards\n"
-            "against the next attack."),
-        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
+            "Summons strong light to\n"
+            "attack 2 turns later."),
+        .effect = EFFECT_FUTURE_SIGHT,
         .power = B_UPDATED_MOVE_DATA >= GEN_5 ? 140 : 120,
         .type = TYPE_STEEL,
         .accuracy = B_UPDATED_MOVE_DATA >= GEN_5 ? 100 : 85,
@@ -8795,12 +9100,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_PSYCHO_BOOST] =
     {
-        .name = COMPOUND_STRING("Slicing Wind"),
+        .name = COMPOUND_STRING("Fickle Attac"),
         .description = COMPOUND_STRING(
-            "Deals 10 HP damage to 1 of\n"
-            "opponent's Benched Pokémon."),
-        .effect = EFFECT_TCG_BENCH_SNIPER,
-        .power = 0,
+            "Flip a coin. If heads, this\n"
+            "attack deals +20 damage."),
+        .effect = EFFECT_TCG_COIN_DAMAGE_BONUS,
+        .power = 40,
         .type = TYPE_PSYCHIC,
         .accuracy = 90,
         .pp = 5,
@@ -8843,11 +9148,11 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_GRAVITY] =
     {
-        .name = COMPOUND_STRING("Gravity"),
+        .name = COMPOUND_STRING("Sleeping Gas"),
         .description = COMPOUND_STRING(
-            "Gravity is intensified\n"
-            "negating levitation."),
-        .effect = EFFECT_GRAVITY,
+            "Flip a coin. If heads, the\n"
+            "Defending mon is Asleep."),
+        .effect = EFFECT_TCG_INFLICT_SLEEP,
         .power = 0,
         .type = TYPE_PSYCHIC,
         .accuracy = 0,
@@ -8868,12 +9173,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_MIRACLE_EYE] =
     {
-        .name = COMPOUND_STRING("Miracle Eye"),
+        .name = COMPOUND_STRING("Fade to Blac"),
         .description = COMPOUND_STRING(
-            "Negates evasion and the\n"
-            "Dark type's immunities."),
-        .effect = EFFECT_MIRACLE_EYE,
-        .power = 0,
+            "Flip a coin. If heads, the\n"
+            "Defending mon is Confused."),
+        .effect = EFFECT_TCG_INFLICT_CONFUSION,
+        .power = 10,
         .type = TYPE_PSYCHIC,
         .accuracy = 0,
         .pp = 40,
@@ -8892,12 +9197,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_WAKE_UP_SLAP] =
     {
-        .name = COMPOUND_STRING("Wake-Up Slap"),
+        .name = COMPOUND_STRING("Stone Barrag"),
         .description = COMPOUND_STRING(
-            "Powerful against a sleeping\n"
-            "foe, but also wakes it."),
-        .effect = EFFECT_DOUBLE_POWER_ON_ARG_STATUS,
-        .power = B_UPDATED_MOVE_DATA >= GEN_6 ? 70 : 60,
+            "Flip coins: deals 10 damage\n"
+            "times number of heads."),
+        .effect = EFFECT_TCG_MULTI_COIN_HIT,
+        .power = 10,
         .type = TYPE_FIGHTING,
         .accuracy = 100,
         .pp = 10,
@@ -8906,9 +9211,6 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .category = DAMAGE_CATEGORY_PHYSICAL,
         .argument = { .status = STATUS1_SLEEP },
         .makesContact = TRUE,
-        .additionalEffects = ADDITIONAL_EFFECTS({
-            .moveEffect = MOVE_EFFECT_REMOVE_STATUS,
-        }),
         .contestEffect = CONTEST_EFFECT_APPEAL_AS_GOOD_AS_PREV_ONE,
         .contestCategory = C_UPDATED_MOVE_CATEGORIES >= GEN_6 ? CONTEST_CATEGORY_TOUGH : CONTEST_CATEGORY_SMART,
         .contestComboStarterId = 0,
@@ -8918,12 +9220,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_HAMMER_ARM] =
     {
-        .name = COMPOUND_STRING("Hammer Arm"),
+        .name = COMPOUND_STRING("Boulder Smas"),
         .description = COMPOUND_STRING(
-            "Swings with a heavy fist.\n"
-            "Lowers the user's Speed."),
-        .effect = EFFECT_HIT,
-        .power = 100,
+            "Deals 10 HP damage to 1 of\n"
+            "opponent's Benched Pokémon."),
+        .effect = EFFECT_TCG_BENCH_SNIPER,
+        .power = 30,
         .type = TYPE_FIGHTING,
         .accuracy = 90,
         .pp = 10,
@@ -8932,11 +9234,6 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .category = DAMAGE_CATEGORY_PHYSICAL,
         .makesContact = TRUE,
         .punchingMove = TRUE,
-        .additionalEffects = ADDITIONAL_EFFECTS({
-            .moveEffect = MOVE_EFFECT_STAT_MINUS,
-            .speed = 1,
-            .self = TRUE,
-        }),
         .contestEffect = CONTEST_EFFECT_USER_MORE_EASILY_STARTLED,
         .contestCategory = C_UPDATED_MOVE_CATEGORIES >= GEN_6 ? CONTEST_CATEGORY_TOUGH : CONTEST_CATEGORY_COOL,
         .contestComboStarterId = 0,
@@ -8969,11 +9266,11 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_HEALING_WISH] =
     {
-        .name = COMPOUND_STRING("Healing Wish"),
+        .name = COMPOUND_STRING("Energy Conve"),
         .description = COMPOUND_STRING(
-            "Faints to restore the HP and\n"
-            "status of the next Pokémon."),
-        .effect = EFFECT_HEALING_WISH,
+            "Bolsters defense and guards\n"
+            "against the next attack."),
+        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
         .power = 0,
         .type = TYPE_PSYCHIC,
         .accuracy = 0,
@@ -8994,12 +9291,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_BRINE] =
     {
-        .name = COMPOUND_STRING("Brine"),
+        .name = COMPOUND_STRING("Jellyfish St"),
         .description = COMPOUND_STRING(
-            "Does double damage to a foe\n"
-            "with half HP or less."),
-        .effect = EFFECT_BRINE,
-        .power = 65,
+            "The Defending Pokémon is\n"
+            "now Poisoned (10 HP/turn)."),
+        .effect = EFFECT_TCG_INFLICT_POISON,
+        .power = 10,
         .type = TYPE_WATER,
         .accuracy = 100,
         .pp = 10,
@@ -9195,12 +9492,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_CLOSE_COMBAT] =
     {
-        .name = COMPOUND_STRING("Close Combat"),
+        .name = COMPOUND_STRING("Rock Seal"),
         .description = COMPOUND_STRING(
-            "Fights up close. This lowers\n"
-            "the user's defensive stats."),
-        .effect = EFFECT_HIT,
-        .power = 120,
+            "Flip a coin. If heads, this\n"
+            "attack deals +20 damage."),
+        .effect = EFFECT_TCG_COIN_DAMAGE_BONUS,
+        .power = 20,
         .type = TYPE_FIGHTING,
         .accuracy = 100,
         .pp = 5,
@@ -9208,12 +9505,6 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .priority = 0,
         .category = DAMAGE_CATEGORY_PHYSICAL,
         .makesContact = TRUE,
-        .additionalEffects = ADDITIONAL_EFFECTS({
-            .moveEffect = MOVE_EFFECT_STAT_MINUS,
-            .defense = 1,
-            .spDef = 1,
-            .self = TRUE,
-        }),
         .contestEffect = CONTEST_EFFECT_USER_MORE_EASILY_STARTLED,
         .contestCategory = C_UPDATED_MOVE_CATEGORIES >= GEN_6 ? CONTEST_CATEGORY_TOUGH : CONTEST_CATEGORY_SMART,
         .contestComboStarterId = 0,
@@ -9292,25 +9583,17 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
     {
         .name = COMPOUND_STRING("Fling"),
         .description = COMPOUND_STRING(
-            "The effectiveness varies\n"
-            "with the held item."),
-        .effect = EFFECT_FLING,
-        .power = 1,
-        .type = TYPE_DARK,
+            "Deals 10 HP damage to 1 of\n"
+            "opponent's Benched Pokémon."),
+        .effect = EFFECT_TCG_BENCH_SNIPER,
+        .power = 50,
+        .type = TYPE_FIGHTING,
         .accuracy = 100,
         .pp = 10,
         .target = TARGET_SELECTED,
         .priority = 0,
         .category = DAMAGE_CATEGORY_PHYSICAL,
         .parentalBondBanned = TRUE,
-        .additionalEffects = ADDITIONAL_EFFECTS({
-            .moveEffect = MOVE_EFFECT_ITEM_MESSAGE,
-            .preAttackEffect = TRUE,
-            .self = TRUE,
-        },
-        {
-            .moveEffect = MOVE_EFFECT_FLING,
-        }),
         .contestEffect = CONTEST_EFFECT_WORSEN_CONDITION_OF_PREV_MONS,
         .contestCategory = C_UPDATED_MOVE_CATEGORIES >= GEN_6 ? CONTEST_CATEGORY_CUTE : CONTEST_CATEGORY_TOUGH,
         .contestComboStarterId = 0,
@@ -9320,11 +9603,11 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_PSYCHO_SHIFT] =
     {
-        .name = COMPOUND_STRING("Psycho Shift"),
+        .name = COMPOUND_STRING("Eerie Light"),
         .description = COMPOUND_STRING(
-            "Transfers status problems\n"
-            "to the foe."),
-        .effect = EFFECT_PSYCHO_SHIFT,
+            "Flip a coin. If heads, the\n"
+            "Defending mon is Confused."),
+        .effect = EFFECT_TCG_INFLICT_CONFUSION,
         .power = 0,
         .type = TYPE_PSYCHIC,
         .accuracy = B_UPDATED_MOVE_DATA >= GEN_6 ? 100 : 90,
@@ -9364,12 +9647,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_HEAL_BLOCK] =
     {
-        .name = COMPOUND_STRING("Heal Block"),
+        .name = COMPOUND_STRING("Bad Dreams"),
         .description = COMPOUND_STRING(
-            "Prevents the foes from\n"
-            "recovering HP for 5 turns."),
-        .effect = EFFECT_HEAL_BLOCK,
-        .power = 0,
+            "Flip a coin. If heads, the\n"
+            "Defending mon is Asleep."),
+        .effect = EFFECT_TCG_INFLICT_SLEEP,
+        .power = 20,
         .type = TYPE_PSYCHIC,
         .accuracy = 100,
         .pp = 15,
@@ -9409,12 +9692,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_POWER_TRICK] =
     {
-        .name = COMPOUND_STRING("Power Trick"),
+        .name = COMPOUND_STRING("Bother"),
         .description = COMPOUND_STRING(
-            "The user swaps its Attack\n"
-            "and Defense stats."),
-        .effect = EFFECT_POWER_TRICK,
-        .power = 0,
+            "Flip a coin. If heads, this\n"
+            "attack deals +20 damage."),
+        .effect = EFFECT_TCG_COIN_DAMAGE_BONUS,
+        .power = 30,
         .type = TYPE_PSYCHIC,
         .accuracy = 0,
         .pp = 10,
@@ -9545,12 +9828,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_POWER_SWAP] =
     {
-        .name = COMPOUND_STRING("Power Swap"),
+        .name = COMPOUND_STRING("Dark Mind"),
         .description = COMPOUND_STRING(
-            "Swaps changes to Attack\n"
-            "and Sp. Atk with the foe."),
-        .effect = EFFECT_POWER_SWAP,
-        .power = 0,
+            "Deals 10 HP damage to 1 of\n"
+            "opponent's Benched Pokémon."),
+        .effect = EFFECT_TCG_BENCH_SNIPER,
+        .power = 30,
         .type = TYPE_PSYCHIC,
         .accuracy = 0,
         .pp = 10,
@@ -9568,12 +9851,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_GUARD_SWAP] =
     {
-        .name = COMPOUND_STRING("Guard Swap"),
+        .name = COMPOUND_STRING("Psy Horror"),
         .description = COMPOUND_STRING(
-            "Swaps changes to Defense\n"
-            "and Sp. Def with the foe."),
-        .effect = EFFECT_GUARD_SWAP,
-        .power = 0,
+            "Flip a coin. If heads, the\n"
+            "Defending mon is Asleep."),
+        .effect = EFFECT_TCG_INFLICT_SLEEP,
+        .power = 30,
         .type = TYPE_PSYCHIC,
         .accuracy = 0,
         .pp = 10,
@@ -9635,12 +9918,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_WORRY_SEED] =
     {
-        .name = COMPOUND_STRING("Worry Seed"),
+        .name = COMPOUND_STRING("Strength in "),
         .description = COMPOUND_STRING(
-            "Plants a seed on the foe\n"
-            "giving it Insomnia."),
-        .effect = EFFECT_OVERWRITE_ABILITY,
-        .power = 0,
+            "Flip a coin. If heads, this\n"
+            "attack deals +20 damage."),
+        .effect = EFFECT_TCG_COIN_DAMAGE_BONUS,
+        .power = 10,
         .type = TYPE_GRASS,
         .accuracy = 100,
         .pp = 10,
@@ -9708,11 +9991,11 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_HEART_SWAP] =
     {
-        .name = COMPOUND_STRING("Heart Swap"),
+        .name = COMPOUND_STRING("Push Aside"),
         .description = COMPOUND_STRING(
-            "Swaps any stat changes\n"
-            "with the foe."),
-        .effect = EFFECT_HEART_SWAP,
+            "Bolsters defense and guards\n"
+            "against the next attack."),
+        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
         .power = 0,
         .type = TYPE_PSYCHIC,
         .accuracy = 0,
@@ -9731,12 +10014,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_AQUA_RING] =
     {
-        .name = COMPOUND_STRING("Aqua Ring"),
+        .name = COMPOUND_STRING("Aurora Wave"),
         .description = COMPOUND_STRING(
-            "Forms a veil of water\n"
-            "that restores HP."),
-        .effect = EFFECT_AQUA_RING,
-        .power = 0,
+            "Flip a coin. If heads, the\n"
+            "Defending mon is Confused."),
+        .effect = EFFECT_TCG_INFLICT_CONFUSION,
+        .power = 30,
         .type = TYPE_WATER,
         .accuracy = 0,
         .pp = 20,
@@ -9756,12 +10039,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_MAGNET_RISE] =
     {
-        .name = COMPOUND_STRING("Magnet Rise"),
+        .name = COMPOUND_STRING("Gigashock"),
         .description = COMPOUND_STRING(
-            "The user levitates with\n"
-            "electromagnetism."),
-        .effect = EFFECT_MAGNET_RISE,
-        .power = 0,
+            "Deals 10 HP damage to 1 of\n"
+            "opponent's Benched Pokémon."),
+        .effect = EFFECT_TCG_BENCH_SNIPER,
+        .power = 30,
         .type = TYPE_ELECTRIC,
         .accuracy = 0,
         .pp = 10,
@@ -9782,12 +10065,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_FLARE_BLITZ] =
     {
-        .name = COMPOUND_STRING("Flare Blitz"),
+        .name = COMPOUND_STRING("Flames of Ra"),
         .description = COMPOUND_STRING(
-            "A charge that may burn the\n"
-            "foe. Also hurts the user."),
-        .effect = EFFECT_RECOIL,
-        .power = 120,
+            "Deals +10 extra damage for\n"
+            "each extra Energy attached."),
+        .effect = EFFECT_TCG_ENERGY_BOOST,
+        .power = 40,
         .type = TYPE_FIRE,
         .accuracy = 100,
         .pp = 15,
@@ -9797,10 +10080,6 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .argument = { .recoilPercentage = 33 },
         .makesContact = TRUE,
         .thawsUser = TRUE,
-        .additionalEffects = ADDITIONAL_EFFECTS({
-            .moveEffect = MOVE_EFFECT_BURN,
-            .chance = 10,
-        }),
         .contestEffect = CONTEST_EFFECT_USER_MORE_EASILY_STARTLED,
         .contestCategory = C_UPDATED_MOVE_CATEGORIES >= GEN_6 ? CONTEST_CATEGORY_COOL : CONTEST_CATEGORY_SMART,
         .contestComboStarterId = 0,
@@ -9810,12 +10089,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_FORCE_PALM] =
     {
-        .name = COMPOUND_STRING("Force Palm"),
+        .name = COMPOUND_STRING("Bone Toss"),
         .description = COMPOUND_STRING(
-            "A shock wave attack that\n"
-            "may paralyze the foe."),
-        .effect = EFFECT_HIT,
-        .power = 60,
+            "Deals 10 HP damage to 1 of\n"
+            "opponent's Benched Pokémon."),
+        .effect = EFFECT_TCG_BENCH_SNIPER,
+        .power = 0,
         .type = TYPE_FIGHTING,
         .accuracy = 100,
         .pp = 10,
@@ -9823,10 +10102,6 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .priority = 0,
         .category = DAMAGE_CATEGORY_PHYSICAL,
         .makesContact = TRUE,
-        .additionalEffects = ADDITIONAL_EFFECTS({
-            .moveEffect = MOVE_EFFECT_PARALYSIS,
-            .chance = 30,
-        }),
         .contestEffect = CONTEST_EFFECT_HIGHLY_APPEALING,
         .contestCategory = CONTEST_CATEGORY_COOL,
         .contestComboStarterId = COMBO_STARTER_FORCE_PALM,
@@ -9836,12 +10111,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_AURA_SPHERE] =
     {
-        .name = COMPOUND_STRING("Aura Sphere"),
+        .name = COMPOUND_STRING("Call for Fri"),
         .description = COMPOUND_STRING(
-            "Attacks with an aura blast\n"
-            "that cannot be evaded."),
-        .effect = EFFECT_HIT,
-        .power = B_UPDATED_MOVE_DATA >= GEN_6 ? 80 : 90,
+            "Draws 1 card from your deck\n"
+            "after attacking."),
+        .effect = EFFECT_TCG_DRAW_CARD,
+        .power = 0,
         .type = TYPE_FIGHTING,
         .accuracy = 0,
         .pp = 20,
@@ -9964,12 +10239,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_AQUA_TAIL] =
     {
-        .name = COMPOUND_STRING("Aqua Tail"),
+        .name = COMPOUND_STRING("Hide in Shel"),
         .description = COMPOUND_STRING(
-            "The user swings its tail\n"
-            "like a wave to attack."),
-        .effect = EFFECT_HIT,
-        .power = 90,
+            "Reduces damage taken during\n"
+            "opponent's next turn."),
+        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
+        .power = 0,
         .type = TYPE_WATER,
         .accuracy = 90,
         .pp = 10,
@@ -9986,12 +10261,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_SEED_BOMB] =
     {
-        .name = COMPOUND_STRING("Seed Bomb"),
+        .name = COMPOUND_STRING("Boyfriends"),
         .description = COMPOUND_STRING(
-            "A barrage of hard seeds\n"
-            "is fired at the foe."),
-        .effect = EFFECT_HIT,
-        .power = 80,
+            "Flip a coin. If heads, this\n"
+            "attack deals +20 damage."),
+        .effect = EFFECT_TCG_COIN_DAMAGE_BONUS,
+        .power = 20,
         .type = TYPE_GRASS,
         .accuracy = 100,
         .pp = 15,
@@ -10155,12 +10430,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_DRAIN_PUNCH] =
     {
-        .name = COMPOUND_STRING("Drain Punch"),
+        .name = COMPOUND_STRING("Bone Attack"),
         .description = COMPOUND_STRING(
-            "A punch that drains\n"
-            "half the damage inflicted."),
-        .effect = EFFECT_HIT,
-        .power = B_UPDATED_MOVE_DATA >= GEN_5 ? 75 : 60,
+            "Reduces damage taken during\n"
+            "opponent's next turn."),
+        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
+        .power = 10,
         .type = TYPE_FIGHTING,
         .accuracy = 100,
         .pp = B_UPDATED_MOVE_DATA >= GEN_5 ? 10 : 5,
@@ -10174,21 +10449,17 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .contestCategory = C_UPDATED_MOVE_CATEGORIES >= GEN_6 ? CONTEST_CATEGORY_TOUGH : CONTEST_CATEGORY_BEAUTY,
         .contestComboStarterId = 0,
         .contestComboMoves = {COMBO_STARTER_FOCUS_ENERGY},
-        .additionalEffects = ADDITIONAL_EFFECTS({
-            .moveEffect = MOVE_EFFECT_ABSORB,
-            .argument.absorbPercentage = 50,
-        }),
         .battleAnimScript = gBattleAnimMove_DrainPunch,
     },
 
     [MOVE_VACUUM_WAVE] =
     {
-        .name = COMPOUND_STRING("Vacuum Wave"),
+        .name = COMPOUND_STRING("Wail"),
         .description = COMPOUND_STRING(
-            "Whirls its fists to send\n"
-            "a wave that strikes first."),
-        .effect = EFFECT_HIT,
-        .power = 40,
+            "Bolsters defense and guards\n"
+            "against the next attack."),
+        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
+        .power = 0,
         .type = TYPE_FIGHTING,
         .accuracy = 100,
         .pp = 30,
@@ -10206,22 +10477,17 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
     {
         .name = COMPOUND_STRING("Focus Blast"),
         .description = COMPOUND_STRING(
-            "Attacks at full power.\n"
-            "May lower Sp. Def."),
-        .effect = EFFECT_HIT,
-        .power = 120,
-        .type = TYPE_FIGHTING,
+            "Deals 10 HP damage to 1 of\n"
+            "opponent's Benched Pokémon."),
+        .effect = EFFECT_TCG_BENCH_SNIPER,
+        .power = 0,
+        .type = TYPE_NORMAL,
         .accuracy = 70,
         .pp = 5,
         .target = TARGET_SELECTED,
         .priority = 0,
         .category = DAMAGE_CATEGORY_SPECIAL,
         .ballisticMove = TRUE,
-        .additionalEffects = ADDITIONAL_EFFECTS({
-            .moveEffect = MOVE_EFFECT_STAT_MINUS,
-            .spDef = 1,
-            .chance = 10,
-        }),
         .contestEffect = CONTEST_EFFECT_HIGHLY_APPEALING,
         .contestCategory = CONTEST_CATEGORY_COOL,
         .contestComboStarterId = 0,
@@ -10231,12 +10497,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_ENERGY_BALL] =
     {
-        .name = COMPOUND_STRING("Energy Ball"),
+        .name = COMPOUND_STRING("Horn Hazard"),
         .description = COMPOUND_STRING(
-            "Draws power from nature to\n"
-            "attack. May lower Sp. Def."),
-        .effect = EFFECT_HIT,
-        .power = B_UPDATED_MOVE_DATA >= GEN_6 ? 90 : 80,
+            "Flip a coin. If heads, this\n"
+            "attack deals +20 damage."),
+        .effect = EFFECT_TCG_COIN_DAMAGE_BONUS,
+        .power = 30,
         .type = TYPE_GRASS,
         .accuracy = 100,
         .pp = 10,
@@ -10244,11 +10510,6 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .priority = 0,
         .category = DAMAGE_CATEGORY_SPECIAL,
         .ballisticMove = TRUE,
-        .additionalEffects = ADDITIONAL_EFFECTS({
-            .moveEffect = MOVE_EFFECT_STAT_MINUS,
-            .spDef = 1,
-            .chance = 10,
-        }),
         .contestEffect = CONTEST_EFFECT_HIGHLY_APPEALING,
         .contestCategory = CONTEST_CATEGORY_BEAUTY,
         .contestComboStarterId = 0,
@@ -10418,11 +10679,11 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
     {
         .name = COMPOUND_STRING("Avalanche"),
         .description = COMPOUND_STRING(
-            "An attack that gains power\n"
-            "if injured by the foe."),
-        .effect = EFFECT_REVENGE,
+            "Deals 60 HP damage to the\n"
+            "Defending Pokémon."),
+        .effect = EFFECT_HIT,
         .power = 60,
-        .type = TYPE_ICE,
+        .type = TYPE_FIGHTING,
         .accuracy = 100,
         .pp = 10,
         .target = TARGET_SELECTED,
@@ -10483,12 +10744,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_THUNDER_FANG] =
     {
-        .name = COMPOUND_STRING("Thunder Fang"),
+        .name = COMPOUND_STRING("Surprise Thu"),
         .description = COMPOUND_STRING(
-            "May cause flinching or\n"
-            "leave the foe paralyzed."),
-        .effect = EFFECT_HIT,
-        .power = 65,
+            "Deals 10 HP damage to 1 of\n"
+            "opponent's Benched Pokémon."),
+        .effect = EFFECT_TCG_BENCH_SNIPER,
+        .power = 30,
         .type = TYPE_ELECTRIC,
         .accuracy = 95,
         .pp = 15,
@@ -10497,14 +10758,6 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .category = DAMAGE_CATEGORY_PHYSICAL,
         .makesContact = TRUE,
         .bitingMove = TRUE,
-        .additionalEffects = ADDITIONAL_EFFECTS({
-            .moveEffect = MOVE_EFFECT_PARALYSIS,
-            .chance = 10,
-        },
-        {
-            .moveEffect = MOVE_EFFECT_FLINCH,
-            .chance = 10,
-        }),
         .contestEffect = CONTEST_EFFECT_HIGHLY_APPEALING,
         .contestCategory = C_UPDATED_MOVE_CATEGORIES >= GEN_6 ? CONTEST_CATEGORY_COOL : CONTEST_CATEGORY_SMART,
         .contestComboStarterId = COMBO_STARTER_THUNDER_FANG,
@@ -10549,12 +10802,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_FIRE_FANG] =
     {
-        .name = COMPOUND_STRING("Fire Fang"),
+        .name = COMPOUND_STRING("Fireworks"),
         .description = COMPOUND_STRING(
-            "May cause flinching or\n"
-            "leave the foe with a burn."),
-        .effect = EFFECT_HIT,
-        .power = 65,
+            "Discard 1 Energy attached\n"
+            "to this Pokémon to attack."),
+        .effect = EFFECT_TCG_DISCARD_USER_ENERGY,
+        .power = 20,
         .type = TYPE_FIRE,
         .accuracy = 95,
         .pp = 15,
@@ -10563,14 +10816,6 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .category = DAMAGE_CATEGORY_PHYSICAL,
         .makesContact = TRUE,
         .bitingMove = TRUE,
-        .additionalEffects = ADDITIONAL_EFFECTS({
-            .moveEffect = MOVE_EFFECT_BURN,
-            .chance = 10,
-        },
-        {
-            .moveEffect = MOVE_EFFECT_FLINCH,
-            .chance = 10,
-        }),
         .contestEffect = CONTEST_EFFECT_HIGHLY_APPEALING,
         .contestCategory = C_UPDATED_MOVE_CATEGORIES >= GEN_6 ? CONTEST_CATEGORY_COOL : CONTEST_CATEGORY_BEAUTY,
         .contestComboStarterId = COMBO_STARTER_FIRE_FANG,
@@ -10629,12 +10874,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_PSYCHO_CUT] =
     {
-        .name = COMPOUND_STRING("Psycho Cut"),
+        .name = COMPOUND_STRING("Prophecy"),
         .description = COMPOUND_STRING(
-            "Tears with psychic blades.\n"
-            "High critical-hit ratio."),
-        .effect = EFFECT_HIT,
-        .power = 70,
+            "Bolsters defense and guards\n"
+            "against the next attack."),
+        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
+        .power = 0,
         .type = TYPE_PSYCHIC,
         .accuracy = 100,
         .criticalHitStage = B_UPDATED_MOVE_DATA >= GEN_3 ? 1 : 2,
@@ -10652,12 +10897,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_ZEN_HEADBUTT] =
     {
-        .name = COMPOUND_STRING("Zen Headbutt"),
+        .name = COMPOUND_STRING("Psypunch"),
         .description = COMPOUND_STRING(
-            "Hits with a strong head-\n"
-            "butt. May cause flinching."),
+            "Deals 20 HP damage to the\n"
+            "Defending Pokémon."),
         .effect = EFFECT_HIT,
-        .power = 80,
+        .power = 20,
         .type = TYPE_PSYCHIC,
         .accuracy = 90,
         .pp = 15,
@@ -10665,10 +10910,6 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .priority = 0,
         .category = DAMAGE_CATEGORY_PHYSICAL,
         .makesContact = TRUE,
-        .additionalEffects = ADDITIONAL_EFFECTS({
-            .moveEffect = MOVE_EFFECT_FLINCH,
-            .chance = 20,
-        }),
         .contestEffect = CONTEST_EFFECT_HIGHLY_APPEALING,
         .contestCategory = C_UPDATED_MOVE_CATEGORIES >= GEN_6 ? CONTEST_CATEGORY_SMART : CONTEST_CATEGORY_BEAUTY,
         .contestComboStarterId = 0,
@@ -10784,12 +11025,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_TRICK_ROOM] =
     {
-        .name = COMPOUND_STRING("Trick Room"),
+        .name = COMPOUND_STRING("Bench Manipu"),
         .description = COMPOUND_STRING(
-            "Slower Pokémon get to move\n"
-            "first for 5 turns."),
-        .effect = EFFECT_TRICK_ROOM,
-        .power = 0,
+            "Flip coins: deals 20 damage\n"
+            "times number of heads."),
+        .effect = EFFECT_TCG_MULTI_COIN_HIT,
+        .power = 20,
         .type = TYPE_PSYCHIC,
         .accuracy = 0,
         .pp = 5,
@@ -10833,22 +11074,18 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_DISCHARGE] =
     {
-        .name = COMPOUND_STRING("Discharge"),
+        .name = COMPOUND_STRING("Magnetism"),
         .description = COMPOUND_STRING(
-            "Zaps all others with\n"
-            "electricity. May paralyze."),
-        .effect = EFFECT_HIT,
-        .power = 80,
+            "Flip a coin. If heads, this\n"
+            "attack deals +20 damage."),
+        .effect = EFFECT_TCG_COIN_DAMAGE_BONUS,
+        .power = 10,
         .type = TYPE_ELECTRIC,
         .accuracy = 100,
         .pp = 15,
         .target = TARGET_FOES_AND_ALLY,
         .priority = 0,
         .category = DAMAGE_CATEGORY_SPECIAL,
-        .additionalEffects = ADDITIONAL_EFFECTS({
-            .moveEffect = MOVE_EFFECT_PARALYSIS,
-            .chance = 30,
-        }),
         .contestEffect = CONTEST_EFFECT_STARTLE_PREV_MONS,
         .contestCategory = C_UPDATED_MOVE_CATEGORIES >= GEN_6 ? CONTEST_CATEGORY_BEAUTY : CONTEST_CATEGORY_COOL,
         .contestComboStarterId = 0,
@@ -10858,22 +11095,18 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_LAVA_PLUME] =
     {
-        .name = COMPOUND_STRING("Lava Plume"),
+        .name = COMPOUND_STRING("Flame Tail"),
         .description = COMPOUND_STRING(
-            "Torches all others with\n"
-            "scarlet flames. May burn."),
+            "Deals 30 HP damage to the\n"
+            "Defending Pokémon."),
         .effect = EFFECT_HIT,
-        .power = 80,
+        .power = 30,
         .type = TYPE_FIRE,
         .accuracy = 100,
         .pp = 15,
         .target = TARGET_FOES_AND_ALLY,
         .priority = 0,
         .category = DAMAGE_CATEGORY_SPECIAL,
-        .additionalEffects = ADDITIONAL_EFFECTS({
-            .moveEffect = MOVE_EFFECT_BURN,
-            .chance = 30,
-        }),
         .contestEffect = CONTEST_EFFECT_STARTLE_PREV_MONS,
         .contestCategory = CONTEST_CATEGORY_TOUGH,
         .contestComboStarterId = 0,
@@ -10883,23 +11116,18 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_LEAF_STORM] =
     {
-        .name = COMPOUND_STRING("Leaf Storm"),
+        .name = COMPOUND_STRING("Horn Rush"),
         .description = COMPOUND_STRING(
-            "Whips up a storm of leaves,\n"
-            "but harshly lowers Sp. Atk."),
-        .effect = EFFECT_HIT,
-        .power = B_UPDATED_MOVE_DATA >= GEN_6 ? 130 : 140,
+            "Flip a coin. If heads, this\n"
+            "attack deals +20 damage."),
+        .effect = EFFECT_TCG_COIN_DAMAGE_BONUS,
+        .power = 40,
         .type = TYPE_GRASS,
         .accuracy = 90,
         .pp = 5,
         .target = TARGET_SELECTED,
         .priority = 0,
         .category = DAMAGE_CATEGORY_SPECIAL,
-        .additionalEffects = ADDITIONAL_EFFECTS({
-            .moveEffect = MOVE_EFFECT_STAT_MINUS,
-            .spAtk = 2,
-            .self = TRUE,
-        }),
         .contestEffect = CONTEST_EFFECT_USER_MORE_EASILY_STARTLED,
         .contestCategory = C_UPDATED_MOVE_CATEGORIES >= GEN_6 ? CONTEST_CATEGORY_BEAUTY : CONTEST_CATEGORY_CUTE,
         .contestComboStarterId = 0,
@@ -10909,12 +11137,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_POWER_WHIP] =
     {
-        .name = COMPOUND_STRING("Power Whip"),
+        .name = COMPOUND_STRING("Swift Lunge"),
         .description = COMPOUND_STRING(
-            "Violently lashes the foe\n"
-            "with vines or tentacles."),
-        .effect = EFFECT_HIT,
-        .power = 120,
+            "Flip a coin. If tails, this\n"
+            "Pokémon takes 20 HP recoil."),
+        .effect = EFFECT_TCG_SELF_DAMAGE_COIN,
+        .power = 60,
         .type = TYPE_GRASS,
         .accuracy = 85,
         .pp = 10,
@@ -11138,12 +11366,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_GRASS_KNOT] =
     {
-        .name = COMPOUND_STRING("Grass Knot"),
+        .name = COMPOUND_STRING("Suspicious S"),
         .description = COMPOUND_STRING(
-            "A snare attack that does\n"
-            "more damage to a heavier foe."),
-        .effect = EFFECT_LOW_KICK,
-        .power = 1,
+            "Flip a coin. If heads, the\n"
+            "Defending mon is Confused."),
+        .effect = EFFECT_TCG_INFLICT_CONFUSION,
+        .power = 10,
         .type = TYPE_GRASS,
         .accuracy = 100,
         .pp = 20,
@@ -11249,24 +11477,18 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_CHARGE_BEAM] =
     {
-        .name = COMPOUND_STRING("Charge Beam"),
+        .name = COMPOUND_STRING("Magnetic Sto"),
         .description = COMPOUND_STRING(
-            "Fires a beam of electricity.\n"
-            "May raise Sp. Atk."),
-        .effect = EFFECT_HIT,
-        .power = 50,
+            "Heals 20 HP of damage from\n"
+            "this Pokémon."),
+        .effect = EFFECT_TCG_HEAL_USER,
+        .power = 0,
         .type = TYPE_ELECTRIC,
         .accuracy = 90,
         .pp = 10,
         .target = TARGET_SELECTED,
         .priority = 0,
         .category = DAMAGE_CATEGORY_SPECIAL,
-        .additionalEffects = ADDITIONAL_EFFECTS({
-            .moveEffect = MOVE_EFFECT_STAT_PLUS,
-            .spAtk = 1,
-            .self = TRUE,
-            .chance = 70,
-        }),
         .contestEffect = CONTEST_EFFECT_BETTER_WITH_GOOD_CONDITION,
         .contestCategory = CONTEST_CATEGORY_BEAUTY,
         .contestComboStarterId = 0,
@@ -11276,12 +11498,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_WOOD_HAMMER] =
     {
-        .name = COMPOUND_STRING("Wood Hammer"),
+        .name = COMPOUND_STRING("Nosedive"),
         .description = COMPOUND_STRING(
-            "Slams the body into a foe.\n"
-            "The user gets hurt too."),
-        .effect = EFFECT_RECOIL,
-        .power = 120,
+            "Flip a coin. If tails, this\n"
+            "Pokémon takes 20 HP recoil."),
+        .effect = EFFECT_TCG_SELF_DAMAGE_COIN,
+        .power = 60,
         .type = TYPE_GRASS,
         .accuracy = 100,
         .pp = 15,
@@ -11299,12 +11521,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_AQUA_JET] =
     {
-        .name = COMPOUND_STRING("Aqua Jet"),
+        .name = COMPOUND_STRING("Irongrip"),
         .description = COMPOUND_STRING(
-            "Strikes first by dashing\n"
-            "at the foe at a high speed."),
+            "Deals 20 HP damage to the\n"
+            "Defending Pokémon."),
         .effect = EFFECT_HIT,
-        .power = 40,
+        .power = 20,
         .type = TYPE_WATER,
         .accuracy = 100,
         .pp = 20,
@@ -11497,12 +11719,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_LUNAR_DANCE] =
     {
-        .name = COMPOUND_STRING("Lunar Dance"),
+        .name = COMPOUND_STRING("Juggling"),
         .description = COMPOUND_STRING(
-            "Faints to heal the HP, PP, and\n"
-            "status of the next Pokémon."),
-        .effect = EFFECT_LUNAR_DANCE,
-        .power = 0,
+            "Flip coins: deals 10 damage\n"
+            "times number of heads."),
+        .effect = EFFECT_TCG_MULTI_COIN_HIT,
+        .power = 10,
         .type = TYPE_PSYCHIC,
         .accuracy = 0,
         .pp = 10,
@@ -11545,22 +11767,18 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_MAGMA_STORM] =
     {
-        .name = COMPOUND_STRING("Magma Storm"),
+        .name = COMPOUND_STRING("Flame Infern"),
         .description = COMPOUND_STRING(
-            "Traps the foe in a vortex\n"
-            "of fire for "BINDING_TURNS" turns."),
-        .effect = EFFECT_HIT,
-        .power = B_UPDATED_MOVE_DATA >= GEN_6 ? 100 : 120,
+            "Deals +10 extra damage for\n"
+            "each extra Energy attached."),
+        .effect = EFFECT_TCG_ENERGY_BOOST,
+        .power = 10,
         .type = TYPE_FIRE,
         .accuracy = B_UPDATED_MOVE_DATA >= GEN_5 ? 75 : 70,
         .pp = 5,
         .target = TARGET_SELECTED,
         .priority = 0,
         .category = DAMAGE_CATEGORY_SPECIAL,
-        .additionalEffects = ADDITIONAL_EFFECTS({
-            .moveEffect = MOVE_EFFECT_WRAP,
-            .argument.wrapped = B_MSG_WRAPPED_MAGMA_STORM,
-        }),
         .contestEffect = CONTEST_EFFECT_DONT_EXCITE_AUDIENCE,
         .contestCategory = CONTEST_CATEGORY_TOUGH,
         .contestComboStarterId = 0,
@@ -11595,23 +11813,18 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_SEED_FLARE] =
     {
-        .name = COMPOUND_STRING("Seed Flare"),
+        .name = COMPOUND_STRING("Flitter"),
         .description = COMPOUND_STRING(
-            "Generates a shock wave that\n"
-            "harshly lowers Sp. Def."),
-        .effect = EFFECT_HIT,
-        .power = 120,
+            "Deals 10 HP damage to 1 of\n"
+            "opponent's Benched Pokémon."),
+        .effect = EFFECT_TCG_BENCH_SNIPER,
+        .power = 0,
         .type = TYPE_GRASS,
         .accuracy = 85,
         .pp = 5,
         .target = TARGET_SELECTED,
         .priority = 0,
         .category = DAMAGE_CATEGORY_SPECIAL,
-        .additionalEffects = ADDITIONAL_EFFECTS({
-            .moveEffect = MOVE_EFFECT_STAT_MINUS,
-            .spDef = 2,
-            .chance = 40,
-        }),
         .contestEffect = CONTEST_EFFECT_USER_MORE_EASILY_STARTLED,
         .contestCategory = C_UPDATED_MOVE_CATEGORIES >= GEN_6 ? CONTEST_CATEGORY_BEAUTY : CONTEST_CATEGORY_COOL,
         .contestComboStarterId = 0,
@@ -11742,11 +11955,11 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_GUARD_SPLIT] =
     {
-        .name = COMPOUND_STRING("Guard Split"),
+        .name = COMPOUND_STRING("Energy Spike"),
         .description = COMPOUND_STRING(
-            "Averages changes to Defense\n"
-            "and Sp. Def with the foe."),
-        .effect = EFFECT_GUARD_SPLIT,
+            "Bolsters defense and guards\n"
+            "against the next attack."),
+        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
         .power = 0,
         .type = TYPE_PSYCHIC,
         .accuracy = 0,
@@ -11765,12 +11978,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_POWER_SPLIT] =
     {
-        .name = COMPOUND_STRING("Power Split"),
+        .name = COMPOUND_STRING("Psycrush"),
         .description = COMPOUND_STRING(
-            "Averages changes to Attack\n"
-            "and Sp. Atk with the foe."),
-        .effect = EFFECT_POWER_SPLIT,
-        .power = 0,
+            "Flip coins: deals 10 damage\n"
+            "times number of heads."),
+        .effect = EFFECT_TCG_MULTI_COIN_HIT,
+        .power = 10,
         .type = TYPE_PSYCHIC,
         .accuracy = 0,
         .pp = 10,
@@ -11788,11 +12001,11 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_WONDER_ROOM] =
     {
-        .name = COMPOUND_STRING("Wonder Room"),
+        .name = COMPOUND_STRING("Energy Absor"),
         .description = COMPOUND_STRING(
-            "Defense and Sp. Def stats\n"
-            "are swapped for 5 turns."),
-        .effect = EFFECT_WONDER_ROOM,
+            "Bolsters defense and guards\n"
+            "against the next attack."),
+        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
         .power = 0,
         .type = TYPE_PSYCHIC,
         .accuracy = 0,
@@ -11813,10 +12026,10 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
     {
         .name = COMPOUND_STRING("Psyshock"),
         .description = COMPOUND_STRING(
-            "An odd psychic wave that\n"
-            "deals physical damage."),
-        .effect = EFFECT_PSYSHOCK,
-        .power = 80,
+            "Flip a coin. If heads, the\n"
+            "Defending mon is Paralyzed."),
+        .effect = EFFECT_TCG_INFLICT_PARALYSIS,
+        .power = 10,
         .type = TYPE_PSYCHIC,
         .accuracy = 100,
         .pp = 10,
@@ -11913,9 +12126,9 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
     {
         .name = COMPOUND_STRING("Telekinesis"),
         .description = COMPOUND_STRING(
-            "Makes the foe float. It is\n"
-            "easier to hit for 3 turns."),
-        .effect = EFFECT_TELEKINESIS,
+            "Deals 10 HP damage to 1 of\n"
+            "opponent's Benched Pokémon."),
+        .effect = EFFECT_TCG_BENCH_SNIPER,
         .power = 0,
         .type = TYPE_PSYCHIC,
         .accuracy = 0,
@@ -11935,12 +12148,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_MAGIC_ROOM] =
     {
-        .name = COMPOUND_STRING("Magic Room"),
+        .name = COMPOUND_STRING("Psyburn"),
         .description = COMPOUND_STRING(
-            "Held items lose their\n"
-            "effects for 5 turns."),
-        .effect = EFFECT_MAGIC_ROOM,
-        .power = 0,
+            "Deals 40 HP damage to the\n"
+            "Defending Pokémon."),
+        .effect = EFFECT_HIT,
+        .power = 40,
         .type = TYPE_PSYCHIC,
         .accuracy = 0,
         .pp = 10,
@@ -11981,12 +12194,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_STORM_THROW] =
     {
-        .name = COMPOUND_STRING("Storm Throw"),
+        .name = COMPOUND_STRING("Bone Headbut"),
         .description = COMPOUND_STRING(
-            "This fierce blow always\n"
-            "lands a critical hit."),
-        .effect = EFFECT_HIT,
-        .power = B_UPDATED_MOVE_DATA >= GEN_6 ? 60 : 40,
+            "Deals 10 HP damage to 1 of\n"
+            "opponent's Benched Pokémon."),
+        .effect = EFFECT_TCG_BENCH_SNIPER,
+        .power = 20,
         .type = TYPE_FIGHTING,
         .accuracy = 100,
         .pp = 10,
@@ -12004,21 +12217,18 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_FLAME_BURST] =
     {
-        .name = COMPOUND_STRING("Flame Burst"),
+        .name = COMPOUND_STRING("Flame Pillar"),
         .description = COMPOUND_STRING(
-            "A bursting flame that does\n"
-            "damage to all foes."),
-        .effect = EFFECT_HIT,
-        .power = 70,
+            "Deals 10 HP damage to 1 of\n"
+            "opponent's Benched Pokémon."),
+        .effect = EFFECT_TCG_BENCH_SNIPER,
+        .power = 30,
         .type = TYPE_FIRE,
         .accuracy = 100,
         .pp = 15,
         .target = TARGET_SELECTED,
         .priority = 0,
         .category = DAMAGE_CATEGORY_SPECIAL,
-        .additionalEffects = ADDITIONAL_EFFECTS({
-            .moveEffect = MOVE_EFFECT_FLAME_BURST,
-        }),
         .contestEffect = CONTEST_EFFECT_SHIFT_JUDGE_ATTENTION,
         .contestCategory = CONTEST_CATEGORY_BEAUTY,
         .contestComboStarterId = 0,
@@ -12109,12 +12319,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_SYNCHRONOISE] =
     {
-        .name = COMPOUND_STRING("Synchronoise"),
+        .name = COMPOUND_STRING("Complete Rec"),
         .description = COMPOUND_STRING(
-            "A shock wave that hurts all\n"
-            "Pokémon of the user's type."),
-        .effect = EFFECT_SYNCHRONOISE,
-        .power = B_UPDATED_MOVE_DATA >= GEN_6 ? 120 : 70,
+            "Heals 20 HP of damage from\n"
+            "this Pokémon."),
+        .effect = EFFECT_TCG_HEAL_USER,
+        .power = 0,
         .type = TYPE_PSYCHIC,
         .accuracy = 100,
         .pp = B_UPDATED_MOVE_DATA >= GEN_6 ? 10 : 15,
@@ -12130,12 +12340,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_ELECTRO_BALL] =
     {
-        .name = COMPOUND_STRING("Electro Ball"),
+        .name = COMPOUND_STRING("Superconduct"),
         .description = COMPOUND_STRING(
-            "Hurls an orb that does more\n"
-            "damage to a slower foe."),
-        .effect = EFFECT_ELECTRO_BALL,
-        .power = 1,
+            "Deals 10 HP damage to 1 of\n"
+            "opponent's Benched Pokémon."),
+        .effect = EFFECT_TCG_BENCH_SNIPER,
+        .power = 0,
         .type = TYPE_ELECTRIC,
         .accuracy = 100,
         .pp = 10,
@@ -12152,11 +12362,11 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_SOAK] =
     {
-        .name = COMPOUND_STRING("Soak"),
+        .name = COMPOUND_STRING("Salt Water"),
         .description = COMPOUND_STRING(
-            "Sprays water at the foe,\n"
-            "changing it to a Water-type."),
-        .effect = EFFECT_SOAK,
+            "Draws 1 card from your deck\n"
+            "after attacking."),
+        .effect = EFFECT_TCG_DRAW_CARD,
         .power = 0,
         .type = TYPE_WATER,
         .accuracy = 100,
@@ -12176,12 +12386,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_FLAME_CHARGE] =
     {
-        .name = COMPOUND_STRING("Flame Charge"),
+        .name = COMPOUND_STRING("Burning Fire"),
         .description = COMPOUND_STRING(
-            "Attacks in a cloak of\n"
-            "flames. Raises Speed."),
-        .effect = EFFECT_HIT,
-        .power = 50,
+            "Deals +10 extra damage for\n"
+            "each extra Energy attached."),
+        .effect = EFFECT_TCG_ENERGY_BOOST,
+        .power = 10,
         .type = TYPE_FIRE,
         .accuracy = 100,
         .pp = 20,
@@ -12189,12 +12399,6 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .priority = 0,
         .category = DAMAGE_CATEGORY_PHYSICAL,
         .makesContact = TRUE,
-        .additionalEffects = ADDITIONAL_EFFECTS({
-            .moveEffect = MOVE_EFFECT_STAT_PLUS,
-            .speed = 1,
-            .self = TRUE,
-            .chance = 100,
-        }),
         .contestEffect = CONTEST_EFFECT_BETTER_WITH_GOOD_CONDITION,
         .contestCategory = CONTEST_CATEGORY_COOL,
         .contestComboStarterId = 0,
@@ -12235,12 +12439,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_LOW_SWEEP] =
     {
-        .name = COMPOUND_STRING("Low Sweep"),
+        .name = COMPOUND_STRING("Stretch Kick"),
         .description = COMPOUND_STRING(
-            "Attacks the foe's legs\n"
-            "lowering its Speed."),
-        .effect = EFFECT_HIT,
-        .power = B_UPDATED_MOVE_DATA >= GEN_6 ? 65 : 60,
+            "Deals 10 HP damage to 1 of\n"
+            "opponent's Benched Pokémon."),
+        .effect = EFFECT_TCG_BENCH_SNIPER,
+        .power = 0,
         .type = TYPE_FIGHTING,
         .accuracy = 100,
         .pp = 20,
@@ -12248,11 +12452,6 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .priority = 0,
         .category = DAMAGE_CATEGORY_PHYSICAL,
         .makesContact = TRUE,
-        .additionalEffects = ADDITIONAL_EFFECTS({
-            .moveEffect = MOVE_EFFECT_STAT_MINUS,
-            .speed = 1,
-            .chance = 100,
-        }),
         .contestEffect = CONTEST_EFFECT_STARTLE_PREV_MON,
         .contestCategory = CONTEST_CATEGORY_SMART,
         .contestComboStarterId = 0,
@@ -12480,12 +12679,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_STORED_POWER] =
     {
-        .name = COMPOUND_STRING("Stored Power"),
+        .name = COMPOUND_STRING("Psycho Blast"),
         .description = COMPOUND_STRING(
-            "Greater power the more the\n"
-            "user's stats are raised."),
-        .effect = EFFECT_STORED_POWER,
-        .power = 20,
+            "Discards 1 Energy attached\n"
+            "to the Defending Pokémon."),
+        .effect = EFFECT_TCG_DISCARD_TARGET_ENERGY,
+        .power = 30,
         .type = TYPE_PSYCHIC,
         .accuracy = 100,
         .pp = 10,
@@ -12501,12 +12700,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_QUICK_GUARD] =
     {
-        .name = COMPOUND_STRING("Quick Guard"),
+        .name = COMPOUND_STRING("Jab"),
         .description = COMPOUND_STRING(
-            "Evades priority attacks\n"
-            "for one turn."),
-        .effect = EFFECT_PROTECT,
-        .power = 0,
+            "Deals 20 HP damage to the\n"
+            "Defending Pokémon."),
+        .effect = EFFECT_HIT,
+        .power = 20,
         .type = TYPE_FIGHTING,
         .accuracy = 0,
         .pp = 15,
@@ -12528,12 +12727,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_ALLY_SWITCH] =
     {
-        .name = COMPOUND_STRING("Ally Switch"),
+        .name = COMPOUND_STRING("Dark Amplifi"),
         .description = COMPOUND_STRING(
-            "The user switches places\n"
-            "with its partner."),
-        .effect = EFFECT_ALLY_SWITCH,
-        .power = 0,
+            "Flip a coin. If heads, this\n"
+            "attack deals +20 damage."),
+        .effect = EFFECT_TCG_COIN_DAMAGE_BONUS,
+        .power = 20,
         .type = TYPE_PSYCHIC,
         .accuracy = 0,
         .pp = 15,
@@ -12552,10 +12751,10 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_SCALD] =
     {
-        .name = COMPOUND_STRING("Scald"),
+        .name = COMPOUND_STRING("Double-Edged"),
         .description = COMPOUND_STRING(
-            "Shoots boiling water at the\n"
-            "foe. May inflict a burn."),
+            "Deals 80 HP damage to the\n"
+            "Defending Pokémon."),
         .effect = EFFECT_HIT,
         .power = 80,
         .type = TYPE_WATER,
@@ -12565,10 +12764,6 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .priority = 0,
         .category = DAMAGE_CATEGORY_SPECIAL,
         .thawsUser = TRUE,
-        .additionalEffects = ADDITIONAL_EFFECTS({
-            .moveEffect = MOVE_EFFECT_BURN,
-            .chance = 30,
-        }),
         .contestEffect = CONTEST_EFFECT_MAKE_FOLLOWING_MONS_NERVOUS,
         .contestCategory = CONTEST_CATEGORY_TOUGH,
         .contestComboStarterId = COMBO_STARTER_SCALD,
@@ -12614,11 +12809,11 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_HEAL_PULSE] =
     {
-        .name = COMPOUND_STRING("Heal Pulse"),
+        .name = COMPOUND_STRING("Mystery Atta"),
         .description = COMPOUND_STRING(
-            "Restores the target by up\n"
-            "to half their max HP."),
-        .effect = EFFECT_HEAL_PULSE,
+            "Bolsters defense and guards\n"
+            "against the next attack."),
+        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
         .power = 0,
         .type = TYPE_PSYCHIC,
         .accuracy = 0,
@@ -12720,12 +12915,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_CIRCLE_THROW] =
     {
-        .name = COMPOUND_STRING("Circle Throw"),
+        .name = COMPOUND_STRING("Special Punc"),
         .description = COMPOUND_STRING(
-            "The foe is thrown to switch\n"
-            "it out or end wild battles."),
-        .effect = EFFECT_HIT_SWITCH_TARGET,
-        .power = 60,
+            "Deals 40 HP damage to the\n"
+            "Defending Pokémon."),
+        .effect = EFFECT_HIT,
+        .power = 40,
         .type = TYPE_FIGHTING,
         .accuracy = 90,
         .pp = 10,
@@ -12744,25 +12939,18 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_INCINERATE] =
     {
-        .name = COMPOUND_STRING("Incinerate"),
+        .name = COMPOUND_STRING("Magma Punch"),
         .description = COMPOUND_STRING(
-        #if B_INCINERATE_GEMS >= GEN_6
-            "Burns up certain items,\n"
-        #else
-            "Burns up Berries,\n"
-        #endif
-            "making them unusable."),
+            "Deals 40 HP damage to the\n"
+            "Defending Pokémon."),
         .effect = EFFECT_HIT,
-        .power = B_UPDATED_MOVE_DATA >= GEN_6 ? 60 : 30,
+        .power = 40,
         .type = TYPE_FIRE,
         .accuracy = 100,
         .pp = 15,
         .target = TARGET_BOTH,
         .priority = 0,
         .category = DAMAGE_CATEGORY_SPECIAL,
-        .additionalEffects = ADDITIONAL_EFFECTS({
-            .moveEffect = MOVE_EFFECT_INCINERATE,
-        }),
         .contestEffect = CONTEST_EFFECT_SHIFT_JUDGE_ATTENTION,
         .contestCategory = CONTEST_CATEGORY_TOUGH,
         .contestComboStarterId = 0,
@@ -12863,12 +13051,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_FINAL_GAMBIT] =
     {
-        .name = COMPOUND_STRING("Final Gambit"),
+        .name = COMPOUND_STRING("Mountain Bre"),
         .description = COMPOUND_STRING(
-            "The user faints to damage\n"
-            "the foe equal to its HP."),
-        .effect = EFFECT_FINAL_GAMBIT,
-        .power = 1,
+            "Deals 10 HP damage to the\n"
+            "Defending Pokémon."),
+        .effect = EFFECT_HIT,
+        .power = 10,
         .type = TYPE_FIGHTING,
         .accuracy = 100,
         .pp = 5,
@@ -12914,22 +13102,18 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_INFERNO] =
     {
-        .name = COMPOUND_STRING("Inferno"),
+        .name = COMPOUND_STRING("Playing with"),
         .description = COMPOUND_STRING(
-            "Powerful and sure to inflict\n"
-            "a burn, but inaccurate."),
-        .effect = EFFECT_HIT,
-        .power = 100,
+            "Deals +10 extra damage for\n"
+            "each extra Energy attached."),
+        .effect = EFFECT_TCG_ENERGY_BOOST,
+        .power = 30,
         .type = TYPE_FIRE,
         .accuracy = 50,
         .pp = 5,
         .target = TARGET_SELECTED,
         .priority = 0,
         .category = DAMAGE_CATEGORY_SPECIAL,
-        .additionalEffects = ADDITIONAL_EFFECTS({
-            .moveEffect = MOVE_EFFECT_BURN,
-            .chance = 100,
-        }),
         .contestEffect = CONTEST_EFFECT_BADLY_STARTLE_FRONT_MON,
         .contestCategory = CONTEST_CATEGORY_BEAUTY,
         .contestComboStarterId = COMBO_STARTER_INFERNO,
@@ -12939,12 +13123,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_WATER_PLEDGE] =
     {
-        .name = COMPOUND_STRING("Water Pledge"),
+        .name = COMPOUND_STRING("Water Bomb"),
         .description = COMPOUND_STRING(
-            "Attacks with a column of\n"
-            "water. May make a rainbow."),
-        .effect = EFFECT_PLEDGE,
-        .power = B_UPDATED_MOVE_DATA >= GEN_6 ? 80 : 50,
+            "Deals 10 HP damage to 1 of\n"
+            "opponent's Benched Pokémon."),
+        .effect = EFFECT_TCG_BENCH_SNIPER,
+        .power = 20,
         .type = TYPE_WATER,
         .accuracy = 100,
         .pp = 10,
@@ -12960,22 +13144,17 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .contestCategory = CONTEST_CATEGORY_BEAUTY,
         .contestComboStarterId = 0,
         .contestComboMoves = {0},
-        .additionalEffects = ADDITIONAL_EFFECTS({
-            .moveEffect = MOVE_EFFECT_RAINBOW,
-            .self = TRUE,
-            .pledgeCombo = TRUE,
-        }),
         .battleAnimScript = gBattleAnimMove_WaterPledge,
     },
 
     [MOVE_FIRE_PLEDGE] =
     {
-        .name = COMPOUND_STRING("Fire Pledge"),
+        .name = COMPOUND_STRING("Wildfire"),
         .description = COMPOUND_STRING(
-            "Attacks with a column of\n"
-            "fire. May burn the grass."),
-        .effect = EFFECT_PLEDGE,
-        .power = B_UPDATED_MOVE_DATA >= GEN_6 ? 80 : 50,
+            "Bolsters defense and guards\n"
+            "against the next attack."),
+        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
+        .power = 0,
         .type = TYPE_FIRE,
         .accuracy = 100,
         .pp = 10,
@@ -12991,21 +13170,17 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .contestCategory = CONTEST_CATEGORY_BEAUTY,
         .contestComboStarterId = 0,
         .contestComboMoves = {0},
-        .additionalEffects = ADDITIONAL_EFFECTS({
-            .moveEffect = MOVE_EFFECT_SEA_OF_FIRE,
-            .pledgeCombo = TRUE,
-        }),
         .battleAnimScript = gBattleAnimMove_FirePledge,
     },
 
     [MOVE_GRASS_PLEDGE] =
     {
-        .name = COMPOUND_STRING("Grass Pledge"),
+        .name = COMPOUND_STRING("Sprout"),
         .description = COMPOUND_STRING(
-            "Attacks with a column of\n"
-            "grass. May create a swamp."),
-        .effect = EFFECT_PLEDGE,
-        .power = B_UPDATED_MOVE_DATA >= GEN_6 ? 80 : 50,
+            "Draws 1 card from your deck\n"
+            "after attacking."),
+        .effect = EFFECT_TCG_DRAW_CARD,
+        .power = 0,
         .type = TYPE_GRASS,
         .accuracy = 100,
         .pp = 10,
@@ -13021,21 +13196,17 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .contestCategory = CONTEST_CATEGORY_BEAUTY,
         .contestComboStarterId = 0,
         .contestComboMoves = {0},
-        .additionalEffects = ADDITIONAL_EFFECTS({
-            .moveEffect = MOVE_EFFECT_SWAMP,
-            .pledgeCombo = TRUE,
-        }),
         .battleAnimScript = gBattleAnimMove_GrassPledge,
     },
 
     [MOVE_VOLT_SWITCH] =
     {
-        .name = COMPOUND_STRING("Volt Switch"),
+        .name = COMPOUND_STRING("Microwave"),
         .description = COMPOUND_STRING(
-            "Attacks and rushes back to\n"
-            "switch with a party Pokémon."),
-        .effect = EFFECT_HIT_ESCAPE,
-        .power = 70,
+            "Bolsters defense and guards\n"
+            "against the next attack."),
+        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
+        .power = 0,
         .type = TYPE_ELECTRIC,
         .accuracy = 100,
         .pp = 20,
@@ -13180,23 +13351,18 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_ELECTROWEB] =
     {
-        .name = COMPOUND_STRING("Electroweb"),
+        .name = COMPOUND_STRING("Magnetic Lin"),
         .description = COMPOUND_STRING(
-            "Snares the foes with an\n"
-            "electric net. Lowers Speed."),
-        .effect = EFFECT_HIT,
-        .power = 55,
+            "Deals 10 HP damage to 1 of\n"
+            "opponent's Benched Pokémon."),
+        .effect = EFFECT_TCG_BENCH_SNIPER,
+        .power = 30,
         .type = TYPE_ELECTRIC,
         .accuracy = 95,
         .pp = 15,
         .target = TARGET_BOTH,
         .priority = 0,
         .category = DAMAGE_CATEGORY_SPECIAL,
-        .additionalEffects = ADDITIONAL_EFFECTS({
-            .moveEffect = MOVE_EFFECT_STAT_MINUS,
-            .speed = 1,
-            .chance = 100,
-        }),
         .contestEffect = CONTEST_EFFECT_STARTLE_MON_WITH_JUDGES_ATTENTION,
         .contestCategory = CONTEST_CATEGORY_BEAUTY,
         .contestComboStarterId = 0,
@@ -13206,12 +13372,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_WILD_CHARGE] =
     {
-        .name = COMPOUND_STRING("Wild Charge"),
+        .name = COMPOUND_STRING("Group Spark"),
         .description = COMPOUND_STRING(
-            "An electrical tackle that\n"
-            "also hurts the user."),
-        .effect = EFFECT_RECOIL,
-        .power = 90,
+            "Flip a coin. If heads, this\n"
+            "attack deals +20 damage."),
+        .effect = EFFECT_TCG_COIN_DAMAGE_BONUS,
+        .power = 20,
         .type = TYPE_ELECTRIC,
         .accuracy = 100,
         .pp = 15,
@@ -13275,12 +13441,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_HEART_STAMP] =
     {
-        .name = COMPOUND_STRING("Heart Stamp"),
+        .name = COMPOUND_STRING("Devolution B"),
         .description = COMPOUND_STRING(
-            "A sudden blow after a cute\n"
-            "act. May cause flinching."),
-        .effect = EFFECT_HIT,
-        .power = 60,
+            "Bolsters defense and guards\n"
+            "against the next attack."),
+        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
+        .power = 0,
         .type = TYPE_PSYCHIC,
         .accuracy = 100,
         .pp = 25,
@@ -13288,10 +13454,6 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .priority = 0,
         .category = DAMAGE_CATEGORY_PHYSICAL,
         .makesContact = TRUE,
-        .additionalEffects = ADDITIONAL_EFFECTS({
-            .moveEffect = MOVE_EFFECT_FLINCH,
-            .chance = 30,
-        }),
         .contestEffect = CONTEST_EFFECT_REPETITION_NOT_BORING,
         .contestCategory = CONTEST_CATEGORY_CUTE,
         .contestComboStarterId = 0,
@@ -13301,12 +13463,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_HORN_LEECH] =
     {
-        .name = COMPOUND_STRING("Horn Leech"),
+        .name = COMPOUND_STRING("Foul Odor"),
         .description = COMPOUND_STRING(
-            "Uses horns to drain\n"
-            "half the damage inflicted."),
-        .effect = EFFECT_HIT,
-        .power = 75,
+            "The Defending Pokémon is\n"
+            "now Confused."),
+        .effect = EFFECT_TCG_INFLICT_CONFUSION,
+        .power = 20,
         .type = TYPE_GRASS,
         .accuracy = 100,
         .pp = 10,
@@ -13319,21 +13481,17 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .contestCategory = CONTEST_CATEGORY_TOUGH,
         .contestComboStarterId = 0,
         .contestComboMoves = {0},
-        .additionalEffects = ADDITIONAL_EFFECTS({
-            .moveEffect = MOVE_EFFECT_ABSORB,
-            .argument.absorbPercentage = 50,
-        }),
         .battleAnimScript = gBattleAnimMove_HornLeech,
     },
 
     [MOVE_SACRED_SWORD] =
     {
-        .name = COMPOUND_STRING("Sacred Sword"),
+        .name = COMPOUND_STRING("One-Two Stri"),
         .description = COMPOUND_STRING(
-            "The foe's stat changes don't\n"
-            "affect this attack's damage."),
-        .effect = EFFECT_HIT,
-        .power = 90,
+            "Flip a coin. If heads, this\n"
+            "attack deals +20 damage."),
+        .effect = EFFECT_TCG_COIN_DAMAGE_BONUS,
+        .power = 30,
         .type = TYPE_FIGHTING,
         .accuracy = 100,
         .pp = B_UPDATED_MOVE_DATA >= GEN_6 ? 15 : 20,
@@ -13352,12 +13510,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_RAZOR_SHELL] =
     {
-        .name = COMPOUND_STRING("Razor Shell"),
+        .name = COMPOUND_STRING("Slap"),
         .description = COMPOUND_STRING(
-            "Tears at the foe with sharp\n"
-            "shells. May lower Defense."),
+            "Deals 20 HP damage to the\n"
+            "Defending Pokémon."),
         .effect = EFFECT_HIT,
-        .power = 75,
+        .power = 20,
         .type = TYPE_WATER,
         .accuracy = 95,
         .pp = 10,
@@ -13366,11 +13524,6 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .category = DAMAGE_CATEGORY_PHYSICAL,
         .makesContact = TRUE,
         .slicingMove = TRUE,
-        .additionalEffects = ADDITIONAL_EFFECTS({
-            .moveEffect = MOVE_EFFECT_STAT_MINUS,
-            .defense = 1,
-            .chance = 50,
-        }),
         .contestEffect = CONTEST_EFFECT_REPETITION_NOT_BORING,
         .contestCategory = CONTEST_CATEGORY_COOL,
         .contestComboStarterId = 0,
@@ -13380,12 +13533,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_HEAT_CRASH] =
     {
-        .name = COMPOUND_STRING("Heat Crash"),
+        .name = COMPOUND_STRING("Dive Bomb"),
         .description = COMPOUND_STRING(
-            "Greater power the more the\n"
-            "user outweighs the foe."),
-        .effect = EFFECT_HEAT_CRASH,
-        .power = 1,
+            "Flip a coin. If heads, this\n"
+            "attack deals +20 damage."),
+        .effect = EFFECT_TCG_COIN_DAMAGE_BONUS,
+        .power = 80,
         .type = TYPE_FIRE,
         .accuracy = 100,
         .pp = 10,
@@ -13403,23 +13556,18 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_LEAF_TORNADO] =
     {
-        .name = COMPOUND_STRING("Leaf Tornado"),
+        .name = COMPOUND_STRING("Petal Whirlw"),
         .description = COMPOUND_STRING(
-            "Circles the foe with leaves\n"
-            "to damage and cut accuracy."),
-        .effect = EFFECT_HIT,
-        .power = 65,
+            "Flip coins: deals 30 damage\n"
+            "times number of heads."),
+        .effect = EFFECT_TCG_MULTI_COIN_HIT,
+        .power = 30,
         .type = TYPE_GRASS,
         .accuracy = 90,
         .pp = 10,
         .target = TARGET_SELECTED,
         .priority = 0,
         .category = DAMAGE_CATEGORY_SPECIAL,
-        .additionalEffects = ADDITIONAL_EFFECTS({
-            .moveEffect = MOVE_EFFECT_STAT_MINUS,
-            .accuracy = 1,
-            .chance = 50,
-        }),
         .contestEffect = CONTEST_EFFECT_REPETITION_NOT_BORING,
         .contestCategory = CONTEST_CATEGORY_COOL,
         .contestComboStarterId = 0,
@@ -13456,11 +13604,11 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_COTTON_GUARD] =
     {
-        .name = COMPOUND_STRING("Cotton Guard"),
+        .name = COMPOUND_STRING("Scatter Spor"),
         .description = COMPOUND_STRING(
-            "Wraps its body in cotton.\n"
-            "Drastically raises Defense."),
-        .effect = EFFECT_STAT_CHANGE,
+            "Draws 1 card from your deck\n"
+            "after attacking."),
+        .effect = EFFECT_TCG_DRAW_CARD,
         .power = 0,
         .type = TYPE_GRASS,
         .accuracy = 0,
@@ -13476,10 +13624,6 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .contestCategory = CONTEST_CATEGORY_CUTE,
         .contestComboStarterId = 0,
         .contestComboMoves = {0},
-        .additionalEffects = ADDITIONAL_EFFECTS({
-            .moveEffect = STAT_CHANGE_EFFECT_PLUS,
-            .defense = 3,
-        }),
         .battleAnimScript = gBattleAnimMove_CottonGuard,
     },
 
@@ -13534,10 +13678,10 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
     {
         .name = COMPOUND_STRING("Tail Slap"),
         .description = COMPOUND_STRING(
-            "Strikes the foe with its\n"
-            "tail 2 to 5 times."),
+            "Deals 20 HP damage to the\n"
+            "Defending Pokémon."),
         .effect = EFFECT_HIT,
-        .power = 25,
+        .power = 20,
         .type = TYPE_NORMAL,
         .accuracy = 85,
         .pp = 10,
@@ -13557,11 +13701,11 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
     {
         .name = COMPOUND_STRING("Hurricane"),
         .description = COMPOUND_STRING(
-            "Traps the foe in a fierce\n"
-            "wind. May cause confusion."),
+            "Deals 30 HP damage to the\n"
+            "Defending Pokémon."),
         .effect = EFFECT_HIT,
-        .power = B_UPDATED_MOVE_DATA >= GEN_6 ? 110 : 120,
-        .type = TYPE_FLYING,
+        .power = 30,
+        .type = TYPE_NORMAL,
         .accuracy = 70,
         .pp = 10,
         .target = TARGET_SELECTED,
@@ -13571,10 +13715,6 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .damagesAirborne = TRUE,
         .alwaysHitsInRain = TRUE,
         .accuracy50InSun = TRUE,
-        .additionalEffects = ADDITIONAL_EFFECTS({
-            .moveEffect = MOVE_EFFECT_CONFUSION,
-            .chance = 30,
-        }),
         .contestEffect = CONTEST_EFFECT_BADLY_STARTLE_MONS_WITH_GOOD_APPEALS,
         .contestCategory = CONTEST_CATEGORY_TOUGH,
         .contestComboStarterId = 0,
@@ -13631,12 +13771,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_SEARING_SHOT] =
     {
-        .name = COMPOUND_STRING("Searing Shot"),
+        .name = COMPOUND_STRING("Dry Up"),
         .description = COMPOUND_STRING(
-            "Torches all others with\n"
-            "scarlet flames. May burn."),
-        .effect = EFFECT_HIT,
-        .power = 100,
+            "Bolsters defense and guards\n"
+            "against the next attack."),
+        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
+        .power = 0,
         .type = TYPE_FIRE,
         .accuracy = 100,
         .pp = 5,
@@ -13644,10 +13784,6 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .priority = 0,
         .category = DAMAGE_CATEGORY_SPECIAL,
         .ballisticMove = TRUE,
-        .additionalEffects = ADDITIONAL_EFFECTS({
-            .moveEffect = MOVE_EFFECT_BURN,
-            .chance = 30,
-        }),
         .contestEffect = CONTEST_EFFECT_REPETITION_NOT_BORING,
         .contestCategory = CONTEST_CATEGORY_COOL,
         .contestComboStarterId = 0,
@@ -13709,12 +13845,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_SECRET_SWORD] =
     {
-        .name = COMPOUND_STRING("Secret Sword"),
+        .name = COMPOUND_STRING("Ram"),
         .description = COMPOUND_STRING(
-            "Cuts with a long horn that\n"
-            "does physical damage."),
-        .effect = EFFECT_PSYSHOCK,
-        .power = 85,
+            "Powerful strike; user also\n"
+            "takes 20 HP recoil damage."),
+        .effect = EFFECT_TCG_SELF_DAMAGE_COIN,
+        .power = 50,
         .type = TYPE_FIGHTING,
         .accuracy = 100,
         .pp = 10,
@@ -13758,12 +13894,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_BOLT_STRIKE] =
     {
-        .name = COMPOUND_STRING("Bolt Strike"),
+        .name = COMPOUND_STRING("Speed Ball"),
         .description = COMPOUND_STRING(
-            "Strikes with a great amount\n"
-            "of lightning. May paralyze."),
+            "Deals 20 HP damage to the\n"
+            "Defending Pokémon."),
         .effect = EFFECT_HIT,
-        .power = 130,
+        .power = 20,
         .type = TYPE_ELECTRIC,
         .accuracy = 85,
         .pp = 5,
@@ -13771,10 +13907,6 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .priority = 0,
         .category = DAMAGE_CATEGORY_PHYSICAL,
         .makesContact = TRUE,
-        .additionalEffects = ADDITIONAL_EFFECTS({
-            .moveEffect = MOVE_EFFECT_PARALYSIS,
-            .chance = 20,
-        }),
         .contestEffect = CONTEST_EFFECT_REPETITION_NOT_BORING,
         .contestCategory = CONTEST_CATEGORY_BEAUTY,
         .contestComboStarterId = 0,
@@ -13784,22 +13916,18 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_BLUE_FLARE] =
     {
-        .name = COMPOUND_STRING("Blue Flare"),
+        .name = COMPOUND_STRING("Fire Wing"),
         .description = COMPOUND_STRING(
-            "Engulfs the foe in a blue\n"
-            "flame. May inflict a burn."),
+            "Deals 50 HP damage to the\n"
+            "Defending Pokémon."),
         .effect = EFFECT_HIT,
-        .power = 130,
+        .power = 50,
         .type = TYPE_FIRE,
         .accuracy = 85,
         .pp = 5,
         .target = TARGET_SELECTED,
         .priority = 0,
         .category = DAMAGE_CATEGORY_SPECIAL,
-        .additionalEffects = ADDITIONAL_EFFECTS({
-            .moveEffect = MOVE_EFFECT_BURN,
-            .chance = 20,
-        }),
         .contestEffect = CONTEST_EFFECT_REPETITION_NOT_BORING,
         .contestCategory = CONTEST_CATEGORY_BEAUTY,
         .contestComboStarterId = 0,
@@ -14002,12 +14130,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_FUSION_BOLT] =
     {
-        .name = COMPOUND_STRING("Fusion Bolt"),
+        .name = COMPOUND_STRING("Energy Spike"),
         .description = COMPOUND_STRING(
-            "Summons a thunderbolt.\n"
-            "Works well with a fireball."),
-        .effect = EFFECT_FUSION_COMBO,
-        .power = 100,
+            "Draws 1 card from your deck\n"
+            "after attacking."),
+        .effect = EFFECT_TCG_DRAW_CARD,
+        .power = 0,
         .type = TYPE_ELECTRIC,
         .accuracy = 100,
         .pp = 5,
@@ -14050,12 +14178,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_MAT_BLOCK] =
     {
-        .name = COMPOUND_STRING("Mat Block"),
+        .name = COMPOUND_STRING("Sharp Sickle"),
         .description = COMPOUND_STRING(
-            "Evades damaging moves.\n"
-            "Only works on 1st turn."),
-        .effect = EFFECT_MAT_BLOCK,
-        .power = 0,
+            "Deals 30 HP damage to the\n"
+            "Defending Pokémon."),
+        .effect = EFFECT_HIT,
+        .power = 30,
         .type = TYPE_FIGHTING,
         .accuracy = 0,
         .pp = 15,
@@ -14278,12 +14406,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_ION_DELUGE] =
     {
-        .name = COMPOUND_STRING("Ion Deluge"),
+        .name = COMPOUND_STRING("Chain Lightn"),
         .description = COMPOUND_STRING(
-            "Electrifies Normal-type\n"
-            "moves with charged atoms."),
-        .effect = EFFECT_ION_DELUGE,
-        .power = 0,
+            "Deals 10 HP damage to 1 of\n"
+            "opponent's Benched Pokémon."),
+        .effect = EFFECT_TCG_BENCH_SNIPER,
+        .power = 20,
         .type = TYPE_ELECTRIC,
         .accuracy = 0,
         .pp = 25,
@@ -14302,12 +14430,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_PARABOLIC_CHARGE] =
     {
-        .name = COMPOUND_STRING("Parabolic Charge"),
+        .name = COMPOUND_STRING("Energy Bomb"),
         .description = COMPOUND_STRING(
-            "Damages all others and\n"
-            "restores by half of it."),
-        .effect = EFFECT_HIT,
-        .power = B_UPDATED_MOVE_DATA >= GEN_7 ? 65 : 50,
+            "Deals 10 HP damage to 1 of\n"
+            "opponent's Benched Pokémon."),
+        .effect = EFFECT_TCG_BENCH_SNIPER,
+        .power = 30,
         .type = TYPE_ELECTRIC,
         .accuracy = 100,
         .pp = 20,
@@ -14319,21 +14447,17 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .contestCategory = CONTEST_CATEGORY_SMART,
         .contestComboStarterId = COMBO_STARTER_PARABOLIC_CHARGE,
         .contestComboMoves = {COMBO_STARTER_CHARGE},
-        .additionalEffects = ADDITIONAL_EFFECTS({
-            .moveEffect = MOVE_EFFECT_ABSORB,
-            .argument.absorbPercentage = 50,
-        }),
         .battleAnimScript = gBattleAnimMove_ParabolicCharge,
     },
 
     [MOVE_FORESTS_CURSE] =
     {
-        .name = COMPOUND_STRING("Forest's Curse"),
+        .name = COMPOUND_STRING("Toxic Spore"),
         .description = COMPOUND_STRING(
-            "Puts a curse on the foe,\n"
-            "adding the Grass type."),
-        .effect = EFFECT_THIRD_TYPE,
-        .power = 0,
+            "The Defending Pokémon is\n"
+            "now Poisoned (10 HP/turn)."),
+        .effect = EFFECT_TCG_INFLICT_POISON,
+        .power = 10,
         .type = TYPE_GRASS,
         .accuracy = 100,
         .pp = 20,
@@ -14352,12 +14476,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_PETAL_BLIZZARD] =
     {
-        .name = COMPOUND_STRING("Petal Blizzard"),
+        .name = COMPOUND_STRING("Stir Up Twis"),
         .description = COMPOUND_STRING(
-            "Stirs up a violent storm\n"
-            "of petals to attack all."),
-        .effect = EFFECT_HIT,
-        .power = 90,
+            "Deals 10 HP damage to 1 of\n"
+            "opponent's Benched Pokémon."),
+        .effect = EFFECT_TCG_BENCH_SNIPER,
+        .power = 20,
         .type = TYPE_GRASS,
         .accuracy = 100,
         .pp = 15,
@@ -14374,23 +14498,13 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_FREEZE_DRY] =
     {
-        .name = COMPOUND_STRING("Freeze-Dry"),
-        #if B_UPDATED_MOVE_DATA < GEN_CHAMPIONS
+        .name = COMPOUND_STRING("Freeze Dry"),
         .description = COMPOUND_STRING(
-            "Super effective on Water-\n"
-            #if B_USE_FROSTBITE == TRUE
-                "types. May cause frostbite."),
-            #else
-                "types. May cause freezing."),
-            #endif
-        #else
-        .description = COMPOUND_STRING(
-            "Super effective on Water-\n"
-            "types."),
-        #endif
-        .effect = EFFECT_SUPER_EFFECTIVE_ON_ARG,
-        .power = 70,
-        .type = TYPE_ICE,
+            "Flip a coin. If heads, the\n"
+            "Defending mon is Paralyzed."),
+        .effect = EFFECT_TCG_INFLICT_PARALYSIS,
+        .power = 30,
+        .type = TYPE_WATER,
         .accuracy = 100,
         .pp = 20,
         .target = TARGET_SELECTED,
@@ -14398,10 +14512,6 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .category = DAMAGE_CATEGORY_SPECIAL,
         .argument = { .type = TYPE_WATER },
     #if B_UPDATED_MOVE_DATA < GEN_CHAMPIONS
-        .additionalEffects = ADDITIONAL_EFFECTS({
-            .moveEffect = MOVE_EFFECT_FREEZE_OR_FROSTBITE,
-            .chance = 10,
-        }),
     #endif
         .contestEffect = CONTEST_EFFECT_REPETITION_NOT_BORING,
         .contestCategory = CONTEST_CATEGORY_BEAUTY,
@@ -14570,12 +14680,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_GRASSY_TERRAIN] =
     {
-        .name = COMPOUND_STRING("Grassy Terrain"),
+        .name = COMPOUND_STRING("Rainbow Powd"),
         .description = COMPOUND_STRING(
-            "The ground turns to grass\n"
-            "for 5 turns. Restores HP."),
-        .effect = EFFECT_TERRAIN,
-        .power = 0,
+            "Flip a coin. If heads, the\n"
+            "Defending mon is Poisoned."),
+        .effect = EFFECT_TCG_INFLICT_POISON,
+        .power = 20,
         .type = TYPE_GRASS,
         .accuracy = 0,
         .pp = 10,
@@ -14622,12 +14732,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_ELECTRIFY] =
     {
-        .name = COMPOUND_STRING("Electrify"),
+        .name = COMPOUND_STRING("Lightning Fl"),
         .description = COMPOUND_STRING(
-            "Electrifies the foe, making\n"
-            "its next move Electric-type."),
-        .effect = EFFECT_ELECTRIFY,
-        .power = 0,
+            "Reduces damage taken during\n"
+            "opponent's next turn."),
+        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
+        .power = 20,
         .type = TYPE_ELECTRIC,
         .accuracy = 0,
         .pp = 20,
@@ -14886,12 +14996,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_STEAM_ERUPTION] =
     {
-        .name = COMPOUND_STRING("Steam Eruption"),
+        .name = COMPOUND_STRING("Strange Beam"),
         .description = COMPOUND_STRING(
-            "Immerses the foe in heated\n"
-            "steam. May inflict a burn."),
+            "Deals 10 HP damage to the\n"
+            "Defending Pokémon."),
         .effect = EFFECT_HIT,
-        .power = 110,
+        .power = 10,
         .type = TYPE_WATER,
         .accuracy = 95,
         .pp = 5,
@@ -14900,10 +15010,6 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .category = DAMAGE_CATEGORY_SPECIAL,
         .thawsUser = TRUE,
         .metronomeBanned = TRUE,
-        .additionalEffects = ADDITIONAL_EFFECTS({
-            .moveEffect = MOVE_EFFECT_BURN,
-            .chance = 30,
-        }),
         .contestEffect = CONTEST_EFFECT_HIGHLY_APPEALING, //CONTEST_EFFECT_EXCITES_AUDIENCE_MORE_IF_LAST
         .contestCategory = CONTEST_CATEGORY_BEAUTY,
         .contestComboStarterId = 0,
@@ -14941,12 +15047,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_WATER_SHURIKEN] =
     {
-        .name = COMPOUND_STRING("Water Shuriken"),
+        .name = COMPOUND_STRING("Spinning Att"),
         .description = COMPOUND_STRING(
-            "Hits 2-5 times with throwing\n"
-            "stars. Always goes first."),
-        .effect = EFFECT_SPECIES_POWER_OVERRIDE,
-        .power = 15,
+            "Deals 20 HP damage to the\n"
+            "Defending Pokémon."),
+        .effect = EFFECT_HIT,
+        .power = 20,
         .type = TYPE_WATER,
         .accuracy = 100,
         .pp = 20,
@@ -14994,12 +15100,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_SPIKY_SHIELD] =
     {
-        .name = COMPOUND_STRING("Spiky Shield"),
+        .name = COMPOUND_STRING("Venom Powder"),
         .description = COMPOUND_STRING(
-            "Evades attack, and damages\n"
-            "the foe if struck."),
-        .effect = EFFECT_PROTECT,
-        .power = 0,
+            "Flip a coin. If heads, the\n"
+            "Defending mon is Poisoned."),
+        .effect = EFFECT_TCG_INFLICT_POISON,
+        .power = 10,
         .type = TYPE_GRASS,
         .accuracy = 0,
         .pp = B_UPDATED_MOVE_DATA >= GEN_CHAMPIONS ? 5 : 10,
@@ -15051,12 +15157,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_EERIE_IMPULSE] =
     {
-        .name = COMPOUND_STRING("Eerie Impulse"),
+        .name = COMPOUND_STRING("Thunder Atta"),
         .description = COMPOUND_STRING(
-            "Exposes the foe to a pulse\n"
-            "that harshly cuts Sp. Atk."),
-        .effect = EFFECT_STAT_CHANGE,
-        .power = 0,
+            "Flip a coin. If heads, the\n"
+            "Defending mon is Paralyzed."),
+        .effect = EFFECT_TCG_INFLICT_PARALYSIS,
+        .power = 30,
         .type = TYPE_ELECTRIC,
         .accuracy = 100,
         .pp = 15,
@@ -15069,10 +15175,6 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .contestCategory = CONTEST_CATEGORY_SMART,
         .contestComboStarterId = 0,
         .contestComboMoves = {0},
-        .additionalEffects = ADDITIONAL_EFFECTS({
-            .moveEffect = STAT_CHANGE_EFFECT_MINUS,
-            .spAtk = 2,
-        }),
         .battleAnimScript = gBattleAnimMove_EerieImpulse,
     },
 
@@ -15164,12 +15266,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_MAGNETIC_FLUX] =
     {
-        .name = COMPOUND_STRING("Magnetic Flux"),
+        .name = COMPOUND_STRING("Raging Thund"),
         .description = COMPOUND_STRING(
-            "Raises the defenses of\n"
-            "those with Plus or Minus."),
-        .effect = EFFECT_STAT_CHANGE_MAGNETIC,
-        .power = 0,
+            "Flip a coin. If heads, this\n"
+            "attack deals +20 damage."),
+        .effect = EFFECT_TCG_COIN_DAMAGE_BONUS,
+        .power = 50,
         .type = TYPE_ELECTRIC,
         .accuracy = 0,
         .pp = 20,
@@ -15181,11 +15283,6 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .ignoresProtect = TRUE,
         .ignoresSubstitute = TRUE,
         .mirrorMoveBanned = TRUE,
-        .additionalEffects = ADDITIONAL_EFFECTS({
-            .moveEffect = STAT_CHANGE_EFFECT_PLUS,
-            .defense = 1,
-            .spDef = 1,
-        }),
         .contestEffect = CONTEST_EFFECT_IMPROVE_CONDITION_PREVENT_NERVOUSNESS,
         .contestCategory = CONTEST_CATEGORY_SMART,
         .contestComboStarterId = 0,
@@ -15219,12 +15316,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_ELECTRIC_TERRAIN] =
     {
-        .name = COMPOUND_STRING("Electric Terrain"),
+        .name = COMPOUND_STRING("Thunder Cras"),
         .description = COMPOUND_STRING(
-            "Electrifies the ground for\n"
-            "5 turns. Prevents sleep."),
-        .effect = EFFECT_TERRAIN,
-        .power = 0,
+            "Flip a coin. If heads, this\n"
+            "attack deals +20 damage."),
+        .effect = EFFECT_TCG_COIN_DAMAGE_BONUS,
+        .power = 50,
         .type = TYPE_ELECTRIC,
         .accuracy = 0,
         .pp = 10,
@@ -15353,12 +15450,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_NUZZLE] =
     {
-        .name = COMPOUND_STRING("Nuzzle"),
+        .name = COMPOUND_STRING("Thunderstorm"),
         .description = COMPOUND_STRING(
-            "Rubs its cheeks against\n"
-            "the foe, paralyzing it."),
-        .effect = EFFECT_HIT,
-        .power = 20,
+            "Flip a coin. If tails, this\n"
+            "Pokémon takes 20 HP recoil."),
+        .effect = EFFECT_TCG_SELF_DAMAGE_COIN,
+        .power = 40,
         .type = TYPE_ELECTRIC,
         .accuracy = 100,
         .pp = 20,
@@ -15366,10 +15463,6 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .priority = 0,
         .category = DAMAGE_CATEGORY_PHYSICAL,
         .makesContact = TRUE,
-        .additionalEffects = ADDITIONAL_EFFECTS({
-            .moveEffect = MOVE_EFFECT_PARALYSIS,
-            .chance = 100,
-        }),
         .contestEffect = CONTEST_EFFECT_STARTLE_MONS_SAME_TYPE_APPEAL,
         .contestCategory = CONTEST_CATEGORY_CUTE,
         .contestComboStarterId = 0,
@@ -15578,12 +15671,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_ORIGIN_PULSE] =
     {
-        .name = COMPOUND_STRING("Origin Pulse"),
+        .name = COMPOUND_STRING("Star Freeze"),
         .description = COMPOUND_STRING(
-            "Beams of glowing blue light\n"
-            "blast both foes."),
-        .effect = EFFECT_HIT,
-        .power = 110,
+            "Flip a coin. If heads, the\n"
+            "Defending mon is Paralyzed."),
+        .effect = EFFECT_TCG_INFLICT_PARALYSIS,
+        .power = 20,
         .type = TYPE_WATER,
         .accuracy = 85,
         .pp = 10,
@@ -15812,12 +15905,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_SPARKLING_ARIA] =
     {
-        .name = COMPOUND_STRING("Sparkling Aria"),
+        .name = COMPOUND_STRING("Spinning Sho"),
         .description = COMPOUND_STRING(
-            "Sings with bubbles. Cures\n"
-            "burns on contact."),
-        .effect = EFFECT_HIT,
-        .power = 90,
+            "Deals 10 HP damage to 1 of\n"
+            "opponent's Benched Pokémon."),
+        .effect = EFFECT_TCG_BENCH_SNIPER,
+        .power = 0,
         .type = TYPE_WATER,
         .accuracy = 100,
         .pp = 10,
@@ -15827,10 +15920,6 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .argument = { .status = STATUS1_BURN },
         .ignoresSubstitute = B_UPDATED_MOVE_FLAGS >= GEN_6,
         .soundMove = TRUE,
-        .additionalEffects = ADDITIONAL_EFFECTS({
-            .moveEffect = MOVE_EFFECT_REMOVE_STATUS,
-            .sheerForceOverride = TRUE,
-        }),
         .contestEffect = CONTEST_EFFECT_HIGHLY_APPEALING,
         .contestCategory = CONTEST_CATEGORY_BEAUTY,
         .contestComboStarterId = 0,
@@ -15916,11 +16005,11 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_STRENGTH_SAP] =
     {
-        .name = COMPOUND_STRING("Strength Sap"),
+        .name = COMPOUND_STRING("Regeneration"),
         .description = COMPOUND_STRING(
-            "Restores HP equal to the\n"
-            "foe's Attack and lowers it."),
-        .effect = EFFECT_STRENGTH_SAP,
+            "Heals 20 HP of damage from\n"
+            "this Pokémon."),
+        .effect = EFFECT_TCG_HEAL_USER,
         .power = 0,
         .type = TYPE_GRASS,
         .accuracy = 100,
@@ -15935,21 +16024,17 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .contestCategory = CONTEST_CATEGORY_SMART,
         .contestComboStarterId = 0,
         .contestComboMoves = {0},
-        .additionalEffects = ADDITIONAL_EFFECTS({
-            .moveEffect = STAT_CHANGE_EFFECT_MINUS,
-            .attack = 1,
-        }),
         .battleAnimScript = gBattleAnimMove_StrengthSap,
     },
 
     [MOVE_SOLAR_BLADE] =
     {
-        .name = COMPOUND_STRING("Solar Blade"),
+        .name = COMPOUND_STRING("Dissolve"),
         .description = COMPOUND_STRING(
-            "Charges first turn, then\n"
-            "chops with a blade of light."),
-        .effect = EFFECT_SOLAR_BEAM,
-        .power = 125,
+            "Discards 1 Energy attached\n"
+            "to the Defending Pokémon."),
+        .effect = EFFECT_TCG_DISCARD_TARGET_ENERGY,
+        .power = 20,
         .type = TYPE_GRASS,
         .accuracy = 100,
         .pp = 10,
@@ -15970,12 +16055,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_LEAFAGE] =
     {
-        .name = COMPOUND_STRING("Leafage"),
+        .name = COMPOUND_STRING("Lure"),
         .description = COMPOUND_STRING(
-            "Attacks with a flurry of\n"
-            "small leaves."),
-        .effect = EFFECT_HIT,
-        .power = 40,
+            "Deals 10 HP damage to 1 of\n"
+            "opponent's Benched Pokémon."),
+        .effect = EFFECT_TCG_BENCH_SNIPER,
+        .power = 0,
         .type = TYPE_GRASS,
         .accuracy = 100,
         .pp = 40,
@@ -16203,22 +16288,17 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
     {
         .name = COMPOUND_STRING("Lunge"),
         .description = COMPOUND_STRING(
-            "Lunges at the foe to lower\n"
-            "its Attack stat."),
-        .effect = EFFECT_HIT,
-        .power = 80,
-        .type = TYPE_BUG,
+            "Flip a coin. If heads, this\n"
+            "attack deals +20 damage."),
+        .effect = EFFECT_TCG_COIN_DAMAGE_BONUS,
+        .power = 20,
+        .type = TYPE_NORMAL,
         .accuracy = 100,
         .pp = 15,
         .target = TARGET_SELECTED,
         .priority = 0,
         .category = DAMAGE_CATEGORY_PHYSICAL,
         .makesContact = TRUE,
-        .additionalEffects = ADDITIONAL_EFFECTS({
-            .moveEffect = MOVE_EFFECT_STAT_MINUS,
-            .attack = 1,
-            .chance = 100,
-        }),
         .contestEffect = CONTEST_EFFECT_BADLY_STARTLE_PREV_MONS,
         .contestCategory = CONTEST_CATEGORY_CUTE,
         .contestComboStarterId = 0,
@@ -16421,12 +16501,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_TROP_KICK] =
     {
-        .name = COMPOUND_STRING("Trop Kick"),
+        .name = COMPOUND_STRING("Sticky Hands"),
         .description = COMPOUND_STRING(
-            "An intense kick from the\n"
-            "tropics. Lowers Attack."),
-        .effect = EFFECT_HIT,
-        .power = B_UPDATED_MOVE_DATA >= GEN_CHAMPIONS ? 85 : 70,
+            "Flip a coin. If heads, this\n"
+            "attack deals +20 damage."),
+        .effect = EFFECT_TCG_COIN_DAMAGE_BONUS,
+        .power = 10,
         .type = TYPE_GRASS,
         .accuracy = 100,
         .pp = 15,
@@ -16434,11 +16514,6 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .priority = 0,
         .category = DAMAGE_CATEGORY_PHYSICAL,
         .makesContact = TRUE,
-        .additionalEffects = ADDITIONAL_EFFECTS({
-            .moveEffect = MOVE_EFFECT_STAT_MINUS,
-            .attack = 1,
-            .chance = 100,
-        }),
         .contestEffect = CONTEST_EFFECT_BADLY_STARTLE_PREV_MONS,
         .contestCategory = CONTEST_CATEGORY_TOUGH,
         .contestComboStarterId = 0,
@@ -16761,12 +16836,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_LIQUIDATION] =
     {
-        .name = COMPOUND_STRING("Liquidation"),
+        .name = COMPOUND_STRING("Rapid Evolut"),
         .description = COMPOUND_STRING(
-            "Slams the foe with water.\n"
-            "Can lower Defense."),
-        .effect = EFFECT_HIT,
-        .power = 85,
+            "Draws 1 card from your deck\n"
+            "after attacking."),
+        .effect = EFFECT_TCG_DRAW_CARD,
+        .power = 0,
         .type = TYPE_WATER,
         .accuracy = 100,
         .pp = 10,
@@ -16774,11 +16849,6 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .priority = 0,
         .category = DAMAGE_CATEGORY_PHYSICAL,
         .makesContact = TRUE,
-        .additionalEffects = ADDITIONAL_EFFECTS({
-            .moveEffect = MOVE_EFFECT_STAT_MINUS,
-            .defense = 1,
-            .chance = 20,
-        }),
         .contestEffect = CONTEST_EFFECT_SHIFT_JUDGE_ATTENTION,
         .contestCategory = CONTEST_CATEGORY_TOUGH,
         .contestComboStarterId = 0,
@@ -16917,12 +16987,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_ZING_ZAP] =
     {
-        .name = COMPOUND_STRING("Zing Zap"),
+        .name = COMPOUND_STRING("Thunder"),
         .description = COMPOUND_STRING(
-            "An electrified impact that\n"
-            "can cause flinching."),
-        .effect = EFFECT_HIT,
-        .power = 80,
+            "Flip a coin. If tails, this\n"
+            "Pokémon takes 20 HP recoil."),
+        .effect = EFFECT_TCG_SELF_DAMAGE_COIN,
+        .power = 60,
         .type = TYPE_ELECTRIC,
         .accuracy = 100,
         .pp = 10,
@@ -16930,10 +17000,6 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .priority = 0,
         .category = DAMAGE_CATEGORY_PHYSICAL,
         .makesContact = TRUE,
-        .additionalEffects = ADDITIONAL_EFFECTS({
-            .moveEffect = MOVE_EFFECT_FLINCH,
-            .chance = 30,
-        }),
         .contestEffect = CONTEST_EFFECT_HIGHLY_APPEALING,
         .contestCategory = CONTEST_CATEGORY_COOL,
         .contestComboStarterId = 0,
@@ -17012,12 +17078,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_PLASMA_FISTS] =
     {
-        .name = COMPOUND_STRING("Plasma Fists"),
+        .name = COMPOUND_STRING("Big Thunder"),
         .description = COMPOUND_STRING(
-            "Hits with electrical fists.\n"
-            "Normal moves turn Electric."),
-        .effect = EFFECT_HIT,
-        .power = 100,
+            "Bolsters defense and guards\n"
+            "against the next attack."),
+        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
+        .power = 0,
         .type = TYPE_ELECTRIC,
         .accuracy = 100,
         .pp = 15,
@@ -17031,9 +17097,6 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .contestCategory = CONTEST_CATEGORY_COOL,
         .contestComboStarterId = 0,
         .contestComboMoves = {0},
-        .additionalEffects = ADDITIONAL_EFFECTS({
-            .moveEffect = MOVE_EFFECT_ION_DELUGE,
-        }),
         .battleAnimScript = gBattleAnimMove_PlasmaFists,
     },
 
@@ -17095,12 +17158,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_SPLISHY_SPLASH] =
     {
-        .name = COMPOUND_STRING("Splishy Splash"),
+        .name = COMPOUND_STRING("Trickle"),
         .description = COMPOUND_STRING(
-            "A huge electrified wave that\n"
-            "may paralyze the foes."),
-        .effect = EFFECT_HIT,
-        .power = 90,
+            "Flip coins: deals 10 damage\n"
+            "times number of heads."),
+        .effect = EFFECT_TCG_MULTI_COIN_HIT,
+        .power = 10,
         .type = TYPE_WATER,
         .accuracy = 100,
         .pp = 15,
@@ -17109,10 +17172,6 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .category = DAMAGE_CATEGORY_SPECIAL,
         .mirrorMoveBanned = B_UPDATED_MOVE_FLAGS < GEN_8,
         .metronomeBanned = TRUE,
-        .additionalEffects = ADDITIONAL_EFFECTS({
-            .moveEffect = MOVE_EFFECT_PARALYSIS,
-            .chance = 30,
-        }),
         .battleAnimScript = gBattleAnimMove_SplishySplash,
     },
 
@@ -17163,16 +17222,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_BOUNCY_BUBBLE] =
     {
-        .name = COMPOUND_STRING("Bouncy Bubble"),
+        .name = COMPOUND_STRING("Tentacle Gri"),
         .description = COMPOUND_STRING(
-            "Shoots bubbles that absorb\n"
-        #if B_UPDATED_MOVE_DATA >= GEN_8
-            "all the damage inflicted."),
-        #else
-            "half the damage inflicted."),
-        #endif
-        .effect = EFFECT_HIT,
-        .power = B_UPDATED_MOVE_DATA >= GEN_8 ? 60 : 90,
+            "Draws 1 card from your deck\n"
+            "after attacking."),
+        .effect = EFFECT_TCG_DRAW_CARD,
+        .power = 0,
         .type = TYPE_WATER,
         .accuracy = 100,
         .pp = B_UPDATED_MOVE_DATA >= GEN_8 ? 20 : 15,
@@ -17182,10 +17237,6 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .mirrorMoveBanned = B_UPDATED_MOVE_FLAGS < GEN_8,
         .metronomeBanned = TRUE,
         .healingMove = B_HEAL_BLOCKING >= GEN_6,
-        .additionalEffects = ADDITIONAL_EFFECTS({
-            .moveEffect = MOVE_EFFECT_ABSORB,
-            .argument.absorbPercentage = B_UPDATED_MOVE_DATA >= GEN_8 ? 100 : 50,
-        }),
         .battleAnimScript = gBattleAnimMove_BouncyBubble,
     },
 
@@ -17283,12 +17334,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_SAPPY_SEED] =
     {
-        .name = COMPOUND_STRING("Sappy Seed"),
+        .name = COMPOUND_STRING("Sludge Punch"),
         .description = COMPOUND_STRING(
-            "A stalk scatters seeds\n"
-            "that drain HP every turn."),
-        .effect = EFFECT_HIT,
-        .power = B_UPDATED_MOVE_DATA >= GEN_8 ? 100 : 90,
+            "The Defending Pokémon is\n"
+            "now Poisoned (10 HP/turn)."),
+        .effect = EFFECT_TCG_INFLICT_POISON,
+        .power = 20,
         .type = TYPE_GRASS,
         .accuracy = B_UPDATED_MOVE_DATA >= GEN_8 ? 90 : 100,
         .pp = B_UPDATED_MOVE_DATA >= GEN_8 ? 10 : 15,
@@ -17298,9 +17349,6 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .mirrorMoveBanned = B_UPDATED_MOVE_FLAGS < GEN_8,
         .magicCoatAffected = TRUE,
         .metronomeBanned = TRUE,
-        .additionalEffects = ADDITIONAL_EFFECTS({
-            .moveEffect = MOVE_EFFECT_LEECH_SEED,
-        }),
         .battleAnimScript = gBattleAnimMove_SappySeed,
     },
 
@@ -17431,12 +17479,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_SNIPE_SHOT] =
     {
-        .name = COMPOUND_STRING("Snipe Shot"),
+        .name = COMPOUND_STRING("Corrosive Li"),
         .description = COMPOUND_STRING(
-            "The user ignores effects\n"
-            "that draw in moves."),
-        .effect = EFFECT_SNIPE_SHOT,
-        .power = B_UPDATED_MOVE_DATA >= GEN_CHAMPIONS ? 85 : 80,
+            "Flip a coin. If heads, the\n"
+            "Defending mon is Paralyzed."),
+        .effect = EFFECT_TCG_INFLICT_PARALYSIS,
+        .power = 40,
         .type = TYPE_WATER,
         .accuracy = 100,
         .criticalHitStage = B_UPDATED_MOVE_DATA >= GEN_3 ? 1 : 2,
@@ -17679,12 +17727,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_FISHIOUS_REND] =
     {
-        .name = COMPOUND_STRING("Fishious Rend"),
+        .name = COMPOUND_STRING("Ice Breath"),
         .description = COMPOUND_STRING(
-            "Power is doubled if the\n"
-            "user moves before the foe."),
-        .effect = EFFECT_BOLT_BEAK,
-        .power = B_UPDATED_MOVE_DATA >= GEN_CHAMPIONS ? 80 : 85,
+            "Deals 10 HP damage to 1 of\n"
+            "opponent's Benched Pokémon."),
+        .effect = EFFECT_TCG_BENCH_SNIPER,
+        .power = 0,
         .type = TYPE_WATER,
         .accuracy = 100,
         .pp = 10,
@@ -17812,12 +17860,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_DRUM_BEATING] =
     {
-        .name = COMPOUND_STRING("Drum Beating"),
+        .name = COMPOUND_STRING("Foul Gas"),
         .description = COMPOUND_STRING(
-            "Plays a drum to attack.\n"
-            "The foe's Speed is lowered."),
-        .effect = EFFECT_HIT,
-        .power = 80,
+            "Flip a coin. If heads, the\n"
+            "Defending mon is Poisoned."),
+        .effect = EFFECT_TCG_INFLICT_POISON,
+        .power = 10,
         .type = TYPE_GRASS,
         .accuracy = 100,
         .pp = 10,
@@ -17825,11 +17873,6 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .priority = 0,
         .category = DAMAGE_CATEGORY_PHYSICAL,
         .metronomeBanned = TRUE,
-        .additionalEffects = ADDITIONAL_EFFECTS({
-            .moveEffect = MOVE_EFFECT_STAT_MINUS,
-            .speed = 1,
-            .chance = 100,
-        }),
         .contestEffect = CONTEST_EFFECT_BADLY_STARTLE_PREV_MONS,
         .contestCategory = CONTEST_CATEGORY_SMART,
         .contestComboStarterId = 0,
@@ -18004,12 +18047,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_BRANCH_POKE] =
     {
-        .name = COMPOUND_STRING("Branch Poke"),
+        .name = COMPOUND_STRING("Confusion Ga"),
         .description = COMPOUND_STRING(
-            "The user pokes the target\n"
-            "with a pointed branch."),
-        .effect = EFFECT_HIT,
-        .power = 40,
+            "Flip a coin. If heads, the\n"
+            "Defending mon is Confused."),
+        .effect = EFFECT_TCG_INFLICT_CONFUSION,
+        .power = 20,
         .type = TYPE_GRASS,
         .accuracy = 100,
         .pp = 40,
@@ -18051,12 +18094,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_APPLE_ACID] =
     {
-        .name = COMPOUND_STRING("Apple Acid"),
+        .name = COMPOUND_STRING("Gas Explosio"),
         .description = COMPOUND_STRING(
-            "Attacks with tart apple acid\n"
-            "to lower the foe's Sp. Def."),
-        .effect = EFFECT_HIT,
-        .power = B_UPDATED_MOVE_DATA >= GEN_CHAMPIONS ? 90 : 80,
+            "Powerful strike; user also\n"
+            "takes 20 HP recoil damage."),
+        .effect = EFFECT_TCG_SELF_DAMAGE_COIN,
+        .power = 40,
         .type = TYPE_GRASS,
         .accuracy = 100,
         .pp = 10,
@@ -18064,11 +18107,6 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .priority = 0,
         .category = DAMAGE_CATEGORY_SPECIAL,
         .metronomeBanned = TRUE,
-        .additionalEffects = ADDITIONAL_EFFECTS({
-            .moveEffect = MOVE_EFFECT_STAT_MINUS,
-            .spDef = 1,
-            .chance = 100,
-        }),
         .contestEffect = CONTEST_EFFECT_STARTLE_PREV_MONS,
         .contestCategory = CONTEST_CATEGORY_TOUGH,
         .contestComboStarterId = 0,
@@ -18078,12 +18116,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_GRAV_APPLE] =
     {
-        .name = COMPOUND_STRING("Grav Apple"),
+        .name = COMPOUND_STRING("Mass Explosi"),
         .description = COMPOUND_STRING(
-            "Drops an apple from above.\n"
-            "Lowers the foe's Defense."),
-        .effect = EFFECT_GRAV_APPLE,
-        .power = B_UPDATED_MOVE_DATA >= GEN_CHAMPIONS ? 90 : 80,
+            "Flip coins: deals 20 damage\n"
+            "times number of heads."),
+        .effect = EFFECT_TCG_MULTI_COIN_HIT,
+        .power = 20,
         .type = TYPE_GRASS,
         .accuracy = 100,
         .pp = 10,
@@ -18091,11 +18129,6 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .priority = 0,
         .category = DAMAGE_CATEGORY_PHYSICAL,
         .metronomeBanned = TRUE,
-        .additionalEffects = ADDITIONAL_EFFECTS({
-            .moveEffect = MOVE_EFFECT_STAT_MINUS,
-            .defense = 1,
-            .chance = 100,
-        }),
         .contestEffect = CONTEST_EFFECT_STARTLE_PREV_MONS,
         .contestCategory = CONTEST_CATEGORY_CUTE,
         .contestComboStarterId = 0,
@@ -18159,12 +18192,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_LIFE_DEW] =
     {
-        .name = COMPOUND_STRING("Life Dew"),
+        .name = COMPOUND_STRING("Cold Breath"),
         .description = COMPOUND_STRING(
-            "Scatters water to restore\n"
-            "the HP of itself and allies."),
-        .effect = EFFECT_LIFE_DEW,
-        .power = 0,
+            "Flip a coin. If heads, the\n"
+            "Defending mon is Asleep."),
+        .effect = EFFECT_TCG_INFLICT_SLEEP,
+        .power = 20,
         .type = TYPE_WATER,
         .accuracy = 0,
         .pp = 10,
@@ -18465,12 +18498,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_GRASSY_GLIDE] =
     {
-        .name = COMPOUND_STRING("Grassy Glide"),
+        .name = COMPOUND_STRING("Stun Gas"),
         .description = COMPOUND_STRING(
-            "Gliding on ground, hits. Goes\n"
-            "first on Grassy Terrain."),
-        .effect = EFFECT_GRASSY_GLIDE,
-        .power = B_UPDATED_MOVE_DATA >= GEN_9 ? 55 : 70,
+            "Flip a coin. If heads, the\n"
+            "Defending mon is Poisoned."),
+        .effect = EFFECT_TCG_INFLICT_POISON,
+        .power = 20,
         .type = TYPE_GRASS,
         .accuracy = 100,
         .pp = 20,
@@ -18613,20 +18646,16 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
     {
         .name = COMPOUND_STRING("Poltergeist"),
         .description = COMPOUND_STRING(
-            "Control foe's item to attack.\n"
-            "Fails if foe has no item."),
-        .effect = EFFECT_POLTERGEIST,
-        .power = 110,
-        .type = TYPE_GHOST,
+            "Flip coins: deals 10 damage\n"
+            "times number of heads."),
+        .effect = EFFECT_TCG_MULTI_COIN_HIT,
+        .power = 10,
+        .type = TYPE_PSYCHIC,
         .accuracy = 90,
         .pp = 5,
         .target = TARGET_SELECTED,
         .priority = 0,
         .category = DAMAGE_CATEGORY_PHYSICAL,
-        .additionalEffects = ADDITIONAL_EFFECTS({
-            .moveEffect = MOVE_EFFECT_ITEM_MESSAGE,
-            .preAttackEffect = TRUE,
-        }),
         .contestEffect = CONTEST_EFFECT_BETTER_IF_FIRST,
         .contestCategory = CONTEST_CATEGORY_SMART,
         .contestComboStarterId = 0,
@@ -18781,12 +18810,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_JUNGLE_HEALING] =
     {
-        .name = COMPOUND_STRING("Jungle Healing"),
+        .name = COMPOUND_STRING("Poison Whip"),
         .description = COMPOUND_STRING(
-            "Heals HP and status of\n"
-            "itself and allies in battle."),
-        .effect = EFFECT_JUNGLE_HEALING,
-        .power = 0,
+            "The Defending Pokémon is\n"
+            "now Poisoned (10 HP/turn)."),
+        .effect = EFFECT_TCG_INFLICT_POISON,
+        .power = 10,
         .type = TYPE_GRASS,
         .accuracy = 0,
         .pp = 10,
@@ -19246,12 +19275,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_CHLOROBLAST] =
     {
-        .name = COMPOUND_STRING("Chloroblast"),
+        .name = COMPOUND_STRING("Slashing Str"),
         .description = COMPOUND_STRING(
-            "A user-hurting blast of\n"
-            "amassed chlorophyll."),
-        .effect = EFFECT_CHLOROBLAST,
-        .power = B_UPDATED_MOVE_DATA >= GEN_9 ? 150 : 120,
+            "Deals 40 HP damage to the\n"
+            "Defending Pokémon."),
+        .effect = EFFECT_HIT,
+        .power = 40,
         .type = TYPE_GRASS,
         .accuracy = 95,
         .pp = 5,
@@ -19771,12 +19800,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_SPICY_EXTRACT] =
     {
-        .name = COMPOUND_STRING("Spicy Extract"),
+        .name = COMPOUND_STRING("Slicing Thro"),
         .description = COMPOUND_STRING(
-            "Sharply ups target's Attack,\n"
-            "harshly lowers its Defense."),
-        .effect = EFFECT_STAT_CHANGE,
-        .power = 0,
+            "Flip a coin. If heads, this\n"
+            "attack deals +20 damage."),
+        .effect = EFFECT_TCG_COIN_DAMAGE_BONUS,
+        .power = 10,
         .type = TYPE_GRASS,
         .accuracy = 0,
         .pp = 15,
@@ -19785,14 +19814,6 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .category = DAMAGE_CATEGORY_STATUS,
         .magicCoatAffected = TRUE,
         .metronomeBanned = TRUE,
-        .additionalEffects = ADDITIONAL_EFFECTS({
-            .moveEffect = STAT_CHANGE_EFFECT_PLUS,
-            .attack = 2,
-        },
-        {
-            .moveEffect = STAT_CHANGE_EFFECT_MINUS,
-            .defense = 2,
-        }),
         .battleAnimScript = gBattleAnimMove_SpicyExtract,
     },
 
@@ -20036,12 +20057,12 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
 
     [MOVE_FLOWER_TRICK] =
     {
-        .name = COMPOUND_STRING("Flower Trick"),
+        .name = COMPOUND_STRING("Irongrip"),
         .description = COMPOUND_STRING(
-            "Rigged bouquet. Always gets\n"
-            "a critical hit, never missing."),
-        .effect = EFFECT_HIT,
-        .power = 70,
+            "Flip a coin. If heads, the\n"
+            "Defending mon is Paralyzed."),
+        .effect = EFFECT_TCG_INFLICT_PARALYSIS,
+        .power = 20,
         .type = TYPE_GRASS,
         .accuracy = 0,
         .pp = 10,
@@ -20319,11 +20340,11 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
     {
         .name = COMPOUND_STRING("Pounce"),
         .description = COMPOUND_STRING(
-            "The user pounces on the foe,\n"
-            "lowering its Speed."),
-        .effect = EFFECT_HIT,
-        .power = 50,
-        .type = TYPE_BUG,
+            "Reduces damage taken during\n"
+            "opponent's next turn."),
+        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
+        .power = 30,
+        .type = TYPE_NORMAL,
         .accuracy = 100,
         .pp = 20,
         .target = TARGET_SELECTED,
@@ -20331,11 +20352,6 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .category = DAMAGE_CATEGORY_PHYSICAL,
         .makesContact = TRUE,
         .metronomeBanned = TRUE,
-        .additionalEffects = ADDITIONAL_EFFECTS({
-            .moveEffect = MOVE_EFFECT_STAT_MINUS,
-            .speed = 1,
-            .chance = 100,
-        }),
         .battleAnimScript = gBattleAnimMove_Pounce,
     },
 

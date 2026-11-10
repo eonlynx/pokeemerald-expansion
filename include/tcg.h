@@ -7,7 +7,9 @@
 #include "constants/battle_move_effects.h"
 #include "constants/tcg_cards.h"
 
-#define MOVE_RETREAT MOVE_TELEPORT
+// Retreat is not a real card attack. U-turn provides a distinct switch-out
+// animation, so Teleport remains available for cards that actually use it.
+#define MOVE_RETREAT MOVE_U_TURN
 
 // 1-to-1 Move Effect Mappings to Existing Vanilla Move Effects (using BattleScript_EffectHit)
 #define EFFECT_TCG_COIN_DAMAGE_BONUS     EFFECT_FUSION_COMBO
@@ -192,6 +194,7 @@ struct TcgBattleState {
     bool8 powerUsedThisTurn[PARTY_SIZE];
     bool8 goopGasActive[NUM_BATTLE_SIDES];
     u8 goopGasTurns;
+    bool8 wildOpeningEnergyDone;
     u16 playerHand[10];
     u8 playerHandCount;
     u16 opponentHand[10];
@@ -252,6 +255,9 @@ void Script_GiveStarterDeck(void);
 bool8 ExecuteTrainerCardEffect(u16 cardId, u8 battler, u8 targetSlot);
 bool8 ExecuteOpponentTrainerCardEffect(u16 cardId);
 bool8 ExecutePokemonPower(u16 cardId, u8 slot, u8 battler);
+bool8 TcgPowerIsManuallyActivatable(u16 powerId);
+bool8 TcgSideActiveHasPower(u8 side, u16 powerId);
+u8 GetTcgPlayerRetreatCost(void);
 bool8 HasEnoughEnergyForAttack(u8 side, u8 slot, const struct TcgAttackCost *cost);
 const struct TcgAttackCost *GetTcgMoveCost(const struct TcgCardInfo *info, u8 moveSlot);
 u8 GetTcgBestAffordableMove(u8 side, u8 slot, u16 *outDamage);
@@ -282,5 +288,6 @@ bool8 TryAddCardToCustomDeckBox(u8 boxId, u16 cardId);
 void RestorePlayerPartyAfterBattle(void);
 void ResetTcgPartyMenuState(void);
 void UpdateTcgBenchHealthboxes(void);
+void ResetTcgBenchIcons(void);
 
 #endif // GUARD_TCG_H

@@ -604,10 +604,10 @@ void HandleAction_Switch(void)
     if (gTcgBattleState.activeMonPlaced
      && GetBattlerSide(gBattlerAttacker) == B_SIDE_PLAYER)
     {
-        const struct TcgCardInfo *retreatInfo = GetTcgCardInfo(GetMonCardId(GetBattlerMon(gBattlerAttacker)));
-        if (retreatInfo != NULL && retreatInfo->retreatCost > 0)
+        u8 retreatCost = GetTcgPlayerRetreatCost();
+        if (retreatCost > 0)
         {
-            DiscardEnergyFromSlot(B_SIDE_PLAYER, 0, retreatInfo->retreatCost);
+            DiscardEnergyFromSlot(B_SIDE_PLAYER, 0, retreatCost);
             gTcgBattleState.retreatedThisTurn = TRUE;
         }
     }
@@ -7801,7 +7801,16 @@ s32 ApplyModifiersAfterDmgRoll(struct DamageContext *ctx, s32 dmg)
         }
         if (infoDef != NULL)
         {
-            if (infoDef->pokemonPowerId == 33)
+            if (infoDef->pokemonPowerId == 40 && (Random() & 1))
+                dmg = 0; // Haunter: Transparency
+            else if (infoDef->pokemonPowerId == 5 && dmg > 0 && !ctx->aiCalc)
+            {
+                // Koffing/Weezing: Poison Fluid poisons the attacker.
+                u32 newStatus = gBattleMons[ctx->battlerAtk].status1 | STATUS1_POISON;
+                gBattleMons[ctx->battlerAtk].status1 = newStatus;
+                SetMonData(GetBattlerMon(ctx->battlerAtk), MON_DATA_STATUS, &newStatus);
+            }
+            else if (infoDef->pokemonPowerId == 33)
                 dmg /= 2; // Kabuto: Kabuto Armor
             else if (infoDef->pokemonPowerId == 51 && infoDef->energyType == ENERGY_DARKNESS)
                 dmg -= 10; // Clefable: Darkness Veil
@@ -7880,13 +7889,18 @@ s32 ApplyModifiersAfterDmgRoll(struct DamageContext *ctx, s32 dmg)
                 u16 bHp = GetMonData(&targetParty[b], MON_DATA_HP);
                 if (GetMonData(&targetParty[b], MON_DATA_SPECIES) != SPECIES_NONE && bHp > 0)
                 {
+                    u16 bCid = GetMonCardId(&targetParty[b]);
+                    const struct TcgCardInfo *bInfo = GetTcgCardInfo(bCid);
+                    // Diglett/Dugtrio: Go Underground prevents attack damage
+                    // while the card is on the Bench.
+                    if (bInfo != NULL && bInfo->pokemonPowerId == 28)
+                        continue;
+
                     u16 newHp = (bHp > 10) ? bHp - 10 : 0;
                     SetMonData(&targetParty[b], MON_DATA_HP, &newHp);
                     if (newHp == 0)
                     {
                         u8 defSide = GetBattlerSide(ctx->battlerDef);
-                        u16 bCid = GetMonCardId(&targetParty[b]);
-                        const struct TcgCardInfo *bInfo = GetTcgCardInfo(bCid);
                         u8 pts = (bCid == CARD_CLEFAIRY_DOLL) ? 0 : ((bInfo && bInfo->isRareShiny) ? 2 : 1);
                         RecordDiscardedCard(defSide, bCid);
                         for (u8 s = 0; s < gTcgBattleState.fieldCardDepth[defSide][b]; s++)

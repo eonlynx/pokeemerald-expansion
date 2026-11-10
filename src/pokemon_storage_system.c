@@ -3768,6 +3768,17 @@ static void Task_GiveItemFromBag(u8 taskId)
     }
 }
 
+static bool8 TcgEditedCurrentDeckIsValid(void)
+{
+    if (gTcgBattleState.pcStorageMode != TCG_PC_MODE_CUSTOM_DECKS)
+        return TRUE;
+    if (gSaveBlock1Ptr->isCurrentDeckDefault)
+        return TRUE;
+    if (gSaveBlock1Ptr->currentDeckIndex >= MAX_CUSTOM_DECKS)
+        return TRUE;
+    return ValidateDeck(&gSaveBlock1Ptr->customDecks[gSaveBlock1Ptr->currentDeckIndex]);
+}
+
 static void Task_OnCloseBoxPressed(u8 taskId)
 {
     switch (sStorage->state)
@@ -3822,6 +3833,12 @@ static void Task_OnCloseBoxPressed(u8 taskId)
         {
             if (gTcgBattleState.pcStorageMode == TCG_PC_MODE_CUSTOM_DECKS)
                 SaveBoxesToCustomDecks();
+            if (!TcgEditedCurrentDeckIsValid())
+            {
+                PrintMessage(MSG_DECK_INVALID);
+                sStorage->state = 5;
+                break;
+            }
             UpdateBoxToSendMons();
             gPartiesCount[B_TRAINER_PLAYER] = CalculatePlayerPartyCount();
             if (sStorage->boxOption == OPTION_SELECT_MON)
@@ -3831,6 +3848,13 @@ static void Task_OnCloseBoxPressed(u8 taskId)
             }
             sStorage->screenChangeType = SCREEN_CHANGE_EXIT_BOX;
             SetPokeStorageTask(Task_ChangeScreen);
+        }
+        break;
+    case 5:
+        if (JOY_NEW(A_BUTTON | B_BUTTON))
+        {
+            ClearBottomWindow();
+            SetPokeStorageTask(Task_PokeStorageMain);
         }
         break;
     }
@@ -3902,6 +3926,12 @@ static void Task_OnBPressed(u8 taskId)
         {
             if (gTcgBattleState.pcStorageMode == TCG_PC_MODE_CUSTOM_DECKS)
                 SaveBoxesToCustomDecks();
+            if (!TcgEditedCurrentDeckIsValid())
+            {
+                PrintMessage(MSG_DECK_INVALID);
+                sStorage->state = 5;
+                break;
+            }
             UpdateBoxToSendMons();
             gPartiesCount[B_TRAINER_PLAYER] = CalculatePlayerPartyCount();
             if (sStorage->boxOption == OPTION_SELECT_MON)
@@ -3911,6 +3941,13 @@ static void Task_OnBPressed(u8 taskId)
             }
             sStorage->screenChangeType = SCREEN_CHANGE_EXIT_BOX;
             SetPokeStorageTask(Task_ChangeScreen);
+        }
+        break;
+    case 5:
+        if (JOY_NEW(A_BUTTON | B_BUTTON))
+        {
+            ClearBottomWindow();
+            SetPokeStorageTask(Task_PokeStorageMain);
         }
         break;
     }

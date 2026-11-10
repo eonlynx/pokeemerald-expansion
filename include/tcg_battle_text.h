@@ -42,6 +42,7 @@
 #define TCG_TEXT_PARALYZED                  COMPOUND_STRING(" is now\nParalyzed!")
 #define TCG_TEXT_POISONED                   COMPOUND_STRING(" is now\nPoisoned!")
 #define TCG_TEXT_POWERS_BLOCKED             COMPOUND_STRING("{PKMN} Powers\nare blocked!")
+#define TCG_TEXT_PASSIVE_POWER              COMPOUND_STRING("This Power is\npassive.")
 
 // --- Switching / retreating --------------------------------------------------
 #define TCG_TEXT_SWITCHED_TO                COMPOUND_STRING(" switched to\n")

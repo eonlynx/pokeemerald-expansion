@@ -7,6 +7,7 @@
 #include "trainer_hill.h"
 #include "trainer_tower.h"
 #include "party_menu.h"
+#include "tcg.h"
 #include "event_data.h"
 #include "constants/abilities.h"
 #include "random.h"
@@ -42,6 +43,7 @@ void CloseMainBattleScreen(void)
     // Re-allocating this 8 KiB block from a fragmented heap caused the
     // "out of memory trying to allocate 8192 bytes" crash when returning from
     // the PC summary screen.
+    ResetTcgBenchIcons();
     FreeAllWindowBuffers();
 }
 

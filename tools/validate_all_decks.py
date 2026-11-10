@@ -65,6 +65,19 @@ def load_decks():
 
     return thematic_decks
 
+def load_variant_decks():
+    with open('src/data/trainer_variant_decks.h', 'r', encoding='utf-8') as f:
+        content = f.read()
+    decks = []
+    for m in re.finditer(r'\n    \[(\d+)\] = \{\n(.*?)\n    \},', content, re.S):
+        cards = re.search(r'\.cards = \{([^}]+)\}', m.group(2))
+        name = re.search(r'\.name = _\("([^"]+)"\)', m.group(2))
+        if cards:
+            deck = [int(x.strip()) for x in cards.group(1).split(',') if x.strip()]
+            decks.append((name.group(1) if name else f'TrainerDeck{m.group(1)}', deck))
+    return decks
+
+
 def load_trainer_map():
     with open('src/data/trainer_tcg_decks.h', 'r', encoding='utf-8') as f:
         content = f.read()
@@ -75,6 +88,8 @@ def load_trainer_map():
 def validate_all():
     cards = load_cards_info()
     thematic_decks = load_decks()
+    variant_decks = load_variant_decks()
+    thematic_decks = thematic_decks + variant_decks
     trainer_map = load_trainer_map()
 
     total_decks = len(thematic_decks)
@@ -149,8 +164,11 @@ def validate_all():
                             print(f"ERROR: Deck {d_idx} ({dname}) has Stage 2 {cinfo.get('name', c)} missing Basic {basic_req}.")
                             orphan_errors += 1
 
-    # 5. Trainer mappings must index gThematicDecks (214), not the 32 default aliases.
-    thematic_count = 214
+    # 5. Trainer mappings must index gThematicDecks, not the default aliases.
+    with open('src/data/trainer_variant_decks.h', 'r', encoding='utf-8') as f:
+        variant_header = f.read()
+    count_match = re.search(r'gTrainerVariantDecks\[(\d+)\]', variant_header)
+    thematic_count = int(count_match.group(1)) if count_match else 624
     for t_const, deck_idx in trainer_map:
         if deck_idx >= thematic_count:
             print(f"ERROR: Trainer {t_const} maps to out-of-range thematic deck index {deck_idx}.")

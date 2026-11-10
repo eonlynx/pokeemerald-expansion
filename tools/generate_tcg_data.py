@@ -11,6 +11,7 @@ using the comment-driven parser in tools/tcg_asm_parser.py:
 """
 import os
 import re
+import subprocess
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -148,7 +149,7 @@ TRAINER_CARD_META = {
         'Look at top 5\ncards of deck and\nrearrange them.'
     ),
     'PokemonCenter': (
-        'Pokémon Center', 'ITEM_MOOMOO_MILK', 'CARD_TYPE_TRAINER_ITEM',
+        'Pokémon Center', 'ITEM_FULL_RESTORE', 'CARD_TYPE_TRAINER_ITEM',
         'Heal all HP from\nyour Pokémon and\ndiscard Energy.'
     ),
     'PokemonBreeder': (
@@ -196,7 +197,7 @@ TRAINER_CARD_META = {
         'Flip a coin.\nIf heads, draw 1\nBasic from deck.'
     ),
     'NightlyGarbageRun': (
-        'Nightly Garbage Run', 'ITEM_FULL_RESTORE', 'CARD_TYPE_TRAINER_ITEM',
+        'Nightly Garbage Run', 'ITEM_MOOMOO_MILK', 'CARD_TYPE_TRAINER_ITEM',
         'Shuffle up to 3\ndiscarded Pokémon\ninto your deck.'
     ),
     'Recycle': (
@@ -438,11 +439,25 @@ def load_species_and_moves():
     moves_by_id = {}
     for m in re.finditer(r'\b(MOVE_[A-Z0-9_]+)\s*=\s*(\d+)', mv_content):
         mconst, val = m.group(1), int(m.group(2))
-        if 1 <= val <= 354:
+        if 1 <= val <= 847:
             norm = mconst[5:].replace('_', '')
             moves_by_norm[norm] = mconst
             moves_by_id[val] = mconst
-    return species_map, moves_by_norm, moves_by_id
+
+    move_types = {}
+    # Assignment must be based on the vanilla moves_info.h, never on the
+    # already-rewritten TCG version.
+    try:
+        mi_content = subprocess.check_output(
+            ['git', 'show', '803bcb7c58:src/data/moves_info.h'], encoding='utf-8')
+    except Exception:
+        with open('src/data/moves_info.h', 'r', encoding='utf-8') as f:
+            mi_content = f.read()
+    for m in re.finditer(r'\[(MOVE_[A-Z0-9_]+)\] =\s*\{(.*?)\n    \},', mi_content, re.S):
+        t = re.search(r'\.type = (TYPE_[A-Z0-9_]+)', m.group(2))
+        if t:
+            move_types[m.group(1)] = t.group(1)
+    return species_map, moves_by_norm, moves_by_id, move_types
 
 
 # Explicit aliases for TCG attack names -> canonical Gen 1-3 MOVE_* constants
@@ -578,48 +593,84 @@ def resolve_species(raw_name, species_map):
 def main():
     texts = tcg_asm_parser.load_texts()
     raw_cards = tcg_asm_parser.parse_cards()
-    species_map, moves_by_norm, moves_by_id = load_species_and_moves()
+    species_map, moves_by_norm, moves_by_id, move_types = load_species_and_moves()
 
-    # Reserve canonical Gen 1-3 moves first, then assign unused move slots (1..354) to TCG-specific attack names
+    # Assign one distinct vanilla move to every TCG attack name. Exact name
+    # matches keep their iconic animation; the rest are chosen from unused move
+    # slots, preferring the move type that matches the dominant Energy cost.
     used_move_consts = set()
     attack_name_to_move_const = {}
 
-    # Pass 1: exact matches & explicit aliases
-    all_attack_names = []
+    tcg_cost_to_move_type = {
+        'GRASS': 'TYPE_GRASS',
+        'FIRE': 'TYPE_FIRE',
+        'WATER': 'TYPE_WATER',
+        'LIGHTNING': 'TYPE_ELECTRIC',
+        'PSYCHIC': 'TYPE_PSYCHIC',
+        'FIGHTING': 'TYPE_FIGHTING',
+        'DARKNESS': 'TYPE_DARK',
+        'METAL': 'TYPE_STEEL',
+        'COLORLESS': 'TYPE_NORMAL',
+    }
+
+    # Pass 1: collect attack (name, effect) pairs and their dominant
+    # non-colorless type.  Attacks with the same printed name but a different
+    # effect must never share a move ID: the move effect drives the battle
+    # script, while the visible name still comes from the card data.
+    all_attack_keys = []
+    attack_types = {}
     for c in raw_cards:
         for a in c['attacks']:
-            if not a['is_power']:
-                aname = texts.get(a['name_lbl'], a['name_lbl']).strip()
-                if aname not in all_attack_names:
-                    all_attack_names.append(aname)
+            if a['is_power']:
+                continue
+            aname = texts.get(a['name_lbl'], a['name_lbl']).strip()
+            eff, _ = synthesize_attack_effect_and_desc(a, texts)
+            key = (aname, eff)
+            if key not in all_attack_keys:
+                all_attack_keys.append(key)
+            if key not in attack_types:
+                dominant = 'COLORLESS'
+                best = 0
+                for cost_type, count in a.get('cost', {}).items():
+                    if cost_type != 'COLORLESS' and count > best:
+                        best = count
+                        dominant = cost_type
+                attack_types[key] = tcg_cost_to_move_type.get(dominant, 'TYPE_NORMAL')
 
-    for aname in all_attack_names:
+    # Pass 2: exact matches & explicit aliases, but never reuse a move.
+    for key in all_attack_keys:
+        aname, _ = key
         norm = re.sub(r'[^A-Z0-9]', '', aname.upper())
+        mc = None
         if norm in EXPLICIT_MOVE_ALIASES:
             mc = EXPLICIT_MOVE_ALIASES[norm]
-            attack_name_to_move_const[aname] = mc
-            used_move_consts.add(mc)
         elif norm in moves_by_norm:
             mc = moves_by_norm[norm]
-            attack_name_to_move_const[aname] = mc
+        if mc is not None and mc not in used_move_consts:
+            attack_name_to_move_const[key] = mc
             used_move_consts.add(mc)
 
-    # Pool of unused Gen 1-3 move constants (excluding HM/field-special moves if needed, or any 1..354)
-    unused_move_pool = [
+    # Pass 3: type-aware replacement from the unused move pool.
+    available_moves = [
         moves_by_id[mid] for mid in sorted(moves_by_id.keys())
         if moves_by_id[mid] not in used_move_consts
     ]
-    pool_idx = 0
-    for aname in all_attack_names:
-        if aname not in attack_name_to_move_const:
-            if pool_idx < len(unused_move_pool):
-                mc = unused_move_pool[pool_idx]
-                pool_idx += 1
-            else:
-                # Cycle through pool > 100 if > 354 unique attack names exist
-                mc = moves_by_id[100 + (pool_idx % 250)]
-                pool_idx += 1
-            attack_name_to_move_const[aname] = mc
+    for key in all_attack_keys:
+        if key in attack_name_to_move_const:
+            continue
+        wanted_type = attack_types.get(key, 'TYPE_NORMAL')
+        candidates = [mc for mc in available_moves if move_types.get(mc) == wanted_type]
+        if not candidates:
+            candidates = available_moves
+        if not candidates:
+            # Cannot happen with the current expansion move pool, but keep a
+            # deterministic fallback instead of crashing.
+            mc = 'MOVE_TACKLE'
+        else:
+            mc = candidates[0]
+            available_moves.remove(mc)
+        attack_name_to_move_const[key] = mc
+        used_move_consts.add(mc)
 
     # Assign unique IDs 1..60 to Pokémon Powers
     power_name_to_id = {}
@@ -652,6 +703,26 @@ def main():
         'ENERGY_METAL': 'Metal',
         'ENERGY_COLORLESS': 'Colorless',
         'NUM_ENERGY_TYPES': 'None',
+    }
+    set_full_names = {
+        'BEGINNING_POKEMON': 'Beginning Pokémon',
+        'LEGENDARY_POWER': 'Legendary Power',
+        'ISLAND_OF_FOSSIL': 'Island of Fossil',
+        'PSYCHIC_BATTLE': 'Psychic Battle',
+        'SKY_FLYING_POKEMON': 'Sky Flying Pokémon',
+        'WE_ARE_TEAM_ROCKET': 'Team Rocket',
+        'TEAM_ROCKETS_AMBITION': 'Ambition Pokémon',
+        'PROMOTIONAL': 'Promo Pokémon',
+    }
+    set_short_names = {
+        'BEGINNING_POKEMON': 'Beginning',
+        'LEGENDARY_POWER': 'Legendary',
+        'ISLAND_OF_FOSSIL': 'Fossil',
+        'PSYCHIC_BATTLE': 'Psychic',
+        'SKY_FLYING_POKEMON': 'Sky Flying',
+        'WE_ARE_TEAM_ROCKET': 'Rocket',
+        'TEAM_ROCKETS_AMBITION': 'Ambition',
+        'PROMOTIONAL': 'Promo',
     }
     weak_map = {
         'WR_GRASS': 'ENERGY_GRASS',
@@ -744,6 +815,11 @@ def main():
         if pre_evo_species == 'SPECIES_NONE' and ctype != 'CARD_TYPE_POKEMON_BASIC':
             ctype = 'CARD_TYPE_POKEMON_BASIC'
 
+        # The simplified fossil line treats Basic Omanyte/Kabuto as the first
+        # evolution stage, so their Stage 2 cards become Stage 1 in this engine.
+        if species in ('SPECIES_OMASTAR', 'SPECIES_KABUTOPS') and ctype == 'CARD_TYPE_POKEMON_STAGE2':
+            ctype = 'CARD_TYPE_POKEMON_STAGE1'
+
         energy = type_map.get(rc['type'], 'ENERGY_COLORLESS')
         weakness = weak_map.get(rc['weakness'], 'NUM_ENERGY_TYPES')
         retreat = min(rc['retreat'], 4)
@@ -771,9 +847,9 @@ def main():
             if not a_dict:
                 return ('MOVE_NONE', 0, 'EFFECT_HIT', '', '', {})
             aname = texts.get(a_dict['name_lbl'], a_dict['name_lbl']).strip()
-            mconst = attack_name_to_move_const.get(aname, 'MOVE_TACKLE')
             dmg = min(max(a_dict['damage'], 0), 250)
             eff, desc = synthesize_attack_effect_and_desc(a_dict, texts)
+            mconst = attack_name_to_move_const.get((aname, eff), 'MOVE_TACKLE')
             cost_out = {}
             for k_c, v_c in a_dict['cost'].items():
                 if v_c > 0:
@@ -790,15 +866,23 @@ def main():
             m1_desc = 'Deals 10 HP damage to the\\nDefending Pokémon.'
             m1_cost = {'ENERGY_COLORLESS': 1}
 
-        is_rare = 'TRUE' if (rc['rarity'] == 'STAR' or ctype == 'CARD_TYPE_POKEMON_STAGE2' or hp >= 90) else 'FALSE'
-        weight = 5 if is_rare == 'TRUE' else (20 if ctype == 'CARD_TYPE_POKEMON_STAGE1' else 50)
+        # TCG Pocket does not make a card shiny/2-prize merely because it is rare.
+        # A future explicit EX/Shiny flag can override this; rarity alone must not.
+        is_rare = 'FALSE'
+        weight = 20 if ctype == 'CARD_TYPE_POKEMON_STAGE1' else (10 if ctype == 'CARD_TYPE_POKEMON_STAGE2' else 50)
 
-        # Build informative 3-line Bag description (<= 3 lines, <= 18 chars/line for WIN_DESCRIPTION)
+        # Bag description: set name + rarity. The stage line now belongs to the
+        # Summary screen (`Charmander/Basic {PKMN}`).
         st_lbl = 'Basic' if ctype == 'CARD_TYPE_POKEMON_BASIC' else ('Stage 1' if ctype == 'CARD_TYPE_POKEMON_STAGE1' else 'Stage 2')
-        line1 = f'Base Set {{NO}}{cid:03d}'
-        line2 = f'HP: {hp}'
-        line3 = f'{st_lbl} {{PKMN}}'
-        bag_desc = f'{line1}\\n{line2}\\n{line3}'
+        set_name = set_full_names.get(rc.get('in_game_set') or '', 'Pokémon TCG')
+        if len(set_name) > 18:
+            set_name = set_short_names.get(rc.get('in_game_set') or '', 'Pokémon TCG')
+        rarity_label = {
+            'CIRCLE': 'Common Rarity',
+            'DIAMOND': 'Uncommon Rarity',
+            'STAR': 'Rare Rarity',
+        }.get(rc.get('rarity', ''), 'No Rarity')
+        bag_desc = f'{set_name}\\n{rarity_label}'
 
         cards_out.append({
             'cardId': cid,
@@ -1358,7 +1442,8 @@ def main():
     # Parse named GBC decks from poketcg and poketcg2-en (skipping Unnamed, Practice, Extra)
     SKIP_DECK_KEYWORDS = ('Unnamed', 'Practice', 'Extra')
     gbc_raw_decks = []
-    for dfile in ['poketcg/src/data/decks.asm', 'poketcg2-en/src/data/decks.asm']:
+    # TCG GB2 is the superset and its deck names take priority over GB1 aliases.
+    for dfile in ['poketcg2-en/src/data/decks.asm', 'poketcg/src/data/decks.asm']:
         if not os.path.exists(dfile):
             continue
         content = tcg_asm_parser.read_text(dfile)
@@ -1582,6 +1667,12 @@ def main():
         f.write('};\n')
 
     print(f'[OK] Generated {len(cards_out)} cards, {len(default_decks)} default decks, {len(thematic_decks)} thematic decks ({unused_cnt} unused cards).')
+
+    # Post-game species used by FRLG trainers have no GB2 card. Append permanent
+    # surrogate cards (same species/name/icon, donor HP/attacks) after the base
+    # decks have been built, so the 215 canonical decks are not disturbed.
+    import generate_species_surrogates
+    generate_species_surrogates.main()
 
 
 if __name__ == '__main__':

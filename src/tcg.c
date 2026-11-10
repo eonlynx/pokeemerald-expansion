@@ -22,6 +22,7 @@
 #include "data/tcg_cards.h"
 #include "data/tcg_decks.h"
 #include "data/trainer_tcg_decks.h"
+#include "data/trainer_variant_decks.h"
 
 EWRAM_DATA struct TcgBattleState gTcgBattleState = {0};
 
@@ -950,6 +951,43 @@ void BeginTcgTurn(u8 side)
     // The opponent always attaches its generated energy to its Active Pokémon.
     if (side == B_SIDE_OPPONENT && gTcgBattleState.energyAvailable[B_SIDE_OPPONENT])
         AttachTurnEnergyToSlot(B_SIDE_OPPONENT, 0);
+
+    // Wild Pokémon use a miniature deck and need enough Energy to use their
+    // cheapest attack on their first active turn. Trainers still use one
+    // Energy per turn. If the wild Pokémon goes first, it gets no Energy.
+    if (side == B_SIDE_OPPONENT
+     && !(gBattleTypeFlags & BATTLE_TYPE_TRAINER)
+     && !gTcgBattleState.wildOpeningEnergyDone
+     && !(gBattleTurnCounter == 0 && !gTcgBattleState.firstTurnFirstPlayer))
+    {
+        gTcgBattleState.wildOpeningEnergyDone = TRUE;
+        enum BattlerId opp = GetBattlerAtPosition(B_POSITION_OPPONENT_LEFT);
+        const struct TcgCardInfo *info = GetTcgCardInfo(GetMonCardId(GetBattlerMon(opp)));
+        if (info != NULL)
+        {
+            u8 moveSlot = (info->pokemonPowerId != 0) ? 1 : 0;
+            const struct TcgAttackCost *cost = GetTcgMoveCost(info, moveSlot);
+            if (cost != NULL)
+            {
+                u16 totalCost = 0;
+                u8 dominantType = info->energyType;
+                for (u8 t = 0; t < NUM_ENERGY_TYPES; t++)
+                {
+                    totalCost += cost->energyCount[t];
+                    if (t != ENERGY_COLORLESS && cost->energyCount[t] > 0)
+                        dominantType = t;
+                }
+                if (dominantType >= NUM_ENERGY_TYPES)
+                    dominantType = ENERGY_COLORLESS;
+                while (gTcgBattleState.slotEnergyCount[B_SIDE_OPPONENT][0] < totalCost)
+                {
+                    gTcgBattleState.slotEnergyByType[B_SIDE_OPPONENT][0][dominantType]++;
+                    gTcgBattleState.slotEnergyCount[B_SIDE_OPPONENT][0]++;
+                }
+                gTcgBattleState.activeEnergyCount[opp] = gTcgBattleState.slotEnergyCount[B_SIDE_OPPONENT][0];
+            }
+        }
+    }
 }
 
 void GenerateTurnEnergy(u8 side)
@@ -1391,6 +1429,28 @@ void RemoveCardFromPlayerHandAt(u8 handIndex)
         gTcgBattleState.handScrollOffset--;
 }
 
+static void TcgHealFieldParty(struct Pokemon *party, u16 amount, bool8 updateBattleMons)
+{
+    for (u8 slot = 0; slot < MAX_FIELD_POKEMON; slot++)
+    {
+        u16 species = GetMonData(&party[slot], MON_DATA_SPECIES);
+        u16 hp = GetMonData(&party[slot], MON_DATA_HP);
+        if (species == SPECIES_NONE || hp == 0)
+            continue;
+        u16 maxHp = GetMonData(&party[slot], MON_DATA_MAX_HP);
+        u16 newHp = (hp + amount > maxHp) ? maxHp : hp + amount;
+        if (newHp == hp)
+            continue;
+        SetMonData(&party[slot], MON_DATA_HP, &newHp);
+        if (slot == 0 && updateBattleMons)
+        {
+            enum BattlerId battler = GetBattlerAtPosition(B_POSITION_PLAYER_LEFT);
+            if (battler < gBattlersCount)
+                gBattleMons[battler].hp = newHp;
+        }
+    }
+}
+
 bool8 TryPlaceOrEvolveFromHand(u8 handIndex, u8 *outFieldSlot, bool8 *outEvolved)
 {
     if (handIndex >= gTcgBattleState.playerHandCount)
@@ -1419,6 +1479,8 @@ bool8 TryPlaceOrEvolveFromHand(u8 handIndex, u8 *outFieldSlot, bool8 *outEvolved
             *fieldPartyCount = 1;
             gTcgBattleState.activeMonPlaced = TRUE;
             MarkMonPlaced(0);
+            if (info->pokemonPowerId == 57) // Healing Wind: heal each own Pokémon when played
+                TcgHealFieldParty(fieldParty, 20, TRUE);
             RemoveCardFromPlayerHandAt(handIndex);
             if (outFieldSlot)
                 *outFieldSlot = 0;
@@ -1436,6 +1498,8 @@ bool8 TryPlaceOrEvolveFromHand(u8 handIndex, u8 *outFieldSlot, bool8 *outEvolved
                 if (slot >= *fieldPartyCount)
                     *fieldPartyCount = slot + 1;
                 MarkMonPlaced(slot);
+                if (info->pokemonPowerId == 57) // Healing Wind
+                    TcgHealFieldParty(fieldParty, 20, TRUE);
                 RemoveCardFromPlayerHandAt(handIndex);
                 if (outFieldSlot)
                     *outFieldSlot = slot;
@@ -1449,6 +1513,10 @@ bool8 TryPlaceOrEvolveFromHand(u8 handIndex, u8 *outFieldSlot, bool8 *outEvolved
     if ((info->cardType == CARD_TYPE_POKEMON_STAGE1 || info->cardType == CARD_TYPE_POKEMON_STAGE2)
         && info->preEvoSpecies != SPECIES_NONE)
     {
+        // Aerodactyl: Prehistoric Power blocks Evolution cards while Active.
+        if (TcgSideActiveHasPower(B_SIDE_OPPONENT, 35))
+            return FALSE;
+
         for (u8 slot = 0; slot < MAX_FIELD_POKEMON; slot++)
         {
             struct Pokemon *fieldMon = &fieldParty[slot];
@@ -1491,6 +1559,8 @@ bool8 TryPlaceOrEvolveFromHand(u8 handIndex, u8 *outFieldSlot, bool8 *outEvolved
                 }
 
                 MarkMonEvolved(slot);
+                if (info->pokemonPowerId == 57) // Healing Wind
+                    TcgHealFieldParty(fieldParty, 20, TRUE);
                 RemoveCardFromPlayerHandAt(handIndex);
                 if (outFieldSlot)
                     *outFieldSlot = slot;
@@ -1527,6 +1597,15 @@ static void TcgPowerDamageSlot(u8 side, u8 slot, u16 amount)
 {
     struct Pokemon *party = (side == B_SIDE_PLAYER) ? gParties[B_TRAINER_PLAYER] : gParties[B_TRAINER_OPPONENT_A];
     u16 hp = GetMonData(&party[slot], MON_DATA_HP);
+
+    // Diglett/Dugtrio: Go Underground prevents all attack damage while on
+    // the Bench.
+    if (slot > 0)
+    {
+        const struct TcgCardInfo *info = GetTcgCardInfo(GetMonCardId(&party[slot]));
+        if (info != NULL && info->pokemonPowerId == 28)
+            return;
+    }
 
     if (hp == 0)
         return;
@@ -1568,6 +1647,69 @@ static bool8 TcgPowerDrawMatching(u8 cardType, u16 species)
         return TRUE;
     }
     return FALSE;
+}
+
+bool8 TcgSideActiveHasPower(u8 side, u16 powerId)
+{
+    enum BattlerId battler = GetBattlerAtPosition(side == B_SIDE_PLAYER
+        ? B_POSITION_PLAYER_LEFT : B_POSITION_OPPONENT_LEFT);
+    if (battler >= gBattlersCount)
+        return FALSE;
+    const struct TcgCardInfo *info = GetTcgCardInfo(GetMonCardId(GetBattlerMon(battler)));
+    return info != NULL && info->pokemonPowerId == powerId;
+}
+
+u8 GetTcgPlayerRetreatCost(void)
+{
+    const struct TcgCardInfo *info = GetTcgCardInfo(GetMonCardId(GetBattlerMon(B_BATTLER_0)));
+    if (info == NULL)
+        return 0;
+
+    s16 cost = info->retreatCost;
+    if (TcgSideActiveHasPower(B_SIDE_OPPONENT, 12)) // Sticky Goo
+        cost += 2;
+    if (TcgSideActiveHasPower(B_SIDE_PLAYER, 53)) // Retreat Aid
+        cost -= 1;
+    if (cost < 0)
+        cost = 0;
+    return cost;
+}
+
+bool8 TcgPowerIsManuallyActivatable(u16 powerId)
+{
+    switch (powerId)
+    {
+    case 2:  // Solar Power
+    case 3:  // Energy Trans
+    case 6:  // Sneak Attack
+    case 7:  // Pollen Stench
+    case 8:  // Heal
+    case 13: // Poison Mist
+    case 14: // Gather Fire
+    case 15: // Energy Burn
+    case 16: // Firegiver
+    case 17: // Rain Dance
+    case 19: // Rebirth
+    case 22: // Prehistoric Dream
+    case 23: // Fossil Guidance
+    case 25: // Quickfreeze
+    case 26: // Magnet
+    case 27: // Peal of Thunder
+    case 36: // Matter Exchange
+    case 37: // Damage Swap
+    case 38: // Strange Behavior
+    case 39: // Reel In
+    case 41: // Curse
+    case 44: // Long-Distance Hypnosis
+    case 50: // Trickery
+    case 52: // Helping Hand
+    case 56: // Evolutionary Light
+    case 58: // Special Delivery
+    case 60: // Summon Minions
+        return TRUE;
+    default:
+        return FALSE;
+    }
 }
 
 bool8 ExecutePokemonPower(u16 cardId, u8 slot, u8 battler)
@@ -1982,6 +2124,9 @@ bool8 CanPlayerRetreatThisTurn(void)
     if (gTcgBattleState.retreatedThisTurn)
         return FALSE;
 
+    if (TcgSideActiveHasPower(B_SIDE_OPPONENT, 55)) // Snorlax: Guard
+        return FALSE;
+
     // Must have at least 1 alive bench mon
     for (u32 i = 1; i < MAX_FIELD_POKEMON; i++)
     {
@@ -2000,14 +2145,13 @@ void BuildTemporaryTrainerDeck(u16 trainerId, struct TcgDeck *destDeck)
     if (!destDeck)
         return;
 
-    u16 deckIndex = 0;
-    if (trainerId < TRAINERS_COUNT)
-        deckIndex = gTrainerToDeckMap[trainerId];
-
-    if (deckIndex >= gThematicDeckCount)
-        deckIndex = 0;
-
-    const struct TcgDeck *chosen = &gThematicDecks[deckIndex];
+    // Every FRLG trainer has its own unique 20-card variant deck. Keep the
+    // thematic pool as a fallback for out-of-range/debug trainers.
+    const struct TcgDeck *chosen;
+    if (trainerId < 624)
+        chosen = &gTrainerVariantDecks[gTrainerToDeckMap[trainerId]];
+    else
+        chosen = &gThematicDecks[0];
     for (u32 i = 0; i < DECK_SIZE; i++)
         destDeck->cards[i] = chosen->cards[i];
     for (u32 i = 0; i < 16; i++)

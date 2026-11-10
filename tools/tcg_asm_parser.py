@@ -119,7 +119,8 @@ def parse_cards(texts=None):
                     'stage': 'BASIC', 'weakness': 'NONE', 'resistance': 'NONE',
                     'retreat': 0, 'hp': 0, 'type': None, 'name_lbl': None,
                     'preevo_lbl': None, 'id_const': None, 'desc_lbl': None,
-                    'effect_cmds': None, 'trainer_desc': None}
+                    'effect_cmds': None, 'trainer_desc': None,
+                    'real_set': None, 'in_game_set': None}
             cur = None
             for raw in lines[1:]:
                 code, _, comment = raw.partition(';')
@@ -139,6 +140,10 @@ def parse_cards(texts=None):
                     card['name_lbl'] = code.split()[1]
                 elif comment == 'rarity':
                     card['rarity'] = code.split(None, 1)[1]
+                elif comment == 'real set':
+                    card['real_set'] = code.split()[1]
+                elif comment == 'in-game set':
+                    card['in_game_set'] = code.split()[1]
                 elif comment == 'hp':
                     card['hp'] = int(code.split()[1])
                 elif comment == 'stage':

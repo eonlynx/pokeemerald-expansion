@@ -1701,6 +1701,12 @@ void HandleInputChooseMove(enum BattlerId battler)
         // TCG Pocket Rule: Pokémon Power in Slot 1 cannot be used while Asleep, Paralyzed, or Confused
         if (slot == 0 && cardInfo && cardInfo->pokemonPowerId != 0)
         {
+            if (!TcgPowerIsManuallyActivatable(cardInfo->pokemonPowerId))
+            {
+                PlaySE(SE_FAILURE);
+                BattlePutTextOnWindow(TCG_TEXT_PASSIVE_POWER, B_WIN_ACTION_PROMPT);
+                return;
+            }
             if ((gBattleMons[battler].status1 & (STATUS1_SLEEP | STATUS1_PARALYSIS))
              || (gBattleMons[battler].volatiles.confusionTimer > 0)
              || gTcgBattleState.goopGasActive[B_SIDE_PLAYER]
@@ -1746,9 +1752,10 @@ void HandleInputChooseMove(enum BattlerId battler)
 
             if (move == MOVE_RETREAT)
             {
+                u8 retreatCost = GetTcgPlayerRetreatCost();
                 if (!CanPlayerRetreatThisTurn()
                  || (gBattleMons[battler].status1 & (STATUS1_SLEEP | STATUS1_PARALYSIS))
-                 || gTcgBattleState.slotEnergyCount[B_SIDE_PLAYER][0] < cardInfo->retreatCost)
+                 || gTcgBattleState.slotEnergyCount[B_SIDE_PLAYER][0] < retreatCost)
                 {
                     PlaySE(SE_FAILURE);
                     return;
@@ -2804,7 +2811,12 @@ static void MoveSelectionDisplayMoveNames(enum BattlerId battler)
         else if (info != NULL)
         {
             if (i == 0 && info->pokemonPowerId != 0 && info->powerName != NULL && info->powerName[0] != EOS)
-                StringCopy(gDisplayedStringBattle, info->powerName);
+            {
+                u8 *ptr = gDisplayedStringBattle;
+                if (!TcgPowerIsManuallyActivatable(info->pokemonPowerId))
+                    ptr = StringCopy(ptr, COMPOUND_STRING("{COLOR LIGHT_GRAY}{SHADOW DARK_GRAY}"));
+                StringCopy(ptr, info->powerName);
+            }
             else if ((i == 0 || (i == 1 && info->pokemonPowerId == 0)) && info->move1Name != NULL && info->move1Name[0] != EOS)
                 StringCopy(gDisplayedStringBattle, info->move1Name);
             else if (info->move2Name != NULL && info->move2Name[0] != EOS)
@@ -2881,9 +2893,10 @@ static void MoveSelectionDisplayPPString(enum BattlerId battler)
     }
     else if (move == MOVE_RETREAT)
     {
-        if (info != NULL && info->retreatCost > 0)
+        u8 retreatCost = GetTcgPlayerRetreatCost();
+        if (retreatCost > 0)
         {
-            ConvertIntToDecimalStringN(ptr, info->retreatCost, STR_CONV_MODE_LEFT_ALIGN, 1);
+            ConvertIntToDecimalStringN(ptr, retreatCost, STR_CONV_MODE_LEFT_ALIGN, 1);
             ptr += StringLength(ptr);
             StringCopy(ptr, sText_Colorless);
         }

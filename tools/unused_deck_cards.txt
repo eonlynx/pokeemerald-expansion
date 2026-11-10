@@ -1,3 +1,5 @@
 # Cards not currently assigned to any deck
 
 Total unused cards: 0 / 431
+
+# Species surrogates (432..463) are intentionally not part of the base decks.

@@ -413,6 +413,10 @@ bool8 ExecuteOpponentTrainerCardEffect(u16 cardId)
     enum BattlerId oppBattler = GetBattlerAtPosition(B_POSITION_OPPONENT_LEFT);
     struct Pokemon *oppParty = gParties[B_TRAINER_OPPONENT_A];
 
+    // Vileplume: Hay Fever blocks the opponent's Trainer Item cards.
+    if (info->cardType == CARD_TYPE_TRAINER_ITEM && TcgSideActiveHasPower(B_SIDE_PLAYER, 9))
+        return FALSE;
+
     if (info->cardType == CARD_TYPE_TRAINER_SUPPORTER)
     {
         if (gTcgBattleState.supporterUsedBySide[B_SIDE_OPPONENT])
@@ -837,6 +841,10 @@ bool8 ExecuteTrainerCardEffect(u16 cardId, u8 battler, u8 targetSlot)
 
     if (targetSlot >= MAX_FIELD_POKEMON)
         targetSlot = 0;
+
+    // Vileplume: Hay Fever blocks the opponent's Trainer Item cards.
+    if (info->cardType == CARD_TYPE_TRAINER_ITEM && TcgSideActiveHasPower(B_SIDE_OPPONENT, 9))
+        return FALSE;
 
     u8 opponent = battler ^ 1;
 

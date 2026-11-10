@@ -3359,6 +3359,15 @@ static void PrintNotEggInfo(void)
             (cardInfo->cardType == CARD_TYPE_TRAINER_ITEM) ? COMPOUND_STRING("ITEM") : COMPOUND_STRING("SUPPORTER"),
             6, 1, 0, 1, WindowWidthPx(PSS_LABEL_WINDOW_PORTRAIT_SPECIES) - 9);
     }
+    else if (cardInfo != NULL)
+    {
+        const u8 *stage = COMPOUND_STRING("Basic {PKMN}");
+        if (cardInfo->cardType == CARD_TYPE_POKEMON_STAGE1)
+            stage = COMPOUND_STRING("Stage 1 {PKMN}");
+        else if (cardInfo->cardType == CARD_TYPE_POKEMON_STAGE2)
+            stage = COMPOUND_STRING("Stage 2 {PKMN}");
+        PrintTextOnWindowToFitPx(PSS_LABEL_WINDOW_PORTRAIT_SPECIES, stage, 6, 1, 0, 1, WindowWidthPx(PSS_LABEL_WINDOW_PORTRAIT_SPECIES) - 9);
+    }
     else
     {
         PrintTextOnWindowToFitPx(PSS_LABEL_WINDOW_PORTRAIT_SPECIES, GetSpeciesName(summary->species2), 6, 1, 0, 1, WindowWidthPx(PSS_LABEL_WINDOW_PORTRAIT_SPECIES) - 9);
@@ -4733,12 +4742,39 @@ void SetTypeSpritePosAndPal(enum Type typeId, u8 x, u8 y, u8 spriteArrayId)
     SetSpriteInvisibility(spriteArrayId, FALSE);
 }
 
+static enum Type TcgEnergyToBattleType(u8 energyType)
+{
+    switch (energyType)
+    {
+    case ENERGY_GRASS:     return TYPE_GRASS;
+    case ENERGY_FIRE:      return TYPE_FIRE;
+    case ENERGY_WATER:     return TYPE_WATER;
+    case ENERGY_LIGHTNING: return TYPE_ELECTRIC;
+    case ENERGY_PSYCHIC:   return TYPE_PSYCHIC;
+    case ENERGY_FIGHTING:  return TYPE_FIGHTING;
+    case ENERGY_DARKNESS:  return TYPE_DARK;
+    case ENERGY_METAL:     return TYPE_STEEL;
+    default:               return TYPE_NORMAL;
+    }
+}
+
 static void SetMonTypeIcons(void)
 {
     struct PokeSummary *summary = &sMonSummaryScreen->summary;
+    const struct TcgCardInfo *cardInfo = GetTcgCardInfo(GetMonCardId(&sMonSummaryScreen->currentMon));
+
     if (summary->isEgg)
     {
         SetTypeSpritePosAndPal(TYPE_MYSTERY, 120, 48, SPRITE_ARR_ID_TYPE);
+        SetSpriteInvisibility(SPRITE_ARR_ID_TYPE + 1, TRUE);
+    }
+    else if (cardInfo != NULL)
+    {
+        enum Type cardType = (cardInfo->cardType == CARD_TYPE_TRAINER_ITEM
+                           || cardInfo->cardType == CARD_TYPE_TRAINER_SUPPORTER)
+            ? TYPE_MYSTERY
+            : TcgEnergyToBattleType(cardInfo->energyType);
+        SetTypeSpritePosAndPal(cardType, 120, 48, SPRITE_ARR_ID_TYPE);
         SetSpriteInvisibility(SPRITE_ARR_ID_TYPE + 1, TRUE);
     }
     else
@@ -4791,25 +4827,77 @@ static enum Type SummaryScreen_GetDynamicMoveType(struct Pokemon *mon, enum Move
     return CheckDynamicMoveType(mon, move, GetCurrentBattlerFromSumIndex(sMonSummaryScreen->curMonIndex), MON_IN_BATTLE);
 }
 
+static enum Type TcgMoveDisplayType(const struct TcgCardInfo *info, u8 moveSlot)
+{
+    const struct TcgAttackCost *cost = GetTcgMoveCost(info, moveSlot);
+    u8 bestType = info->energyType;
+    u8 bestCount = 0;
+
+    if (cost != NULL)
+    {
+        for (u8 t = 0; t < NUM_ENERGY_TYPES; t++)
+        {
+            if (t != ENERGY_COLORLESS && cost->energyCount[t] > bestCount)
+            {
+                bestCount = cost->energyCount[t];
+                bestType = t;
+            }
+        }
+    }
+    return TcgEnergyToBattleType(bestType);
+}
+
 static void SetMoveTypeIcons(void)
 {
     u32 i;
     struct PokeSummary *summary = &sMonSummaryScreen->summary;
     struct Pokemon *mon = &sMonSummaryScreen->currentMon;
+    const struct TcgCardInfo *cardInfo = GetTcgCardInfo(GetMonCardId(mon));
     enum Type type;
 
     for (i = 0; i < MAX_MON_MOVES; i++)
     {
-        if (summary->moves[i] != MOVE_NONE)
+        if (summary->moves[i] == MOVE_NONE)
         {
-            type = GetMoveType(summary->moves[i]);
-            type = SummaryScreen_GetDynamicMoveType(mon, summary->moves[i], type);
-            SetTypeSpritePosAndPal(type, 85, 32 + (i * 16), i + SPRITE_ARR_ID_TYPE);
+            SetSpriteInvisibility(i + SPRITE_ARR_ID_TYPE, TRUE);
+            continue;
+        }
+
+        if (cardInfo != NULL)
+        {
+            if (cardInfo->pokemonPowerId != 0)
+            {
+                if (i == 0)
+                    type = TcgEnergyToBattleType(cardInfo->energyType);
+                else if (i == 1)
+                    type = TcgMoveDisplayType(cardInfo, 0);
+                else if (i == 2)
+                    type = TcgMoveDisplayType(cardInfo, 1);
+                else
+                {
+                    SetSpriteInvisibility(i + SPRITE_ARR_ID_TYPE, TRUE);
+                    continue;
+                }
+            }
+            else
+            {
+                if (i == 0)
+                    type = TcgMoveDisplayType(cardInfo, 0);
+                else if (i == 1)
+                    type = TcgMoveDisplayType(cardInfo, 1);
+                else
+                {
+                    SetSpriteInvisibility(i + SPRITE_ARR_ID_TYPE, TRUE);
+                    continue;
+                }
+            }
         }
         else
         {
-            SetSpriteInvisibility(i + SPRITE_ARR_ID_TYPE, TRUE);
+            type = GetMoveType(summary->moves[i]);
+            type = SummaryScreen_GetDynamicMoveType(mon, summary->moves[i], type);
         }
+        SetTypeSpritePosAndPal(type, 85, 32 + (i * 16), i + SPRITE_ARR_ID_TYPE);
     }
 }
 

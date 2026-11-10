@@ -580,13 +580,13 @@ const struct ItemInfo gItemsInfo[] =
 
     [ITEM_FULL_RESTORE] =
     {
-        .name = ITEM_NAME("Nightly Garbage Run"),
+        .name = ITEM_NAME("Pokémon Center"),
         .price = 3000,
         .holdEffectParam = 255,
         .description = COMPOUND_STRING(
-            "Shuffle up to 3\n"
-            "discarded Pokémon\n"
-            "into your deck."),
+            "Heal all HP from\n"
+            "your Pokémon and\n"
+            "discard Energy."),
         .pocket = POCKET_TCG_ITEMS,
         .sortType = ITEM_TYPE_HEALTH_RECOVERY,
         .type = ITEM_USE_PARTY_MENU,
@@ -710,13 +710,13 @@ const struct ItemInfo gItemsInfo[] =
 
     [ITEM_MOOMOO_MILK] =
     {
-        .name = ITEM_NAME("Pokémon Center"),
+        .name = ITEM_NAME("Nightly Garbage Run"),
         .price = (I_PRICE >= GEN_7) ? 600 : 500,
         .holdEffectParam = 100,
         .description = COMPOUND_STRING(
-            "Heal all HP from\n"
-            "your Pokémon and\n"
-            "discard Energy."),
+            "Shuffle up to 3\n"
+            "discarded Pokémon\n"
+            "into your deck."),
         .pocket = POCKET_TCG_ITEMS,
         .sortType = ITEM_TYPE_HEALTH_RECOVERY,
         .type = ITEM_USE_PARTY_MENU,

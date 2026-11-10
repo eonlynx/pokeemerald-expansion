@@ -7,6 +7,7 @@
 #include "battle_z_move.h"
 #include "graphics.h"
 #include "sprite.h"
+#include "pokemon_icon.h"
 #include "window.h"
 #include "string_util.h"
 #include "text.h"
@@ -640,6 +641,68 @@ static void CreateTcgBenchHealthboxPair(u8 benchIdx, bool8 isPlayer)
     gHealthboxSpriteIds[benchIdx] = leftId;
 }
 
+static EWRAM_DATA u8 sTcgBenchIconSpriteIds[NUM_BATTLE_SIDES][3] =
+{
+    { MAX_SPRITES, MAX_SPRITES, MAX_SPRITES },
+    { MAX_SPRITES, MAX_SPRITES, MAX_SPRITES },
+};
+static EWRAM_DATA u16 sTcgBenchIconSpecies[NUM_BATTLE_SIDES][3] = {0};
+static EWRAM_DATA u32 sTcgBenchIconPersonality[NUM_BATTLE_SIDES][3] = {0};
+
+void ResetTcgBenchIcons(void)
+{
+    for (u8 side = 0; side < NUM_BATTLE_SIDES; side++)
+    {
+        for (u8 slot = 0; slot < 3; slot++)
+        {
+            u8 iconId = sTcgBenchIconSpriteIds[side][slot];
+            if (iconId < MAX_SPRITES && gSprites[iconId].inUse)
+                FreeAndDestroyMonIconSprite(&gSprites[iconId]);
+            sTcgBenchIconSpriteIds[side][slot] = MAX_SPRITES;
+            sTcgBenchIconSpecies[side][slot] = 0;
+            sTcgBenchIconPersonality[side][slot] = 0;
+        }
+    }
+}
+
+static void UpdateTcgBenchIcon(u8 side, u8 slot, struct Pokemon *mon, u8 healthboxId)
+{
+    u16 species = GetMonData(mon, MON_DATA_SPECIES);
+    u16 hp = GetMonData(mon, MON_DATA_HP);
+    u32 personality = GetMonData(mon, MON_DATA_PERSONALITY);
+    u8 iconId = sTcgBenchIconSpriteIds[side][slot - 1];
+
+    if (species == SPECIES_NONE || hp == 0)
+    {
+        if (iconId < MAX_SPRITES && gSprites[iconId].inUse)
+            FreeAndDestroyMonIconSprite(&gSprites[iconId]);
+        sTcgBenchIconSpriteIds[side][slot - 1] = MAX_SPRITES;
+        sTcgBenchIconSpecies[side][slot - 1] = 0;
+        return;
+    }
+
+    if (iconId < MAX_SPRITES && gSprites[iconId].inUse
+     && sTcgBenchIconSpecies[side][slot - 1] == species
+     && sTcgBenchIconPersonality[side][slot - 1] == personality)
+    {
+        gSprites[iconId].invisible = gSprites[healthboxId].invisible;
+        return;
+    }
+
+    if (iconId < MAX_SPRITES && gSprites[iconId].inUse)
+        FreeAndDestroyMonIconSprite(&gSprites[iconId]);
+
+    u8 x = (side == B_SIDE_PLAYER ? 171 : 32) + (slot - 1) * 43;
+    u8 y = (side == B_SIDE_PLAYER ? 68 : 11);
+    LoadMonIconPalette(species);
+    iconId = CreateMonIcon(species, SpriteCallbackDummy, x, y, 1, personality);
+    sTcgBenchIconSpriteIds[side][slot - 1] = iconId;
+    sTcgBenchIconSpecies[side][slot - 1] = species;
+    sTcgBenchIconPersonality[side][slot - 1] = personality;
+    if (iconId < MAX_SPRITES)
+        gSprites[iconId].invisible = gSprites[healthboxId].invisible;
+}
+
 void UpdateTcgBenchHealthboxes(void)
 {
     if (IsDoubleBattle() || (gBattleTypeFlags & BATTLE_TYPE_SAFARI))
@@ -671,6 +734,10 @@ void UpdateTcgBenchHealthboxes(void)
         else
         {
             enum BattleTrainer trainer = (side == B_SIDE_PLAYER) ? B_TRAINER_PLAYER : B_TRAINER_OPPONENT_A;
+            enum BattlerId activeBattler = (side == B_SIDE_PLAYER) ? B_BATTLER_0 : B_BATTLER_1;
+            bool8 showMaxHp = (gBattleSpritesDataPtr != NULL)
+                ? gBattleSpritesDataPtr->battlerData[activeBattler].hpNumbersNoBars
+                : FALSE;
             for (u8 slot = 1; slot <= 3; slot++)
             {
                 struct Pokemon *mon = &gParties[trainer][slot];
@@ -678,22 +745,24 @@ void UpdateTcgBenchHealthboxes(void)
                 u16 hp = GetMonData(mon, MON_DATA_HP);
                 u16 maxHp = GetMonData(mon, MON_DATA_MAX_HP);
                 if (species == SPECIES_NONE || hp == 0)
+                {
+                    UpdateTcgBenchIcon(side, slot, mon, leftId);
                     continue;
+                }
+                UpdateTcgBenchIcon(side, slot, mon, leftId);
                 if (gTcgBattleState.fieldTargetBlinkState
                  && gTcgBattleState.selectedFieldSide == side
                  && gTcgBattleState.selectedFieldSlot == slot)
                     continue;
 
-                u8 lineBuf[32];
-                u8 nick[POKEMON_NAME_LENGTH + 1];
-                GetMonData(mon, MON_DATA_NICKNAME, nick);
-                StringGet_Nickname(nick);
-                nick[8] = EOS;
-                u8 *ptr = StringCopy(lineBuf, nick);
-                *ptr++ = CHAR_SPACE;
-                ptr = ConvertIntToDecimalStringN(ptr, hp, STR_CONV_MODE_LEFT_ALIGN, 3);
-                *ptr++ = CHAR_SLASH;
-                ptr = ConvertIntToDecimalStringN(ptr, maxHp, STR_CONV_MODE_LEFT_ALIGN, 3);
+                u8 lineBuf[16];
+                u8 *ptr = ConvertIntToDecimalStringN(lineBuf, hp, STR_CONV_MODE_LEFT_ALIGN, 3);
+                if (showMaxHp)
+                {
+                    *ptr++ = CHAR_SLASH;
+                    ptr = ConvertIntToDecimalStringN(ptr, maxHp, STR_CONV_MODE_LEFT_ALIGN, 3);
+                }
+                *ptr = EOS;
                 AddSpriteTextPrinterParameterized6(leftId, FONT_SMALL_NARROW, xStart + 2, 1 + (slot - 1) * 7, 0, 0, sHealthBoxTextColor, 0, lineBuf);
             }
         }

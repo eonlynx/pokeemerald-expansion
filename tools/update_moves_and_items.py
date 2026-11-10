@@ -9,6 +9,7 @@ card database (src/data/tcg_cards.h) and generates audit reports:
 """
 import os
 import re
+from collections import Counter
 
 
 def remove_old_description(body):
@@ -87,6 +88,7 @@ def main():
 
     # Extract move1 and move2 info from each card block in src/data/tcg_cards.h
     move_updates = {}
+    move_type_counts = {}
     blocks = cards_h.split('    [')
     for b in blocks[1:]:
         m_id = re.match(r'^(\d+)\]\s*=\s*\{', b)
@@ -102,6 +104,7 @@ def main():
             m_eff = re.search(rf'\.move{slot}Effect\s*=\s*([A-Z0-9_]+),', b)
             m_nm = re.search(rf'\.move{slot}Name\s*=\s*(sCardM{slot}Name_\d+|NULL),', b)
             m_ds = re.search(rf'\.move{slot}Description\s*=\s*(sCardM{slot}Desc_\d+|NULL),', b)
+            m_cost = re.search(rf'\.move{slot}Cost\s*=\s*\{{\s*\.energyCount\s*=\s*\{{([^}}]*)\}}\s*\}}', b)
             if not (m_mv and m_dmg and m_eff and m_nm and m_ds):
                 continue
             m_const = m_mv.group(1)
@@ -117,17 +120,46 @@ def main():
             l1 = parts[0][:32]
             l2 = parts[1][:32] if len(parts) > 1 else 'Standard TCG Pocket strike.'
 
+            if m_cost:
+                counts = {t: int(n) for t, n in re.findall(r'\[(ENERGY_[A-Z]+)\]\s*=\s*(\d+)', m_cost.group(1))}
+                move_type_counts.setdefault(m_const, Counter()).update(counts)
+
             if m_const not in move_updates:
                 move_updates[m_const] = {
                     'name': name_str[:12],
                     'desc_l1': l1,
                     'desc_l2': l2,
+                    'type': 'TYPE_NORMAL',
                     'power': dmg,
                     'effect': eff,
                     'special_needed': 'NO' if eff == 'EFFECT_HIT' else 'YES',
                     'special_impl': 'YES',
                     'mechanic_fn': f'ApplyModifiersAfterDmgRoll ({eff})',
                 }
+
+    # Choose the canonical move type from the most common non-colorless Energy
+    # across every card that uses the attack name.
+    cost_to_type = {
+        'ENERGY_GRASS': 'TYPE_GRASS',
+        'ENERGY_FIRE': 'TYPE_FIRE',
+        'ENERGY_WATER': 'TYPE_WATER',
+        'ENERGY_LIGHTNING': 'TYPE_ELECTRIC',
+        'ENERGY_PSYCHIC': 'TYPE_PSYCHIC',
+        'ENERGY_FIGHTING': 'TYPE_FIGHTING',
+        'ENERGY_DARKNESS': 'TYPE_DARK',
+        'ENERGY_METAL': 'TYPE_STEEL',
+        'ENERGY_COLORLESS': 'TYPE_NORMAL',
+    }
+    for m_const, counts in move_type_counts.items():
+        if m_const not in move_updates:
+            continue
+        best_energy = 'ENERGY_COLORLESS'
+        best_count = 0
+        for energy, count in counts.items():
+            if energy != 'ENERGY_COLORLESS' and count > best_count:
+                best_count = count
+                best_energy = energy
+        move_updates[m_const]['type'] = cost_to_type.get(best_energy, 'TYPE_NORMAL')
 
     # Update src/data/moves_info.h from clean base
     try:
@@ -160,17 +192,17 @@ def main():
             # Remove vanilla secondary RPG effects (.additionalEffects = ...)
             new_block = re.sub(r'\s*\.additionalEffects\s*=\s*ADDITIONAL_EFFECTS\([\s\S]*?\n        \}\),?', '', new_block)
 
-            # Update power (handle #if wrapping .power as well as plain .power)
-            def repl_power_if(pm):
-                chunk = pm.group(0)
-                if '.power' in chunk:
-                    return f"        .power = {m_data['power']},"
-                return chunk
-            new_block = re.sub(r'#[ \t]*if[^\n]*\n(?:[ \t]*#[ \t]*(?:elif|else)[^\n]*\n|[\s\S])*?#[ \t]*endif', repl_power_if, new_block)
-            new_block = re.sub(r'\.power\s*=\s*\d+,', f'.power = {m_data["power"]},', new_block)
-
-            # Update effect
-            new_block = re.sub(r'\.effect\s*=\s*[A-Za-z0-9_]+,', f'.effect = {m_data["effect"]},', new_block)
+            # Update power/effect/type. The vanilla values can be a ternary
+            # expression (B_UPDATED_MOVE_DATA >= GEN_x ? a : b), so match the
+            # whole value instead of only digits/identifiers. Surrounding #if
+            # blocks are left in place; every branch now defines the same TCG
+            # value, so the selected generation cannot change the effect.
+            new_block = re.sub(r'(?m)^(\s*)\.power\s*=\s*[^\n,]+,',
+                               rf'\g<1>.power = {m_data["power"]},', new_block)
+            new_block = re.sub(r'(?m)^(\s*)\.effect\s*=\s*[^\n,]+,',
+                               rf'\g<1>.effect = {m_data["effect"]},', new_block)
+            new_block = re.sub(r'(?m)^(\s*)\.type\s*=\s*[^\n,]+,',
+                               rf'\g<1>.type = {m_data["type"]},', new_block)
 
             moves_content = moves_content.replace(block, new_block, 1)
             moves_modified += 1
