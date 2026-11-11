@@ -3718,6 +3718,7 @@ static void Cmd_switchineffects(void)
     enum BattlerId battler = GetBattlerForBattleScript(cmd->battler);
 
     UpdateSentMonFlags(battler);
+    TcgApplyPendingSwitchDamage();
 
     if (cmd->battler == BS_FAINTED_MULTIPLE_1)
     {

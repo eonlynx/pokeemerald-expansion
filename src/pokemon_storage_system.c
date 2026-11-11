@@ -7543,14 +7543,26 @@ static void SetDisplayMonData(void *pokemon, u8 mode)
             txtPtr = sStorage->displayMonGenderLvlText;
             *(txtPtr++) = CHAR_EXTRA_SYMBOL;
             *(txtPtr++) = CHAR_NO;
-            txtPtr = ConvertIntToDecimalStringN(txtPtr, cardInfo->cardId, STR_CONV_MODE_LEFT_ALIGN, 3);
+            txtPtr = TcgFormatCardNumber(cardInfo->cardId, txtPtr);
             *txtPtr = EOS;
         }
         else
         {
             txtPtr = sStorage->displayMonSpeciesName;
             *(txtPtr++) = CHAR_SLASH;
-            StringCopyPadded(txtPtr, GetSpeciesName(sStorage->displayMonSpecies), CHAR_SPACE, 5);
+            if (cardInfo != NULL)
+            {
+                const u8 *stage = COMPOUND_STRING("Basic {PKMN}");
+                if (cardInfo->cardType == CARD_TYPE_POKEMON_STAGE1)
+                    stage = COMPOUND_STRING("Stage 1 {PKMN}");
+                else if (cardInfo->cardType == CARD_TYPE_POKEMON_STAGE2)
+                    stage = COMPOUND_STRING("Stage 2 {PKMN}");
+                StringCopy(txtPtr, stage);
+            }
+            else
+            {
+                StringCopyPadded(txtPtr, GetSpeciesName(sStorage->displayMonSpecies), CHAR_SPACE, 5);
+            }
 
             txtPtr = sStorage->displayMonGenderLvlText;
             *(txtPtr++) = EXT_CTRL_CODE_BEGIN;
@@ -7563,7 +7575,10 @@ static void SetDisplayMonData(void *pokemon, u8 mode)
             *(txtPtr++) = TEXT_COLOR_WHITE;
             *(txtPtr++) = CHAR_EXTRA_SYMBOL;
             *(txtPtr++) = CHAR_NO;
-            txtPtr = ConvertIntToDecimalStringN(txtPtr, (cardInfo != NULL) ? cardInfo->cardId : (cardId != 0 ? cardId : 1), STR_CONV_MODE_LEFT_ALIGN, 3);
+            {
+                u16 displayCardId = (cardInfo != NULL) ? cardInfo->cardId : (cardId != 0 ? cardId : 1);
+                txtPtr = TcgFormatCardNumber(displayCardId, txtPtr);
+            }
             *txtPtr = EOS;
         }
 

@@ -64,8 +64,11 @@ def parse_cards():
             ref = field("move%dName" % slot)
             return strings.get(ref, "") if ref and ref != "NULL" else ""
 
+        set_code = field("setCode")
         cards[cid] = {
             "id": cid,
+            "setCode": set_code.strip("'") if set_code else None,
+            "setNumber": field("setNumber"),
             "name": string_field("name"),
             "description": string_field("description"),
             "species": field("species"),
@@ -139,6 +142,7 @@ def parse_decks():
 def check_cards(cards):
     if len(cards) != 463:
         error(f"Expected 463 cards, found {len(cards)}")
+    by_set = defaultdict(list)
     for cid, card in cards.items():
         for line in card["description"].split("\\n"):
             if len(line) > 18:
@@ -147,6 +151,13 @@ def check_cards(cards):
             error(f"Card {cid} still uses Base Set text")
         if card["shiny"] == "TRUE":
             error(f"Card {cid} is rarity-based shiny")
+        if not card["setCode"] or card["setNumber"] is None:
+            error(f"Card {cid} has no set-local number")
+        else:
+            by_set[card["setCode"]].append(int(card["setNumber"]))
+    for set_code, numbers in by_set.items():
+        if sorted(numbers) != list(range(1, len(numbers) + 1)):
+            error(f"Set {set_code} numbers are not contiguous/unique: {sorted(numbers)[:20]}")
 
 
 def check_moves(cards, moves):

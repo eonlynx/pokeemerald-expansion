@@ -1004,7 +1004,7 @@ static void GetItemNameFromPocket(u8 *dest, enum Item itemId)
                 *end++ = CHAR_SPACE;
                 *end++ = CHAR_EXTRA_SYMBOL;
                 *end++ = CHAR_NO;
-                end = ConvertIntToDecimalStringN(end, cardInfo->cardId, STR_CONV_MODE_LEFT_ALIGN, 3);
+                end = TcgFormatCardNumber(cardInfo->cardId, end);
                 *end = EOS;
                 PrependFontIdToFit(dest, end, FONT_NARROW, 88);
                 break;

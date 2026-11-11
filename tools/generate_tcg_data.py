@@ -724,6 +724,17 @@ def main():
         'TEAM_ROCKETS_AMBITION': 'Ambition',
         'PROMOTIONAL': 'Promo',
     }
+    # One ASCII letter per set for the in-game card number (e.g. NO.A01).
+    set_code_map = {
+        'BEGINNING_POKEMON': 'B',
+        'LEGENDARY_POWER': 'L',
+        'ISLAND_OF_FOSSIL': 'F',
+        'PSYCHIC_BATTLE': 'P',
+        'SKY_FLYING_POKEMON': 'S',
+        'WE_ARE_TEAM_ROCKET': 'R',
+        'TEAM_ROCKETS_AMBITION': 'A',
+        'PROMOTIONAL': 'M',
+    }
     weak_map = {
         'WR_GRASS': 'ENERGY_GRASS',
         'WR_FIRE': 'ENERGY_FIRE',
@@ -763,6 +774,7 @@ def main():
                 'cardId': cid,
                 'enum': c_enum,
                 'label': label,
+                'inGameSet': rc.get('in_game_set'),
                 'name': disp_name,
                 'species': 'SPECIES_NONE',
                 'preEvoSpecies': 'SPECIES_NONE',
@@ -888,6 +900,7 @@ def main():
             'cardId': cid,
             'enum': c_enum,
             'label': label,
+            'inGameSet': rc.get('in_game_set'),
             'name': raw_name[:22],
             'species': species,
             'preEvoSpecies': pre_evo_species,
@@ -916,6 +929,20 @@ def main():
             'isRareShiny': is_rare,
             'description': bag_desc,
         })
+
+    # Assign the printed card number within each set. The internal cardId is
+    # still the unique database key (used by decks/saves); setNumber is the
+    # card's 1-based position in its own set, so Bulbasaur can be NO.B01 and
+    # NO.A01 in two different sets.
+    set_groups = {}
+    for c in cards_out:
+        set_groups.setdefault(c.get('inGameSet') or 'UNKNOWN', []).append(c['cardId'])
+    by_id = {c['cardId']: c for c in cards_out}
+    for set_name, ids in set_groups.items():
+        code = set_code_map.get(set_name, 'X')
+        for number, cid in enumerate(sorted(ids), 1):
+            by_id[cid]['setCode'] = code
+            by_id[cid]['setNumber'] = number
 
     # Write include/constants/tcg_cards.h
     os.makedirs('include/constants', exist_ok=True)
@@ -976,6 +1003,8 @@ def main():
             cid = c['cardId']
             f.write(f'    [{cid}] = {{\n')
             f.write(f'        .cardId = {cid},\n')
+            f.write(f"        .setCode = '{c['setCode']}',\n")
+            f.write(f"        .setNumber = {c['setNumber']},\n")
             f.write(f'        .name = sCardName_{cid},\n')
             f.write(f'        .species = {c["species"]},\n')
             f.write(f'        .preEvoSpecies = {c["preEvoSpecies"]},\n')

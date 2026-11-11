@@ -2288,74 +2288,76 @@ static const u8 sCardDesc_431[] = _("Flip a coin.\nIf heads, shuffle\n3 foe hand
 
 // TCG species surrogates
 static const u8 sCardName_432[] = _("Bellossom");
-static const u8 sCardDesc_432[] = _("Island of Fossil\nRare Rarity");
+static const u8 sCardDesc_432[] = _("Promo Pokémon\nNo Rarity");
 static const u8 sCardName_433[] = _("Chinchou");
-static const u8 sCardDesc_433[] = _("Team Rocket\nCommon Rarity");
+static const u8 sCardDesc_433[] = _("Promo Pokémon\nNo Rarity");
 static const u8 sCardName_434[] = _("Crobat");
-static const u8 sCardDesc_434[] = _("Island of Fossil\nUncommon Rarity");
+static const u8 sCardDesc_434[] = _("Promo Pokémon\nNo Rarity");
 static const u8 sCardName_435[] = _("Flaaffy");
-static const u8 sCardDesc_435[] = _("Sky Flying Pokémon\nRare Rarity");
+static const u8 sCardDesc_435[] = _("Promo Pokémon\nNo Rarity");
 static const u8 sCardName_436[] = _("Girafarig");
-static const u8 sCardDesc_436[] = _("Ambition Pokémon\nCommon Rarity");
+static const u8 sCardDesc_436[] = _("Promo Pokémon\nNo Rarity");
 static const u8 sCardName_437[] = _("Heracross");
-static const u8 sCardDesc_437[] = _("Ambition Pokémon\nUncommon Rarity");
+static const u8 sCardDesc_437[] = _("Promo Pokémon\nNo Rarity");
 static const u8 sCardName_438[] = _("Hitmontop");
-static const u8 sCardDesc_438[] = _("Sky Flying Pokémon\nRare Rarity");
+static const u8 sCardDesc_438[] = _("Promo Pokémon\nNo Rarity");
 static const u8 sCardName_439[] = _("Hoothoot");
-static const u8 sCardDesc_439[] = _("Psychic Battle\nCommon Rarity");
+static const u8 sCardDesc_439[] = _("Promo Pokémon\nNo Rarity");
 static const u8 sCardName_440[] = _("Hoppip");
-static const u8 sCardDesc_440[] = _("Island of Fossil\nCommon Rarity");
+static const u8 sCardDesc_440[] = _("Promo Pokémon\nNo Rarity");
 static const u8 sCardName_441[] = _("Houndoom");
 static const u8 sCardDesc_441[] = _("Promo Pokémon\nNo Rarity");
 static const u8 sCardName_442[] = _("Houndour");
-static const u8 sCardDesc_442[] = _("Beginning Pokémon\nUncommon Rarity");
+static const u8 sCardDesc_442[] = _("Promo Pokémon\nNo Rarity");
 static const u8 sCardName_443[] = _("Kingdra");
-static const u8 sCardDesc_443[] = _("Island of Fossil\nUncommon Rarity");
+static const u8 sCardDesc_443[] = _("Promo Pokémon\nNo Rarity");
 static const u8 sCardName_444[] = _("Lanturn");
-static const u8 sCardDesc_444[] = _("Psychic Battle\nRare Rarity");
+static const u8 sCardDesc_444[] = _("Promo Pokémon\nNo Rarity");
 static const u8 sCardName_445[] = _("Mareep");
-static const u8 sCardDesc_445[] = _("Sky Flying Pokémon\nUncommon Rarity");
+static const u8 sCardDesc_445[] = _("Promo Pokémon\nNo Rarity");
 static const u8 sCardName_446[] = _("Miltank");
-static const u8 sCardDesc_446[] = _("Team Rocket\nUncommon Rarity");
+static const u8 sCardDesc_446[] = _("Promo Pokémon\nNo Rarity");
 static const u8 sCardName_447[] = _("Misdreavus");
-static const u8 sCardDesc_447[] = _("Psychic Battle\nRare Rarity");
+static const u8 sCardDesc_447[] = _("Promo Pokémon\nNo Rarity");
 static const u8 sCardName_448[] = _("Natu");
-static const u8 sCardDesc_448[] = _("Sky Flying Pokémon\nCommon Rarity");
+static const u8 sCardDesc_448[] = _("Promo Pokémon\nNo Rarity");
 static const u8 sCardName_449[] = _("Noctowl");
-static const u8 sCardDesc_449[] = _("Psychic Battle\nRare Rarity");
+static const u8 sCardDesc_449[] = _("Promo Pokémon\nNo Rarity");
 static const u8 sCardName_450[] = _("Piloswine");
-static const u8 sCardDesc_450[] = _("Sky Flying Pokémon\nUncommon Rarity");
+static const u8 sCardDesc_450[] = _("Promo Pokémon\nNo Rarity");
 static const u8 sCardName_451[] = _("Pineco");
-static const u8 sCardDesc_451[] = _("Psychic Battle\nUncommon Rarity");
+static const u8 sCardDesc_451[] = _("Promo Pokémon\nNo Rarity");
 static const u8 sCardName_452[] = _("Qwilfish");
-static const u8 sCardDesc_452[] = _("Legendary Power\nCommon Rarity");
+static const u8 sCardDesc_452[] = _("Promo Pokémon\nNo Rarity");
 static const u8 sCardName_453[] = _("Skiploom");
-static const u8 sCardDesc_453[] = _("Island of Fossil\nUncommon Rarity");
+static const u8 sCardDesc_453[] = _("Promo Pokémon\nNo Rarity");
 static const u8 sCardName_454[] = _("Smeargle");
-static const u8 sCardDesc_454[] = _("Ambition Pokémon\nCommon Rarity");
+static const u8 sCardDesc_454[] = _("Promo Pokémon\nNo Rarity");
 static const u8 sCardName_455[] = _("Snubbull");
-static const u8 sCardDesc_455[] = _("Psychic Battle\nRare Rarity");
+static const u8 sCardDesc_455[] = _("Promo Pokémon\nNo Rarity");
 static const u8 sCardName_456[] = _("Steelix");
-static const u8 sCardDesc_456[] = _("Beginning Pokémon\nCommon Rarity");
+static const u8 sCardDesc_456[] = _("Promo Pokémon\nNo Rarity");
 static const u8 sCardName_457[] = _("Sudowoodo");
-static const u8 sCardDesc_457[] = _("Legendary Power\nCommon Rarity");
+static const u8 sCardDesc_457[] = _("Promo Pokémon\nNo Rarity");
 static const u8 sCardName_458[] = _("Sunflora");
-static const u8 sCardDesc_458[] = _("Sky Flying Pokémon\nUncommon Rarity");
+static const u8 sCardDesc_458[] = _("Promo Pokémon\nNo Rarity");
 static const u8 sCardName_459[] = _("Sunkern");
-static const u8 sCardDesc_459[] = _("Sky Flying Pokémon\nCommon Rarity");
+static const u8 sCardDesc_459[] = _("Promo Pokémon\nNo Rarity");
 static const u8 sCardName_460[] = _("Tyranitar");
-static const u8 sCardDesc_460[] = _("Psychic Battle\nRare Rarity");
+static const u8 sCardDesc_460[] = _("Promo Pokémon\nNo Rarity");
 static const u8 sCardName_461[] = _("Ursaring");
-static const u8 sCardDesc_461[] = _("Beginning Pokémon\nRare Rarity");
+static const u8 sCardDesc_461[] = _("Promo Pokémon\nNo Rarity");
 static const u8 sCardName_462[] = _("Xatu");
-static const u8 sCardDesc_462[] = _("Legendary Power\nUncommon Rarity");
+static const u8 sCardDesc_462[] = _("Promo Pokémon\nNo Rarity");
 static const u8 sCardName_463[] = _("Yanma");
-static const u8 sCardDesc_463[] = _("Legendary Power\nRare Rarity");
+static const u8 sCardDesc_463[] = _("Promo Pokémon\nNo Rarity");
 
 const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     [0] = {0},
     [1] = {
         .cardId = 1,
+        .setCode = 'B',
+        .setNumber = 1,
         .name = sCardName_1,
         .species = SPECIES_BULBASAUR,
         .preEvoSpecies = SPECIES_NONE,
@@ -2386,6 +2388,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [2] = {
         .cardId = 2,
+        .setCode = 'A',
+        .setNumber = 1,
         .name = sCardName_2,
         .species = SPECIES_BULBASAUR,
         .preEvoSpecies = SPECIES_NONE,
@@ -2416,6 +2420,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [3] = {
         .cardId = 3,
+        .setCode = 'S',
+        .setNumber = 1,
         .name = sCardName_3,
         .species = SPECIES_BULBASAUR,
         .preEvoSpecies = SPECIES_NONE,
@@ -2446,6 +2452,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [4] = {
         .cardId = 4,
+        .setCode = 'P',
+        .setNumber = 1,
         .name = sCardName_4,
         .species = SPECIES_IVYSAUR,
         .preEvoSpecies = SPECIES_BULBASAUR,
@@ -2476,6 +2484,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [5] = {
         .cardId = 5,
+        .setCode = 'B',
+        .setNumber = 2,
         .name = sCardName_5,
         .species = SPECIES_IVYSAUR,
         .preEvoSpecies = SPECIES_BULBASAUR,
@@ -2506,6 +2516,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [6] = {
         .cardId = 6,
+        .setCode = 'A',
+        .setNumber = 2,
         .name = sCardName_6,
         .species = SPECIES_IVYSAUR,
         .preEvoSpecies = SPECIES_BULBASAUR,
@@ -2536,6 +2548,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [7] = {
         .cardId = 7,
+        .setCode = 'M',
+        .setNumber = 1,
         .name = sCardName_7,
         .species = SPECIES_VENUSAUR,
         .preEvoSpecies = SPECIES_IVYSAUR,
@@ -2566,6 +2580,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [8] = {
         .cardId = 8,
+        .setCode = 'L',
+        .setNumber = 1,
         .name = sCardName_8,
         .species = SPECIES_VENUSAUR,
         .preEvoSpecies = SPECIES_IVYSAUR,
@@ -2596,6 +2612,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [9] = {
         .cardId = 9,
+        .setCode = 'M',
+        .setNumber = 2,
         .name = sCardName_9,
         .species = SPECIES_VENUSAUR,
         .preEvoSpecies = SPECIES_IVYSAUR,
@@ -2626,6 +2644,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [10] = {
         .cardId = 10,
+        .setCode = 'A',
+        .setNumber = 3,
         .name = sCardName_10,
         .species = SPECIES_VENUSAUR,
         .preEvoSpecies = SPECIES_IVYSAUR,
@@ -2656,6 +2676,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [11] = {
         .cardId = 11,
+        .setCode = 'L',
+        .setNumber = 2,
         .name = sCardName_11,
         .species = SPECIES_CATERPIE,
         .preEvoSpecies = SPECIES_NONE,
@@ -2686,6 +2708,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [12] = {
         .cardId = 12,
+        .setCode = 'P',
+        .setNumber = 2,
         .name = sCardName_12,
         .species = SPECIES_METAPOD,
         .preEvoSpecies = SPECIES_CATERPIE,
@@ -2716,6 +2740,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [13] = {
         .cardId = 13,
+        .setCode = 'L',
+        .setNumber = 3,
         .name = sCardName_13,
         .species = SPECIES_METAPOD,
         .preEvoSpecies = SPECIES_CATERPIE,
@@ -2746,6 +2772,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [14] = {
         .cardId = 14,
+        .setCode = 'L',
+        .setNumber = 4,
         .name = sCardName_14,
         .species = SPECIES_BUTTERFREE,
         .preEvoSpecies = SPECIES_METAPOD,
@@ -2776,6 +2804,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [15] = {
         .cardId = 15,
+        .setCode = 'B',
+        .setNumber = 3,
         .name = sCardName_15,
         .species = SPECIES_WEEDLE,
         .preEvoSpecies = SPECIES_NONE,
@@ -2806,6 +2836,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [16] = {
         .cardId = 16,
+        .setCode = 'P',
+        .setNumber = 3,
         .name = sCardName_16,
         .species = SPECIES_WEEDLE,
         .preEvoSpecies = SPECIES_NONE,
@@ -2836,6 +2868,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [17] = {
         .cardId = 17,
+        .setCode = 'P',
+        .setNumber = 4,
         .name = sCardName_17,
         .species = SPECIES_KAKUNA,
         .preEvoSpecies = SPECIES_WEEDLE,
@@ -2866,6 +2900,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [18] = {
         .cardId = 18,
+        .setCode = 'B',
+        .setNumber = 4,
         .name = sCardName_18,
         .species = SPECIES_KAKUNA,
         .preEvoSpecies = SPECIES_WEEDLE,
@@ -2896,6 +2932,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [19] = {
         .cardId = 19,
+        .setCode = 'B',
+        .setNumber = 5,
         .name = sCardName_19,
         .species = SPECIES_BEEDRILL,
         .preEvoSpecies = SPECIES_KAKUNA,
@@ -2926,6 +2964,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [20] = {
         .cardId = 20,
+        .setCode = 'F',
+        .setNumber = 1,
         .name = sCardName_20,
         .species = SPECIES_EKANS,
         .preEvoSpecies = SPECIES_NONE,
@@ -2956,6 +2996,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [21] = {
         .cardId = 21,
+        .setCode = 'R',
+        .setNumber = 1,
         .name = sCardName_21,
         .species = SPECIES_EKANS,
         .preEvoSpecies = SPECIES_NONE,
@@ -2986,6 +3028,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [22] = {
         .cardId = 22,
+        .setCode = 'P',
+        .setNumber = 5,
         .name = sCardName_22,
         .species = SPECIES_ARBOK,
         .preEvoSpecies = SPECIES_EKANS,
@@ -3016,6 +3060,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [23] = {
         .cardId = 23,
+        .setCode = 'F',
+        .setNumber = 2,
         .name = sCardName_23,
         .species = SPECIES_ARBOK,
         .preEvoSpecies = SPECIES_EKANS,
@@ -3046,6 +3092,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [24] = {
         .cardId = 24,
+        .setCode = 'R',
+        .setNumber = 2,
         .name = sCardName_24,
         .species = SPECIES_ARBOK,
         .preEvoSpecies = SPECIES_EKANS,
@@ -3076,6 +3124,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [25] = {
         .cardId = 25,
+        .setCode = 'P',
+        .setNumber = 6,
         .name = sCardName_25,
         .species = SPECIES_NIDORAN_F,
         .preEvoSpecies = SPECIES_NONE,
@@ -3106,6 +3156,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [26] = {
         .cardId = 26,
+        .setCode = 'L',
+        .setNumber = 5,
         .name = sCardName_26,
         .species = SPECIES_NIDORAN_F,
         .preEvoSpecies = SPECIES_NONE,
@@ -3136,6 +3188,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [27] = {
         .cardId = 27,
+        .setCode = 'P',
+        .setNumber = 7,
         .name = sCardName_27,
         .species = SPECIES_NIDORINA,
         .preEvoSpecies = SPECIES_NIDORAN_F,
@@ -3166,6 +3220,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [28] = {
         .cardId = 28,
+        .setCode = 'L',
+        .setNumber = 6,
         .name = sCardName_28,
         .species = SPECIES_NIDORINA,
         .preEvoSpecies = SPECIES_NIDORAN_F,
@@ -3196,6 +3252,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [29] = {
         .cardId = 29,
+        .setCode = 'F',
+        .setNumber = 3,
         .name = sCardName_29,
         .species = SPECIES_NIDOQUEEN,
         .preEvoSpecies = SPECIES_NIDORINA,
@@ -3226,6 +3284,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [30] = {
         .cardId = 30,
+        .setCode = 'B',
+        .setNumber = 6,
         .name = sCardName_30,
         .species = SPECIES_NIDORAN_M,
         .preEvoSpecies = SPECIES_NONE,
@@ -3256,6 +3316,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [31] = {
         .cardId = 31,
+        .setCode = 'P',
+        .setNumber = 8,
         .name = sCardName_31,
         .species = SPECIES_NIDORAN_M,
         .preEvoSpecies = SPECIES_NONE,
@@ -3286,6 +3348,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [32] = {
         .cardId = 32,
+        .setCode = 'P',
+        .setNumber = 9,
         .name = sCardName_32,
         .species = SPECIES_NIDORINO,
         .preEvoSpecies = SPECIES_NIDORAN_M,
@@ -3316,6 +3380,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [33] = {
         .cardId = 33,
+        .setCode = 'B',
+        .setNumber = 7,
         .name = sCardName_33,
         .species = SPECIES_NIDORINO,
         .preEvoSpecies = SPECIES_NIDORAN_M,
@@ -3346,6 +3412,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [34] = {
         .cardId = 34,
+        .setCode = 'L',
+        .setNumber = 7,
         .name = sCardName_34,
         .species = SPECIES_NIDOKING,
         .preEvoSpecies = SPECIES_NIDORINO,
@@ -3376,6 +3444,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [35] = {
         .cardId = 35,
+        .setCode = 'A',
+        .setNumber = 4,
         .name = sCardName_35,
         .species = SPECIES_ZUBAT,
         .preEvoSpecies = SPECIES_NONE,
@@ -3406,6 +3476,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [36] = {
         .cardId = 36,
+        .setCode = 'F',
+        .setNumber = 4,
         .name = sCardName_36,
         .species = SPECIES_ZUBAT,
         .preEvoSpecies = SPECIES_NONE,
@@ -3436,6 +3508,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [37] = {
         .cardId = 37,
+        .setCode = 'S',
+        .setNumber = 2,
         .name = sCardName_37,
         .species = SPECIES_ZUBAT,
         .preEvoSpecies = SPECIES_NONE,
@@ -3466,6 +3540,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [38] = {
         .cardId = 38,
+        .setCode = 'F',
+        .setNumber = 5,
         .name = sCardName_38,
         .species = SPECIES_GOLBAT,
         .preEvoSpecies = SPECIES_ZUBAT,
@@ -3496,6 +3572,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [39] = {
         .cardId = 39,
+        .setCode = 'S',
+        .setNumber = 3,
         .name = sCardName_39,
         .species = SPECIES_GOLBAT,
         .preEvoSpecies = SPECIES_ZUBAT,
@@ -3526,6 +3604,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [40] = {
         .cardId = 40,
+        .setCode = 'A',
+        .setNumber = 5,
         .name = sCardName_40,
         .species = SPECIES_GOLBAT,
         .preEvoSpecies = SPECIES_ZUBAT,
@@ -3556,6 +3636,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [41] = {
         .cardId = 41,
+        .setCode = 'F',
+        .setNumber = 6,
         .name = sCardName_41,
         .species = SPECIES_ODDISH,
         .preEvoSpecies = SPECIES_NONE,
@@ -3586,6 +3668,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [42] = {
         .cardId = 42,
+        .setCode = 'A',
+        .setNumber = 6,
         .name = sCardName_42,
         .species = SPECIES_ODDISH,
         .preEvoSpecies = SPECIES_NONE,
@@ -3616,6 +3700,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [43] = {
         .cardId = 43,
+        .setCode = 'F',
+        .setNumber = 7,
         .name = sCardName_43,
         .species = SPECIES_GLOOM,
         .preEvoSpecies = SPECIES_ODDISH,
@@ -3646,6 +3732,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [44] = {
         .cardId = 44,
+        .setCode = 'A',
+        .setNumber = 7,
         .name = sCardName_44,
         .species = SPECIES_GLOOM,
         .preEvoSpecies = SPECIES_ODDISH,
@@ -3676,6 +3764,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [45] = {
         .cardId = 45,
+        .setCode = 'F',
+        .setNumber = 8,
         .name = sCardName_45,
         .species = SPECIES_VILEPLUME,
         .preEvoSpecies = SPECIES_GLOOM,
@@ -3706,6 +3796,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [46] = {
         .cardId = 46,
+        .setCode = 'A',
+        .setNumber = 8,
         .name = sCardName_46,
         .species = SPECIES_VILEPLUME,
         .preEvoSpecies = SPECIES_GLOOM,
@@ -3736,6 +3828,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [47] = {
         .cardId = 47,
+        .setCode = 'P',
+        .setNumber = 10,
         .name = sCardName_47,
         .species = SPECIES_PARAS,
         .preEvoSpecies = SPECIES_NONE,
@@ -3766,6 +3860,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [48] = {
         .cardId = 48,
+        .setCode = 'L',
+        .setNumber = 8,
         .name = sCardName_48,
         .species = SPECIES_PARAS,
         .preEvoSpecies = SPECIES_NONE,
@@ -3796,6 +3892,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [49] = {
         .cardId = 49,
+        .setCode = 'P',
+        .setNumber = 11,
         .name = sCardName_49,
         .species = SPECIES_PARASECT,
         .preEvoSpecies = SPECIES_PARAS,
@@ -3826,6 +3924,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [50] = {
         .cardId = 50,
+        .setCode = 'L',
+        .setNumber = 9,
         .name = sCardName_50,
         .species = SPECIES_PARASECT,
         .preEvoSpecies = SPECIES_PARAS,
@@ -3856,6 +3956,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [51] = {
         .cardId = 51,
+        .setCode = 'P',
+        .setNumber = 12,
         .name = sCardName_51,
         .species = SPECIES_VENONAT,
         .preEvoSpecies = SPECIES_NONE,
@@ -3886,6 +3988,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [52] = {
         .cardId = 52,
+        .setCode = 'B',
+        .setNumber = 8,
         .name = sCardName_52,
         .species = SPECIES_VENONAT,
         .preEvoSpecies = SPECIES_NONE,
@@ -3916,6 +4020,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [53] = {
         .cardId = 53,
+        .setCode = 'P',
+        .setNumber = 13,
         .name = sCardName_53,
         .species = SPECIES_VENOMOTH,
         .preEvoSpecies = SPECIES_VENONAT,
@@ -3946,6 +4052,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [54] = {
         .cardId = 54,
+        .setCode = 'B',
+        .setNumber = 9,
         .name = sCardName_54,
         .species = SPECIES_VENOMOTH,
         .preEvoSpecies = SPECIES_VENONAT,
@@ -3976,6 +4084,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [55] = {
         .cardId = 55,
+        .setCode = 'S',
+        .setNumber = 4,
         .name = sCardName_55,
         .species = SPECIES_BELLSPROUT,
         .preEvoSpecies = SPECIES_NONE,
@@ -4006,6 +4116,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [56] = {
         .cardId = 56,
+        .setCode = 'F',
+        .setNumber = 9,
         .name = sCardName_56,
         .species = SPECIES_BELLSPROUT,
         .preEvoSpecies = SPECIES_NONE,
@@ -4036,6 +4148,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [57] = {
         .cardId = 57,
+        .setCode = 'S',
+        .setNumber = 5,
         .name = sCardName_57,
         .species = SPECIES_WEEPINBELL,
         .preEvoSpecies = SPECIES_BELLSPROUT,
@@ -4066,6 +4180,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [58] = {
         .cardId = 58,
+        .setCode = 'F',
+        .setNumber = 10,
         .name = sCardName_58,
         .species = SPECIES_WEEPINBELL,
         .preEvoSpecies = SPECIES_BELLSPROUT,
@@ -4096,6 +4212,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [59] = {
         .cardId = 59,
+        .setCode = 'F',
+        .setNumber = 11,
         .name = sCardName_59,
         .species = SPECIES_VICTREEBEL,
         .preEvoSpecies = SPECIES_WEEPINBELL,
@@ -4126,6 +4244,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [60] = {
         .cardId = 60,
+        .setCode = 'R',
+        .setNumber = 3,
         .name = sCardName_60,
         .species = SPECIES_GRIMER,
         .preEvoSpecies = SPECIES_NONE,
@@ -4156,6 +4276,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [61] = {
         .cardId = 61,
+        .setCode = 'F',
+        .setNumber = 12,
         .name = sCardName_61,
         .species = SPECIES_GRIMER,
         .preEvoSpecies = SPECIES_NONE,
@@ -4186,6 +4308,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [62] = {
         .cardId = 62,
+        .setCode = 'F',
+        .setNumber = 13,
         .name = sCardName_62,
         .species = SPECIES_MUK,
         .preEvoSpecies = SPECIES_GRIMER,
@@ -4216,6 +4340,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [63] = {
         .cardId = 63,
+        .setCode = 'R',
+        .setNumber = 4,
         .name = sCardName_63,
         .species = SPECIES_MUK,
         .preEvoSpecies = SPECIES_GRIMER,
@@ -4246,6 +4372,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [64] = {
         .cardId = 64,
+        .setCode = 'L',
+        .setNumber = 10,
         .name = sCardName_64,
         .species = SPECIES_EXEGGCUTE,
         .preEvoSpecies = SPECIES_NONE,
@@ -4276,6 +4404,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [65] = {
         .cardId = 65,
+        .setCode = 'L',
+        .setNumber = 11,
         .name = sCardName_65,
         .species = SPECIES_EXEGGUTOR,
         .preEvoSpecies = SPECIES_EXEGGCUTE,
@@ -4306,6 +4436,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [66] = {
         .cardId = 66,
+        .setCode = 'A',
+        .setNumber = 9,
         .name = sCardName_66,
         .species = SPECIES_KOFFING,
         .preEvoSpecies = SPECIES_NONE,
@@ -4336,6 +4468,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [67] = {
         .cardId = 67,
+        .setCode = 'P',
+        .setNumber = 14,
         .name = sCardName_67,
         .species = SPECIES_KOFFING,
         .preEvoSpecies = SPECIES_NONE,
@@ -4366,6 +4500,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [68] = {
         .cardId = 68,
+        .setCode = 'F',
+        .setNumber = 14,
         .name = sCardName_68,
         .species = SPECIES_KOFFING,
         .preEvoSpecies = SPECIES_NONE,
@@ -4396,6 +4532,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [69] = {
         .cardId = 69,
+        .setCode = 'S',
+        .setNumber = 6,
         .name = sCardName_69,
         .species = SPECIES_WEEZING,
         .preEvoSpecies = SPECIES_KOFFING,
@@ -4426,6 +4564,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [70] = {
         .cardId = 70,
+        .setCode = 'F',
+        .setNumber = 15,
         .name = sCardName_70,
         .species = SPECIES_WEEZING,
         .preEvoSpecies = SPECIES_KOFFING,
@@ -4456,6 +4596,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [71] = {
         .cardId = 71,
+        .setCode = 'A',
+        .setNumber = 10,
         .name = sCardName_71,
         .species = SPECIES_WEEZING,
         .preEvoSpecies = SPECIES_KOFFING,
@@ -4486,6 +4628,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [72] = {
         .cardId = 72,
+        .setCode = 'B',
+        .setNumber = 10,
         .name = sCardName_72,
         .species = SPECIES_TANGELA,
         .preEvoSpecies = SPECIES_NONE,
@@ -4516,6 +4660,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [73] = {
         .cardId = 73,
+        .setCode = 'P',
+        .setNumber = 15,
         .name = sCardName_73,
         .species = SPECIES_TANGELA,
         .preEvoSpecies = SPECIES_NONE,
@@ -4546,6 +4692,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [74] = {
         .cardId = 74,
+        .setCode = 'L',
+        .setNumber = 12,
         .name = sCardName_74,
         .species = SPECIES_SCYTHER,
         .preEvoSpecies = SPECIES_NONE,
@@ -4576,6 +4724,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [75] = {
         .cardId = 75,
+        .setCode = 'R',
+        .setNumber = 5,
         .name = sCardName_75,
         .species = SPECIES_SCYTHER,
         .preEvoSpecies = SPECIES_NONE,
@@ -4606,6 +4756,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [76] = {
         .cardId = 76,
+        .setCode = 'A',
+        .setNumber = 11,
         .name = sCardName_76,
         .species = SPECIES_PINSIR,
         .preEvoSpecies = SPECIES_NONE,
@@ -4636,6 +4788,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [77] = {
         .cardId = 77,
+        .setCode = 'F',
+        .setNumber = 16,
         .name = sCardName_77,
         .species = SPECIES_PINSIR,
         .preEvoSpecies = SPECIES_NONE,
@@ -4666,6 +4820,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [78] = {
         .cardId = 78,
+        .setCode = 'R',
+        .setNumber = 6,
         .name = sCardName_78,
         .species = SPECIES_CHARMANDER,
         .preEvoSpecies = SPECIES_NONE,
@@ -4696,6 +4852,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [79] = {
         .cardId = 79,
+        .setCode = 'B',
+        .setNumber = 11,
         .name = sCardName_79,
         .species = SPECIES_CHARMANDER,
         .preEvoSpecies = SPECIES_NONE,
@@ -4726,6 +4884,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [80] = {
         .cardId = 80,
+        .setCode = 'P',
+        .setNumber = 16,
         .name = sCardName_80,
         .species = SPECIES_CHARMANDER,
         .preEvoSpecies = SPECIES_NONE,
@@ -4756,6 +4916,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [81] = {
         .cardId = 81,
+        .setCode = 'B',
+        .setNumber = 12,
         .name = sCardName_81,
         .species = SPECIES_CHARMELEON,
         .preEvoSpecies = SPECIES_CHARMANDER,
@@ -4786,6 +4948,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [82] = {
         .cardId = 82,
+        .setCode = 'R',
+        .setNumber = 7,
         .name = sCardName_82,
         .species = SPECIES_CHARMELEON,
         .preEvoSpecies = SPECIES_CHARMANDER,
@@ -4816,6 +4980,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [83] = {
         .cardId = 83,
+        .setCode = 'B',
+        .setNumber = 13,
         .name = sCardName_83,
         .species = SPECIES_CHARIZARD,
         .preEvoSpecies = SPECIES_CHARMELEON,
@@ -4846,6 +5012,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [84] = {
         .cardId = 84,
+        .setCode = 'M',
+        .setNumber = 3,
         .name = sCardName_84,
         .species = SPECIES_CHARIZARD,
         .preEvoSpecies = SPECIES_CHARMELEON,
@@ -4876,6 +5044,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [85] = {
         .cardId = 85,
+        .setCode = 'R',
+        .setNumber = 8,
         .name = sCardName_85,
         .species = SPECIES_CHARIZARD,
         .preEvoSpecies = SPECIES_CHARMELEON,
@@ -4906,6 +5076,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [86] = {
         .cardId = 86,
+        .setCode = 'B',
+        .setNumber = 14,
         .name = sCardName_86,
         .species = SPECIES_VULPIX,
         .preEvoSpecies = SPECIES_NONE,
@@ -4936,6 +5108,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [87] = {
         .cardId = 87,
+        .setCode = 'P',
+        .setNumber = 17,
         .name = sCardName_87,
         .species = SPECIES_VULPIX,
         .preEvoSpecies = SPECIES_NONE,
@@ -4966,6 +5140,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [88] = {
         .cardId = 88,
+        .setCode = 'B',
+        .setNumber = 15,
         .name = sCardName_88,
         .species = SPECIES_NINETALES,
         .preEvoSpecies = SPECIES_VULPIX,
@@ -4996,6 +5172,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [89] = {
         .cardId = 89,
+        .setCode = 'P',
+        .setNumber = 18,
         .name = sCardName_89,
         .species = SPECIES_NINETALES,
         .preEvoSpecies = SPECIES_VULPIX,
@@ -5026,6 +5204,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [90] = {
         .cardId = 90,
+        .setCode = 'A',
+        .setNumber = 12,
         .name = sCardName_90,
         .species = SPECIES_NINETALES,
         .preEvoSpecies = SPECIES_VULPIX,
@@ -5056,6 +5236,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [91] = {
         .cardId = 91,
+        .setCode = 'B',
+        .setNumber = 16,
         .name = sCardName_91,
         .species = SPECIES_GROWLITHE,
         .preEvoSpecies = SPECIES_NONE,
@@ -5086,6 +5268,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [92] = {
         .cardId = 92,
+        .setCode = 'A',
+        .setNumber = 13,
         .name = sCardName_92,
         .species = SPECIES_GROWLITHE,
         .preEvoSpecies = SPECIES_NONE,
@@ -5116,6 +5300,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [93] = {
         .cardId = 93,
+        .setCode = 'P',
+        .setNumber = 19,
         .name = sCardName_93,
         .species = SPECIES_GROWLITHE,
         .preEvoSpecies = SPECIES_NONE,
@@ -5146,6 +5332,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [94] = {
         .cardId = 94,
+        .setCode = 'M',
+        .setNumber = 4,
         .name = sCardName_94,
         .species = SPECIES_ARCANINE,
         .preEvoSpecies = SPECIES_GROWLITHE,
@@ -5176,6 +5364,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [95] = {
         .cardId = 95,
+        .setCode = 'B',
+        .setNumber = 17,
         .name = sCardName_95,
         .species = SPECIES_ARCANINE,
         .preEvoSpecies = SPECIES_GROWLITHE,
@@ -5206,6 +5396,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [96] = {
         .cardId = 96,
+        .setCode = 'L',
+        .setNumber = 13,
         .name = sCardName_96,
         .species = SPECIES_ARCANINE,
         .preEvoSpecies = SPECIES_GROWLITHE,
@@ -5236,6 +5428,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [97] = {
         .cardId = 97,
+        .setCode = 'S',
+        .setNumber = 7,
         .name = sCardName_97,
         .species = SPECIES_PONYTA,
         .preEvoSpecies = SPECIES_NONE,
@@ -5266,6 +5460,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [98] = {
         .cardId = 98,
+        .setCode = 'B',
+        .setNumber = 18,
         .name = sCardName_98,
         .species = SPECIES_PONYTA,
         .preEvoSpecies = SPECIES_NONE,
@@ -5296,6 +5492,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [99] = {
         .cardId = 99,
+        .setCode = 'R',
+        .setNumber = 9,
         .name = sCardName_99,
         .species = SPECIES_PONYTA,
         .preEvoSpecies = SPECIES_NONE,
@@ -5326,6 +5524,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [100] = {
         .cardId = 100,
+        .setCode = 'S',
+        .setNumber = 8,
         .name = sCardName_100,
         .species = SPECIES_RAPIDASH,
         .preEvoSpecies = SPECIES_PONYTA,
@@ -5356,6 +5556,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [101] = {
         .cardId = 101,
+        .setCode = 'B',
+        .setNumber = 19,
         .name = sCardName_101,
         .species = SPECIES_RAPIDASH,
         .preEvoSpecies = SPECIES_PONYTA,
@@ -5386,6 +5588,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [102] = {
         .cardId = 102,
+        .setCode = 'R',
+        .setNumber = 10,
         .name = sCardName_102,
         .species = SPECIES_RAPIDASH,
         .preEvoSpecies = SPECIES_PONYTA,
@@ -5416,6 +5620,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [103] = {
         .cardId = 103,
+        .setCode = 'L',
+        .setNumber = 14,
         .name = sCardName_103,
         .species = SPECIES_MAGMAR,
         .preEvoSpecies = SPECIES_NONE,
@@ -5446,6 +5652,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [104] = {
         .cardId = 104,
+        .setCode = 'F',
+        .setNumber = 17,
         .name = sCardName_104,
         .species = SPECIES_MAGMAR,
         .preEvoSpecies = SPECIES_NONE,
@@ -5476,6 +5684,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [105] = {
         .cardId = 105,
+        .setCode = 'S',
+        .setNumber = 9,
         .name = sCardName_105,
         .species = SPECIES_MAGMAR,
         .preEvoSpecies = SPECIES_NONE,
@@ -5506,6 +5716,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [106] = {
         .cardId = 106,
+        .setCode = 'R',
+        .setNumber = 11,
         .name = sCardName_106,
         .species = SPECIES_MAGMAR,
         .preEvoSpecies = SPECIES_NONE,
@@ -5536,6 +5748,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [107] = {
         .cardId = 107,
+        .setCode = 'P',
+        .setNumber = 20,
         .name = sCardName_107,
         .species = SPECIES_FLAREON,
         .preEvoSpecies = SPECIES_EEVEE,
@@ -5566,6 +5780,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [108] = {
         .cardId = 108,
+        .setCode = 'L',
+        .setNumber = 15,
         .name = sCardName_108,
         .species = SPECIES_FLAREON,
         .preEvoSpecies = SPECIES_EEVEE,
@@ -5596,6 +5812,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [109] = {
         .cardId = 109,
+        .setCode = 'R',
+        .setNumber = 12,
         .name = sCardName_109,
         .species = SPECIES_FLAREON,
         .preEvoSpecies = SPECIES_EEVEE,
@@ -5626,6 +5844,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [110] = {
         .cardId = 110,
+        .setCode = 'L',
+        .setNumber = 16,
         .name = sCardName_110,
         .species = SPECIES_MOLTRES,
         .preEvoSpecies = SPECIES_NONE,
@@ -5656,6 +5876,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [111] = {
         .cardId = 111,
+        .setCode = 'A',
+        .setNumber = 14,
         .name = sCardName_111,
         .species = SPECIES_MOLTRES,
         .preEvoSpecies = SPECIES_NONE,
@@ -5686,6 +5908,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [112] = {
         .cardId = 112,
+        .setCode = 'M',
+        .setNumber = 5,
         .name = sCardName_112,
         .species = SPECIES_MOLTRES,
         .preEvoSpecies = SPECIES_NONE,
@@ -5716,6 +5940,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [113] = {
         .cardId = 113,
+        .setCode = 'F',
+        .setNumber = 18,
         .name = sCardName_113,
         .species = SPECIES_SQUIRTLE,
         .preEvoSpecies = SPECIES_NONE,
@@ -5746,6 +5972,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [114] = {
         .cardId = 114,
+        .setCode = 'L',
+        .setNumber = 17,
         .name = sCardName_114,
         .species = SPECIES_SQUIRTLE,
         .preEvoSpecies = SPECIES_NONE,
@@ -5776,6 +6004,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [115] = {
         .cardId = 115,
+        .setCode = 'S',
+        .setNumber = 10,
         .name = sCardName_115,
         .species = SPECIES_SQUIRTLE,
         .preEvoSpecies = SPECIES_NONE,
@@ -5806,6 +6036,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [116] = {
         .cardId = 116,
+        .setCode = 'R',
+        .setNumber = 13,
         .name = sCardName_116,
         .species = SPECIES_SQUIRTLE,
         .preEvoSpecies = SPECIES_NONE,
@@ -5836,6 +6068,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [117] = {
         .cardId = 117,
+        .setCode = 'F',
+        .setNumber = 19,
         .name = sCardName_117,
         .species = SPECIES_WARTORTLE,
         .preEvoSpecies = SPECIES_SQUIRTLE,
@@ -5866,6 +6100,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [118] = {
         .cardId = 118,
+        .setCode = 'L',
+        .setNumber = 18,
         .name = sCardName_118,
         .species = SPECIES_WARTORTLE,
         .preEvoSpecies = SPECIES_SQUIRTLE,
@@ -5896,6 +6132,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [119] = {
         .cardId = 119,
+        .setCode = 'R',
+        .setNumber = 14,
         .name = sCardName_119,
         .species = SPECIES_WARTORTLE,
         .preEvoSpecies = SPECIES_SQUIRTLE,
@@ -5926,6 +6164,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [120] = {
         .cardId = 120,
+        .setCode = 'L',
+        .setNumber = 19,
         .name = sCardName_120,
         .species = SPECIES_BLASTOISE,
         .preEvoSpecies = SPECIES_WARTORTLE,
@@ -5956,6 +6196,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [121] = {
         .cardId = 121,
+        .setCode = 'M',
+        .setNumber = 6,
         .name = sCardName_121,
         .species = SPECIES_BLASTOISE,
         .preEvoSpecies = SPECIES_WARTORTLE,
@@ -5986,6 +6228,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [122] = {
         .cardId = 122,
+        .setCode = 'R',
+        .setNumber = 15,
         .name = sCardName_122,
         .species = SPECIES_BLASTOISE,
         .preEvoSpecies = SPECIES_WARTORTLE,
@@ -6016,6 +6260,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [123] = {
         .cardId = 123,
+        .setCode = 'F',
+        .setNumber = 20,
         .name = sCardName_123,
         .species = SPECIES_PSYDUCK,
         .preEvoSpecies = SPECIES_NONE,
@@ -6046,6 +6292,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [124] = {
         .cardId = 124,
+        .setCode = 'A',
+        .setNumber = 15,
         .name = sCardName_124,
         .species = SPECIES_PSYDUCK,
         .preEvoSpecies = SPECIES_NONE,
@@ -6076,6 +6324,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [125] = {
         .cardId = 125,
+        .setCode = 'S',
+        .setNumber = 11,
         .name = sCardName_125,
         .species = SPECIES_GOLDUCK,
         .preEvoSpecies = SPECIES_PSYDUCK,
@@ -6106,6 +6356,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [126] = {
         .cardId = 126,
+        .setCode = 'F',
+        .setNumber = 21,
         .name = sCardName_126,
         .species = SPECIES_GOLDUCK,
         .preEvoSpecies = SPECIES_PSYDUCK,
@@ -6136,6 +6388,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [127] = {
         .cardId = 127,
+        .setCode = 'A',
+        .setNumber = 16,
         .name = sCardName_127,
         .species = SPECIES_GOLDUCK,
         .preEvoSpecies = SPECIES_PSYDUCK,
@@ -6166,6 +6420,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [128] = {
         .cardId = 128,
+        .setCode = 'F',
+        .setNumber = 22,
         .name = sCardName_128,
         .species = SPECIES_POLIWAG,
         .preEvoSpecies = SPECIES_NONE,
@@ -6196,6 +6452,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [129] = {
         .cardId = 129,
+        .setCode = 'S',
+        .setNumber = 12,
         .name = sCardName_129,
         .species = SPECIES_POLIWAG,
         .preEvoSpecies = SPECIES_NONE,
@@ -6226,6 +6484,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [130] = {
         .cardId = 130,
+        .setCode = 'S',
+        .setNumber = 13,
         .name = sCardName_130,
         .species = SPECIES_POLIWHIRL,
         .preEvoSpecies = SPECIES_POLIWAG,
@@ -6256,6 +6516,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [131] = {
         .cardId = 131,
+        .setCode = 'F',
+        .setNumber = 23,
         .name = sCardName_131,
         .species = SPECIES_POLIWHIRL,
         .preEvoSpecies = SPECIES_POLIWAG,
@@ -6286,6 +6548,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [132] = {
         .cardId = 132,
+        .setCode = 'F',
+        .setNumber = 24,
         .name = sCardName_132,
         .species = SPECIES_POLIWRATH,
         .preEvoSpecies = SPECIES_POLIWHIRL,
@@ -6316,6 +6580,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [133] = {
         .cardId = 133,
+        .setCode = 'S',
+        .setNumber = 14,
         .name = sCardName_133,
         .species = SPECIES_POLIWRATH,
         .preEvoSpecies = SPECIES_POLIWHIRL,
@@ -6346,6 +6612,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [134] = {
         .cardId = 134,
+        .setCode = 'L',
+        .setNumber = 20,
         .name = sCardName_134,
         .species = SPECIES_TENTACOOL,
         .preEvoSpecies = SPECIES_NONE,
@@ -6376,6 +6644,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [135] = {
         .cardId = 135,
+        .setCode = 'L',
+        .setNumber = 21,
         .name = sCardName_135,
         .species = SPECIES_TENTACRUEL,
         .preEvoSpecies = SPECIES_TENTACOOL,
@@ -6406,6 +6676,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [136] = {
         .cardId = 136,
+        .setCode = 'S',
+        .setNumber = 15,
         .name = sCardName_136,
         .species = SPECIES_SEEL,
         .preEvoSpecies = SPECIES_NONE,
@@ -6436,6 +6708,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [137] = {
         .cardId = 137,
+        .setCode = 'B',
+        .setNumber = 20,
         .name = sCardName_137,
         .species = SPECIES_SEEL,
         .preEvoSpecies = SPECIES_NONE,
@@ -6466,6 +6740,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [138] = {
         .cardId = 138,
+        .setCode = 'S',
+        .setNumber = 16,
         .name = sCardName_138,
         .species = SPECIES_DEWGONG,
         .preEvoSpecies = SPECIES_SEEL,
@@ -6496,6 +6772,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [139] = {
         .cardId = 139,
+        .setCode = 'B',
+        .setNumber = 21,
         .name = sCardName_139,
         .species = SPECIES_DEWGONG,
         .preEvoSpecies = SPECIES_SEEL,
@@ -6526,6 +6804,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [140] = {
         .cardId = 140,
+        .setCode = 'L',
+        .setNumber = 22,
         .name = sCardName_140,
         .species = SPECIES_SHELLDER,
         .preEvoSpecies = SPECIES_NONE,
@@ -6556,6 +6836,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [141] = {
         .cardId = 141,
+        .setCode = 'P',
+        .setNumber = 21,
         .name = sCardName_141,
         .species = SPECIES_SHELLDER,
         .preEvoSpecies = SPECIES_NONE,
@@ -6586,6 +6868,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [142] = {
         .cardId = 142,
+        .setCode = 'L',
+        .setNumber = 23,
         .name = sCardName_142,
         .species = SPECIES_CLOYSTER,
         .preEvoSpecies = SPECIES_SHELLDER,
@@ -6616,6 +6900,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [143] = {
         .cardId = 143,
+        .setCode = 'P',
+        .setNumber = 22,
         .name = sCardName_143,
         .species = SPECIES_KRABBY,
         .preEvoSpecies = SPECIES_NONE,
@@ -6646,6 +6932,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [144] = {
         .cardId = 144,
+        .setCode = 'B',
+        .setNumber = 22,
         .name = sCardName_144,
         .species = SPECIES_KRABBY,
         .preEvoSpecies = SPECIES_NONE,
@@ -6676,6 +6964,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [145] = {
         .cardId = 145,
+        .setCode = 'B',
+        .setNumber = 23,
         .name = sCardName_145,
         .species = SPECIES_KINGLER,
         .preEvoSpecies = SPECIES_KRABBY,
@@ -6706,6 +6996,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [146] = {
         .cardId = 146,
+        .setCode = 'P',
+        .setNumber = 23,
         .name = sCardName_146,
         .species = SPECIES_KINGLER,
         .preEvoSpecies = SPECIES_KRABBY,
@@ -6736,6 +7028,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [147] = {
         .cardId = 147,
+        .setCode = 'F',
+        .setNumber = 25,
         .name = sCardName_147,
         .species = SPECIES_HORSEA,
         .preEvoSpecies = SPECIES_NONE,
@@ -6766,6 +7060,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [148] = {
         .cardId = 148,
+        .setCode = 'S',
+        .setNumber = 17,
         .name = sCardName_148,
         .species = SPECIES_HORSEA,
         .preEvoSpecies = SPECIES_NONE,
@@ -6796,6 +7092,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [149] = {
         .cardId = 149,
+        .setCode = 'F',
+        .setNumber = 26,
         .name = sCardName_149,
         .species = SPECIES_SEADRA,
         .preEvoSpecies = SPECIES_HORSEA,
@@ -6826,6 +7124,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [150] = {
         .cardId = 150,
+        .setCode = 'S',
+        .setNumber = 18,
         .name = sCardName_150,
         .species = SPECIES_SEADRA,
         .preEvoSpecies = SPECIES_HORSEA,
@@ -6856,6 +7156,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [151] = {
         .cardId = 151,
+        .setCode = 'L',
+        .setNumber = 24,
         .name = sCardName_151,
         .species = SPECIES_GOLDEEN,
         .preEvoSpecies = SPECIES_NONE,
@@ -6886,6 +7188,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [152] = {
         .cardId = 152,
+        .setCode = 'L',
+        .setNumber = 25,
         .name = sCardName_152,
         .species = SPECIES_SEAKING,
         .preEvoSpecies = SPECIES_GOLDEEN,
@@ -6916,6 +7220,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [153] = {
         .cardId = 153,
+        .setCode = 'B',
+        .setNumber = 24,
         .name = sCardName_153,
         .species = SPECIES_STARYU,
         .preEvoSpecies = SPECIES_NONE,
@@ -6946,6 +7252,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [154] = {
         .cardId = 154,
+        .setCode = 'P',
+        .setNumber = 24,
         .name = sCardName_154,
         .species = SPECIES_STARYU,
         .preEvoSpecies = SPECIES_NONE,
@@ -6976,6 +7284,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [155] = {
         .cardId = 155,
+        .setCode = 'B',
+        .setNumber = 25,
         .name = sCardName_155,
         .species = SPECIES_STARMIE,
         .preEvoSpecies = SPECIES_STARYU,
@@ -7006,6 +7316,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [156] = {
         .cardId = 156,
+        .setCode = 'A',
+        .setNumber = 17,
         .name = sCardName_156,
         .species = SPECIES_STARMIE,
         .preEvoSpecies = SPECIES_STARYU,
@@ -7036,6 +7348,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [157] = {
         .cardId = 157,
+        .setCode = 'R',
+        .setNumber = 16,
         .name = sCardName_157,
         .species = SPECIES_MAGIKARP,
         .preEvoSpecies = SPECIES_NONE,
@@ -7066,6 +7380,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [158] = {
         .cardId = 158,
+        .setCode = 'B',
+        .setNumber = 26,
         .name = sCardName_158,
         .species = SPECIES_MAGIKARP,
         .preEvoSpecies = SPECIES_NONE,
@@ -7096,6 +7412,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [159] = {
         .cardId = 159,
+        .setCode = 'M',
+        .setNumber = 7,
         .name = sCardName_159,
         .species = SPECIES_MAGIKARP,
         .preEvoSpecies = SPECIES_NONE,
@@ -7126,6 +7444,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [160] = {
         .cardId = 160,
+        .setCode = 'B',
+        .setNumber = 27,
         .name = sCardName_160,
         .species = SPECIES_GYARADOS,
         .preEvoSpecies = SPECIES_MAGIKARP,
@@ -7156,6 +7476,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [161] = {
         .cardId = 161,
+        .setCode = 'R',
+        .setNumber = 17,
         .name = sCardName_161,
         .species = SPECIES_GYARADOS,
         .preEvoSpecies = SPECIES_MAGIKARP,
@@ -7186,6 +7508,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [162] = {
         .cardId = 162,
+        .setCode = 'L',
+        .setNumber = 26,
         .name = sCardName_162,
         .species = SPECIES_LAPRAS,
         .preEvoSpecies = SPECIES_NONE,
@@ -7216,6 +7540,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [163] = {
         .cardId = 163,
+        .setCode = 'S',
+        .setNumber = 19,
         .name = sCardName_163,
         .species = SPECIES_LAPRAS,
         .preEvoSpecies = SPECIES_NONE,
@@ -7246,6 +7572,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [164] = {
         .cardId = 164,
+        .setCode = 'P',
+        .setNumber = 25,
         .name = sCardName_164,
         .species = SPECIES_VAPOREON,
         .preEvoSpecies = SPECIES_EEVEE,
@@ -7276,6 +7604,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [165] = {
         .cardId = 165,
+        .setCode = 'L',
+        .setNumber = 27,
         .name = sCardName_165,
         .species = SPECIES_VAPOREON,
         .preEvoSpecies = SPECIES_EEVEE,
@@ -7306,6 +7636,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [166] = {
         .cardId = 166,
+        .setCode = 'R',
+        .setNumber = 18,
         .name = sCardName_166,
         .species = SPECIES_VAPOREON,
         .preEvoSpecies = SPECIES_EEVEE,
@@ -7336,6 +7668,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [167] = {
         .cardId = 167,
+        .setCode = 'F',
+        .setNumber = 27,
         .name = sCardName_167,
         .species = SPECIES_OMANYTE,
         .preEvoSpecies = SPECIES_NONE,
@@ -7366,6 +7700,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [168] = {
         .cardId = 168,
+        .setCode = 'R',
+        .setNumber = 19,
         .name = sCardName_168,
         .species = SPECIES_OMANYTE,
         .preEvoSpecies = SPECIES_NONE,
@@ -7396,6 +7732,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [169] = {
         .cardId = 169,
+        .setCode = 'S',
+        .setNumber = 20,
         .name = sCardName_169,
         .species = SPECIES_OMANYTE,
         .preEvoSpecies = SPECIES_NONE,
@@ -7426,6 +7764,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [170] = {
         .cardId = 170,
+        .setCode = 'F',
+        .setNumber = 28,
         .name = sCardName_170,
         .species = SPECIES_OMASTAR,
         .preEvoSpecies = SPECIES_OMANYTE,
@@ -7456,6 +7796,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [171] = {
         .cardId = 171,
+        .setCode = 'M',
+        .setNumber = 8,
         .name = sCardName_171,
         .species = SPECIES_OMASTAR,
         .preEvoSpecies = SPECIES_OMANYTE,
@@ -7486,6 +7828,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [172] = {
         .cardId = 172,
+        .setCode = 'A',
+        .setNumber = 18,
         .name = sCardName_172,
         .species = SPECIES_ARTICUNO,
         .preEvoSpecies = SPECIES_NONE,
@@ -7516,6 +7860,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [173] = {
         .cardId = 173,
+        .setCode = 'F',
+        .setNumber = 29,
         .name = sCardName_173,
         .species = SPECIES_ARTICUNO,
         .preEvoSpecies = SPECIES_NONE,
@@ -7546,6 +7892,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [174] = {
         .cardId = 174,
+        .setCode = 'M',
+        .setNumber = 9,
         .name = sCardName_174,
         .species = SPECIES_ARTICUNO,
         .preEvoSpecies = SPECIES_NONE,
@@ -7576,6 +7924,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [175] = {
         .cardId = 175,
+        .setCode = 'M',
+        .setNumber = 10,
         .name = sCardName_175,
         .species = SPECIES_MARILL,
         .preEvoSpecies = SPECIES_NONE,
@@ -7606,6 +7956,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [176] = {
         .cardId = 176,
+        .setCode = 'S',
+        .setNumber = 21,
         .name = sCardName_176,
         .species = SPECIES_PIKACHU,
         .preEvoSpecies = SPECIES_NONE,
@@ -7636,6 +7988,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [177] = {
         .cardId = 177,
+        .setCode = 'B',
+        .setNumber = 28,
         .name = sCardName_177,
         .species = SPECIES_PIKACHU,
         .preEvoSpecies = SPECIES_NONE,
@@ -7666,6 +8020,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [178] = {
         .cardId = 178,
+        .setCode = 'M',
+        .setNumber = 11,
         .name = sCardName_178,
         .species = SPECIES_PIKACHU,
         .preEvoSpecies = SPECIES_NONE,
@@ -7696,6 +8052,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [179] = {
         .cardId = 179,
+        .setCode = 'F',
+        .setNumber = 30,
         .name = sCardName_179,
         .species = SPECIES_PIKACHU,
         .preEvoSpecies = SPECIES_NONE,
@@ -7726,6 +8084,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [180] = {
         .cardId = 180,
+        .setCode = 'M',
+        .setNumber = 12,
         .name = sCardName_180,
         .species = SPECIES_PIKACHU,
         .preEvoSpecies = SPECIES_NONE,
@@ -7756,6 +8116,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [181] = {
         .cardId = 181,
+        .setCode = 'M',
+        .setNumber = 13,
         .name = sCardName_181,
         .species = SPECIES_PIKACHU,
         .preEvoSpecies = SPECIES_NONE,
@@ -7786,6 +8148,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [182] = {
         .cardId = 182,
+        .setCode = 'M',
+        .setNumber = 14,
         .name = sCardName_182,
         .species = SPECIES_PIKACHU,
         .preEvoSpecies = SPECIES_NONE,
@@ -7816,6 +8180,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [183] = {
         .cardId = 183,
+        .setCode = 'M',
+        .setNumber = 15,
         .name = sCardName_183,
         .species = SPECIES_PIKACHU,
         .preEvoSpecies = SPECIES_NONE,
@@ -7846,6 +8212,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [184] = {
         .cardId = 184,
+        .setCode = 'M',
+        .setNumber = 16,
         .name = sCardName_184,
         .species = SPECIES_PIKACHU,
         .preEvoSpecies = SPECIES_NONE,
@@ -7876,6 +8244,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [185] = {
         .cardId = 185,
+        .setCode = 'M',
+        .setNumber = 17,
         .name = sCardName_185,
         .species = SPECIES_PIKACHU,
         .preEvoSpecies = SPECIES_NONE,
@@ -7906,6 +8276,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [186] = {
         .cardId = 186,
+        .setCode = 'S',
+        .setNumber = 22,
         .name = sCardName_186,
         .species = SPECIES_RAICHU,
         .preEvoSpecies = SPECIES_PIKACHU,
@@ -7936,6 +8308,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [187] = {
         .cardId = 187,
+        .setCode = 'B',
+        .setNumber = 29,
         .name = sCardName_187,
         .species = SPECIES_RAICHU,
         .preEvoSpecies = SPECIES_PIKACHU,
@@ -7966,6 +8340,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [188] = {
         .cardId = 188,
+        .setCode = 'P',
+        .setNumber = 26,
         .name = sCardName_188,
         .species = SPECIES_RAICHU,
         .preEvoSpecies = SPECIES_PIKACHU,
@@ -7996,6 +8372,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [189] = {
         .cardId = 189,
+        .setCode = 'F',
+        .setNumber = 31,
         .name = sCardName_189,
         .species = SPECIES_RAICHU,
         .preEvoSpecies = SPECIES_PIKACHU,
@@ -8026,6 +8404,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [190] = {
         .cardId = 190,
+        .setCode = 'A',
+        .setNumber = 19,
         .name = sCardName_190,
         .species = SPECIES_RAICHU,
         .preEvoSpecies = SPECIES_PIKACHU,
@@ -8056,6 +8436,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [191] = {
         .cardId = 191,
+        .setCode = 'R',
+        .setNumber = 20,
         .name = sCardName_191,
         .species = SPECIES_MAGNEMITE,
         .preEvoSpecies = SPECIES_NONE,
@@ -8086,6 +8468,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [192] = {
         .cardId = 192,
+        .setCode = 'P',
+        .setNumber = 27,
         .name = sCardName_192,
         .species = SPECIES_MAGNEMITE,
         .preEvoSpecies = SPECIES_NONE,
@@ -8116,6 +8500,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [193] = {
         .cardId = 193,
+        .setCode = 'L',
+        .setNumber = 28,
         .name = sCardName_193,
         .species = SPECIES_MAGNEMITE,
         .preEvoSpecies = SPECIES_NONE,
@@ -8146,6 +8532,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [194] = {
         .cardId = 194,
+        .setCode = 'S',
+        .setNumber = 23,
         .name = sCardName_194,
         .species = SPECIES_MAGNEMITE,
         .preEvoSpecies = SPECIES_NONE,
@@ -8176,6 +8564,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [195] = {
         .cardId = 195,
+        .setCode = 'P',
+        .setNumber = 28,
         .name = sCardName_195,
         .species = SPECIES_MAGNETON,
         .preEvoSpecies = SPECIES_MAGNEMITE,
@@ -8206,6 +8596,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [196] = {
         .cardId = 196,
+        .setCode = 'L',
+        .setNumber = 29,
         .name = sCardName_196,
         .species = SPECIES_MAGNETON,
         .preEvoSpecies = SPECIES_MAGNEMITE,
@@ -8236,6 +8628,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [197] = {
         .cardId = 197,
+        .setCode = 'S',
+        .setNumber = 24,
         .name = sCardName_197,
         .species = SPECIES_MAGNETON,
         .preEvoSpecies = SPECIES_MAGNEMITE,
@@ -8266,6 +8660,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [198] = {
         .cardId = 198,
+        .setCode = 'R',
+        .setNumber = 21,
         .name = sCardName_198,
         .species = SPECIES_MAGNETON,
         .preEvoSpecies = SPECIES_MAGNEMITE,
@@ -8296,6 +8692,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [199] = {
         .cardId = 199,
+        .setCode = 'S',
+        .setNumber = 25,
         .name = sCardName_199,
         .species = SPECIES_VOLTORB,
         .preEvoSpecies = SPECIES_NONE,
@@ -8326,6 +8724,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [200] = {
         .cardId = 200,
+        .setCode = 'F',
+        .setNumber = 32,
         .name = sCardName_200,
         .species = SPECIES_VOLTORB,
         .preEvoSpecies = SPECIES_NONE,
@@ -8356,6 +8756,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [201] = {
         .cardId = 201,
+        .setCode = 'R',
+        .setNumber = 22,
         .name = sCardName_201,
         .species = SPECIES_VOLTORB,
         .preEvoSpecies = SPECIES_NONE,
@@ -8386,6 +8788,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [202] = {
         .cardId = 202,
+        .setCode = 'F',
+        .setNumber = 33,
         .name = sCardName_202,
         .species = SPECIES_ELECTRODE,
         .preEvoSpecies = SPECIES_VOLTORB,
@@ -8416,6 +8820,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [203] = {
         .cardId = 203,
+        .setCode = 'S',
+        .setNumber = 26,
         .name = sCardName_203,
         .species = SPECIES_ELECTRODE,
         .preEvoSpecies = SPECIES_VOLTORB,
@@ -8446,6 +8852,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [204] = {
         .cardId = 204,
+        .setCode = 'R',
+        .setNumber = 23,
         .name = sCardName_204,
         .species = SPECIES_ELECTRODE,
         .preEvoSpecies = SPECIES_VOLTORB,
@@ -8476,6 +8884,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [205] = {
         .cardId = 205,
+        .setCode = 'M',
+        .setNumber = 18,
         .name = sCardName_205,
         .species = SPECIES_ELECTABUZZ,
         .preEvoSpecies = SPECIES_NONE,
@@ -8506,6 +8916,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [206] = {
         .cardId = 206,
+        .setCode = 'B',
+        .setNumber = 30,
         .name = sCardName_206,
         .species = SPECIES_ELECTABUZZ,
         .preEvoSpecies = SPECIES_NONE,
@@ -8536,6 +8948,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [207] = {
         .cardId = 207,
+        .setCode = 'L',
+        .setNumber = 30,
         .name = sCardName_207,
         .species = SPECIES_ELECTABUZZ,
         .preEvoSpecies = SPECIES_NONE,
@@ -8566,6 +8980,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [208] = {
         .cardId = 208,
+        .setCode = 'P',
+        .setNumber = 29,
         .name = sCardName_208,
         .species = SPECIES_JOLTEON,
         .preEvoSpecies = SPECIES_EEVEE,
@@ -8596,6 +9012,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [209] = {
         .cardId = 209,
+        .setCode = 'L',
+        .setNumber = 31,
         .name = sCardName_209,
         .species = SPECIES_JOLTEON,
         .preEvoSpecies = SPECIES_EEVEE,
@@ -8626,6 +9044,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [210] = {
         .cardId = 210,
+        .setCode = 'R',
+        .setNumber = 24,
         .name = sCardName_210,
         .species = SPECIES_JOLTEON,
         .preEvoSpecies = SPECIES_EEVEE,
@@ -8656,6 +9076,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [211] = {
         .cardId = 211,
+        .setCode = 'A',
+        .setNumber = 20,
         .name = sCardName_211,
         .species = SPECIES_ZAPDOS,
         .preEvoSpecies = SPECIES_NONE,
@@ -8686,6 +9108,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [212] = {
         .cardId = 212,
+        .setCode = 'S',
+        .setNumber = 27,
         .name = sCardName_212,
         .species = SPECIES_ZAPDOS,
         .preEvoSpecies = SPECIES_NONE,
@@ -8716,6 +9140,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [213] = {
         .cardId = 213,
+        .setCode = 'B',
+        .setNumber = 31,
         .name = sCardName_213,
         .species = SPECIES_ZAPDOS,
         .preEvoSpecies = SPECIES_NONE,
@@ -8746,6 +9172,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [214] = {
         .cardId = 214,
+        .setCode = 'M',
+        .setNumber = 19,
         .name = sCardName_214,
         .species = SPECIES_ZAPDOS,
         .preEvoSpecies = SPECIES_NONE,
@@ -8776,6 +9204,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [215] = {
         .cardId = 215,
+        .setCode = 'L',
+        .setNumber = 32,
         .name = sCardName_215,
         .species = SPECIES_SANDSHREW,
         .preEvoSpecies = SPECIES_NONE,
@@ -8806,6 +9236,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [216] = {
         .cardId = 216,
+        .setCode = 'S',
+        .setNumber = 28,
         .name = sCardName_216,
         .species = SPECIES_SANDSHREW,
         .preEvoSpecies = SPECIES_NONE,
@@ -8836,6 +9268,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [217] = {
         .cardId = 217,
+        .setCode = 'L',
+        .setNumber = 33,
         .name = sCardName_217,
         .species = SPECIES_SANDSLASH,
         .preEvoSpecies = SPECIES_SANDSHREW,
@@ -8866,6 +9300,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [218] = {
         .cardId = 218,
+        .setCode = 'S',
+        .setNumber = 29,
         .name = sCardName_218,
         .species = SPECIES_SANDSLASH,
         .preEvoSpecies = SPECIES_SANDSHREW,
@@ -8896,6 +9332,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [219] = {
         .cardId = 219,
+        .setCode = 'B',
+        .setNumber = 32,
         .name = sCardName_219,
         .species = SPECIES_DIGLETT,
         .preEvoSpecies = SPECIES_NONE,
@@ -8926,6 +9364,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [220] = {
         .cardId = 220,
+        .setCode = 'R',
+        .setNumber = 25,
         .name = sCardName_220,
         .species = SPECIES_DIGLETT,
         .preEvoSpecies = SPECIES_NONE,
@@ -8956,6 +9396,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [221] = {
         .cardId = 221,
+        .setCode = 'M',
+        .setNumber = 20,
         .name = sCardName_221,
         .species = SPECIES_DIGLETT,
         .preEvoSpecies = SPECIES_NONE,
@@ -8986,6 +9428,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [222] = {
         .cardId = 222,
+        .setCode = 'B',
+        .setNumber = 33,
         .name = sCardName_222,
         .species = SPECIES_DUGTRIO,
         .preEvoSpecies = SPECIES_DIGLETT,
@@ -9016,6 +9460,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [223] = {
         .cardId = 223,
+        .setCode = 'M',
+        .setNumber = 21,
         .name = sCardName_223,
         .species = SPECIES_DUGTRIO,
         .preEvoSpecies = SPECIES_DIGLETT,
@@ -9046,6 +9492,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [224] = {
         .cardId = 224,
+        .setCode = 'R',
+        .setNumber = 26,
         .name = sCardName_224,
         .species = SPECIES_DUGTRIO,
         .preEvoSpecies = SPECIES_DIGLETT,
@@ -9076,6 +9524,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [225] = {
         .cardId = 225,
+        .setCode = 'F',
+        .setNumber = 34,
         .name = sCardName_225,
         .species = SPECIES_MANKEY,
         .preEvoSpecies = SPECIES_NONE,
@@ -9106,6 +9556,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [226] = {
         .cardId = 226,
+        .setCode = 'M',
+        .setNumber = 22,
         .name = sCardName_226,
         .species = SPECIES_MANKEY,
         .preEvoSpecies = SPECIES_NONE,
@@ -9136,6 +9588,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [227] = {
         .cardId = 227,
+        .setCode = 'R',
+        .setNumber = 27,
         .name = sCardName_227,
         .species = SPECIES_MANKEY,
         .preEvoSpecies = SPECIES_NONE,
@@ -9166,6 +9620,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [228] = {
         .cardId = 228,
+        .setCode = 'F',
+        .setNumber = 35,
         .name = sCardName_228,
         .species = SPECIES_PRIMEAPE,
         .preEvoSpecies = SPECIES_MANKEY,
@@ -9196,6 +9652,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [229] = {
         .cardId = 229,
+        .setCode = 'R',
+        .setNumber = 28,
         .name = sCardName_229,
         .species = SPECIES_PRIMEAPE,
         .preEvoSpecies = SPECIES_MANKEY,
@@ -9226,6 +9684,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [230] = {
         .cardId = 230,
+        .setCode = 'S',
+        .setNumber = 30,
         .name = sCardName_230,
         .species = SPECIES_MACHOP,
         .preEvoSpecies = SPECIES_NONE,
@@ -9256,6 +9716,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [231] = {
         .cardId = 231,
+        .setCode = 'B',
+        .setNumber = 34,
         .name = sCardName_231,
         .species = SPECIES_MACHOP,
         .preEvoSpecies = SPECIES_NONE,
@@ -9286,6 +9748,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [232] = {
         .cardId = 232,
+        .setCode = 'R',
+        .setNumber = 29,
         .name = sCardName_232,
         .species = SPECIES_MACHOP,
         .preEvoSpecies = SPECIES_NONE,
@@ -9316,6 +9780,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [233] = {
         .cardId = 233,
+        .setCode = 'F',
+        .setNumber = 36,
         .name = sCardName_233,
         .species = SPECIES_MACHOKE,
         .preEvoSpecies = SPECIES_MACHOP,
@@ -9346,6 +9812,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [234] = {
         .cardId = 234,
+        .setCode = 'S',
+        .setNumber = 31,
         .name = sCardName_234,
         .species = SPECIES_MACHOKE,
         .preEvoSpecies = SPECIES_MACHOP,
@@ -9376,6 +9844,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [235] = {
         .cardId = 235,
+        .setCode = 'B',
+        .setNumber = 35,
         .name = sCardName_235,
         .species = SPECIES_MACHOKE,
         .preEvoSpecies = SPECIES_MACHOP,
@@ -9406,6 +9876,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [236] = {
         .cardId = 236,
+        .setCode = 'R',
+        .setNumber = 30,
         .name = sCardName_236,
         .species = SPECIES_MACHOKE,
         .preEvoSpecies = SPECIES_MACHOP,
@@ -9436,6 +9908,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [237] = {
         .cardId = 237,
+        .setCode = 'M',
+        .setNumber = 23,
         .name = sCardName_237,
         .species = SPECIES_MACHAMP,
         .preEvoSpecies = SPECIES_MACHOKE,
@@ -9466,6 +9940,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [238] = {
         .cardId = 238,
+        .setCode = 'B',
+        .setNumber = 36,
         .name = sCardName_238,
         .species = SPECIES_MACHAMP,
         .preEvoSpecies = SPECIES_MACHOKE,
@@ -9496,6 +9972,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [239] = {
         .cardId = 239,
+        .setCode = 'R',
+        .setNumber = 31,
         .name = sCardName_239,
         .species = SPECIES_MACHAMP,
         .preEvoSpecies = SPECIES_MACHOKE,
@@ -9526,6 +10004,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [240] = {
         .cardId = 240,
+        .setCode = 'L',
+        .setNumber = 34,
         .name = sCardName_240,
         .species = SPECIES_GEODUDE,
         .preEvoSpecies = SPECIES_NONE,
@@ -9556,6 +10036,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [241] = {
         .cardId = 241,
+        .setCode = 'S',
+        .setNumber = 32,
         .name = sCardName_241,
         .species = SPECIES_GEODUDE,
         .preEvoSpecies = SPECIES_NONE,
@@ -9586,6 +10068,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [242] = {
         .cardId = 242,
+        .setCode = 'P',
+        .setNumber = 30,
         .name = sCardName_242,
         .species = SPECIES_GRAVELER,
         .preEvoSpecies = SPECIES_GEODUDE,
@@ -9616,6 +10100,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [243] = {
         .cardId = 243,
+        .setCode = 'S',
+        .setNumber = 33,
         .name = sCardName_243,
         .species = SPECIES_GRAVELER,
         .preEvoSpecies = SPECIES_GEODUDE,
@@ -9646,6 +10132,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [244] = {
         .cardId = 244,
+        .setCode = 'L',
+        .setNumber = 35,
         .name = sCardName_244,
         .species = SPECIES_GRAVELER,
         .preEvoSpecies = SPECIES_GEODUDE,
@@ -9676,6 +10164,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [245] = {
         .cardId = 245,
+        .setCode = 'F',
+        .setNumber = 37,
         .name = sCardName_245,
         .species = SPECIES_GOLEM,
         .preEvoSpecies = SPECIES_GRAVELER,
@@ -9706,6 +10196,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [246] = {
         .cardId = 246,
+        .setCode = 'M',
+        .setNumber = 24,
         .name = sCardName_246,
         .species = SPECIES_GOLEM,
         .preEvoSpecies = SPECIES_GRAVELER,
@@ -9736,6 +10228,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [247] = {
         .cardId = 247,
+        .setCode = 'B',
+        .setNumber = 37,
         .name = sCardName_247,
         .species = SPECIES_ONIX,
         .preEvoSpecies = SPECIES_NONE,
@@ -9766,6 +10260,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [248] = {
         .cardId = 248,
+        .setCode = 'A',
+        .setNumber = 21,
         .name = sCardName_248,
         .species = SPECIES_ONIX,
         .preEvoSpecies = SPECIES_NONE,
@@ -9796,6 +10292,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [249] = {
         .cardId = 249,
+        .setCode = 'S',
+        .setNumber = 34,
         .name = sCardName_249,
         .species = SPECIES_CUBONE,
         .preEvoSpecies = SPECIES_NONE,
@@ -9826,6 +10324,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [250] = {
         .cardId = 250,
+        .setCode = 'L',
+        .setNumber = 36,
         .name = sCardName_250,
         .species = SPECIES_CUBONE,
         .preEvoSpecies = SPECIES_NONE,
@@ -9856,6 +10356,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [251] = {
         .cardId = 251,
+        .setCode = 'S',
+        .setNumber = 35,
         .name = sCardName_251,
         .species = SPECIES_MAROWAK,
         .preEvoSpecies = SPECIES_CUBONE,
@@ -9886,6 +10388,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [252] = {
         .cardId = 252,
+        .setCode = 'L',
+        .setNumber = 37,
         .name = sCardName_252,
         .species = SPECIES_MAROWAK,
         .preEvoSpecies = SPECIES_CUBONE,
@@ -9916,6 +10420,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [253] = {
         .cardId = 253,
+        .setCode = 'A',
+        .setNumber = 22,
         .name = sCardName_253,
         .species = SPECIES_MAROWAK,
         .preEvoSpecies = SPECIES_CUBONE,
@@ -9946,6 +10452,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [254] = {
         .cardId = 254,
+        .setCode = 'L',
+        .setNumber = 38,
         .name = sCardName_254,
         .species = SPECIES_HITMONLEE,
         .preEvoSpecies = SPECIES_NONE,
@@ -9976,6 +10484,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [255] = {
         .cardId = 255,
+        .setCode = 'S',
+        .setNumber = 36,
         .name = sCardName_255,
         .species = SPECIES_HITMONLEE,
         .preEvoSpecies = SPECIES_NONE,
@@ -10006,6 +10516,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [256] = {
         .cardId = 256,
+        .setCode = 'S',
+        .setNumber = 37,
         .name = sCardName_256,
         .species = SPECIES_HITMONCHAN,
         .preEvoSpecies = SPECIES_NONE,
@@ -10036,6 +10548,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [257] = {
         .cardId = 257,
+        .setCode = 'B',
+        .setNumber = 38,
         .name = sCardName_257,
         .species = SPECIES_HITMONCHAN,
         .preEvoSpecies = SPECIES_NONE,
@@ -10066,6 +10580,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [258] = {
         .cardId = 258,
+        .setCode = 'L',
+        .setNumber = 39,
         .name = sCardName_258,
         .species = SPECIES_RHYHORN,
         .preEvoSpecies = SPECIES_NONE,
@@ -10096,6 +10612,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [259] = {
         .cardId = 259,
+        .setCode = 'P',
+        .setNumber = 31,
         .name = sCardName_259,
         .species = SPECIES_RHYDON,
         .preEvoSpecies = SPECIES_RHYHORN,
@@ -10126,6 +10644,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [260] = {
         .cardId = 260,
+        .setCode = 'L',
+        .setNumber = 40,
         .name = sCardName_260,
         .species = SPECIES_RHYDON,
         .preEvoSpecies = SPECIES_RHYHORN,
@@ -10156,6 +10676,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [261] = {
         .cardId = 261,
+        .setCode = 'F',
+        .setNumber = 38,
         .name = sCardName_261,
         .species = SPECIES_KABUTO,
         .preEvoSpecies = SPECIES_NONE,
@@ -10186,6 +10708,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [262] = {
         .cardId = 262,
+        .setCode = 'R',
+        .setNumber = 32,
         .name = sCardName_262,
         .species = SPECIES_KABUTO,
         .preEvoSpecies = SPECIES_NONE,
@@ -10216,6 +10740,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [263] = {
         .cardId = 263,
+        .setCode = 'P',
+        .setNumber = 32,
         .name = sCardName_263,
         .species = SPECIES_KABUTOPS,
         .preEvoSpecies = SPECIES_KABUTO,
@@ -10246,6 +10772,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [264] = {
         .cardId = 264,
+        .setCode = 'R',
+        .setNumber = 33,
         .name = sCardName_264,
         .species = SPECIES_AERODACTYL,
         .preEvoSpecies = SPECIES_NONE,
@@ -10276,6 +10804,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [265] = {
         .cardId = 265,
+        .setCode = 'F',
+        .setNumber = 39,
         .name = sCardName_265,
         .species = SPECIES_AERODACTYL,
         .preEvoSpecies = SPECIES_NONE,
@@ -10306,6 +10836,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [266] = {
         .cardId = 266,
+        .setCode = 'S',
+        .setNumber = 38,
         .name = sCardName_266,
         .species = SPECIES_ABRA,
         .preEvoSpecies = SPECIES_NONE,
@@ -10336,6 +10868,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [267] = {
         .cardId = 267,
+        .setCode = 'L',
+        .setNumber = 41,
         .name = sCardName_267,
         .species = SPECIES_ABRA,
         .preEvoSpecies = SPECIES_NONE,
@@ -10366,6 +10900,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [268] = {
         .cardId = 268,
+        .setCode = 'R',
+        .setNumber = 34,
         .name = sCardName_268,
         .species = SPECIES_ABRA,
         .preEvoSpecies = SPECIES_NONE,
@@ -10396,6 +10932,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [269] = {
         .cardId = 269,
+        .setCode = 'L',
+        .setNumber = 42,
         .name = sCardName_269,
         .species = SPECIES_KADABRA,
         .preEvoSpecies = SPECIES_ABRA,
@@ -10426,6 +10964,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [270] = {
         .cardId = 270,
+        .setCode = 'S',
+        .setNumber = 39,
         .name = sCardName_270,
         .species = SPECIES_KADABRA,
         .preEvoSpecies = SPECIES_ABRA,
@@ -10456,6 +10996,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [271] = {
         .cardId = 271,
+        .setCode = 'R',
+        .setNumber = 35,
         .name = sCardName_271,
         .species = SPECIES_KADABRA,
         .preEvoSpecies = SPECIES_ABRA,
@@ -10486,6 +11028,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [272] = {
         .cardId = 272,
+        .setCode = 'F',
+        .setNumber = 40,
         .name = sCardName_272,
         .species = SPECIES_ALAKAZAM,
         .preEvoSpecies = SPECIES_KADABRA,
@@ -10516,6 +11060,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [273] = {
         .cardId = 273,
+        .setCode = 'M',
+        .setNumber = 25,
         .name = sCardName_273,
         .species = SPECIES_ALAKAZAM,
         .preEvoSpecies = SPECIES_KADABRA,
@@ -10546,6 +11092,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [274] = {
         .cardId = 274,
+        .setCode = 'R',
+        .setNumber = 36,
         .name = sCardName_274,
         .species = SPECIES_ALAKAZAM,
         .preEvoSpecies = SPECIES_KADABRA,
@@ -10576,6 +11124,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [275] = {
         .cardId = 275,
+        .setCode = 'M',
+        .setNumber = 26,
         .name = sCardName_275,
         .species = SPECIES_SLOWPOKE,
         .preEvoSpecies = SPECIES_NONE,
@@ -10606,6 +11156,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [276] = {
         .cardId = 276,
+        .setCode = 'A',
+        .setNumber = 23,
         .name = sCardName_276,
         .species = SPECIES_SLOWPOKE,
         .preEvoSpecies = SPECIES_NONE,
@@ -10636,6 +11188,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [277] = {
         .cardId = 277,
+        .setCode = 'F',
+        .setNumber = 41,
         .name = sCardName_277,
         .species = SPECIES_SLOWPOKE,
         .preEvoSpecies = SPECIES_NONE,
@@ -10666,6 +11220,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [278] = {
         .cardId = 278,
+        .setCode = 'F',
+        .setNumber = 42,
         .name = sCardName_278,
         .species = SPECIES_SLOWBRO,
         .preEvoSpecies = SPECIES_SLOWPOKE,
@@ -10696,6 +11252,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [279] = {
         .cardId = 279,
+        .setCode = 'S',
+        .setNumber = 40,
         .name = sCardName_279,
         .species = SPECIES_SLOWBRO,
         .preEvoSpecies = SPECIES_SLOWPOKE,
@@ -10726,6 +11284,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [280] = {
         .cardId = 280,
+        .setCode = 'A',
+        .setNumber = 24,
         .name = sCardName_280,
         .species = SPECIES_SLOWBRO,
         .preEvoSpecies = SPECIES_SLOWPOKE,
@@ -10756,6 +11316,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [281] = {
         .cardId = 281,
+        .setCode = 'B',
+        .setNumber = 39,
         .name = sCardName_281,
         .species = SPECIES_GASTLY,
         .preEvoSpecies = SPECIES_NONE,
@@ -10786,6 +11348,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [282] = {
         .cardId = 282,
+        .setCode = 'F',
+        .setNumber = 43,
         .name = sCardName_282,
         .species = SPECIES_GASTLY,
         .preEvoSpecies = SPECIES_NONE,
@@ -10816,6 +11380,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [283] = {
         .cardId = 283,
+        .setCode = 'P',
+        .setNumber = 33,
         .name = sCardName_283,
         .species = SPECIES_GASTLY,
         .preEvoSpecies = SPECIES_NONE,
@@ -10846,6 +11412,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [284] = {
         .cardId = 284,
+        .setCode = 'P',
+        .setNumber = 34,
         .name = sCardName_284,
         .species = SPECIES_HAUNTER,
         .preEvoSpecies = SPECIES_GASTLY,
@@ -10876,6 +11444,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [285] = {
         .cardId = 285,
+        .setCode = 'B',
+        .setNumber = 40,
         .name = sCardName_285,
         .species = SPECIES_HAUNTER,
         .preEvoSpecies = SPECIES_GASTLY,
@@ -10906,6 +11476,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [286] = {
         .cardId = 286,
+        .setCode = 'S',
+        .setNumber = 41,
         .name = sCardName_286,
         .species = SPECIES_HAUNTER,
         .preEvoSpecies = SPECIES_GASTLY,
@@ -10936,6 +11508,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [287] = {
         .cardId = 287,
+        .setCode = 'F',
+        .setNumber = 44,
         .name = sCardName_287,
         .species = SPECIES_HAUNTER,
         .preEvoSpecies = SPECIES_GASTLY,
@@ -10966,6 +11540,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [288] = {
         .cardId = 288,
+        .setCode = 'A',
+        .setNumber = 25,
         .name = sCardName_288,
         .species = SPECIES_HAUNTER,
         .preEvoSpecies = SPECIES_GASTLY,
@@ -10996,6 +11572,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [289] = {
         .cardId = 289,
+        .setCode = 'F',
+        .setNumber = 45,
         .name = sCardName_289,
         .species = SPECIES_GENGAR,
         .preEvoSpecies = SPECIES_HAUNTER,
@@ -11026,6 +11604,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [290] = {
         .cardId = 290,
+        .setCode = 'M',
+        .setNumber = 27,
         .name = sCardName_290,
         .species = SPECIES_GENGAR,
         .preEvoSpecies = SPECIES_HAUNTER,
@@ -11056,6 +11636,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [291] = {
         .cardId = 291,
+        .setCode = 'A',
+        .setNumber = 26,
         .name = sCardName_291,
         .species = SPECIES_GENGAR,
         .preEvoSpecies = SPECIES_HAUNTER,
@@ -11086,6 +11668,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [292] = {
         .cardId = 292,
+        .setCode = 'A',
+        .setNumber = 27,
         .name = sCardName_292,
         .species = SPECIES_DROWZEE,
         .preEvoSpecies = SPECIES_NONE,
@@ -11116,6 +11700,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [293] = {
         .cardId = 293,
+        .setCode = 'B',
+        .setNumber = 41,
         .name = sCardName_293,
         .species = SPECIES_DROWZEE,
         .preEvoSpecies = SPECIES_NONE,
@@ -11146,6 +11732,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [294] = {
         .cardId = 294,
+        .setCode = 'F',
+        .setNumber = 46,
         .name = sCardName_294,
         .species = SPECIES_HYPNO,
         .preEvoSpecies = SPECIES_DROWZEE,
@@ -11176,6 +11764,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [295] = {
         .cardId = 295,
+        .setCode = 'B',
+        .setNumber = 42,
         .name = sCardName_295,
         .species = SPECIES_HYPNO,
         .preEvoSpecies = SPECIES_DROWZEE,
@@ -11206,6 +11796,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [296] = {
         .cardId = 296,
+        .setCode = 'A',
+        .setNumber = 28,
         .name = sCardName_296,
         .species = SPECIES_HYPNO,
         .preEvoSpecies = SPECIES_DROWZEE,
@@ -11236,6 +11828,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [297] = {
         .cardId = 297,
+        .setCode = 'R',
+        .setNumber = 37,
         .name = sCardName_297,
         .species = SPECIES_MR_MIME,
         .preEvoSpecies = SPECIES_NONE,
@@ -11266,6 +11860,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [298] = {
         .cardId = 298,
+        .setCode = 'P',
+        .setNumber = 35,
         .name = sCardName_298,
         .species = SPECIES_MR_MIME,
         .preEvoSpecies = SPECIES_NONE,
@@ -11296,6 +11892,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [299] = {
         .cardId = 299,
+        .setCode = 'R',
+        .setNumber = 38,
         .name = sCardName_299,
         .species = SPECIES_JYNX,
         .preEvoSpecies = SPECIES_NONE,
@@ -11326,6 +11924,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [300] = {
         .cardId = 300,
+        .setCode = 'F',
+        .setNumber = 47,
         .name = sCardName_300,
         .species = SPECIES_JYNX,
         .preEvoSpecies = SPECIES_NONE,
@@ -11356,6 +11956,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [301] = {
         .cardId = 301,
+        .setCode = 'B',
+        .setNumber = 43,
         .name = sCardName_301,
         .species = SPECIES_JYNX,
         .preEvoSpecies = SPECIES_NONE,
@@ -11386,6 +11988,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [302] = {
         .cardId = 302,
+        .setCode = 'M',
+        .setNumber = 28,
         .name = sCardName_302,
         .species = SPECIES_MEWTWO,
         .preEvoSpecies = SPECIES_NONE,
@@ -11416,6 +12020,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [303] = {
         .cardId = 303,
+        .setCode = 'R',
+        .setNumber = 39,
         .name = sCardName_303,
         .species = SPECIES_MEWTWO,
         .preEvoSpecies = SPECIES_NONE,
@@ -11446,6 +12052,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [304] = {
         .cardId = 304,
+        .setCode = 'L',
+        .setNumber = 43,
         .name = sCardName_304,
         .species = SPECIES_MEWTWO,
         .preEvoSpecies = SPECIES_NONE,
@@ -11476,6 +12084,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [305] = {
         .cardId = 305,
+        .setCode = 'M',
+        .setNumber = 29,
         .name = sCardName_305,
         .species = SPECIES_MEWTWO,
         .preEvoSpecies = SPECIES_NONE,
@@ -11506,6 +12116,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [306] = {
         .cardId = 306,
+        .setCode = 'M',
+        .setNumber = 30,
         .name = sCardName_306,
         .species = SPECIES_MEWTWO,
         .preEvoSpecies = SPECIES_NONE,
@@ -11536,6 +12148,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [307] = {
         .cardId = 307,
+        .setCode = 'P',
+        .setNumber = 36,
         .name = sCardName_307,
         .species = SPECIES_MEWTWO,
         .preEvoSpecies = SPECIES_NONE,
@@ -11566,6 +12180,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [308] = {
         .cardId = 308,
+        .setCode = 'M',
+        .setNumber = 31,
         .name = sCardName_308,
         .species = SPECIES_MEWTWO,
         .preEvoSpecies = SPECIES_NONE,
@@ -11596,6 +12212,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [309] = {
         .cardId = 309,
+        .setCode = 'M',
+        .setNumber = 32,
         .name = sCardName_309,
         .species = SPECIES_MEW,
         .preEvoSpecies = SPECIES_NONE,
@@ -11626,6 +12244,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [310] = {
         .cardId = 310,
+        .setCode = 'M',
+        .setNumber = 33,
         .name = sCardName_310,
         .species = SPECIES_MEW,
         .preEvoSpecies = SPECIES_NONE,
@@ -11656,6 +12276,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [311] = {
         .cardId = 311,
+        .setCode = 'P',
+        .setNumber = 37,
         .name = sCardName_311,
         .species = SPECIES_MEW,
         .preEvoSpecies = SPECIES_NONE,
@@ -11686,6 +12308,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [312] = {
         .cardId = 312,
+        .setCode = 'P',
+        .setNumber = 38,
         .name = sCardName_312,
         .species = SPECIES_PIDGEY,
         .preEvoSpecies = SPECIES_NONE,
@@ -11716,6 +12340,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [313] = {
         .cardId = 313,
+        .setCode = 'S',
+        .setNumber = 42,
         .name = sCardName_313,
         .species = SPECIES_PIDGEY,
         .preEvoSpecies = SPECIES_NONE,
@@ -11746,6 +12372,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [314] = {
         .cardId = 314,
+        .setCode = 'S',
+        .setNumber = 43,
         .name = sCardName_314,
         .species = SPECIES_PIDGEOTTO,
         .preEvoSpecies = SPECIES_PIDGEY,
@@ -11776,6 +12404,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [315] = {
         .cardId = 315,
+        .setCode = 'P',
+        .setNumber = 39,
         .name = sCardName_315,
         .species = SPECIES_PIDGEOTTO,
         .preEvoSpecies = SPECIES_PIDGEY,
@@ -11806,6 +12436,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [316] = {
         .cardId = 316,
+        .setCode = 'P',
+        .setNumber = 40,
         .name = sCardName_316,
         .species = SPECIES_PIDGEOT,
         .preEvoSpecies = SPECIES_PIDGEOTTO,
@@ -11836,6 +12468,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [317] = {
         .cardId = 317,
+        .setCode = 'S',
+        .setNumber = 44,
         .name = sCardName_317,
         .species = SPECIES_PIDGEOT,
         .preEvoSpecies = SPECIES_PIDGEOTTO,
@@ -11866,6 +12500,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [318] = {
         .cardId = 318,
+        .setCode = 'B',
+        .setNumber = 44,
         .name = sCardName_318,
         .species = SPECIES_RATTATA,
         .preEvoSpecies = SPECIES_NONE,
@@ -11896,6 +12532,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [319] = {
         .cardId = 319,
+        .setCode = 'R',
+        .setNumber = 40,
         .name = sCardName_319,
         .species = SPECIES_RATTATA,
         .preEvoSpecies = SPECIES_NONE,
@@ -11926,6 +12564,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [320] = {
         .cardId = 320,
+        .setCode = 'S',
+        .setNumber = 45,
         .name = sCardName_320,
         .species = SPECIES_RATTATA,
         .preEvoSpecies = SPECIES_NONE,
@@ -11956,6 +12596,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [321] = {
         .cardId = 321,
+        .setCode = 'B',
+        .setNumber = 45,
         .name = sCardName_321,
         .species = SPECIES_RATICATE,
         .preEvoSpecies = SPECIES_RATTATA,
@@ -11986,6 +12628,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [322] = {
         .cardId = 322,
+        .setCode = 'R',
+        .setNumber = 41,
         .name = sCardName_322,
         .species = SPECIES_RATICATE,
         .preEvoSpecies = SPECIES_RATTATA,
@@ -12016,6 +12660,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [323] = {
         .cardId = 323,
+        .setCode = 'L',
+        .setNumber = 44,
         .name = sCardName_323,
         .species = SPECIES_SPEAROW,
         .preEvoSpecies = SPECIES_NONE,
@@ -12046,6 +12692,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [324] = {
         .cardId = 324,
+        .setCode = 'P',
+        .setNumber = 41,
         .name = sCardName_324,
         .species = SPECIES_SPEAROW,
         .preEvoSpecies = SPECIES_NONE,
@@ -12076,6 +12724,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [325] = {
         .cardId = 325,
+        .setCode = 'S',
+        .setNumber = 46,
         .name = sCardName_325,
         .species = SPECIES_SPEAROW,
         .preEvoSpecies = SPECIES_NONE,
@@ -12106,6 +12756,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [326] = {
         .cardId = 326,
+        .setCode = 'S',
+        .setNumber = 47,
         .name = sCardName_326,
         .species = SPECIES_FEAROW,
         .preEvoSpecies = SPECIES_SPEAROW,
@@ -12136,6 +12788,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [327] = {
         .cardId = 327,
+        .setCode = 'P',
+        .setNumber = 42,
         .name = sCardName_327,
         .species = SPECIES_FEAROW,
         .preEvoSpecies = SPECIES_SPEAROW,
@@ -12166,6 +12820,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [328] = {
         .cardId = 328,
+        .setCode = 'A',
+        .setNumber = 29,
         .name = sCardName_328,
         .species = SPECIES_FEAROW,
         .preEvoSpecies = SPECIES_SPEAROW,
@@ -12196,6 +12852,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [329] = {
         .cardId = 329,
+        .setCode = 'P',
+        .setNumber = 43,
         .name = sCardName_329,
         .species = SPECIES_CLEFAIRY,
         .preEvoSpecies = SPECIES_NONE,
@@ -12226,6 +12884,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [330] = {
         .cardId = 330,
+        .setCode = 'L',
+        .setNumber = 45,
         .name = sCardName_330,
         .species = SPECIES_CLEFAIRY,
         .preEvoSpecies = SPECIES_NONE,
@@ -12256,6 +12916,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [331] = {
         .cardId = 331,
+        .setCode = 'F',
+        .setNumber = 48,
         .name = sCardName_331,
         .species = SPECIES_CLEFABLE,
         .preEvoSpecies = SPECIES_CLEFAIRY,
@@ -12286,6 +12948,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [332] = {
         .cardId = 332,
+        .setCode = 'A',
+        .setNumber = 30,
         .name = sCardName_332,
         .species = SPECIES_CLEFABLE,
         .preEvoSpecies = SPECIES_CLEFAIRY,
@@ -12316,6 +12980,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [333] = {
         .cardId = 333,
+        .setCode = 'M',
+        .setNumber = 34,
         .name = sCardName_333,
         .species = SPECIES_JIGGLYPUFF,
         .preEvoSpecies = SPECIES_NONE,
@@ -12346,6 +13012,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [334] = {
         .cardId = 334,
+        .setCode = 'P',
+        .setNumber = 44,
         .name = sCardName_334,
         .species = SPECIES_JIGGLYPUFF,
         .preEvoSpecies = SPECIES_NONE,
@@ -12376,6 +13044,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [335] = {
         .cardId = 335,
+        .setCode = 'L',
+        .setNumber = 46,
         .name = sCardName_335,
         .species = SPECIES_JIGGLYPUFF,
         .preEvoSpecies = SPECIES_NONE,
@@ -12406,6 +13076,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [336] = {
         .cardId = 336,
+        .setCode = 'L',
+        .setNumber = 47,
         .name = sCardName_336,
         .species = SPECIES_WIGGLYTUFF,
         .preEvoSpecies = SPECIES_JIGGLYPUFF,
@@ -12436,6 +13108,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [337] = {
         .cardId = 337,
+        .setCode = 'S',
+        .setNumber = 48,
         .name = sCardName_337,
         .species = SPECIES_WIGGLYTUFF,
         .preEvoSpecies = SPECIES_JIGGLYPUFF,
@@ -12466,6 +13140,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [338] = {
         .cardId = 338,
+        .setCode = 'A',
+        .setNumber = 31,
         .name = sCardName_338,
         .species = SPECIES_MEOWTH,
         .preEvoSpecies = SPECIES_NONE,
@@ -12496,6 +13172,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [339] = {
         .cardId = 339,
+        .setCode = 'R',
+        .setNumber = 42,
         .name = sCardName_339,
         .species = SPECIES_MEOWTH,
         .preEvoSpecies = SPECIES_NONE,
@@ -12526,6 +13204,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [340] = {
         .cardId = 340,
+        .setCode = 'M',
+        .setNumber = 35,
         .name = sCardName_340,
         .species = SPECIES_MEOWTH,
         .preEvoSpecies = SPECIES_NONE,
@@ -12556,6 +13236,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [341] = {
         .cardId = 341,
+        .setCode = 'F',
+        .setNumber = 49,
         .name = sCardName_341,
         .species = SPECIES_MEOWTH,
         .preEvoSpecies = SPECIES_NONE,
@@ -12586,6 +13268,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [342] = {
         .cardId = 342,
+        .setCode = 'B',
+        .setNumber = 46,
         .name = sCardName_342,
         .species = SPECIES_MEOWTH,
         .preEvoSpecies = SPECIES_NONE,
@@ -12616,6 +13300,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [343] = {
         .cardId = 343,
+        .setCode = 'F',
+        .setNumber = 50,
         .name = sCardName_343,
         .species = SPECIES_PERSIAN,
         .preEvoSpecies = SPECIES_MEOWTH,
@@ -12646,6 +13332,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [344] = {
         .cardId = 344,
+        .setCode = 'A',
+        .setNumber = 32,
         .name = sCardName_344,
         .species = SPECIES_PERSIAN,
         .preEvoSpecies = SPECIES_MEOWTH,
@@ -12676,6 +13364,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [345] = {
         .cardId = 345,
+        .setCode = 'M',
+        .setNumber = 36,
         .name = sCardName_345,
         .species = SPECIES_PERSIAN,
         .preEvoSpecies = SPECIES_MEOWTH,
@@ -12706,6 +13396,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [346] = {
         .cardId = 346,
+        .setCode = 'L',
+        .setNumber = 48,
         .name = sCardName_346,
         .species = SPECIES_FARFETCHD,
         .preEvoSpecies = SPECIES_NONE,
@@ -12736,6 +13428,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [347] = {
         .cardId = 347,
+        .setCode = 'M',
+        .setNumber = 37,
         .name = sCardName_347,
         .species = SPECIES_FARFETCHD,
         .preEvoSpecies = SPECIES_NONE,
@@ -12766,6 +13460,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [348] = {
         .cardId = 348,
+        .setCode = 'S',
+        .setNumber = 49,
         .name = sCardName_348,
         .species = SPECIES_DODUO,
         .preEvoSpecies = SPECIES_NONE,
@@ -12796,6 +13492,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [349] = {
         .cardId = 349,
+        .setCode = 'P',
+        .setNumber = 45,
         .name = sCardName_349,
         .species = SPECIES_DODUO,
         .preEvoSpecies = SPECIES_NONE,
@@ -12826,6 +13524,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [350] = {
         .cardId = 350,
+        .setCode = 'S',
+        .setNumber = 50,
         .name = sCardName_350,
         .species = SPECIES_DODRIO,
         .preEvoSpecies = SPECIES_DODUO,
@@ -12856,6 +13556,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [351] = {
         .cardId = 351,
+        .setCode = 'P',
+        .setNumber = 46,
         .name = sCardName_351,
         .species = SPECIES_DODRIO,
         .preEvoSpecies = SPECIES_DODUO,
@@ -12886,6 +13588,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [352] = {
         .cardId = 352,
+        .setCode = 'F',
+        .setNumber = 51,
         .name = sCardName_352,
         .species = SPECIES_LICKITUNG,
         .preEvoSpecies = SPECIES_NONE,
@@ -12916,6 +13620,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [353] = {
         .cardId = 353,
+        .setCode = 'A',
+        .setNumber = 33,
         .name = sCardName_353,
         .species = SPECIES_LICKITUNG,
         .preEvoSpecies = SPECIES_NONE,
@@ -12946,6 +13652,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [354] = {
         .cardId = 354,
+        .setCode = 'A',
+        .setNumber = 34,
         .name = sCardName_354,
         .species = SPECIES_CHANSEY,
         .preEvoSpecies = SPECIES_NONE,
@@ -12976,6 +13684,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [355] = {
         .cardId = 355,
+        .setCode = 'B',
+        .setNumber = 47,
         .name = sCardName_355,
         .species = SPECIES_CHANSEY,
         .preEvoSpecies = SPECIES_NONE,
@@ -13006,6 +13716,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [356] = {
         .cardId = 356,
+        .setCode = 'A',
+        .setNumber = 35,
         .name = sCardName_356,
         .species = SPECIES_KANGASKHAN,
         .preEvoSpecies = SPECIES_NONE,
@@ -13036,6 +13748,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [357] = {
         .cardId = 357,
+        .setCode = 'M',
+        .setNumber = 38,
         .name = sCardName_357,
         .species = SPECIES_KANGASKHAN,
         .preEvoSpecies = SPECIES_NONE,
@@ -13066,6 +13780,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [358] = {
         .cardId = 358,
+        .setCode = 'L',
+        .setNumber = 49,
         .name = sCardName_358,
         .species = SPECIES_KANGASKHAN,
         .preEvoSpecies = SPECIES_NONE,
@@ -13096,6 +13812,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [359] = {
         .cardId = 359,
+        .setCode = 'R',
+        .setNumber = 43,
         .name = sCardName_359,
         .species = SPECIES_TAUROS,
         .preEvoSpecies = SPECIES_NONE,
@@ -13126,6 +13844,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [360] = {
         .cardId = 360,
+        .setCode = 'F',
+        .setNumber = 52,
         .name = sCardName_360,
         .species = SPECIES_TAUROS,
         .preEvoSpecies = SPECIES_NONE,
@@ -13156,6 +13876,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [361] = {
         .cardId = 361,
+        .setCode = 'P',
+        .setNumber = 47,
         .name = sCardName_361,
         .species = SPECIES_DITTO,
         .preEvoSpecies = SPECIES_NONE,
@@ -13186,6 +13908,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [362] = {
         .cardId = 362,
+        .setCode = 'P',
+        .setNumber = 48,
         .name = sCardName_362,
         .species = SPECIES_EEVEE,
         .preEvoSpecies = SPECIES_NONE,
@@ -13216,6 +13940,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [363] = {
         .cardId = 363,
+        .setCode = 'R',
+        .setNumber = 44,
         .name = sCardName_363,
         .species = SPECIES_EEVEE,
         .preEvoSpecies = SPECIES_NONE,
@@ -13246,6 +13972,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [364] = {
         .cardId = 364,
+        .setCode = 'B',
+        .setNumber = 48,
         .name = sCardName_364,
         .species = SPECIES_EEVEE,
         .preEvoSpecies = SPECIES_NONE,
@@ -13276,6 +14004,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [365] = {
         .cardId = 365,
+        .setCode = 'B',
+        .setNumber = 49,
         .name = sCardName_365,
         .species = SPECIES_PORYGON,
         .preEvoSpecies = SPECIES_NONE,
@@ -13306,6 +14036,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [366] = {
         .cardId = 366,
+        .setCode = 'F',
+        .setNumber = 53,
         .name = sCardName_366,
         .species = SPECIES_PORYGON,
         .preEvoSpecies = SPECIES_NONE,
@@ -13336,6 +14068,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [367] = {
         .cardId = 367,
+        .setCode = 'A',
+        .setNumber = 36,
         .name = sCardName_367,
         .species = SPECIES_PORYGON,
         .preEvoSpecies = SPECIES_NONE,
@@ -13366,6 +14100,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [368] = {
         .cardId = 368,
+        .setCode = 'M',
+        .setNumber = 39,
         .name = sCardName_368,
         .species = SPECIES_PORYGON,
         .preEvoSpecies = SPECIES_NONE,
@@ -13396,6 +14132,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [369] = {
         .cardId = 369,
+        .setCode = 'B',
+        .setNumber = 50,
         .name = sCardName_369,
         .species = SPECIES_SNORLAX,
         .preEvoSpecies = SPECIES_NONE,
@@ -13426,6 +14164,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [370] = {
         .cardId = 370,
+        .setCode = 'S',
+        .setNumber = 51,
         .name = sCardName_370,
         .species = SPECIES_SNORLAX,
         .preEvoSpecies = SPECIES_NONE,
@@ -13456,6 +14196,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [371] = {
         .cardId = 371,
+        .setCode = 'M',
+        .setNumber = 40,
         .name = sCardName_371,
         .species = SPECIES_SNORLAX,
         .preEvoSpecies = SPECIES_NONE,
@@ -13486,6 +14228,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [372] = {
         .cardId = 372,
+        .setCode = 'L',
+        .setNumber = 50,
         .name = sCardName_372,
         .species = SPECIES_DRATINI,
         .preEvoSpecies = SPECIES_NONE,
@@ -13516,6 +14260,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [373] = {
         .cardId = 373,
+        .setCode = 'A',
+        .setNumber = 37,
         .name = sCardName_373,
         .species = SPECIES_DRATINI,
         .preEvoSpecies = SPECIES_NONE,
@@ -13546,6 +14292,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [374] = {
         .cardId = 374,
+        .setCode = 'L',
+        .setNumber = 51,
         .name = sCardName_374,
         .species = SPECIES_DRAGONAIR,
         .preEvoSpecies = SPECIES_DRATINI,
@@ -13576,6 +14324,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [375] = {
         .cardId = 375,
+        .setCode = 'A',
+        .setNumber = 38,
         .name = sCardName_375,
         .species = SPECIES_DRAGONAIR,
         .preEvoSpecies = SPECIES_DRATINI,
@@ -13606,6 +14356,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [376] = {
         .cardId = 376,
+        .setCode = 'M',
+        .setNumber = 41,
         .name = sCardName_376,
         .species = SPECIES_DRAGONITE,
         .preEvoSpecies = SPECIES_DRAGONAIR,
@@ -13636,6 +14388,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [377] = {
         .cardId = 377,
+        .setCode = 'M',
+        .setNumber = 42,
         .name = sCardName_377,
         .species = SPECIES_DRAGONITE,
         .preEvoSpecies = SPECIES_DRAGONAIR,
@@ -13666,6 +14420,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [378] = {
         .cardId = 378,
+        .setCode = 'L',
+        .setNumber = 52,
         .name = sCardName_378,
         .species = SPECIES_DRAGONITE,
         .preEvoSpecies = SPECIES_DRAGONAIR,
@@ -13696,6 +14452,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [379] = {
         .cardId = 379,
+        .setCode = 'A',
+        .setNumber = 39,
         .name = sCardName_379,
         .species = SPECIES_DRAGONITE,
         .preEvoSpecies = SPECIES_DRAGONAIR,
@@ -13726,6 +14484,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [380] = {
         .cardId = 380,
+        .setCode = 'M',
+        .setNumber = 43,
         .name = sCardName_380,
         .species = SPECIES_TOGEPI,
         .preEvoSpecies = SPECIES_NONE,
@@ -13756,6 +14516,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [381] = {
         .cardId = 381,
+        .setCode = 'M',
+        .setNumber = 44,
         .name = sCardName_381,
         .species = SPECIES_LUGIA,
         .preEvoSpecies = SPECIES_NONE,
@@ -13786,6 +14548,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [382] = {
         .cardId = 382,
+        .setCode = 'B',
+        .setNumber = 51,
         .name = sCardName_382,
         .species = SPECIES_NONE,
         .preEvoSpecies = SPECIES_NONE,
@@ -13816,6 +14580,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [383] = {
         .cardId = 383,
+        .setCode = 'M',
+        .setNumber = 45,
         .name = sCardName_383,
         .species = SPECIES_NONE,
         .preEvoSpecies = SPECIES_NONE,
@@ -13846,6 +14612,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [384] = {
         .cardId = 384,
+        .setCode = 'L',
+        .setNumber = 53,
         .name = sCardName_384,
         .species = SPECIES_NONE,
         .preEvoSpecies = SPECIES_NONE,
@@ -13876,6 +14644,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [385] = {
         .cardId = 385,
+        .setCode = 'B',
+        .setNumber = 52,
         .name = sCardName_385,
         .species = SPECIES_NONE,
         .preEvoSpecies = SPECIES_NONE,
@@ -13906,6 +14676,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [386] = {
         .cardId = 386,
+        .setCode = 'P',
+        .setNumber = 49,
         .name = sCardName_386,
         .species = SPECIES_NONE,
         .preEvoSpecies = SPECIES_NONE,
@@ -13936,6 +14708,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [387] = {
         .cardId = 387,
+        .setCode = 'B',
+        .setNumber = 53,
         .name = sCardName_387,
         .species = SPECIES_NONE,
         .preEvoSpecies = SPECIES_NONE,
@@ -13966,6 +14740,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [388] = {
         .cardId = 388,
+        .setCode = 'P',
+        .setNumber = 50,
         .name = sCardName_388,
         .species = SPECIES_NONE,
         .preEvoSpecies = SPECIES_NONE,
@@ -13996,6 +14772,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [389] = {
         .cardId = 389,
+        .setCode = 'L',
+        .setNumber = 54,
         .name = sCardName_389,
         .species = SPECIES_NONE,
         .preEvoSpecies = SPECIES_NONE,
@@ -14026,6 +14804,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [390] = {
         .cardId = 390,
+        .setCode = 'R',
+        .setNumber = 45,
         .name = sCardName_390,
         .species = SPECIES_NONE,
         .preEvoSpecies = SPECIES_NONE,
@@ -14056,6 +14836,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [391] = {
         .cardId = 391,
+        .setCode = 'A',
+        .setNumber = 40,
         .name = sCardName_391,
         .species = SPECIES_NONE,
         .preEvoSpecies = SPECIES_NONE,
@@ -14086,6 +14868,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [392] = {
         .cardId = 392,
+        .setCode = 'R',
+        .setNumber = 46,
         .name = sCardName_392,
         .species = SPECIES_NONE,
         .preEvoSpecies = SPECIES_NONE,
@@ -14116,6 +14900,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [393] = {
         .cardId = 393,
+        .setCode = 'F',
+        .setNumber = 54,
         .name = sCardName_393,
         .species = SPECIES_NONE,
         .preEvoSpecies = SPECIES_NONE,
@@ -14146,6 +14932,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [394] = {
         .cardId = 394,
+        .setCode = 'A',
+        .setNumber = 41,
         .name = sCardName_394,
         .species = SPECIES_NONE,
         .preEvoSpecies = SPECIES_NONE,
@@ -14176,6 +14964,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [395] = {
         .cardId = 395,
+        .setCode = 'F',
+        .setNumber = 55,
         .name = sCardName_395,
         .species = SPECIES_NONE,
         .preEvoSpecies = SPECIES_NONE,
@@ -14206,6 +14996,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [396] = {
         .cardId = 396,
+        .setCode = 'P',
+        .setNumber = 51,
         .name = sCardName_396,
         .species = SPECIES_NONE,
         .preEvoSpecies = SPECIES_NONE,
@@ -14236,6 +15028,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [397] = {
         .cardId = 397,
+        .setCode = 'L',
+        .setNumber = 55,
         .name = sCardName_397,
         .species = SPECIES_NONE,
         .preEvoSpecies = SPECIES_NONE,
@@ -14266,6 +15060,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [398] = {
         .cardId = 398,
+        .setCode = 'L',
+        .setNumber = 56,
         .name = sCardName_398,
         .species = SPECIES_NONE,
         .preEvoSpecies = SPECIES_NONE,
@@ -14296,6 +15092,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [399] = {
         .cardId = 399,
+        .setCode = 'F',
+        .setNumber = 56,
         .name = sCardName_399,
         .species = SPECIES_NONE,
         .preEvoSpecies = SPECIES_NONE,
@@ -14326,6 +15124,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [400] = {
         .cardId = 400,
+        .setCode = 'B',
+        .setNumber = 54,
         .name = sCardName_400,
         .species = SPECIES_NONE,
         .preEvoSpecies = SPECIES_NONE,
@@ -14356,6 +15156,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [401] = {
         .cardId = 401,
+        .setCode = 'A',
+        .setNumber = 42,
         .name = sCardName_401,
         .species = SPECIES_NONE,
         .preEvoSpecies = SPECIES_NONE,
@@ -14386,6 +15188,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [402] = {
         .cardId = 402,
+        .setCode = 'P',
+        .setNumber = 52,
         .name = sCardName_402,
         .species = SPECIES_NONE,
         .preEvoSpecies = SPECIES_NONE,
@@ -14416,6 +15220,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [403] = {
         .cardId = 403,
+        .setCode = 'A',
+        .setNumber = 43,
         .name = sCardName_403,
         .species = SPECIES_NONE,
         .preEvoSpecies = SPECIES_NONE,
@@ -14446,6 +15252,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [404] = {
         .cardId = 404,
+        .setCode = 'M',
+        .setNumber = 46,
         .name = sCardName_404,
         .species = SPECIES_NONE,
         .preEvoSpecies = SPECIES_NONE,
@@ -14476,6 +15284,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [405] = {
         .cardId = 405,
+        .setCode = 'F',
+        .setNumber = 57,
         .name = sCardName_405,
         .species = SPECIES_NONE,
         .preEvoSpecies = SPECIES_NONE,
@@ -14506,6 +15316,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [406] = {
         .cardId = 406,
+        .setCode = 'A',
+        .setNumber = 44,
         .name = sCardName_406,
         .species = SPECIES_NONE,
         .preEvoSpecies = SPECIES_NONE,
@@ -14536,6 +15348,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [407] = {
         .cardId = 407,
+        .setCode = 'F',
+        .setNumber = 58,
         .name = sCardName_407,
         .species = SPECIES_NONE,
         .preEvoSpecies = SPECIES_NONE,
@@ -14566,6 +15380,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [408] = {
         .cardId = 408,
+        .setCode = 'S',
+        .setNumber = 52,
         .name = sCardName_408,
         .species = SPECIES_NONE,
         .preEvoSpecies = SPECIES_NONE,
@@ -14596,6 +15412,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [409] = {
         .cardId = 409,
+        .setCode = 'L',
+        .setNumber = 57,
         .name = sCardName_409,
         .species = SPECIES_NONE,
         .preEvoSpecies = SPECIES_NONE,
@@ -14626,6 +15444,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [410] = {
         .cardId = 410,
+        .setCode = 'B',
+        .setNumber = 55,
         .name = sCardName_410,
         .species = SPECIES_NONE,
         .preEvoSpecies = SPECIES_NONE,
@@ -14656,6 +15476,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [411] = {
         .cardId = 411,
+        .setCode = 'B',
+        .setNumber = 56,
         .name = sCardName_411,
         .species = SPECIES_NONE,
         .preEvoSpecies = SPECIES_NONE,
@@ -14686,6 +15508,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [412] = {
         .cardId = 412,
+        .setCode = 'L',
+        .setNumber = 58,
         .name = sCardName_412,
         .species = SPECIES_NONE,
         .preEvoSpecies = SPECIES_NONE,
@@ -14716,6 +15540,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [413] = {
         .cardId = 413,
+        .setCode = 'S',
+        .setNumber = 53,
         .name = sCardName_413,
         .species = SPECIES_NONE,
         .preEvoSpecies = SPECIES_NONE,
@@ -14746,6 +15572,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [414] = {
         .cardId = 414,
+        .setCode = 'B',
+        .setNumber = 57,
         .name = sCardName_414,
         .species = SPECIES_NONE,
         .preEvoSpecies = SPECIES_NONE,
@@ -14776,6 +15604,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [415] = {
         .cardId = 415,
+        .setCode = 'L',
+        .setNumber = 59,
         .name = sCardName_415,
         .species = SPECIES_NONE,
         .preEvoSpecies = SPECIES_NONE,
@@ -14806,6 +15636,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [416] = {
         .cardId = 416,
+        .setCode = 'L',
+        .setNumber = 60,
         .name = sCardName_416,
         .species = SPECIES_NONE,
         .preEvoSpecies = SPECIES_NONE,
@@ -14836,6 +15668,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [417] = {
         .cardId = 417,
+        .setCode = 'S',
+        .setNumber = 54,
         .name = sCardName_417,
         .species = SPECIES_NONE,
         .preEvoSpecies = SPECIES_NONE,
@@ -14866,6 +15700,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [418] = {
         .cardId = 418,
+        .setCode = 'R',
+        .setNumber = 47,
         .name = sCardName_418,
         .species = SPECIES_NONE,
         .preEvoSpecies = SPECIES_NONE,
@@ -14896,6 +15732,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [419] = {
         .cardId = 419,
+        .setCode = 'A',
+        .setNumber = 45,
         .name = sCardName_419,
         .species = SPECIES_NONE,
         .preEvoSpecies = SPECIES_NONE,
@@ -14926,6 +15764,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [420] = {
         .cardId = 420,
+        .setCode = 'B',
+        .setNumber = 58,
         .name = sCardName_420,
         .species = SPECIES_NONE,
         .preEvoSpecies = SPECIES_NONE,
@@ -14956,6 +15796,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [421] = {
         .cardId = 421,
+        .setCode = 'A',
+        .setNumber = 46,
         .name = sCardName_421,
         .species = SPECIES_NONE,
         .preEvoSpecies = SPECIES_NONE,
@@ -14986,6 +15828,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [422] = {
         .cardId = 422,
+        .setCode = 'M',
+        .setNumber = 47,
         .name = sCardName_422,
         .species = SPECIES_NONE,
         .preEvoSpecies = SPECIES_NONE,
@@ -15016,6 +15860,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [423] = {
         .cardId = 423,
+        .setCode = 'S',
+        .setNumber = 55,
         .name = sCardName_423,
         .species = SPECIES_NONE,
         .preEvoSpecies = SPECIES_NONE,
@@ -15046,6 +15892,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [424] = {
         .cardId = 424,
+        .setCode = 'P',
+        .setNumber = 53,
         .name = sCardName_424,
         .species = SPECIES_NONE,
         .preEvoSpecies = SPECIES_NONE,
@@ -15076,6 +15924,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [425] = {
         .cardId = 425,
+        .setCode = 'S',
+        .setNumber = 56,
         .name = sCardName_425,
         .species = SPECIES_NONE,
         .preEvoSpecies = SPECIES_NONE,
@@ -15106,6 +15956,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [426] = {
         .cardId = 426,
+        .setCode = 'F',
+        .setNumber = 59,
         .name = sCardName_426,
         .species = SPECIES_NONE,
         .preEvoSpecies = SPECIES_NONE,
@@ -15136,6 +15988,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [427] = {
         .cardId = 427,
+        .setCode = 'A',
+        .setNumber = 47,
         .name = sCardName_427,
         .species = SPECIES_NONE,
         .preEvoSpecies = SPECIES_NONE,
@@ -15166,6 +16020,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [428] = {
         .cardId = 428,
+        .setCode = 'P',
+        .setNumber = 54,
         .name = sCardName_428,
         .species = SPECIES_NONE,
         .preEvoSpecies = SPECIES_NONE,
@@ -15196,6 +16052,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [429] = {
         .cardId = 429,
+        .setCode = 'A',
+        .setNumber = 48,
         .name = sCardName_429,
         .species = SPECIES_NONE,
         .preEvoSpecies = SPECIES_NONE,
@@ -15226,6 +16084,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [430] = {
         .cardId = 430,
+        .setCode = 'M',
+        .setNumber = 48,
         .name = sCardName_430,
         .species = SPECIES_NONE,
         .preEvoSpecies = SPECIES_NONE,
@@ -15256,6 +16116,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     },
     [431] = {
         .cardId = 431,
+        .setCode = 'A',
+        .setNumber = 49,
         .name = sCardName_431,
         .species = SPECIES_NONE,
         .preEvoSpecies = SPECIES_NONE,
@@ -15284,12 +16146,12 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
         .isRareShiny = FALSE,
         .description = sCardDesc_431,
     },
-
-
 // TCG species surrogate cards
     // Bellossom (surrogate for SPECIES_VILEPLUME, donor card 45)
     [432] = {
         .cardId = 432,
+        .setCode = 'X',
+        .setNumber = 1,
         .name = sCardName_432,
         .species = SPECIES_BELLOSSOM,
         .preEvoSpecies = SPECIES_GLOOM,
@@ -15321,6 +16183,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     // Chinchou (surrogate for SPECIES_MAGNEMITE, donor card 191)
     [433] = {
         .cardId = 433,
+        .setCode = 'X',
+        .setNumber = 2,
         .name = sCardName_433,
         .species = SPECIES_CHINCHOU,
         .preEvoSpecies = SPECIES_NONE,
@@ -15352,6 +16216,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     // Crobat (surrogate for SPECIES_GOLBAT, donor card 38)
     [434] = {
         .cardId = 434,
+        .setCode = 'X',
+        .setNumber = 3,
         .name = sCardName_434,
         .species = SPECIES_CROBAT,
         .preEvoSpecies = SPECIES_GOLBAT,
@@ -15383,6 +16249,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     // Flaaffy (surrogate for SPECIES_RAICHU, donor card 186)
     [435] = {
         .cardId = 435,
+        .setCode = 'X',
+        .setNumber = 4,
         .name = sCardName_435,
         .species = SPECIES_FLAAFFY,
         .preEvoSpecies = SPECIES_MAREEP,
@@ -15414,6 +16282,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     // Girafarig (surrogate for SPECIES_DROWZEE, donor card 292)
     [436] = {
         .cardId = 436,
+        .setCode = 'X',
+        .setNumber = 5,
         .name = sCardName_436,
         .species = SPECIES_GIRAFARIG,
         .preEvoSpecies = SPECIES_NONE,
@@ -15445,6 +16315,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     // Heracross (surrogate for SPECIES_PINSIR, donor card 76)
     [437] = {
         .cardId = 437,
+        .setCode = 'X',
+        .setNumber = 6,
         .name = sCardName_437,
         .species = SPECIES_HERACROSS,
         .preEvoSpecies = SPECIES_NONE,
@@ -15476,6 +16348,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     // Hitmontop (surrogate for SPECIES_HITMONCHAN, donor card 256)
     [438] = {
         .cardId = 438,
+        .setCode = 'X',
+        .setNumber = 7,
         .name = sCardName_438,
         .species = SPECIES_HITMONTOP,
         .preEvoSpecies = SPECIES_TYROGUE,
@@ -15507,6 +16381,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     // Hoothoot (surrogate for SPECIES_PIDGEY, donor card 312)
     [439] = {
         .cardId = 439,
+        .setCode = 'X',
+        .setNumber = 8,
         .name = sCardName_439,
         .species = SPECIES_HOOTHOOT,
         .preEvoSpecies = SPECIES_NONE,
@@ -15538,6 +16414,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     // Hoppip (surrogate for SPECIES_ODDISH, donor card 41)
     [440] = {
         .cardId = 440,
+        .setCode = 'X',
+        .setNumber = 9,
         .name = sCardName_440,
         .species = SPECIES_HOPPIP,
         .preEvoSpecies = SPECIES_NONE,
@@ -15569,6 +16447,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     // Houndoom (surrogate for SPECIES_ARCANINE, donor card 94)
     [441] = {
         .cardId = 441,
+        .setCode = 'X',
+        .setNumber = 10,
         .name = sCardName_441,
         .species = SPECIES_HOUNDOOM,
         .preEvoSpecies = SPECIES_HOUNDOUR,
@@ -15600,6 +16480,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     // Houndour (surrogate for SPECIES_GROWLITHE, donor card 91)
     [442] = {
         .cardId = 442,
+        .setCode = 'X',
+        .setNumber = 11,
         .name = sCardName_442,
         .species = SPECIES_HOUNDOUR,
         .preEvoSpecies = SPECIES_NONE,
@@ -15631,6 +16513,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     // Kingdra (surrogate for SPECIES_SEADRA, donor card 149)
     [443] = {
         .cardId = 443,
+        .setCode = 'X',
+        .setNumber = 12,
         .name = sCardName_443,
         .species = SPECIES_KINGDRA,
         .preEvoSpecies = SPECIES_SEADRA,
@@ -15662,6 +16546,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     // Lanturn (surrogate for SPECIES_MAGNETON, donor card 195)
     [444] = {
         .cardId = 444,
+        .setCode = 'X',
+        .setNumber = 13,
         .name = sCardName_444,
         .species = SPECIES_LANTURN,
         .preEvoSpecies = SPECIES_CHINCHOU,
@@ -15693,6 +16579,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     // Mareep (surrogate for SPECIES_PIKACHU, donor card 176)
     [445] = {
         .cardId = 445,
+        .setCode = 'X',
+        .setNumber = 14,
         .name = sCardName_445,
         .species = SPECIES_MAREEP,
         .preEvoSpecies = SPECIES_NONE,
@@ -15724,6 +16612,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     // Miltank (surrogate for SPECIES_TAUROS, donor card 359)
     [446] = {
         .cardId = 446,
+        .setCode = 'X',
+        .setNumber = 15,
         .name = sCardName_446,
         .species = SPECIES_MILTANK,
         .preEvoSpecies = SPECIES_NONE,
@@ -15755,6 +16645,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     // Misdreavus (surrogate for SPECIES_HAUNTER, donor card 284)
     [447] = {
         .cardId = 447,
+        .setCode = 'X',
+        .setNumber = 16,
         .name = sCardName_447,
         .species = SPECIES_MISDREAVUS,
         .preEvoSpecies = SPECIES_NONE,
@@ -15786,6 +16678,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     // Natu (surrogate for SPECIES_ABRA, donor card 266)
     [448] = {
         .cardId = 448,
+        .setCode = 'X',
+        .setNumber = 17,
         .name = sCardName_448,
         .species = SPECIES_NATU,
         .preEvoSpecies = SPECIES_NONE,
@@ -15817,6 +16711,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     // Noctowl (surrogate for SPECIES_PIDGEOT, donor card 316)
     [449] = {
         .cardId = 449,
+        .setCode = 'X',
+        .setNumber = 18,
         .name = sCardName_449,
         .species = SPECIES_NOCTOWL,
         .preEvoSpecies = SPECIES_HOOTHOOT,
@@ -15848,6 +16744,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     // Piloswine (surrogate for SPECIES_DEWGONG, donor card 138)
     [450] = {
         .cardId = 450,
+        .setCode = 'X',
+        .setNumber = 19,
         .name = sCardName_450,
         .species = SPECIES_PILOSWINE,
         .preEvoSpecies = SPECIES_SWINUB,
@@ -15879,6 +16777,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     // Pineco (surrogate for SPECIES_METAPOD, donor card 12)
     [451] = {
         .cardId = 451,
+        .setCode = 'X',
+        .setNumber = 20,
         .name = sCardName_451,
         .species = SPECIES_PINECO,
         .preEvoSpecies = SPECIES_NONE,
@@ -15910,6 +16810,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     // Qwilfish (surrogate for SPECIES_TENTACOOL, donor card 134)
     [452] = {
         .cardId = 452,
+        .setCode = 'X',
+        .setNumber = 21,
         .name = sCardName_452,
         .species = SPECIES_QWILFISH,
         .preEvoSpecies = SPECIES_NONE,
@@ -15941,6 +16843,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     // Skiploom (surrogate for SPECIES_GLOOM, donor card 43)
     [453] = {
         .cardId = 453,
+        .setCode = 'X',
+        .setNumber = 22,
         .name = sCardName_453,
         .species = SPECIES_SKIPLOOM,
         .preEvoSpecies = SPECIES_HOPPIP,
@@ -15972,6 +16876,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     // Smeargle (surrogate for SPECIES_MEOWTH, donor card 338)
     [454] = {
         .cardId = 454,
+        .setCode = 'X',
+        .setNumber = 23,
         .name = sCardName_454,
         .species = SPECIES_SMEARGLE,
         .preEvoSpecies = SPECIES_NONE,
@@ -16003,6 +16909,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     // Snubbull (surrogate for SPECIES_CLEFAIRY, donor card 329)
     [455] = {
         .cardId = 455,
+        .setCode = 'X',
+        .setNumber = 24,
         .name = sCardName_455,
         .species = SPECIES_SNUBBULL,
         .preEvoSpecies = SPECIES_NONE,
@@ -16034,6 +16942,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     // Steelix (surrogate for SPECIES_ONIX, donor card 247)
     [456] = {
         .cardId = 456,
+        .setCode = 'X',
+        .setNumber = 25,
         .name = sCardName_456,
         .species = SPECIES_STEELIX,
         .preEvoSpecies = SPECIES_ONIX,
@@ -16065,6 +16975,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     // Sudowoodo (surrogate for SPECIES_GEODUDE, donor card 240)
     [457] = {
         .cardId = 457,
+        .setCode = 'X',
+        .setNumber = 26,
         .name = sCardName_457,
         .species = SPECIES_SUDOWOODO,
         .preEvoSpecies = SPECIES_NONE,
@@ -16096,6 +17008,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     // Sunflora (surrogate for SPECIES_WEEPINBELL, donor card 57)
     [458] = {
         .cardId = 458,
+        .setCode = 'X',
+        .setNumber = 27,
         .name = sCardName_458,
         .species = SPECIES_SUNFLORA,
         .preEvoSpecies = SPECIES_SUNKERN,
@@ -16127,6 +17041,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     // Sunkern (surrogate for SPECIES_BELLSPROUT, donor card 55)
     [459] = {
         .cardId = 459,
+        .setCode = 'X',
+        .setNumber = 28,
         .name = sCardName_459,
         .species = SPECIES_SUNKERN,
         .preEvoSpecies = SPECIES_NONE,
@@ -16158,6 +17074,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     // Tyranitar (surrogate for SPECIES_RHYDON, donor card 259)
     [460] = {
         .cardId = 460,
+        .setCode = 'X',
+        .setNumber = 29,
         .name = sCardName_460,
         .species = SPECIES_TYRANITAR,
         .preEvoSpecies = SPECIES_PUPITAR,
@@ -16189,6 +17107,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     // Ursaring (surrogate for SPECIES_SNORLAX, donor card 369)
     [461] = {
         .cardId = 461,
+        .setCode = 'X',
+        .setNumber = 30,
         .name = sCardName_461,
         .species = SPECIES_URSARING,
         .preEvoSpecies = SPECIES_TEDDIURSA,
@@ -16220,6 +17140,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     // Xatu (surrogate for SPECIES_KADABRA, donor card 269)
     [462] = {
         .cardId = 462,
+        .setCode = 'X',
+        .setNumber = 31,
         .name = sCardName_462,
         .species = SPECIES_XATU,
         .preEvoSpecies = SPECIES_NATU,
@@ -16251,6 +17173,8 @@ const struct TcgCardInfo gTcgCards[NUM_TCG_CARDS + 1] = {
     // Yanma (surrogate for SPECIES_SCYTHER, donor card 74)
     [463] = {
         .cardId = 463,
+        .setCode = 'X',
+        .setNumber = 32,
         .name = sCardName_463,
         .species = SPECIES_YANMA,
         .preEvoSpecies = SPECIES_NONE,

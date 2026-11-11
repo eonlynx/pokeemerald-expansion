@@ -24,7 +24,8 @@ The project transforms Pokémon FireRed from a traditional turn-based creature R
 
 ### 2.1. Card Definitions (`include/tcg.h`, `src/data/tcg_cards.h`)
 Every card is defined in `struct TcgCardInfo`:
-- `cardId`: Unique canonical ID (`1` to `463`). IDs `1..431` are the TCG GB2 non-Energy cards; IDs `432..463` are permanent surrogates for post-game species used by FRLG trainers (same species/name/icon, donor HP/attacks).
+- `cardId`: Internal unique database key (`1` to `463`). IDs `1..431` are the TCG GB2 non-Energy cards; IDs `432..463` are permanent surrogates for post-game species used by FRLG trainers (same species/name/icon, donor HP/attacks).
+- `setCode` / `setNumber`: Printed card number inside its own set. Bulbasaur is `B01` in Beginning Pokémon and `A01` in Team Rocket's Ambition. Surrogates use the `X` set (`X01..X32`).
 - `name`: Card title string in English.
 - `species`: Associated Gen 3 species (`SPECIES_NONE` for Trainer items and supporters). A trainer's vanilla Johto/Hoenn party species always has a card with the exact same `species`.
 - `preEvoSpecies`: Direct pre-evolution required in play to evolve (`Stage 1` / `Stage 2`).
@@ -117,6 +118,7 @@ All 48 Trainer cards map 1-to-1 to distinct vanilla `ITEM_*` constants with **48
     - Line 2: `Common Rarity`, `Uncommon Rarity`, `Rare Rarity` or `No Rarity`
   - Trainer cards are strictly formatted to $\le 3$ lines and $\le 18$ characters per line.
   - The Summary screen shows the stage line (`Charmander/Basic {PKMN}`, `Charmander/Stage 1 {PKMN}`, `Charmander/Stage 2 {PKMN}`).
+  - Card numbers are set-local: `{NO}B01`, `{NO}A01`, `{NO}S01`, etc. The first digit/letter is the set code and the last two digits are the 1-based position within that set. `cardId` stays as the internal database key.
   - Native glyphs `{NO}` (0xF9 0x08) and `{PKMN}` (0x53 0x54) are used across all screens.
   - All gender symbols are completely removed across Battle, Hand, Deck (PC), and Summary screens.
 
@@ -130,13 +132,13 @@ All 48 Trainer cards map 1-to-1 to distinct vanilla `ITEM_*` constants with **48
 - Bottom buttons lock strictly to `CLOSE BOX` (no switching to Party).
 - Box 0 dynamically synchronizes to the active 20-card deck with custom wallpaper and titles.
 - Trainer cards render their authentic 24x24 item icons in the storage preview window with isolated palette tags to avoid mon icon palette corruption.
-- Displays `/SUPPORTER` (not `/SUPPORT`) and `{NO}{cardId}` for all cards.
+- Displays `/SUPPORTER` (not `/SUPPORT`) and the set-local number (`{NO}B01`, `{NO}A01`, ...) for all cards.
 - `summaryMaxPos` is constrained to `DECK_SIZE - 1` (19) preventing Summary screen crashes beyond deck bounds.
 - Closing the box with `CLOSE BOX` or `B` validates the current custom deck; an invalid deck shows `Need 20 owned cards & Basic!` and keeps the PC open.
 
 ### 4.4. Summary Screen Overhaul (`src/pokemon_summary_screen.c`)
 - Trainer cards are restricted to Page 1 only (`PSS_PAGE_INFO`).
-- **Page 1 (`PSS_PAGE_INFO`)**: Displays OT, `{NO}{cardId}`, Ability / Pokémon Power info, and the same two-line memo description as the Bag view.
+- **Page 1 (`PSS_PAGE_INFO`)**: Displays OT, the set-local card number (`{NO}B01`), Ability / Pokémon Power info, and the same two-line memo description as the Bag view.
 - **Portrait header**: Shows `{CardName}/Basic {PKMN}`, `{CardName}/Stage 1 {PKMN}` or `{CardName}/Stage 2 {PKMN}` for Pokémon cards; Trainer cards show `ITEM`/`SUPPORTER`.
 - **Move type icons**: The icon for each attack uses that card's own Energy cost (dominant non-colorless cost), so the same attack name can display a different type on different cards.
 - **Page 2 (`PSS_PAGE_SKILLS`)**: Displays `HP`, `MOVE 1` (damage), `MOVE 2` (damage), `RETRT` (retreat cost), `WEAK` (weakness type), `PRIZE` (prize value), `CARD ID`, and `BAG OWN` (count owned in Bag).
@@ -255,7 +257,7 @@ All strings are defined in `include/tcg_battle_text.h`. The reference decompilat
 
 - **Deduplication Threshold**: Decks sharing $\ge 15/20$ cards were deduplicated.
 - **Coverage**: 431 TCG GB2 non-Energy cards plus 32 species surrogates = **463 cards**. The 247 base deck entries (32 default aliases + **215 thematic decks**) still cover the 431 GB2 cards with **0 unused cards**. The 10 TCG GB2 Energy cards are intentionally omitted because TCG Pocket has no Energy cards.
-- **Unique Trainer Decks**: `gTrainerVariantDecks[624]` gives every FireRed trainer a **unique** 20-card deck. `tools/generate_trainer_variant_decks.py` builds a **2340-deck candidate pool** (12 Trainer-slot variations of every monotype/dual-type base deck) and solves a **maximum-weight bipartite matching** (min-cost flow) between the 624 trainers and those candidates. The first 468 trainers are restricted to monotype decks; the final 156 may use a dual-type deck. Result: 624 unique decks, 100% unique signatures, 98.1% monotype overall.
+- **Unique Trainer Decks**: `gTrainerVariantDecks[624]` gives every FireRed trainer a **unique** 20-card deck. `tools/generate_trainer_variant_decks.py` builds a **2340-deck candidate pool** (12 Trainer-slot variations of every monotype/dual-type base deck) and solves a **maximum-weight bipartite matching** (min-cost flow) between the 624 trainers and those candidates. A base theme can be selected by **at most 8 trainers**; after that, its remaining variants lose priority/capacity, so the matching cannot fill the roster with 12 near-identical variants of one base. The first 468 trainers are restricted to monotype decks; the final 156 may use a dual-type deck. Result: 624 unique decks, 100% unique signatures, 98 themes used, 605 monotype (97.0%) and 19 dual-type.
 - **Post-game Species**: `tools/tcg_species_fallback.py` maps every Johto/Hoenn species used by FRLG trainers to a Kanto donor. `tools/generate_species_surrogates.py` appends permanent cards with the post-game species/name/icon and the donor's HP/type/attacks (IDs 432..463, `encounterWeight = 0`). Trainer party replacement therefore always creates a card of the exact same species. Matched trainer decks also swap Kanto cards for these surrogates when the evolution line remains valid.
 - **Formal Validation (`tools/validate_all_decks.py`)**:
   - Exactly 20 cards per deck.
@@ -269,7 +271,7 @@ All strings are defined in `include/tcg_battle_text.h`. The reference decompilat
 
 ## 10. Developer Guidelines
 
-- **Compilation**: Use `make firered -j12` to compile the ROM.
+- **Compilation**: Use `make firered -j12` from an **elevated** command prompt in this environment. MSYS2 `preproc.exe`/`scaninc.exe` need `SeCreateGlobalPrivilege`; a non-elevated shell fails with `NtCreateDirectoryObject(...): 0xC0000022`. The successful build produces `pokefirered.gba` (32 MB).
 - **Data regeneration order**: `python tools/generate_tcg_data.py` (this also appends the 32 species surrogate cards), then `python tools/update_moves_and_items.py`, then `python tools/generate_trainer_variant_decks.py`. The last step writes the 624 matched trainer decks and the bijective trainer map.
 - **Data validation**: after regeneration run `python tools/validate_all_decks.py` and `python tools/audit_tcg_data.py`; both must print PASS.
 - **100% English Code & Data**: All C code, identifiers, comments, descriptions, and reports must be in English.
@@ -285,7 +287,7 @@ All strings are defined in `include/tcg_battle_text.h`. The reference decompilat
 - **Turn Model**: One engine round is one side's turn. `gTcgBattleState.currentTurnSide` is flipped at the end of each round; the inactive controller immediately returns `B_ACTION_NOTHING_FAINTED`. `BeginTcgTurn` performs the draw and Energy Zone generation once per side turn. `GenerateTurnEnergy` suppresses Energy only for the side that takes the first turn; the player going second has a normal first turn with Energy and can attack.
 - **Initial Active**: The player starts with an empty field. `BATTLE_INTRO_STATE_PRINT_PLAYER_SEND_OUT_TEXT` waits for every battler controller to finish the opponent's send-out animation, prints `STRINGID_TCG_CHOOSE_INITIAL` ("Choose a Basic {PKMN}..."), and only then opens the opening hand in the party menu. The chosen Basic is copied to `gBattleMons` in `BATTLE_INTRO_STATE_WAIT_FOR_INITIAL_MON`. Do not open the party menu from `DoBattleIntro` earlier than that.
 - **Direct Faints**: Trainer cards and Pokémon Powers can deal damage outside a move script. After any such effect call `TcgHandleDirectFaints()`; it awards prizes (0 for Clefairy Doll), discards the card, promotes the first living Bench Pokémon, and sets the battle outcome when no Bench remains. Do not leave a 0-HP Active behind the action menu.
-- **Starter Mapping**: FireRed `PLAYER_STARTER_NUM`/`VAR_STARTER_MON` is 0 = Charmander, 1 = Bulbasaur, 2 = Squirtle. `GiveStarterDeck()` must follow that mapping.
+- **Starter Mapping**: FireRed `PLAYER_STARTER_NUM`/`VAR_STARTER_MON` is 0 = Bulbasaur, 1 = Squirtle, 2 = Charmander. `GiveStarterDeck()` must follow that mapping.
 - **Opponent Deck**: The opponent's 20-card deck is Fisher–Yates shuffled and guaranteed to contain a real Basic in the opening five, exactly like the player's deck.
 - **Battle Bag Safety**: TCG pockets store card IDs, not item IDs. `OpenContextMenu()` must never call `GetItemBattleUsage()` for `POCKET_TCG_POKEMON`, `POCKET_TCG_ITEMS` or `POCKET_TCG_SUPPORTERS`; in battle those pockets only offer SUMMARY/CANCEL.
 - **Battle Graphics Lifetime**: `CloseMainBattleScreen()` frees windows but keeps `gBattleAnimBgTileBuffer`/`gBattleAnimBgTilemapBuffer` allocated while the hand, Summary or PC replaces the battle screen. `FreeBattleResources()` releases them once when the battle ends. Re-allocating the 8 KiB tile buffer from a fragmented heap was the PC "out of memory" crash.
@@ -295,6 +297,8 @@ All strings are defined in `include/tcg_battle_text.h`. The reference decompilat
 - **Prize Target**: Trainer battles use `playerPrizeTarget = N` and `opponentPrizeTarget = max(3, N)`. Fainted Actives are replaced only from the existing Bench; never play a Basic from hand during promotion.
 - **Bag Buffers**: `MAX_POCKET_ITEMS` in `src/item_menu.c` must include `BAG_TCG_POKEMON_COUNT`, `BAG_TCG_ITEMS_COUNT` and `BAG_TCG_SUPPORTERS_COUNT`; otherwise the list buffers overflow into the heap.
 - **PC Healthboxes**: Bench healthbox IDs 2/3 are `MAX_SPRITES` until `CreateTcgBenchHealthboxPair` succeeds. Always bounds-check them before use.
+- **Hand Icon Palettes**: The hand contains both Pokémon and Trainer cards. `LoadTcgHandIconPalettes()` loads mon-icon palettes only for actual Pokémon cards; Trainer cards use their item-icon palettes. `FreePartyPointers()` frees the per-slot `TAG_PARTY_ITEM_ICON` tiles/palettes and `FreeMonIconPalettes()`; `ResetTcgBenchIcons()` also frees the battle mon-icon palettes. Do not load all six mon-icon palettes for a hand full of Trainer cards: that exhausted OBJ palette slots, made item icons flicker and could reset the game.
+- **Deck Summary HP/Status**: `BoxPokemon` has no current HP or status. `CopyMonToSummaryStruct()` must force TCG deck cards to `cardInfo->maxHp` and status 0; otherwise the Summary shows full HP from the override but still renders the fainted status icon.
 - **Heap**: `HEAP_SIZE` is kept at the vanilla `0x1C500`; the TCG data that caused the previous OOM is now static or freed before the allocation.
 
 ---
@@ -315,11 +319,12 @@ The old prompt/error/report `.txt` files in `tools/` were consolidated into this
 
 ### 12.2. Static verification performed
 
+- `make firered -j12` (elevated): **EXIT 0**, `pokefirered.gba` generated (33,554,432 bytes).
 - `arm-none-eabi-gcc -fsyntax-only` on all modified `.c` files: no errors.
 - `git diff --check`: clean.
 - `tools/validate_all_decks.py`: **PASS**, 871 decks (247 base + 624 trainer variants), 0 size/basic/copy/orphan/mapping errors. The validator requires an actual Stage 1 card for each Stage 2, excludes card ID 0, and rejects card ID/name false positives for Basics.
 - `tools/generate_tcg_data.py` + `tools/update_moves_and_items.py`: 431 GB2 non-Energy cards + 32 species surrogates = 463 cards; **394 distinct attack move IDs**; 0 move IDs shared by different attack names or effects; canonical move type from the most common non-colorless Energy cost; 0 rarity-based shiny cards.
-- `tools/generate_trainer_variant_decks.py`: 2340 candidate decks, maximum-weight bipartite matching, 624 unique trainer decks; all 624 signatures differ; the first 468 trainers are 100% monotype; overall 612 monotype (98.1%) and 12 dual; `gTrainerToDeckMap` is a bijection. `tools/validate_all_decks.py` validates the full 871-deck set.
+- `tools/generate_trainer_variant_decks.py`: 2340 candidate decks, maximum-weight bipartite matching with a **max 8 trainers per base theme**, 624 unique trainer decks; all 624 signatures differ; the first 468 trainers are 100% monotype; overall 605 monotype (97.0%) and 19 dual across 98 base themes; `gTrainerToDeckMap` is a bijection. `tools/validate_all_decks.py` validates the full 871-deck set.
 - `tools/audit_tcg_data.py`: **PASS** for cards, moves, surrogate donor consistency, trainer-party species coverage, deck uniqueness and map bijection.
 - 463 card descriptions: two lines (`Set Name`, `Rarity`), no line longer than 18 characters.
 - 48 Trainer cards: 48 distinct `equivItemId` values, 0 `ITEM_NONE`.
@@ -330,7 +335,7 @@ The old prompt/error/report `.txt` files in `tools/` were consolidated into this
 - Passive rule powers wired into play/retreat/bench damage: Hay Fever (blocks foe Trainer Items), Sticky Goo (foe retreat +2), Prehistoric Power (blocks foe evolution), Retreat Aid (own retreat -1), Guard (foe cannot retreat), Go Underground (bench card ignores attack damage), Healing Wind (heals 20 from each own Pokémon when played).
 - Field slots keep an evolution stack (`fieldCardStack`/`fieldCardDepth`). Devolution Spray restores the actual under-card instead of fabricating one, and faints discard the whole stack.
 - Direct-damage trainer/power effects call `TcgHandleDirectFaints()` so a 0-HP Active cannot leave the action menu stuck; prizes, Bench promotion and battle outcome are resolved immediately.
-- Opponent decks are shuffled and guaranteed a Basic; FireRed starter mapping is 0 = Charmander, 1 = Bulbasaur, 2 = Squirtle.
+- Opponent decks are shuffled and guaranteed a Basic; FireRed starter mapping is 0 = Bulbasaur, 1 = Squirtle, 2 = Charmander.
 - Pokedex ownership is derived from card quantities in the Bag, not from `FLAG_GET_CAUGHT`.
 - `isRareShiny` is no longer assigned by rarity; all card entries are `FALSE`. Prize points therefore stay at 1 unless a future explicit EX/Shiny flag is added.
 - Retreat uses a dedicated `MOVE_RETREAT` alias to `MOVE_U_TURN`, so Teleport remains unique to cards that actually use Teleport.
@@ -342,7 +347,7 @@ The old prompt/error/report `.txt` files in `tools/` were consolidated into this
 These are the parts that are structurally present but not yet guaranteed to be a faithful 1:1 copy of every GBC card:
 
 1. Individual move effects are still synthesized from the GB2 attack text for some of the 431 cards. Every distinct `(attack name, effect)` pair now has its own move ID (394 total), so no move ID is shared by different effects, but a few scripts may add vanilla behavior the TCG card does not have.
-2. Pokémon Powers: 27 unique power IDs have an explicit active implementation; 10 passive damage powers and 7 passive rule powers are wired in. The remaining IDs are `Sinkhole` (retreat coin damage), `Fossilize` (coin-flip devolution), `Play Tricks` (damage redistribution) and `Puppet Master` (Clefairy Doll attack copy).
+2. Pokémon Powers: all 60 power IDs now have an implementation. Active powers: 27 explicit cases plus `Fossilize` and `Play Tricks`; passive damage: 10; passive rule: `Hay Fever`, `Sticky Goo`, `Prehistoric Power`, `Retreat Aid`, `Guard`, `Go Underground`, `Healing Wind`; `Sinkhole` is a post-switch coin-flip effect and `Puppet Master` lets a player Clefairy Doll use the in-play Hypno's attacks/energy. Remaining fidelity gaps: the opponent AI does not use Puppet Master, and a few power targets are chosen automatically instead of by the player.
 3. Trainer cards: all 48 have player and opponent dispatcher cases. Remaining approximations are Pokédex (top-5 reorder is simplified to a draw), Master Ball (top-7 look is simplified to a Pokémon search), Pokémon Trader (search instead of swapping a Pokémon from hand), Challenge (draw 2 instead of the optional Bench fill), and Computer Error's simultaneous draw animation.
 4. The opponent AI uses every Trainer card with automatic target selection, but does not yet activate Pokémon Powers, retreat strategically, or choose Bench placement with a long-term plan. Its opening hand is not rewritten to the trainer's vanilla species, although its Active/Bench party is.
 5. Each Trainer card has a unique `B_ANIM_*` entry in `src/data/tcg_trainer_anims.h`, but the animations are existing generic battle animations chosen for visual fit, not bespoke animations authored for each card.
@@ -355,6 +360,6 @@ These are the parts that are structurally present but not yet guaranteed to be a
 12. Item/Supporter-to-vanilla-item icon/animation assignment still needs a subjective audit. The 48 assignments are unique and icon-safe, but not every icon is the perfect thematic match.
 13. Trainer-to-deck assignment is a real maximum-weight bipartite matching over 2340 candidate decks, but each trainer only contributes its top-24 scored candidates to the flow graph for performance; a dense 624×2340 assignment could theoretically find a slightly better global optimum.
 14. Bag and PC list rendering are not paginated/lazy-loaded. Storage capacities are unchanged; pagination would reduce UI buffers but does not remove the need for enough save slots for the full collection.
-15. Passive Pokémon Powers are shown in grey in the move list and reject manual activation with `This Power is passive.` The four powers listed in gap 2 are still missing their exact automatic trigger/effect implementation.
+15. Passive Pokémon Powers are shown in grey in the move list and reject manual activation with `This Power is passive.` All 60 power IDs now have an implementation; Puppet Master is player-side only and some powers auto-select a target instead of opening a target menu.
 16. The starter deck is the deliberate exception that grants its Pokémon cards; other gifted/default decks are ownership-gated.
 

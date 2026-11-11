@@ -15,6 +15,7 @@
 #include "constants/trainers.h"
 #include "battle_interface.h"
 #include "battle_anim.h"
+#include "battle_gfx_sfx_util.h"
 #include "data.h"
 #include "tcg.h"
 
@@ -35,6 +36,8 @@ void ReshowBattleScreenDummy(void)
 
 void ReshowBattleScreenAfterMenu(void)
 {
+    // The hand/party menu frees these to make room for item-icon sprites.
+    AllocateMonSpritesGfx();
     for (u8 b = 0; b < gBattlersCount; b++)
         SyncBattlerStructFromPartyMon(b);
     gPaletteFade.bufferTransferDisabled = 1;

@@ -1545,8 +1545,6 @@ static void CopyMonToSummaryStruct(struct Pokemon *mon)
     {
         struct BoxPokemon *boxMon = sMonSummaryScreen->monList.boxMons;
         u16 cardId = (u16)(GetBoxMonData(&boxMon[sMonSummaryScreen->curMonIndex], MON_DATA_EXP) & 0xFFFF);
-        u16 hp = GetBoxMonData(&boxMon[sMonSummaryScreen->curMonIndex], MON_DATA_HP);
-        u32 status = GetBoxMonData(&boxMon[sMonSummaryScreen->curMonIndex], MON_DATA_STATUS);
         if (cardId == 0)
         {
             u8 boxId = StorageGetCurrentBox();
@@ -1573,8 +1571,15 @@ static void CopyMonToSummaryStruct(struct Pokemon *mon)
         }
         if (cardId != 0 && GetTcgCardInfo(cardId) != NULL)
         {
+            const struct TcgCardInfo *cardInfo = GetTcgCardInfo(cardId);
             CreateTempMonFromCardId(mon, cardId);
-            RestoreSummaryMonHp(mon, hp, status);
+            // Deck cards are stored as BoxPokemon, which have no current HP or
+            // status. Force full HP and a clean status so the Summary does not
+            // show them as fainted while displaying full HP.
+            u16 fullHp = (cardInfo->maxHp > 0) ? cardInfo->maxHp : 50;
+            u32 zeroStatus = 0;
+            SetMonData(mon, MON_DATA_HP, &fullHp);
+            SetMonData(mon, MON_DATA_STATUS, &zeroStatus);
             mon->box.isBadEgg = FALSE;
             mon->box.isEgg = FALSE;
         }
@@ -1586,8 +1591,12 @@ static void CopyMonToSummaryStruct(struct Pokemon *mon)
                 cardId = GetCardIdFromSpecies(GetMonData(mon, MON_DATA_SPECIES));
             if (cardId != 0 && GetTcgCardInfo(cardId) != NULL)
             {
+                const struct TcgCardInfo *cardInfo = GetTcgCardInfo(cardId);
                 CreateTempMonFromCardId(mon, cardId);
-                RestoreSummaryMonHp(mon, hp, status);
+                u16 fullHp = (cardInfo->maxHp > 0) ? cardInfo->maxHp : 50;
+                u32 zeroStatus = 0;
+                SetMonData(mon, MON_DATA_HP, &fullHp);
+                SetMonData(mon, MON_DATA_STATUS, &zeroStatus);
                 mon->box.isBadEgg = FALSE;
                 mon->box.isEgg = FALSE;
             }
@@ -1983,6 +1992,11 @@ void ExtractMonSkillStatsData(struct Pokemon *mon, struct PokeSummary *sum)
     if (cardInfo != NULL && cardInfo->maxHp > 0)
     {
         sum->maxHP = cardInfo->maxHp;
+        // Deck/box cards have no stored current HP: show them at full health
+        // instead of as fainted when the Summary is opened from the PC deck.
+        if (sMonSummaryScreen->mode == SUMMARY_MODE_BOX
+         || sMonSummaryScreen->mode == SUMMARY_MODE_BOX_CURSOR)
+            sum->currentHP = cardInfo->maxHp;
         sum->atk = cardInfo->move1Damage;
         sum->def = cardInfo->move2Damage;
         sum->spatk = cardInfo->retreatCost;
@@ -3338,7 +3352,7 @@ static void PrintNotEggInfo(void)
     {
         gStringVar1[0] = CHAR_EXTRA_SYMBOL;
         gStringVar1[1] = CHAR_NO;
-        ConvertIntToDecimalStringN(gStringVar1 + 2, cardId, STR_CONV_MODE_LEFT_ALIGN, 3);
+        TcgFormatCardNumber(cardId, gStringVar1 + 2);
     }
     else
     {
@@ -3625,7 +3639,7 @@ static void PrintInfoPageText(void)
         PrintMonOTName();
 
         StringCopy(gStringVar1, gText_IDNumber2);
-        ConvertIntToDecimalStringN(gStringVar2, cardId, STR_CONV_MODE_LEADING_ZEROS, 3);
+        TcgFormatCardNumber(cardId, gStringVar2);
         StringAppend(gStringVar1, gStringVar2);
         xPos = GetStringRightAlignXOffset(FONT_NORMAL, gStringVar1, 56);
         PrintTextOnWindow(idWin, gStringVar1, xPos, 1, 0, 1);
@@ -4198,7 +4212,16 @@ static void PrintExpPointsNextLevel(void)
     u16 cardId = GetMonCardId(&sMonSummaryScreen->currentMon);
     u32 ownedCount = (cardId != 0) ? GetCardQuantityInBag(cardId) : 0;
 
-    ConvertIntToDecimalStringN(gStringVar1, (cardId != 0) ? cardId : sum->exp, STR_CONV_MODE_RIGHT_ALIGN, 7);
+    if (cardId != 0)
+    {
+        gStringVar1[0] = CHAR_EXTRA_SYMBOL;
+        gStringVar1[1] = CHAR_NO;
+        TcgFormatCardNumber(cardId, gStringVar1 + 2);
+    }
+    else
+    {
+        ConvertIntToDecimalStringN(gStringVar1, sum->exp, STR_CONV_MODE_RIGHT_ALIGN, 7);
+    }
     x = GetStringRightAlignXOffset(FONT_NORMAL, gStringVar1, 42) + 2;
     PrintTextOnWindow(windowId, gStringVar1, x, 1, 0, 0);
 

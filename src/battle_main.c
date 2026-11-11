@@ -3407,30 +3407,36 @@ static void DoBattleIntro(void)
         battler = GetBattlerAtPosition(B_POSITION_PLAYER_LEFT);
         if (!IsBattlerMarkedForControllerExec(battler))
         {
-            BtlController_EmitChoosePokemon(battler, B_COMM_TO_CONTROLLER, PARTY_ACTION_SEND_OUT, PARTY_SIZE, ABILITY_NONE, 0, gBattleStruct->battlerPartyOrders[battler]);
-            MarkBattlerForControllerExec(battler);
+            // Open the hand directly. Emitting CONTROLLER_CHOOSEPOKEMON here
+            // makes the engine treat the opening as an ordinary party
+            // send-out, which can ask for a second Pokémon (faint/switch
+            // logic) and swallow the send-out animation.
+            PlayerOpenInitialActiveHand(battler);
             gBattleStruct->eventState.battleIntro = BATTLE_INTRO_STATE_WAIT_FOR_INITIAL_MON;
         }
         break;
     case BATTLE_INTRO_STATE_WAIT_FOR_INITIAL_MON:
         battler = GetBattlerAtPosition(B_POSITION_PLAYER_LEFT);
-        if (!IsBattlerMarkedForControllerExec(battler))
+        if (!gTcgBattleState.activeMonPlaced)
         {
-            if (!gTcgBattleState.activeMonPlaced)
-            {
-                // The player cancelled or no valid Basic was chosen. Ask again.
-                gBattleStruct->eventState.battleIntro = BATTLE_INTRO_STATE_PRINT_PLAYER_SEND_OUT_TEXT;
-                break;
-            }
-
-            PokemonToBattleMon(&gParties[B_TRAINER_PLAYER][0], &gBattleMons[battler]);
-            gBattleMons[battler].types[0] = GetSpeciesType(gBattleMons[battler].species, 0);
-            gBattleMons[battler].types[1] = GetSpeciesType(gBattleMons[battler].species, 1);
-            gBattleMons[battler].types[2] = TYPE_MYSTERY;
-            gBattleMons[battler].ability = GetAbilityBySpecies(gBattleMons[battler].species, gBattleMons[battler].abilityNum);
-            gBattleStruct->battlerState[battler].hpOnSwitchout = gBattleMons[battler].hp;
-            gBattleStruct->eventState.battleIntro = BATTLE_INTRO_STATE_PRINT_PLAYER_SEND_OUT_TEXT;
+            // The opening hand cannot be cancelled. This is only a safety net
+            // so the intro can never get permanently stuck.
+            if (gMain.callback2 == BattleMainCB2 && !gPaletteFade.active)
+                TcgRestoreInitialActive();
+            break;
         }
+
+        // Wait for the hand to close and the battle screen to be rebuilt.
+        if (gMain.callback2 != BattleMainCB2 || gPaletteFade.active)
+            break;
+
+        PokemonToBattleMon(&gParties[B_TRAINER_PLAYER][0], &gBattleMons[battler]);
+        gBattleMons[battler].types[0] = GetSpeciesType(gBattleMons[battler].species, 0);
+        gBattleMons[battler].types[1] = GetSpeciesType(gBattleMons[battler].species, 1);
+        gBattleMons[battler].types[2] = TYPE_MYSTERY;
+        gBattleMons[battler].ability = GetAbilityBySpecies(gBattleMons[battler].species, gBattleMons[battler].abilityNum);
+        gBattleStruct->battlerState[battler].hpOnSwitchout = gBattleMons[battler].hp;
+        gBattleStruct->eventState.battleIntro = BATTLE_INTRO_STATE_PRINT_PLAYER_SEND_OUT_TEXT;
         break;
     case BATTLE_INTRO_STATE_WAIT_FOR_PLAYER_SEND_OUT_TEXT:
         if (!(gBattleTypeFlags & BATTLE_TYPE_LINK && gBattleControllerExecFlags))

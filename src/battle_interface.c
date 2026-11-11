@@ -641,13 +641,10 @@ static void CreateTcgBenchHealthboxPair(u8 benchIdx, bool8 isPlayer)
     gHealthboxSpriteIds[benchIdx] = leftId;
 }
 
-static EWRAM_DATA u8 sTcgBenchIconSpriteIds[NUM_BATTLE_SIDES][3] =
-{
-    { MAX_SPRITES, MAX_SPRITES, MAX_SPRITES },
-    { MAX_SPRITES, MAX_SPRITES, MAX_SPRITES },
-};
+static EWRAM_DATA u8 sTcgBenchIconSpriteIds[NUM_BATTLE_SIDES][3];
 static EWRAM_DATA u16 sTcgBenchIconSpecies[NUM_BATTLE_SIDES][3] = {0};
 static EWRAM_DATA u32 sTcgBenchIconPersonality[NUM_BATTLE_SIDES][3] = {0};
+static EWRAM_DATA bool8 sTcgBenchIconsInitialized = FALSE;
 
 void ResetTcgBenchIcons(void)
 {
@@ -656,13 +653,20 @@ void ResetTcgBenchIcons(void)
         for (u8 slot = 0; slot < 3; slot++)
         {
             u8 iconId = sTcgBenchIconSpriteIds[side][slot];
-            if (iconId < MAX_SPRITES && gSprites[iconId].inUse)
+            // The first call runs before any bench icon exists; the zeroed
+            // EWRAM array must not be interpreted as sprite ID 0.
+            if (sTcgBenchIconsInitialized && iconId < MAX_SPRITES && gSprites[iconId].inUse)
                 FreeAndDestroyMonIconSprite(&gSprites[iconId]);
             sTcgBenchIconSpriteIds[side][slot] = MAX_SPRITES;
             sTcgBenchIconSpecies[side][slot] = 0;
             sTcgBenchIconPersonality[side][slot] = 0;
         }
     }
+    // The hand/party menu reloads only the icon palettes it actually needs.
+    // Releasing the battle icon palettes here prevents the hand's Trainer item
+    // icons from running out of OBJ palette slots.
+    FreeMonIconPalettes();
+    sTcgBenchIconsInitialized = TRUE;
 }
 
 static void UpdateTcgBenchIcon(u8 side, u8 slot, struct Pokemon *mon, u8 healthboxId)
@@ -1126,7 +1130,7 @@ static void UpdateLvlInHealthbox(u8 healthboxSpriteId, u8 lvl)
     {
         text[0] = CHAR_EXTRA_SYMBOL;
         text[1] = CHAR_NO;
-        ConvertIntToDecimalStringN(text + 2, cardId, STR_CONV_MODE_LEFT_ALIGN, 3);
+        TcgFormatCardNumber(cardId, text + 2);
         UpdateIndicatorVisibilityAndType(healthboxSpriteId, TRUE);
     }
     // Don't print Lv char if mon has a gimmick with an indicator active.

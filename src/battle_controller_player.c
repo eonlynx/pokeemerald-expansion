@@ -320,8 +320,45 @@ static void Task_OpenHandPartyMenuAfterFade(enum BattlerId battler)
         gBattlerControllerFuncs[battler] = CompleteWhenUsedHand;
         ReshowBattleScreenDummy();
         CloseMainBattleScreen();
+        // Free the battle mon graphics while the hand/party menu is open.
+        // The party menu needs that heap for Trainer item-icon sprites.
+        FreeMonSpritesGfx();
         OpenPartyMenuInBattle(PARTY_ACTION_CHOOSE_MON);
     }
+}
+
+// Completion handler for the opening Active choice. Unlike the normal hand,
+// this must not start the turn: it only returns control to the battle command
+// dispatcher so the intro can play the Poké Ball send-out animation for the
+// card the player just placed.
+static void CompleteInitialActiveSelection(enum BattlerId battler)
+{
+    if (gMain.callback2 == BattleMainCB2 && !gPaletteFade.active)
+    {
+        gTcgBattleState.viewingHandInPartyMenu = FALSE;
+        for (u8 b = 0; b < gBattlersCount; b++)
+            SyncBattlerStructFromPartyMon(b);
+        gBattlerControllerFuncs[battler] = PlayerBufferRunCommand;
+    }
+}
+
+static void Task_OpenInitialHandAfterFade(enum BattlerId battler)
+{
+    if (!gPaletteFade.active)
+    {
+        gBattlerControllerFuncs[battler] = CompleteInitialActiveSelection;
+        CloseMainBattleScreen();
+        FreeMonSpritesGfx();
+        OpenPartyMenuInBattle(PARTY_ACTION_CHOOSE_MON);
+    }
+}
+
+void PlayerOpenInitialActiveHand(enum BattlerId battler)
+{
+    gTcgBattleState.viewingHandInPartyMenu = TRUE;
+    gBattlerInMenuId = battler;
+    BeginNormalPaletteFade(PALETTES_ALL, 0, 0, 0x10, RGB_BLACK);
+    gBattlerControllerFuncs[battler] = Task_OpenInitialHandAfterFade;
 }
 
 static void OpenHandPartyMenuFromBattle(enum BattlerId battler)
@@ -1204,6 +1241,9 @@ static void InitFieldSelection(enum BattlerId battler)
 
 static void HandleInputChooseAction(enum BattlerId battler)
 {
+    // Clefairy Doll may use Hypno's attacks while Hypno is in play.
+    TcgRefreshPuppetMasterMoves();
+
     enum Item itemId = gBattleResources->bufferA[battler][2] | (gBattleResources->bufferA[battler][3] << 8);
 
     DoBounceEffect(battler, BOUNCE_HEALTHBOX, 7, 1);
@@ -1689,7 +1729,25 @@ void HandleInputChooseMove(enum BattlerId battler)
     {
         u8 slot = gMoveSelectionCursor[battler];
         u16 activeCardId = GetMonData(&gParties[B_TRAINER_PLAYER][0], MON_DATA_EXP);
-        const struct TcgCardInfo *cardInfo = GetTcgCardInfo(activeCardId);
+        const struct TcgCardInfo *activeCardInfo = GetTcgCardInfo(activeCardId);
+        const struct TcgCardInfo *cardInfo = activeCardInfo;
+        u8 costEnergySlot = 0;
+        bool8 puppetMaster = FALSE;
+
+        if (activeCardInfo != NULL && activeCardInfo->cardId == CARD_CLEFAIRY_DOLL)
+        {
+            s8 hypnoSlot = GetTcgPuppetMasterHypnoSlot(B_SIDE_PLAYER);
+            if (hypnoSlot >= 0)
+            {
+                const struct TcgCardInfo *hypno = GetTcgCardInfo(GetMonCardId(&gParties[B_TRAINER_PLAYER][hypnoSlot]));
+                if (hypno != NULL)
+                {
+                    cardInfo = hypno;
+                    costEnergySlot = hypnoSlot;
+                    puppetMaster = TRUE;
+                }
+            }
+        }
 
         // TCG Pocket Rule: only the player going first cannot attack on turn 1.
         if (gBattleTurnCounter == 0 && gTcgBattleState.firstTurnFirstPlayer)
@@ -1699,9 +1757,9 @@ void HandleInputChooseMove(enum BattlerId battler)
         }
 
         // TCG Pocket Rule: Pokémon Power in Slot 1 cannot be used while Asleep, Paralyzed, or Confused
-        if (slot == 0 && cardInfo && cardInfo->pokemonPowerId != 0)
+        if (slot == 0 && activeCardInfo && activeCardInfo->pokemonPowerId != 0)
         {
-            if (!TcgPowerIsManuallyActivatable(cardInfo->pokemonPowerId))
+            if (!TcgPowerIsManuallyActivatable(activeCardInfo->pokemonPowerId))
             {
                 PlaySE(SE_FAILURE);
                 BattlePutTextOnWindow(TCG_TEXT_PASSIVE_POWER, B_WIN_ACTION_PROMPT);
@@ -1774,8 +1832,20 @@ void HandleInputChooseMove(enum BattlerId battler)
             }
             else if (move != MOVE_NONE)
             {
-                const struct TcgAttackCost *cost = GetTcgMoveCost(cardInfo, slot);
-                if (cost != NULL && !HasEnoughEnergyForAttack(B_SIDE_PLAYER, 0, cost))
+                const struct TcgAttackCost *cost = NULL;
+                if (puppetMaster)
+                {
+                    if (slot == 0 && cardInfo->move1 != MOVE_NONE)
+                        cost = &cardInfo->move1Cost;
+                    else if (slot == 1 && cardInfo->move2 != MOVE_NONE)
+                        cost = &cardInfo->move2Cost;
+                }
+                else
+                {
+                    cost = GetTcgMoveCost(cardInfo, slot);
+                }
+
+                if (cost != NULL && !HasEnoughEnergyForAttack(B_SIDE_PLAYER, costEnergySlot, cost))
                 {
                     PlaySE(SE_FAILURE);
                     return;
@@ -2710,6 +2780,7 @@ static void OpenPartyMenuToChooseMon(enum BattlerId battler)
         caseId = gTasks[gBattleControllerData[battler]].data[0];
         DestroyTask(gBattleControllerData[battler]);
         CloseMainBattleScreen();
+        FreeMonSpritesGfx();
         OpenPartyMenuInBattle(caseId);
     }
 }
@@ -2882,7 +2953,23 @@ static void MoveSelectionDisplayPPString(enum BattlerId battler)
     enum Move move = moveInfo->moves[gMoveSelectionCursor[battler]];
     u8 slot = gMoveSelectionCursor[battler];
     u16 cardId = GetMonData(&gParties[B_TRAINER_PLAYER][0], MON_DATA_EXP);
-    const struct TcgCardInfo *info = GetTcgCardInfo(cardId);
+    const struct TcgCardInfo *activeInfo = GetTcgCardInfo(cardId);
+    const struct TcgCardInfo *info = activeInfo;
+    bool8 puppetMaster = FALSE;
+
+    if (activeInfo != NULL && activeInfo->cardId == CARD_CLEFAIRY_DOLL)
+    {
+        s8 hypnoSlot = GetTcgPuppetMasterHypnoSlot(B_SIDE_PLAYER);
+        if (hypnoSlot >= 0)
+        {
+            const struct TcgCardInfo *hypno = GetTcgCardInfo(GetMonCardId(&gParties[B_TRAINER_PLAYER][hypnoSlot]));
+            if (hypno != NULL)
+            {
+                info = hypno;
+                puppetMaster = TRUE;
+            }
+        }
+    }
 
     StringCopy(gDisplayedStringBattle, COMPOUND_STRING("COST/"));
     u8 *ptr = gDisplayedStringBattle + 5;
@@ -2907,7 +2994,16 @@ static void MoveSelectionDisplayPPString(enum BattlerId battler)
     }
     else if (info != NULL)
     {
-        if (info->pokemonPowerId != 0 && slot == 0)
+        if (puppetMaster)
+        {
+            if (slot == 0 && info->move1 != MOVE_NONE)
+                FormatTcgAttackCost(&info->move1Cost, ptr);
+            else if (slot == 1 && info->move2 != MOVE_NONE)
+                FormatTcgAttackCost(&info->move2Cost, ptr);
+            else
+                StringCopy(ptr, sText_Free);
+        }
+        else if (info->pokemonPowerId != 0 && slot == 0)
         {
             StringCopy(ptr, sText_Dash);
         }
@@ -3364,8 +3460,14 @@ static void PlayerHandleChooseAction(enum BattlerId battler)
     // intro rebuilds the battle screen while it is still being constructed.
     if (!gTcgBattleState.activeMonPlaced)
     {
-        OpenHandPartyMenuFromBattle(battler);
-        return;
+        // If the opening-hand choice was already made, restore it instead of
+        // opening the hand a second time. This also guarantees the normal
+        // Poké Ball send-out animation runs.
+        if (!TcgRestoreInitialActive())
+        {
+            OpenHandPartyMenuFromBattle(battler);
+            return;
+        }
     }
 
     // Show the Energy Zone / opponent attachment as their own messages before

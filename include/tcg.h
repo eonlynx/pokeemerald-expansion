@@ -115,7 +115,9 @@ struct TcgAttackCost {
 };
 
 struct TcgCardInfo {
-    u16 cardId;              // Visible card ID (#121)
+    u16 cardId;              // Internal database ID (unique across all cards)
+    u8 setCode;              // ASCII set code shown in the card number, e.g. 'B'
+    u8 setNumber;            // 1-based number within that set
     const u8 *name;
     u16 species;             // Associated Gen 3 species (SPECIES_NONE for trainers)
     u16 preEvoSpecies;       // Required pre-evolution species on field (Stage 1/2)
@@ -182,6 +184,7 @@ struct TcgBattleState {
     u8 viewingHandInPartyMenu:1;
     u8 currentTurnSide;             // B_SIDE_PLAYER or B_SIDE_OPPONENT
     u8 turnStarted;                 // Set once per side turn (draw + energy already done)
+    u16 initialActiveCardId;        // Card chosen from the opening hand (0 if none)
     u8 energyAttachedSide;          // Side that attached its turn energy, 0xFF if none
     u8 energyAvailable[NUM_BATTLE_SIDES]; // Generated but not attached yet
     u8 supporterUsedBySide[NUM_BATTLE_SIDES];
@@ -212,6 +215,9 @@ struct TcgBattleState {
     u8 handScrollOffset;
     u16 pendingTrainerCard;
     u8 pendingTrainerTarget;
+    u8 pendingSwitchDamageSide;
+    u8 pendingSwitchDamageSlot;
+    u8 pendingSwitchDamageAmount;
     struct Pokemon playerFieldParty[PARTY_SIZE];
     u8 playerFieldPartyCount;
     u8 pcStorageMode;
@@ -235,6 +241,7 @@ void SetMonCardId(struct Pokemon *mon, u16 cardId);
 u16 GetCardIdFromSpecies(u16 species);
 u16 GetRandomCardIdFromSpecies(u16 species);
 u16 GetCardIdFromItemId(u16 itemId);
+u8 *TcgFormatCardNumber(u16 cardId, u8 *dest);
 
 u16 GetCardQuantityInBag(u16 cardId);
 u16 CountCardIdInDeck(const struct TcgDeck *deck, u16 cardId);
@@ -266,6 +273,11 @@ void DiscardEnergyFromSlot(u8 side, u8 slot, u8 count);
 void SwapSlotEnergies(u8 side, u8 slotA, u8 slotB);
 void RecordDiscardedCard(u8 side, u16 cardId);
 void TcgHandleDirectFaints(void);
+bool8 TcgRestoreInitialActive(void);
+void TcgApplyPendingSwitchDamage(void);
+s8 GetTcgPuppetMasterHypnoSlot(u8 side);
+const struct TcgCardInfo *GetTcgEffectiveBattleCard(u8 battler);
+void TcgRefreshPuppetMasterMoves(void);
 void TcgSetFieldCardStack(u8 side, u8 slot, u16 cardId);
 void TcgPushFieldCard(u8 side, u8 slot, u16 cardId);
 u16 TcgPopFieldCard(u8 side, u8 slot);

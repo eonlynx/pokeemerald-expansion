@@ -99,11 +99,10 @@ def main():
     new_entries = []
     new_consts = []
 
-    for species in SPECIES_ORDER:
+    for surrogate_number, species in enumerate(SPECIES_ORDER, 1):
         info = FALLBACK[species]
         donor_id, donor_body = choose_donor(cards, info["base"], info["stage"])
-        donor_desc_ref = field(donor_body, "description")
-        desc = strings.get(donor_desc_ref, "Promo Pokémon\\nNo Rarity")
+        desc = "Promo Pokémon\\nNo Rarity"
 
         cid = next_id
         next_id += 1
@@ -114,6 +113,8 @@ def main():
 
         body = donor_body
         body = re.sub(r"\.cardId\s*=\s*\d+,", f".cardId = {cid},", body)
+        body = re.sub(r"\.setCode\s*=\s*'[^']*',", ".setCode = 'X',", body)
+        body = re.sub(r"\.setNumber\s*=\s*\d+,", f".setNumber = {surrogate_number},", body)
         body = re.sub(r"\.name\s*=\s*sCardName_\d+,", f".name = sCardName_{cid},", body)
         body = re.sub(r"\.species\s*=\s*SPECIES_[A-Z0-9_]+,", f".species = {species},", body)
         body = re.sub(r"\.preEvoSpecies\s*=\s*SPECIES_[A-Z0-9_]+,", f".preEvoSpecies = {info['pre']},", body)

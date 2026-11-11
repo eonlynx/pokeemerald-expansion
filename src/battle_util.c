@@ -610,6 +610,22 @@ void HandleAction_Switch(void)
             DiscardEnergyFromSlot(B_SIDE_PLAYER, 0, retreatCost);
             gTcgBattleState.retreatedThisTurn = TRUE;
         }
+
+        // Dark Dugtrio's Sinkhole: after the switch resolves, flip a coin and
+        // deal 20 damage to the Pokémon that retreated on tails.
+        if (TcgSideActiveHasPower(B_SIDE_OPPONENT, 29))
+        {
+            enum BattlerId opp = GetBattlerAtPosition(B_POSITION_OPPONENT_LEFT);
+            if (opp < gBattlersCount
+             && !(gBattleMons[opp].status1 & (STATUS1_SLEEP | STATUS1_PARALYSIS))
+             && gBattleMons[opp].volatiles.confusionTimer == 0
+             && (Random() & 1) == 0)
+            {
+                gTcgBattleState.pendingSwitchDamageSide = B_SIDE_PLAYER;
+                gTcgBattleState.pendingSwitchDamageSlot = gBattleStruct->monToSwitchIntoId[gBattlerAttacker];
+                gTcgBattleState.pendingSwitchDamageAmount = 20;
+            }
+        }
     }
 
     enum BattlerId partnerAtk = GetPartnerBattler(gBattlerAttacker);
@@ -1908,6 +1924,17 @@ bool32 HandleFaintedMonActions(void)
                  && !(gAbsentBattlerFlags & (1u << gBattleStruct->eventState.faintedActionBattler)))
                 {
                     u8 fBattler = gBattleStruct->eventState.faintedActionBattler;
+
+                    // An empty battler is not a fainted Pokémon. TCG battles can
+                    // have display-only battler slots that never received a card;
+                    // asking the player to replace one would open the party menu
+                    // with no real faint behind it.
+                    if (gBattleMons[fBattler].species == SPECIES_NONE)
+                    {
+                        gAbsentBattlerFlags |= 1u << fBattler;
+                        continue;
+                    }
+
                     u8 side = GetBattlerSide(fBattler);
                     u16 cardId = GetMonCardId(GetBattlerMon(fBattler));
                     const struct TcgCardInfo *cInfo = GetTcgCardInfo(cardId);
@@ -7702,8 +7729,7 @@ static inline s32 DoMoveDamageCalcVars(struct DamageContext *ctx)
     s32 dmg;
     u32 userFinalAttack;
     u32 targetFinalDefense;
-    u16 cardIdAtk = GetMonCardId(GetBattlerMon(ctx->battlerAtk));
-    const struct TcgCardInfo *infoAtk = GetTcgCardInfo(cardIdAtk);
+    const struct TcgCardInfo *infoAtk = GetTcgEffectiveBattleCard(ctx->battlerAtk);
 
     // TCG Pocket: deterministic card damage
     if (infoAtk != NULL)
@@ -7758,9 +7784,8 @@ static inline s32 DoMoveDamageCalcVars(struct DamageContext *ctx)
 
 s32 ApplyModifiersAfterDmgRoll(struct DamageContext *ctx, s32 dmg)
 {
-    u16 cardIdAtk = GetMonCardId(GetBattlerMon(ctx->battlerAtk));
     u16 cardIdDef = GetMonCardId(GetBattlerMon(ctx->battlerDef));
-    const struct TcgCardInfo *infoAtk = GetTcgCardInfo(cardIdAtk);
+    const struct TcgCardInfo *infoAtk = GetTcgEffectiveBattleCard(ctx->battlerAtk);
     const struct TcgCardInfo *infoDef = GetTcgCardInfo(cardIdDef);
 
     // TCG Pocket: Weakness adds flat +20 damage only to active Pokémon (never bench) and only if base damage > 0

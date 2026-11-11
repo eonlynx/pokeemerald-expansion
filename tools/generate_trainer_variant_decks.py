@@ -43,6 +43,7 @@ OUT_REPORT = ROOT / "tools/trainer_deck_selection.txt"
 TRAINER_TYPES = {"CARD_TYPE_TRAINER_ITEM", "CARD_TYPE_TRAINER_SUPPORTER"}
 VARIANTS_PER_DECK = 12
 MAX_DUAL_SHARE = 156  # at most 25% of the 624 trainers use a dual-type deck
+MAX_PER_BASE = 8      # after 8 variants of a base theme, the rest lose priority
 
 
 def load_cards():
@@ -275,13 +276,16 @@ def build_top_edges(trainers, candidates, top_k):
     return top, global_max
 
 
-def run_flow(trainers, candidates, top, global_max, max_dual):
+def run_flow(trainers, candidates, top, global_max, max_dual, max_per_base):
     n = len(trainers)
     m = len(candidates)
     source = 0
     trainer_base = 1
     candidate_base = trainer_base + n
-    mono_node = candidate_base + m
+    base_indexes = sorted({candidate["base_index"] for candidate in candidates})
+    base_node_base = candidate_base + m
+    base_node = {base_index: base_node_base + i for i, base_index in enumerate(base_indexes)}
+    mono_node = base_node_base + len(base_indexes)
     dual_node = mono_node + 1
     sink = dual_node + 1
     node_count = sink + 1
@@ -317,11 +321,13 @@ def run_flow(trainers, candidates, top, global_max, max_dual):
             edge_id[(t, j)] = e
             used_candidates.add(j)
 
+    base_type = {candidate["base_index"]: candidate["type_count"] for candidate in candidates}
     for j in sorted(used_candidates):
-        if candidates[j]["type_count"] <= 1:
-            add_edge(candidate_base + j, mono_node, 1, 0)
-        else:
-            add_edge(candidate_base + j, dual_node, 1, 0)
+        add_edge(candidate_base + j, base_node[candidates[j]["base_index"]], 1, 0)
+
+    for base_index in base_indexes:
+        target = mono_node if base_type[base_index] <= 1 else dual_node
+        add_edge(base_node[base_index], target, max_per_base, 0)
 
     add_edge(mono_node, sink, n, 0)
     add_edge(dual_node, sink, max(max_dual, 0), 0)
@@ -371,12 +377,20 @@ def run_flow(trainers, candidates, top, global_max, max_dual):
 
 def match_trainers(trainers, candidates):
     n = len(trainers)
+    top_tiers = []
     for top_k in (24, 48, 96, len(candidates)):
         top, global_max = build_top_edges(trainers, candidates, top_k)
-        for max_dual in (MAX_DUAL_SHARE, 312, n):
-            assigned, flow = run_flow(trainers, candidates, top, global_max, max_dual)
-            if flow == n and len(assigned) == n:
-                return assigned, top
+        top_tiers.append((top, global_max))
+    # Prefer the strictest per-base cap; widen the candidate graph before
+    # relaxing it, so other variants of a heavily used base really do lose
+    # priority instead of silently allowing every variant of that base.
+    for max_per_base in (MAX_PER_BASE, 12, 16, 24, n):
+        for top, global_max in top_tiers:
+            for max_dual in (MAX_DUAL_SHARE, 312, n):
+                assigned, flow = run_flow(trainers, candidates, top,
+                                          global_max, max_dual, max_per_base)
+                if flow == n and len(assigned) == n:
+                    return assigned, top, max_per_base
     raise SystemExit("Could not find a unique deck for every trainer")
 
 
@@ -460,7 +474,7 @@ def main():
     if len(candidates) < len(trainers):
         raise SystemExit(f"Only {len(candidates)} candidate decks for {len(trainers)} trainers")
 
-    assigned, top = match_trainers(trainers, candidates)
+    assigned, top, max_per_base = match_trainers(trainers, candidates)
     trainer_cards = [cid for cid, info in cards.items() if info["type"] in TRAINER_TYPES]
     surrogates = surrogate_cards(cards)
 
@@ -541,6 +555,8 @@ def main():
         f"Candidate decks: {len(candidates)}",
         f"Trainers matched: {len(final_decks)}",
         f"Distinct base themes used: {len(base_usage)}",
+        f"Maximum trainers per base theme: {max_per_base} (extra variants lose priority)",
+        f"Most-used base theme count: {base_usage.most_common(1)[0][1] if base_usage else 0}",
         f"Monotype trainers: {mono} ({mono * 100.0 / len(final_decks):.1f}%)",
         f"Dual-type trainers: {dual} ({dual * 100.0 / len(final_decks):.1f}%)",
         f"Early adventure (indices 0..{mono_until - 1}): {early_mono}/{mono_until} monotype (must be 100%)",
