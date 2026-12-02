@@ -985,7 +985,7 @@ a synchronous owner.
   leaving the rightmost 8 pixels of each row untouched unless the caller clears
   the destination.
 
-### 10.3 Six-phase correction plan
+### 10.3 Seven-phase correction plan
 
 1. **Phase 1 - turn sequencing, message queue and Energy.** Add `TcgTurn` and
    `TcgMessage`, auto-pass the inactive side in action selection, move opponent
@@ -1002,9 +1002,64 @@ a synchronous owner.
 5. **Phase 5 - Summary, PC and HAND.** Zero the item-icon buffer, fix Ability
    clearing/printers, free battle sprite gfx before battle Summary, restore the
    standard Trainer info background, move/clip SUPPORTER.
-6. **Phase 6 - documentation and regression.** Update `docs/tcg.md`, close the
+6. **Phase 6 - AI audit, reference parity, latent-bug hunt and legacy cleanup.**
+   Research and fix strategic AI behaviour, close mechanic gaps against
+   `poketcg`/`poketcg2-en`, proactively audit the TCG layer for the failure
+   patterns already observed, and remove obsolete architecture. This phase is
+   planned now but executed only after Phases 3-5.
+7. **Phase 7 - documentation and regression.** Update `docs/tcg.md`, close the
    phase log, run syntax-only checks and `git diff --check`, and record the
    manual smoke-test matrix.
+
+#### Phase 6 scope (planned, not executed yet)
+
+1. **Trainer AI (`poketcg/` and `poketcg2-en/`).** Read
+   `engine/duel/ai/` to understand how the reference decides when to play
+   Trainer cards, build the Bench, evolve, retreat and activate Pokémon Powers.
+   The current opponent plays every Item/Supporter it can on the first turn,
+   without checking whether the effect is useful. Replace that with a scoring
+   policy:
+   - `canUse` gate first (Potion only with damage, Full Heal only with a
+     Special Condition, Energy Removal only with attached Energy, etc.);
+   - benefit score per card and per target (heal amount, KO range, tempo,
+     card advantage, Bench safety);
+   - refuse cards whose best score is zero and keep them in hand;
+   - at most one Supporter per turn, with a priority order;
+   - strategic retreat and Bench-building checks instead of random play;
+   - Power activation only when it changes the current turn or prevents a KO.
+   The reference AI tables must be treated as behaviour references only; all
+   decisions are adapted to our TCG Pocket rules and our own UI.
+2. **Behaviour and mechanic parity.** Build a card-by-card and attack-by-attack
+   matrix against both reference projects: coin-flip timing, target selection,
+   card discard/return, status timing, evolution/Devolution, Bench damage,
+   forced switches, Energy acceleration/removal, Power timing, and win/loss
+   conditions. Every difference must be classified as intentional (TCG Pocket
+   adaptation), missing, or a bug. Implement the missing cases behind the
+   existing rules tables, never with one-off branches.
+3. **Proactive latent-bug hunt.** Audit the whole TCG layer for the same classes
+   of defect already seen:
+   - fade/state ownership and tasks that advance before a fade or animation
+     finishes;
+   - sprite/task/palette allocations that can fail and are used without a
+     validity check;
+   - stack buffers passed to asynchronous printers;
+   - buffers that are written partially but never cleared;
+   - stale `gBattlerSpriteIds`, `gHealthboxSpriteIds`, party-menu and
+     trainer-slide IDs across reshow/menu transitions;
+   - turn/energy/prize/phase invariants that can survive into the next turn;
+   - input pressed on the frame a message or menu closes.
+   Add cheap invariant checks and fail-closed recovery where a failure would
+   otherwise softlock.
+4. **Reference RNG and rule-order audit.** Compare the order in which the
+   references resolve simultaneous effects (faint, prize, bench promotion,
+   status, end-of-turn) and make our resolver deterministic and idempotent.
+5. **Legacy cleanup.** Remove orphan functions, unused TCG UI paths (for
+   example the old standalone hand UI if the party-screen hand fully replaces
+   it), stale animation tables, dead flags/state fields and obsolete comments.
+   Verify with compiler/linker reachability and `git grep` before deleting.
+6. **Testability.** Extend the headless TCG tests with turn-order, Trainer
+   usability, Evolution/Bench, prize and intro/reshow regression cases so the
+   fixes above stay fixed.
 
 ### 10.4 Phase 1 closure
 
@@ -1040,3 +1095,44 @@ Verification: syntax-only passed for all touched files; `git diff --check`
 clean. Emulator verification remains pending for this phase.
 
 Commit: `f3970f13d4`.
+
+### 10.5 Phase 2 closure
+
+Status: **completed**. Full ROM builds remain disabled for this round;
+verification is `-fsyntax-only` plus `git diff --check`.
+
+Implemented:
+
+- `PlayerInitialHandIsOpening()` in `battle_controller_player.c`: `TRUE` when
+  `PlayerOpenInitialActiveHand()` starts the fade, `FALSE` immediately before
+  `OpenHandPartyMenuInBattle()` replaces the battle screen.
+- `battle_main.c` failsafe: `BATTLE_INTRO_STATE_TCG_CHOOSE_ACTIVE` no longer
+  resets `phase` to `TCG_PHASE_INTRO` while the opening task is between the end
+  of the fade and the hand menu. This removes the second fade and the second
+  hand open/choice message.
+- `reshow_battle_screen.c`: during `TCG_PHASE_CHOOSE_ACTIVE` the player battler
+  is rebuilt as a trainer backsprite
+  (`CreateTcgOpeningPlayerTrainerSprite`) instead of a monster sprite.
+  `gBattlerSpriteIds[player]` is set to `MAX_SPRITES` so
+  `StartSendOutAnim()` does not destroy an unrelated stale sprite; the trainer
+  sprite is stored in `trainerSlideSpriteIds` for the intro ball-throw path.
+- The player healthbox is explicitly created hidden during the opening Active
+  choice. `Intro_TryShinyAnimShowHealthbox()` reveals it only after the Poké
+  Ball animation, as before.
+- `BtlController_HandleIntroTrainerBallThrow()` now fails closed when the
+  trainer sprite is missing or invalid: it calls `StartSendOutAnim()` directly
+  instead of dereferencing an unusable sprite slot.
+- Trainer sprite creation failure leaves the field empty rather than revealing
+  the chosen Pokémon early.
+
+Resulting sequence: choose message → single fade out → HAND → fade in → field
+with trainer backsprite and no player monster/healthbox → send-out text →
+Poké Ball → monster and healthbox revealed.
+
+Files: `battle_controller_player.c`, `battle_main.c`, `battle_controllers.c`,
+`reshow_battle_screen.c`, `include/battle_controllers.h`.
+
+Verification: syntax-only passed for all touched files; `git diff --check`
+clean. Emulator verification remains pending for this phase.
+
+Commit: `TBD`.

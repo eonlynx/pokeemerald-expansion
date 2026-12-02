@@ -2909,6 +2909,19 @@ void BtlController_HandleIntroTrainerBallThrow(enum BattlerId battler, u16 tagTr
 {
     u8 taskId;
     enum BattleSide side = GetBattlerSide(battler);
+    u8 trainerSpriteId = gBattleStruct->trainerSlideSpriteIds[battler];
+
+    // The reshow path may fail to rebuild the trainer sprite (or deliberately
+    // skip it). Without this guard the ball throw dereferences an unusable
+    // sprite slot and the intro softlocks. Send the monster out immediately;
+    // StartSendOutAnim still plays the Poké Ball reveal.
+    if (trainerSpriteId >= MAX_SPRITES || !gSprites[trainerSpriteId].inUse)
+    {
+        gBattleResources->bufferA[battler][1] = gBattlerPartyIndexes[battler];
+        StartSendOutAnim(battler, FALSE, FALSE, ShouldDoSlideInAnim(battler));
+        gBattlerControllerFuncs[battler] = controllerCallback;
+        return;
+    }
 
     SetSpritePrimaryCoordsFromSecondaryCoords(&gSprites[gBattleStruct->trainerSlideSpriteIds[battler]]);
     if (side == B_SIDE_PLAYER)

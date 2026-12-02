@@ -365,6 +365,7 @@ void BtlController_EmitDebugMenu(enum BattlerId battler, u32 bufferId);
 // TCG Pocket: opens the opening hand directly from the battle intro state
 // machine (no CONTROLLER_CHOOSEPOKEMON handshake).
 void PlayerOpenInitialActiveHand(enum BattlerId battler);
+bool32 PlayerInitialHandIsOpening(void);
 
 void BtlController_Complete(enum BattlerId battler); // Can be used for all the controllers.
 void BtlController_Empty(enum BattlerId battler); // Empty command, does nothing, only completes the execution.

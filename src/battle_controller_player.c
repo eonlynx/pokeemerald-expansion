@@ -345,10 +345,23 @@ static void CompleteInitialActiveSelection(enum BattlerId battler)
     }
 }
 
+// TRUE from the moment the opening fade starts until the hand menu replaces
+// the battle screen. The intro failsafe runs in BattleMainCB1 before
+// gBattlerControllerFuncs, so without this flag it sees the phase at
+// CHOOSE_ACTIVE after the fade completes, resets it to INTRO and opens the hand
+// a second time.
+static EWRAM_DATA bool8 sPlayerInitialHandOpening = FALSE;
+
+bool32 PlayerInitialHandIsOpening(void)
+{
+    return sPlayerInitialHandOpening;
+}
+
 static void Task_OpenInitialHandAfterFade(enum BattlerId battler)
 {
     if (!gPaletteFade.active)
     {
+        sPlayerInitialHandOpening = FALSE;
         gBattlerControllerFuncs[battler] = CompleteInitialActiveSelection;
         CloseMainBattleScreen();
         FreeMonSpritesGfx();
@@ -363,6 +376,7 @@ void PlayerOpenInitialActiveHand(enum BattlerId battler)
     if (gTcgBattleState.phase != TCG_PHASE_INTRO || gTcgBattleState.activeMonPlaced)
         return;
 
+    sPlayerInitialHandOpening = TRUE;
     gTcgBattleState.phase = TCG_PHASE_CHOOSE_ACTIVE;
     gBattlerInMenuId = battler;
     BeginNormalPaletteFade(PALETTES_ALL, 0, 0, 0x10, RGB_BLACK);

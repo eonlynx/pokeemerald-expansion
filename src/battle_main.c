@@ -3450,7 +3450,12 @@ static void DoBattleIntro(void)
             // Opening the hand sets CHOOSE_ACTIVE before the fade. If that
             // hand ever fails to open or closes without placing a card, retry
             // once the battle screen is idle instead of waiting forever.
-            if (gMain.callback2 == BattleMainCB2 && !gPaletteFade.active)
+            // PlayerInitialHandIsOpening keeps this failsafe from resetting the
+            // phase in the frame where the fade ends but the hand task has not
+            // opened the menu yet; that reset was the double-open.
+            if (gMain.callback2 == BattleMainCB2
+             && !gPaletteFade.active
+             && !PlayerInitialHandIsOpening())
                 gTcgBattleState.phase = TCG_PHASE_INTRO;
             break;
         }

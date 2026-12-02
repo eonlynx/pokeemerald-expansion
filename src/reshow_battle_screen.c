@@ -343,6 +343,35 @@ static bool8 LoadBattlerSpriteGfx(enum BattlerId battler)
     return TRUE;
 }
 
+// In the opening Active choice the player has already picked a card, but the
+// Poké Ball has not been thrown yet. Rebuild the trainer backsprite instead of
+// the monster so the chosen Pokémon stays hidden until StartSendOutAnim().
+// The trainer sprite is kept in trainerSlideSpriteIds because
+// BtlController_HandleIntroTrainerBallThrow() slides it off and then frees it.
+static void CreateTcgOpeningPlayerTrainerSprite(enum BattlerId battler)
+{
+    enum BattlerPosition position = GetBattlerPosition(battler);
+    enum TrainerPicID trainerPicId = GetPlayerTrainerPic(gSaveBlock2Ptr->playerGender, GAME_VERSION);
+    u8 spriteId;
+
+    LoadSpritePaletteWithTag(GetTrainerBackPicPalette(trainerPicId), GetTrainerPicTag(trainerPicId, FALSE));
+    SetMultiuseSpriteTemplateToTrainerBack(trainerPicId, position);
+    spriteId = CreateSprite(&gMultiuseSpriteTemplate, 0x50,
+                            (8 - GetTrainerBackPicCoords(trainerPicId)->size) * 4 + 80,
+                            30);
+
+    gBattlerSpriteIds[battler] = MAX_SPRITES;
+    gBattleStruct->trainerSlideSpriteIds[battler] = MAX_SPRITES;
+    if (spriteId >= MAX_SPRITES || !gSprites[spriteId].inUse)
+        return;
+
+    gSprites[spriteId].oam.priority = 1;
+    gSprites[spriteId].oam.paletteNum = IndexOfSpritePaletteTag(GetTrainerPicTag(trainerPicId, FALSE));
+    gSprites[spriteId].callback = SpriteCallbackDummy;
+    gSprites[spriteId].invisible = FALSE;
+    gBattleStruct->trainerSlideSpriteIds[battler] = spriteId;
+}
+
 void CreateBattlerSprite(enum BattlerId battler)
 {
     if (battler < gBattlersCount)
@@ -379,6 +408,13 @@ void CreateBattlerSprite(enum BattlerId battler)
             ReshowBattleScreen_MarkBattlerSprite(battler, gBattlerSpriteIds[battler]);
 
             StartSpriteAnim(&gSprites[gBattlerSpriteIds[battler]], 0);
+        }
+        else if ((gBattleTypeFlags & BATTLE_TYPE_TCG)
+              && gTcgBattleState.phase == TCG_PHASE_CHOOSE_ACTIVE)
+        {
+            // Opening Active: show the trainer, not the already-chosen Basic.
+            CreateTcgOpeningPlayerTrainerSprite(battler);
+            return;
         }
         else if (gBattleTypeFlags & BATTLE_TYPE_SAFARI && position == B_POSITION_PLAYER_LEFT)
         {
@@ -431,6 +467,9 @@ static void CreateHealthboxSprite(enum BattlerId battler)
     if (battler < gBattlersCount)
     {
         u8 healthboxSpriteId;
+        bool32 tcgOpeningPlayer = (gBattleTypeFlags & BATTLE_TYPE_TCG)
+                                && gTcgBattleState.phase == TCG_PHASE_CHOOSE_ACTIVE
+                                && IsOnPlayerSide(battler);
 
         enum BattlerPosition position = GetBattlerPosition(battler);
         if (gBattleTypeFlags & BATTLE_TYPE_SAFARI && position == B_POSITION_PLAYER_LEFT)
@@ -456,9 +495,10 @@ static void CreateHealthboxSprite(enum BattlerId battler)
         else
             DummyBattleInterfaceFunc(gHealthboxSpriteIds[battler], FALSE);
 
-        if (gBattleStruct->victoryCatchState != VICTORY_CATCH_START)
+        if (tcgOpeningPlayer || gBattleStruct->victoryCatchState != VICTORY_CATCH_START)
         {
-            // Hide HP boxes to stop the player from seeing the 1 HP hack and for cinematic purposes
+            // Hide HP boxes to stop the player from seeing the 1 HP hack and for cinematic purposes.
+            // The opening TCG player healthbox must also stay hidden until the Poké Ball opens.
             SetHealthboxSpriteInvisible(healthboxSpriteId);
         }
         else if (!IsOnPlayerSide(battler))
