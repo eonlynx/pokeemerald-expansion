@@ -2153,4 +2153,4 @@ The exhaustive case-by-case audit lives in
   - IWRAM: 28,440 B / 32 KiB (86.79%).
   - ROM: 25,233,600 B / 32 MiB (75.20%).
 
-Commit: `TBD`.
+Commit: `41f69a2979`.
