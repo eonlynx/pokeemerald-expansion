@@ -1002,14 +1002,18 @@ a synchronous owner.
 5. **Phase 5 - Summary, PC and HAND.** Zero the item-icon buffer, fix Ability
    clearing/printers, free battle sprite gfx before battle Summary, restore the
    standard Trainer info background, move/clip SUPPORTER.
-6. **Phase 6 - AI audit, reference parity, latent-bug hunt and legacy cleanup.**
-   Research and fix strategic AI behaviour, close mechanic gaps against
-   `poketcg`/`poketcg2-en`, proactively audit the TCG layer for the failure
-   patterns already observed, and remove obsolete architecture. This phase is
-   planned now but executed only after Phases 3-5.
-7. **Phase 7 - documentation and regression.** Update `docs/tcg.md`, close the
+6. **Phase 6 - AI, moves, Powers and reference parity audit.** Research and
+   fix strategic AI behaviour, audit every move and Pokémon Power against
+   `poketcg`/`poketcg2-en`, close mechanic gaps, proactively audit the TCG
+   layer for the failure patterns already observed, and remove obsolete
+   architecture. This phase is planned now but executed only after Phases 3-5.
+7. **Phase 7 - blind spots and undetected regressions.** Search the whole TCG
+   layer for interactions, UI edge cases, long-battle leaks, battle-exit/
+   overworld transitions, save-state issues and other gaps not covered by the
+   previous audits, and resolve them before documentation closes.
+8. **Phase 8 - documentation and regression.** Update `docs/tcg.md`, close the
    phase log, run syntax-only checks and `git diff --check`, and record the
-   manual smoke-test matrix.
+   manual smoke-test matrix and final comparison table.
 
 #### Phase 6 scope (planned, not executed yet)
 
@@ -1029,14 +1033,27 @@ a synchronous owner.
    - Power activation only when it changes the current turn or prevents a KO.
    The reference AI tables must be treated as behaviour references only; all
    decisions are adapted to our TCG Pocket rules and our own UI.
-2. **Behaviour and mechanic parity.** Build a card-by-card and attack-by-attack
+2. **Moves and Pokémon Powers.** Audit every implemented move and Power in
+   `src/data/moves_info.h`, `src/tcg.c`, `src/battle_*.c` against
+   `poketcg`/`poketcg2-en` (`effect_functions1.asm`,
+   `effect_functions2.asm`, `cards1.asm`, `cards2.asm`). Look specifically for
+   missed special cases:
+   - Powers that may only be activated from the Bench or only as Active, and
+     Powers that affect only the Bench or only the Active;
+   - Powers/attacks with prerequisites (discard from hand, free Bench space,
+     existing damage, specific coin flips, blocked by Special Conditions);
+   - move effects based on damage counters, attached Energy, Bench damage,
+     recoil/self-damage, delayed next-turn effects, etc.
+   Any discrepancy must be corrected while respecting our Pokémon TCG Pocket
+   rules.
+3. **Behaviour and mechanic parity.** Build a card-by-card and attack-by-attack
    matrix against both reference projects: coin-flip timing, target selection,
    card discard/return, status timing, evolution/Devolution, Bench damage,
    forced switches, Energy acceleration/removal, Power timing, and win/loss
    conditions. Every difference must be classified as intentional (TCG Pocket
    adaptation), missing, or a bug. Implement the missing cases behind the
    existing rules tables, never with one-off branches.
-3. **Proactive latent-bug hunt.** Audit the whole TCG layer for the same classes
+4. **Proactive latent-bug hunt.** Audit the whole TCG layer for the same classes
    of defect already seen:
    - fade/state ownership and tasks that advance before a fade or animation
      finishes;
@@ -1050,20 +1067,43 @@ a synchronous owner.
    - input pressed on the frame a message or menu closes.
    Add cheap invariant checks and fail-closed recovery where a failure would
    otherwise softlock.
-4. **Reference RNG and rule-order audit.** Compare the order in which the
+5. **Reference RNG and rule-order audit.** Compare the order in which the
    references resolve simultaneous effects (faint, prize, bench promotion,
    status, end-of-turn) and make our resolver deterministic and idempotent.
-5. **Legacy cleanup.** Remove orphan functions, unused TCG UI paths (for
+6. **Legacy cleanup.** Remove orphan functions, unused TCG UI paths (for
    example the old standalone hand UI if the party-screen hand fully replaces
    it), stale animation tables, dead flags/state fields and obsolete comments.
    Verify with compiler/linker reachability and `git grep` before deleting.
-6. **Testability.** Extend the headless TCG tests with turn-order, Trainer
+7. **Testability.** Extend the headless TCG tests with turn-order, Trainer
    usability, Evolution/Bench, prize and intro/reshow regression cases so the
    fixes above stay fixed.
 
-#### Phase 7 deliverable (planned): exhaustive comparison table
+#### Phase 7 scope (planned, not executed yet)
 
-At the end of Phase 7, `docs/tcg_overhaul.md` (and the corresponding section of
+1. **Cross-card interactions.** Build a matrix of Power + attack + Trainer
+   combinations that can resolve in the same turn and test cancellation,
+   ordering and idempotence (e.g. Goop Gas + a Power, devolution + status,
+   Bench damage + promotion, forced switch + pending damage, KO + prize).
+2. **UI navigation edge cases.** Exhaustively navigate/cancel DECK, HAND,
+   Summary, PC, target selection, Bench selection, trainer target selection and
+   the intro/reshow flow; look for stale windows, double input, lost cards,
+   softlocks and wrong return screens.
+3. **Long-battle resource leaks.** Run long sequences of reshow, hand, deck,
+   summary, Power and Trainer animations looking for sprite/task/palette/tile
+   or heap leaks, and verify OAM/tile budget recovery.
+4. **Battle exit and overworld transition.** Verify win/loss/draw, Bench Out,
+   timeout, forfeit and save prompts return to the correct overworld state with
+   the party, deck, flags and windows restored.
+5. **Save/load and PC persistence.** Verify custom decks, box data, card
+   ownership, current deck, battle state cleanup and restart after saving in
+   the middle of the TCG flow.
+6. **Fail-closed recovery.** Inject allocation/task/sprite failures where
+   practical and confirm the game shows an error or returns safely instead of
+   corrupting the field or softlocking.
+
+#### Phase 8 deliverable (planned): exhaustive comparison table
+
+At the end of Phase 8, `docs/tcg_overhaul.md` (and the corresponding section of
 `docs/tcg.md`) must include an exhaustive comparison table between
 `poketcg`/`poketcg2-en` and this project. Every row has five columns:
 
@@ -1081,9 +1121,9 @@ At the end of Phase 7, `docs/tcg_overhaul.md` (and the corresponding section of
 5. **Correction priority** - for `No` rows only: **Critical**, **High**,
    **Medium** or **Low**, with a short reason.
 
-The table must be generated from the Phase 6 parity matrix, not written from
-memory, and every `No` row must either be fixed before Phase 7 closes or be
-listed as an explicit, documented follow-up.
+The table must be generated from the Phase 6 and Phase 7 audits, not written
+from memory, and every `No` row must either be fixed before Phase 8 closes or
+be listed as an explicit, documented follow-up.
 
 ### 10.4 Phase 1 closure
 
@@ -1331,3 +1371,42 @@ Verification: syntax-only passed for all touched files; `git diff --check`
 clean. Emulator verification remains pending for this phase.
 
 Commit: `4943257d9a`.
+
+### 10.8 Phase 5 closure
+
+Status: **completed**. Full ROM builds remain disabled for this round;
+verification is `-fsyntax-only` plus `git diff --check`.
+
+Implemented:
+
+- `CopyItemIconPicTo4x4Buffer()` now clears the full 0x200-byte
+  destination before expanding the 24x24 item icon into its three strips.
+  This removes the residual rightmost pixels around item icons in DECK/PC and
+  also covers the Summary item-icon path.
+- `party_menu.c` uses `DisplayTcgCardKind()` for `ITEM`/`SUPPORTER`. It measures
+  the window width and string width and right-aligns the label with a margin,
+  so `SUPPORTER` no longer clips at the right edge in HAND.
+- Summary card switching now cancels only the previous Ability/Memo window
+  printers (`DeactivateTextPrinterOnWindow`) and fills the Ability window before
+  printing. Old Power text can no longer survive into a card without a Power.
+- Battle Summary sprite loading no longer assumes
+  `gMonSpritesGfxPtr->spritesGfx[]` is valid. If the battle buffer was released
+  while HAND/DECK was open, the summary manager buffer is used instead, so the
+  Pokémon or Trainer icon is actually drawn.
+- Trainer ITEM/SUPPORTER Summary pages now keep the standard Pokémon info-panel
+  background instead of the alternate egg/white card backdrop.
+- Roadmap updated to eight phases:
+  - Phase 6 now includes the full moves/Pokémon Powers audit and special-case
+    matrix against `poketcg`/`poketcg2-en`;
+  - new Phase 7 covers blind spots, cross-card interactions, UI edge cases,
+    long-battle resource leaks, battle-exit/overworld transitions and save
+    persistence;
+  - documentation and the exhaustive comparison table moved to Phase 8.
+
+Files: `item_icon.c`, `party_menu.c`, `pokemon_summary_screen.c`,
+`docs/tcg_overhaul.md`.
+
+Verification: syntax-only passed for all touched files; `git diff --check`
+clean. Emulator verification remains pending for this phase.
+
+Commit: `TBD`.

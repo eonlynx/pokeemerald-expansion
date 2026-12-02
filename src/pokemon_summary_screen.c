@@ -3209,13 +3209,11 @@ static void DrawContestMoveHearts(enum Move move)
     }
 }
 
-static void LimitEggSummaryPageDisplay(void) // If the Pokémon is an egg or Trainer card, limit the number of pages displayed to 1
+static void LimitEggSummaryPageDisplay(void) // Eggs use the alternate page background
 {
-    u16 cardId = GetMonCardId(&sMonSummaryScreen->currentMon);
-    const struct TcgCardInfo *cardInfo = GetTcgCardInfo(cardId);
-    bool8 isTrainerCard = (cardInfo != NULL && (cardInfo->cardType == CARD_TYPE_TRAINER_ITEM || cardInfo->cardType == CARD_TYPE_TRAINER_SUPPORTER));
-
-    if (sMonSummaryScreen->summary.isEgg || isTrainerCard)
+    // Eggs use the alternate page background. Trainer cards keep the
+    // standard Pokémon info panel instead of the plain white card backdrop.
+    if (sMonSummaryScreen->summary.isEgg)
         ChangeBgX(3, 0x10000, BG_COORD_SET);
     else
         ChangeBgX(3, 0, BG_COORD_SET);
@@ -3585,6 +3583,13 @@ static void PrintInfoPageText(void)
         u8 memoWin = AddWindowFromTemplateList(sPageInfoTemplate, PSS_DATA_WINDOW_INFO_MEMO);
         int xPos;
 
+        // A previous card can still have a printer writing into the Ability or
+        // Memo window when the player switches Pokémon. Stop only those
+        // printers before clearing the windows; stopping every printer here
+        // could cut the portrait text that was started this same frame.
+        DeactivateTextPrinterOnWindow(abilWin);
+        DeactivateTextPrinterOnWindow(memoWin);
+
         FillWindowPixelBuffer(otWin, PIXEL_FILL(0));
         FillWindowPixelBuffer(idWin, PIXEL_FILL(0));
         FillWindowPixelBuffer(abilWin, PIXEL_FILL(0));
@@ -3672,8 +3677,13 @@ static void Task_PrintInfoPage(u8 taskId)
         PrintMonOTID();
         break;
     case 3:
+    {
+        u8 abilityWin = AddWindowFromTemplateList(sPageInfoTemplate, PSS_DATA_WINDOW_INFO_ABILITY);
+        DeactivateTextPrinterOnWindow(abilityWin);
+        FillWindowPixelBuffer(abilityWin, PIXEL_FILL(0));
         PrintMonAbilityName();
         break;
+    }
     case 4:
         PrintMonAbilityDescription();
         break;
@@ -4942,32 +4952,20 @@ static u8 LoadMonGfxAndSprite(struct Pokemon *mon, s16 *state)
     default:
         return CreateMonSprite(mon);
     case 0:
-        if (gMain.inBattle)
         {
-            HandleLoadSpecialPokePicIsEgg(TRUE,
-                                     gMonSpritesGfxPtr->spritesGfx[B_POSITION_OPPONENT_LEFT],
-                                     summary->species,
-                                     summary->pid,
-                                     summary->isEgg);
-        }
-        else
-        {
+            // In battle gMonSpritesGfxPtr can have been released while the
+            // HAND/DECK menu was open. The summary manager was created by
+            // ShowPokemonSummaryScreen() in that case; use its buffer instead
+            // of dereferencing the battle pointer or the sprite is invisible.
+            u8 *dest = NULL;
+
             if (gMonSpritesGfxPtr != NULL)
-            {
-                HandleLoadSpecialPokePicIsEgg(TRUE,
-                                         gMonSpritesGfxPtr->spritesGfx[B_POSITION_OPPONENT_LEFT],
-                                         summary->species,
-                                         summary->pid,
-                                         summary->isEgg);
-            }
+                dest = gMonSpritesGfxPtr->spritesGfx[B_POSITION_OPPONENT_LEFT];
             else
-            {
-                HandleLoadSpecialPokePicIsEgg(TRUE,
-                                         MonSpritesGfxManager_GetSpritePtr(MON_SPR_GFX_MANAGER_A, B_POSITION_OPPONENT_LEFT),
-                                         summary->species,
-                                         summary->pid,
-                                         summary->isEgg);
-            }
+                dest = MonSpritesGfxManager_GetSpritePtr(MON_SPR_GFX_MANAGER_A, B_POSITION_OPPONENT_LEFT);
+
+            if (dest != NULL)
+                HandleLoadSpecialPokePicIsEgg(TRUE, dest, summary->species, summary->pid, summary->isEgg);
         }
         (*state)++;
         return 0xFF;

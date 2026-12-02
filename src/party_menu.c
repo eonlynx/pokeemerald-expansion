@@ -305,6 +305,7 @@ static void DisplayPartyPokemonDataToTeachMove(u8, enum Move);
 static enum CanMoveBeLearned CanTeachMove(struct Pokemon *, enum Move);
 static void DisplayPartyPokemonBarDetail(u8, const u8 *, u8, const u8 *);
 static void DisplayPartyPokemonBarDetailToFit(u8 windowId, const u8 *str, u8 color, const u8 *align, u32 width);
+static void DisplayTcgCardKind(u8 windowId, const u8 *str, u8 y);
 static void DisplayPartyPokemonLevel(u8, struct PartyMenuBox *);
 static void DisplayPartyPokemonGender(u8, enum Species, u8 *, struct PartyMenuBox *);
 static void DisplayPartyPokemonHP(u16 hp, u16 maxHp, struct PartyMenuBox *menuBox);
@@ -1311,11 +1312,10 @@ static void DisplayPartyPokemonData(u8 slot)
         TcgFormatCardNumber(cardId, str + 2);
         DisplayPartyPokemonBarDetail(sPartyMenuBoxes[slot].windowId, str, 0, &sPartyMenuBoxes[slot].infoRects->dimensions[4]);
 
-        DisplayPartyPokemonBarDetail(
+        DisplayTcgCardKind(
             sPartyMenuBoxes[slot].windowId,
             (info->cardType == CARD_TYPE_TRAINER_SUPPORTER) ? COMPOUND_STRING("SUPPORTER") : COMPOUND_STRING("ITEM"),
-            0,
-            &sPartyMenuBoxes[slot].infoRects->dimensions[12]);
+            sPartyMenuBoxes[slot].infoRects->dimensions[13]);
         CopyWindowToVram(sPartyMenuBoxes[slot].windowId, COPYWIN_GFX);
     }
     else if (GetMonData(mon, MON_DATA_IS_EGG))
@@ -2870,6 +2870,15 @@ static void LoadPartyBoxPalette(struct PartyMenuBox *menuBox, u8 palFlags)
 static void DisplayPartyPokemonBarDetail(u8 windowId, const u8 *str, u8 color, const u8 *align)
 {
     AddTextPrinterParameterized3(windowId, FONT_SMALL, align[0], align[1], sFontColorTable[color], 0, str);
+}
+
+static void DisplayTcgCardKind(u8 windowId, const u8 *str, u8 y)
+{
+    u8 windowWidth = GetWindowAttribute(windowId, WINDOW_WIDTH) * 8;
+    u8 textWidth = GetStringWidth(FONT_SMALL, str, 0);
+    u8 x = (windowWidth > textWidth + 4) ? windowWidth - textWidth - 4 : 0;
+
+    AddTextPrinterParameterized3(windowId, FONT_SMALL, x, y, sFontColorTable[0], 0, str);
 }
 
 static void DisplayPartyPokemonBarDetailToFit(u8 windowId, const u8 *str, u8 color, const u8 *align, u32 width)

@@ -77,6 +77,12 @@ void CopyItemIconPicTo4x4Buffer(const void *src, void *dest)
 {
     u8 i;
 
+    // The 24x24 source is expanded into a 32x32 destination in three strips.
+    // Clear the full 0x200-byte tile buffer first; otherwise the rightmost
+    // 8 pixels of every row keep whatever pixels were there before and show
+    // up as noise around item icons in DECK/PC.
+    memset(dest, 0, 0x200);
+
     for (i = 0; i < 3; i++)
         CpuCopy16(src + i * 96, dest + i * 128, 0x60);
 }
