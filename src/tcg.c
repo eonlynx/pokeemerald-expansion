@@ -1,5 +1,6 @@
 #include "global.h"
 #include "tcg.h"
+#include "tcg_mon.h"
 #include "tcg_hand.h"
 #include "tcg_field.h"
 #include "tcg_hand_ui.h"
@@ -8,6 +9,8 @@
 #include "data.h"
 #include "battle.h"
 #include "battle_message.h"
+#include "battle_scripts.h"
+#include "battle_util.h"
 #include "battle_setup.h"
 #include "random.h"
 #include "event_data.h"
@@ -67,78 +70,6 @@ void SetMonCardId(struct Pokemon *mon, u16 cardId)
 {
     u32 val = cardId;
     SetMonData(mon, MON_DATA_EXP, &val);
-}
-
-void CreateTempMonFromCardId(struct Pokemon *mon, u16 cardId)
-{
-    const struct TcgCardInfo *info = GetTcgCardInfo(cardId);
-    ZeroMonData(mon);
-    if (!info)
-        return;
-
-    u16 species;
-    if (info->cardType == CARD_TYPE_TRAINER_ITEM || info->cardType == CARD_TYPE_TRAINER_SUPPORTER)
-        species = SPECIES_UNOWN;
-    else
-        species = info->species != SPECIES_NONE ? info->species : SPECIES_BULBASAUR;
-
-    CreateMon(mon, species, 1, 0, (struct OriginalTrainerId){0});
-
-    u8 nickname[POKEMON_NAME_LENGTH + 1];
-    StringCopyN(nickname, info->name, POKEMON_NAME_LENGTH);
-    nickname[POKEMON_NAME_LENGTH] = EOS;
-    SetMonData(mon, MON_DATA_NICKNAME, nickname);
-
-    u16 hp = info->maxHp > 0 ? info->maxHp : 50;
-    SetMonData(mon, MON_DATA_MAX_HP, &hp);
-    SetMonData(mon, MON_DATA_HP, &hp);
-    SetMonCardId(mon, cardId);
-
-    if (info->isRareShiny)
-    {
-        bool32 isShiny = TRUE;
-        SetMonData(mon, MON_DATA_IS_SHINY, &isShiny);
-    }
-
-    if (info->cardType == CARD_TYPE_TRAINER_ITEM || info->cardType == CARD_TYPE_TRAINER_SUPPORTER)
-    {
-        u16 none = MOVE_NONE;
-        SetMonData(mon, MON_DATA_MOVE1, &none);
-        SetMonData(mon, MON_DATA_MOVE2, &none);
-        SetMonData(mon, MON_DATA_MOVE3, &none);
-        SetMonData(mon, MON_DATA_MOVE4, &none);
-        return;
-    }
-
-    // Populate combat moves from TCG Card
-    u16 m1 = MOVE_NONE;
-    u16 m2 = MOVE_NONE;
-    u16 m3 = MOVE_NONE;
-    u16 m4 = MOVE_RETREAT;
-    if (info->pokemonPowerId != 0)
-    {
-        // Pokémon Power occupies Slot 1 (MOVE_HELPING_HAND marker)
-        m1 = MOVE_HELPING_HAND;
-        m2 = info->move1 != MOVE_NONE ? info->move1 : MOVE_TACKLE;
-        m3 = info->move2;
-    }
-    else
-    {
-        m1 = info->move1 != MOVE_NONE ? info->move1 : MOVE_TACKLE;
-        m2 = info->move2;
-        m3 = MOVE_NONE;
-    }
-
-    SetMonData(mon, MON_DATA_MOVE1, &m1);
-    SetMonData(mon, MON_DATA_MOVE2, &m2);
-    SetMonData(mon, MON_DATA_MOVE3, &m3);
-    SetMonData(mon, MON_DATA_MOVE4, &m4);
-
-    u8 maxPp = 99;
-    SetMonData(mon, MON_DATA_PP1, &maxPp);
-    SetMonData(mon, MON_DATA_PP2, &maxPp);
-    SetMonData(mon, MON_DATA_PP3, &maxPp);
-    SetMonData(mon, MON_DATA_PP4, &maxPp);
 }
 
 u16 GetCardIdFromItemId(u16 itemId)
@@ -471,16 +402,14 @@ static void PopulateBoxWithDeck(u8 boxId, const struct TcgDeck *deck)
             const struct TcgCardInfo *info = GetTcgCardInfo(cid);
             if (info)
             {
-                struct Pokemon tempMon;
-                CreateTempMonFromCardId(&tempMon, cid);
+                struct BoxPokemon boxMon;
+                TcgMon_InitBoxMonFromCard(&boxMon, cid);
                 if (info->species == SPECIES_NONE)
                 {
                     u16 unownSpecies = SPECIES_UNOWN_B + (i % 26);
-                    SetMonData(&tempMon, MON_DATA_SPECIES, &unownSpecies);
+                    SetBoxMonData(&boxMon, MON_DATA_SPECIES, &unownSpecies);
                 }
-                tempMon.box.isBadEgg = FALSE;
-                tempMon.box.isEgg = FALSE;
-                gPokemonStoragePtr->boxes[boxId][i] = tempMon.box;
+                gPokemonStoragePtr->boxes[boxId][i] = boxMon;
             }
             else
             {
@@ -715,6 +644,7 @@ void TcgBattle_NormalizeFormat(void)
                         | BATTLE_TYPE_MULTI
                         | BATTLE_TYPE_INGAME_PARTNER
                         | BATTLE_TYPE_TWO_OPPONENTS);
+    gBattleTypeFlags |= BATTLE_TYPE_TCG;
 
     gBattlersCount = 2;
     gBattlerPositions[B_BATTLER_0] = B_POSITION_PLAYER_LEFT;
@@ -1370,14 +1300,91 @@ static void TcgDiscardFaintedSlot(u8 side, u8 slot, struct Pokemon *party)
     }
 
     ZeroMonData(&party[slot]);
+    TcgField_SyncSlotFromMon(side, slot);
 }
 
-// Trainer cards and Pokémon Powers can deal damage outside a move script. The
-// normal faint handler only runs at end of turn / before the first turn, so a
-// 0-HP Active would otherwise leave the action menu stuck. Resolve those faints
-// immediately, award prizes and promote the first living Bench Pokémon.
-void TcgHandleDirectFaints(void)
+// Resolve one fainted field slot exactly once. The species/HP test makes this
+// idempotent: the slot is cleared before any later faint pass can see it again.
+static bool8 TcgResolveFaintSlot(u8 side, u8 slot, bool8 queueAnimation)
 {
+    struct Pokemon *party = (side == B_SIDE_PLAYER) ? gParties[B_TRAINER_PLAYER] : gParties[B_TRAINER_OPPONENT_A];
+    struct Pokemon *mon = &party[slot];
+    u8 promote = 0xFF;
+
+    if (GetMonData(mon, MON_DATA_SPECIES) == SPECIES_NONE
+     || GetMonData(mon, MON_DATA_HP) != 0)
+        return FALSE;
+
+    if (slot == 0)
+    {
+        for (u8 bench = 1; bench < MAX_FIELD_POKEMON; bench++)
+        {
+            if (GetMonData(&party[bench], MON_DATA_SPECIES) != SPECIES_NONE
+             && GetMonData(&party[bench], MON_DATA_HP) > 0)
+            {
+                promote = bench;
+                break;
+            }
+        }
+    }
+
+    TcgDiscardFaintedSlot(side, slot, party);
+
+    if (slot != 0)
+        return TRUE;
+
+    enum BattlerId activeBattler = (side == B_SIDE_PLAYER)
+        ? GetBattlerAtPosition(B_POSITION_PLAYER_LEFT)
+        : GetBattlerAtPosition(B_POSITION_OPPONENT_LEFT);
+
+    if (promote != 0xFF)
+    {
+        struct Pokemon promoted = party[promote];
+        ZeroMonData(&party[promote]);
+        party[0] = promoted;
+        SwapSlotEnergies(side, 0, promote);
+        TcgField_SyncSlotFromMon(side, 0);
+        TcgField_SyncSlotFromMon(side, promote);
+
+        // Keep the engine battler in sync so a later faint pass cannot replay
+        // the same KO. The switch-in animation is queued only when the caller
+        // owns a battle script context.
+        if (activeBattler < gBattlersCount)
+        {
+            PokemonToBattleMon(&party[0], &gBattleMons[activeBattler]);
+            gBattleStruct->battlerState[activeBattler].hpOnSwitchout = gBattleMons[activeBattler].hp;
+            gBattleStruct->monToSwitchIntoId[activeBattler] = 0;
+            gBattlerPartyIndexes[activeBattler] = 0;
+            gAbsentBattlerFlags &= ~(1u << activeBattler);
+            if (queueAnimation && gBattleOutcome == 0)
+                gTcgBattleState.pendingFaintAnimMask |= (1u << activeBattler);
+        }
+    }
+    else
+    {
+        gBattleOutcome |= (side == B_SIDE_PLAYER) ? B_OUTCOME_LOST : B_OUTCOME_WON;
+        if (activeBattler < gBattlersCount)
+        {
+            gBattleMons[activeBattler].species = SPECIES_NONE;
+            gBattleMons[activeBattler].hp = 0;
+            gBattleStruct->monToSwitchIntoId[activeBattler] = PARTY_SIZE;
+            gAbsentBattlerFlags |= (1u << activeBattler);
+        }
+    }
+
+    return TRUE;
+}
+
+// Single TCG-owned faint resolver. Direct Trainer/Power damage calls this with
+// queueAnimation = FALSE and refreshes its own graphics; the normal end-turn
+// faint handler calls it with TRUE so the switch-in script can run.
+bool8 Tcg_ResolveFaints(bool8 queueAnimation)
+{
+    bool8 resolved = FALSE;
+
+    if (gBattleOutcome != 0)
+        return FALSE;
+
     for (u8 side = 0; side < NUM_BATTLE_SIDES; side++)
     {
         struct Pokemon *party = (side == B_SIDE_PLAYER) ? gParties[B_TRAINER_PLAYER] : gParties[B_TRAINER_OPPONENT_A];
@@ -1385,53 +1392,8 @@ void TcgHandleDirectFaints(void)
 
         for (u8 slot = 0; slot < MAX_FIELD_POKEMON; slot++)
         {
-            if (GetMonData(&party[slot], MON_DATA_SPECIES) == SPECIES_NONE
-             || GetMonData(&party[slot], MON_DATA_HP) != 0)
-                continue;
-
-            u8 promote = 0xFF;
-            if (slot == 0)
-            {
-                for (u8 bench = 1; bench < MAX_FIELD_POKEMON; bench++)
-                {
-                    if (GetMonData(&party[bench], MON_DATA_SPECIES) != SPECIES_NONE
-                     && GetMonData(&party[bench], MON_DATA_HP) > 0)
-                    {
-                        promote = bench;
-                        break;
-                    }
-                }
-            }
-
-            TcgDiscardFaintedSlot(side, slot, party);
-
-            if (slot == 0)
-            {
-                if (promote != 0xFF)
-                {
-                    struct Pokemon promoted = party[promote];
-                    ZeroMonData(&party[promote]);
-                    party[0] = promoted;
-                    SwapSlotEnergies(side, 0, promote);
-
-                    // Keep the engine's battler struct in sync with the promoted
-                    // card so the end-of-turn faint handler does not replay the
-                    // faint and ask for a replacement that is already in play.
-                    enum BattlerId activeBattler = (side == B_SIDE_PLAYER)
-                        ? GetBattlerAtPosition(B_POSITION_PLAYER_LEFT)
-                        : GetBattlerAtPosition(B_POSITION_OPPONENT_LEFT);
-                    if (activeBattler < gBattlersCount)
-                    {
-                        PokemonToBattleMon(&party[0], &gBattleMons[activeBattler]);
-                        gBattleStruct->battlerState[activeBattler].hpOnSwitchout = gBattleMons[activeBattler].hp;
-                        gAbsentBattlerFlags &= ~(1u << activeBattler);
-                    }
-                }
-                else
-                {
-                    gBattleOutcome |= (side == B_SIDE_PLAYER) ? B_OUTCOME_LOST : B_OUTCOME_WON;
-                }
-            }
+            if (TcgResolveFaintSlot(side, slot, queueAnimation))
+                resolved = TRUE;
         }
 
         u8 count = 0;
@@ -1447,6 +1409,57 @@ void TcgHandleDirectFaints(void)
         gBattleOutcome |= B_OUTCOME_WON;
     if (gTcgBattleState.opponentPrizePoints >= gTcgBattleState.opponentPrizeTarget)
         gBattleOutcome |= B_OUTCOME_LOST;
+
+    return resolved;
+}
+
+void TcgHandleDirectFaints(void)
+{
+    Tcg_ResolveFaints(FALSE);
+}
+
+// TCG faint handler for the normal battle script loop. Promotion is already
+// resolved by Tcg_ResolveFaints, so this never opens the vanilla party screen.
+bool32 Tcg_HandleFaintedMonActions(void)
+{
+    if (gBattleTypeFlags & BATTLE_TYPE_SAFARI)
+        return FALSE;
+
+    if (gBattleOutcome != 0)
+    {
+        gTcgBattleState.pendingFaintAnimMask = 0;
+        return FALSE;
+    }
+
+    if (gTcgBattleState.pendingFaintAnimMask == 0)
+    {
+        if (!Tcg_ResolveFaints(TRUE))
+            return FALSE;
+        if (gBattleOutcome != 0)
+        {
+            gTcgBattleState.pendingFaintAnimMask = 0;
+            return FALSE;
+        }
+        if (gTcgBattleState.pendingFaintAnimMask == 0)
+            return FALSE;
+    }
+
+    for (u8 battler = 0; battler < gBattlersCount; battler++)
+    {
+        if (gTcgBattleState.pendingFaintAnimMask & (1u << battler))
+        {
+            gTcgBattleState.pendingFaintAnimMask &= ~(1u << battler);
+            gBattlerFainted = gBattlerTarget = battler;
+            // TcgResolveFaintSlot already promoted party[0]. Mark the battler
+            // as not yet occupying party slot 0 so getswitchedmondata accepts
+            // the promotion without swapping the bench again.
+            gBattlerPartyIndexes[battler] = PARTY_SIZE;
+            BattleScriptExecute(BattleScript_TcgFaintedMon);
+            return TRUE;
+        }
+    }
+
+    return FALSE;
 }
 
 void TcgApplyPendingSwitchDamage(void)
@@ -1481,7 +1494,7 @@ void TcgApplyPendingSwitchDamage(void)
     }
 
     BattlePutTextOnWindow(COMPOUND_STRING("Sinkhole: 20 damage!"), B_WIN_MSG);
-    TcgHandleDirectFaints();
+    Tcg_ResolveFaints(TRUE);
 }
 
 bool8 DrawCardForPlayer(void)

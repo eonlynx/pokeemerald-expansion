@@ -190,6 +190,7 @@ struct TcgBattleState {
     u8 firstTurnFirstPlayer:1;
     u8 activeMonPlaced:1;
     u8 phase;                       // enum TcgBattlePhase
+    u8 pendingFaintAnimMask;        // Battlers awaiting the TCG switch-in script
     u8 currentTurnSide;             // B_SIDE_PLAYER or B_SIDE_OPPONENT
     u8 turnStarted;                 // Set once per side turn (draw + energy already done)
     u8 energyAttachedSide;          // Side that attached its turn energy, 0xFF if none
@@ -276,6 +277,8 @@ void DiscardEnergyFromSlot(u8 side, u8 slot, u8 count);
 void SwapSlotEnergies(u8 side, u8 slotA, u8 slotB);
 void RecordDiscardedCard(u8 side, u16 cardId);
 void TcgHandleDirectFaints(void);
+bool8 Tcg_ResolveFaints(bool8 queueAnimation);
+bool32 Tcg_HandleFaintedMonActions(void);
 void TcgApplyPendingSwitchDamage(void);
 s8 GetTcgPuppetMasterHypnoSlot(u8 side);
 const struct TcgCardInfo *GetTcgEffectiveBattleCard(u8 battler);

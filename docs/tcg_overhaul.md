@@ -62,7 +62,7 @@ Last updated: Phase C.
 - **The battle lifecycle is explicit.** `TCG_PHASE_INTRO`,
   `TCG_PHASE_CHOOSE_ACTIVE` and `TCG_PHASE_BATTLE` replace implicit
   `activeMonPlaced` checks and restore fallbacks.
-- **Card-to-Pokémon projection will be centralized.** Phase D introduces one
+- **Card-to-Pokémon projection is centralized.** Phase D introduced one
   contract that creates/projects card mons with card HP and status consistency,
   including the `BoxPokemon`/PC path. UI-specific HP patches are removed.
 - **Old views are replaced, not patched.** Phase E audits every `HAND`/`DECK`
@@ -76,14 +76,14 @@ Last updated: Phase C.
 |:--|:--|:--|:--|
 | A | Normalize every TCG battle to singles | ✅ Completed | `a6999abfc2` |
 | B | Decouple `TcgHand`/`TcgField` from `gParties` | ✅ Completed | `b9d1709073` |
-| C | Explicit opening Active flow | ✅ Completed | This phase commit (hash backfilled at the start of Phase D) |
-| D | Centralized card→Pokémon HP/status contract | ⏳ Next | — |
+| C | Explicit opening Active flow | ✅ Completed | `90b051c3a2` |
+| D | Centralized card→Pokémon HP/status contract + TCG-only faints/prizes | ✅ Completed | This commit (hash backfilled at the start of Phase E) |
 | E | Visual replacement audit + icon/palette budget | ⏳ Pending | — |
 | F | Rules/state/effects audit vs `poketcg`/`poketcg2-en` | ⏳ Pending | — |
 | G | Legacy cleanup, script cleanup, warnings, final docs | ⏳ Pending | — |
 
-> A Git commit cannot contain its own hash. Phase C's hash is recorded in the
-> Phase D documentation commit, and every later phase follows the same rule.
+> A Git commit cannot contain its own hash. Phase D's hash is recorded in the
+> Phase E documentation commit, and every later phase follows the same rule.
 
 ---
 
@@ -165,7 +165,7 @@ hand UI.
 - `git diff --check` clean.
 - Full build intentionally deferred by the no-build rule.
 
-### 3.3. Phase C — Explicit opening Active flow (this commit)
+### 3.3. Phase C - Explicit opening Active flow (`90b051c3a2`)
 
 **Goal:** The opening Active must be chosen by one explicit phase and one UI,
 then hand control back to the intro so the normal Poké Ball send-out animation
@@ -213,6 +213,92 @@ plays without reopening a menu.
 - `git diff --check` clean.
 - No full build, per the no-build rule.
 
+### 3.4. Phase D - Card projection contract and TCG-only faints (this commit)
+
+**Goal:** Make card HP/status consistent at the source and make faint / prize /
+promotion resolution a single TCG-owned operation, both for attack damage and for
+direct Trainer/Power damage.
+
+**Implemented**
+- Added `include/tcg_mon.h` / `src/tcg_mon.c` as the single card projection
+  contract:
+  - `CreateTempMonFromCardId()` is now the canonical `Pokemon` constructor for a
+    card. It creates a level-1 mon, applies the card nickname, card max HP,
+    current HP = max HP, status 0, card ID, moves/PP, and shiny flag. Setting
+    max HP before HP forces `BoxPokemon.hpLost = 0`.
+  - `TcgMon_InitBoxMonFromCard()` is the canonical direct `BoxPokemon`
+    constructor and copies a card-created box, so `hpLost` starts at 0.
+  - `TcgMon_ProjectBoxMon()` validates the card ID/species/nickname and
+    reconstructs a card box through `CreateTempMonFromCardId()`, never through
+    the vanilla level-1 `hpLost` arithmetic.
+  - `TcgMon_GetCardMaxHp()` is the only fallback point for card HP (card value,
+    then 50).
+- `BoxMonToMon()` now delegates card boxes to `TcgMon_ProjectBoxMon()` before
+  the vanilla copy/`CalculateMonStats` path. This fixes the real root cause:
+  `BoxPokemon` has no max HP, so `hpLost` must never be subtracted from a
+  level-1 recomputed max HP.
+- `PopulateBoxWithDeck()` creates boxes through `TcgMon_InitBoxMonFromCard()`.
+- Removed the Summary HP/status patches:
+  - Deleted `RestoreSummaryMonHp()`.
+  - `CopyMonToSummaryStruct()` now copies party mons directly and projects box
+    cards through the contract (legacy zero-card-ID deck fallback retained).
+  - `ExtractMonSkillStatsData()` now reads `MON_DATA_HP`/`MON_DATA_MAX_HP`
+    directly; it no longer forces `cardInfo->maxHp` or full HP for box mode.
+- `CalculateMonStatsCont()` now returns early for card mons, so core stat
+  recalculation, healing or form-change paths cannot overwrite card max HP by
+  interpreting the card ID (stored in EXP) as experience.
+- Added `BATTLE_TYPE_TCG` (bit 14) and set it in
+  `TcgBattle_NormalizeFormat()` so battle code can identify TCG battles
+  explicitly without guessing from party state.
+- Added the single TCG faint resolver:
+  - `Tcg_ResolveFaints()` is idempotent and resolves both sides/slots.
+  - `TcgResolveFaintSlot()` discards the whole evolution stack and energies,
+    awards prizes once, promotes the first living Bench card, synchronizes
+    `gTcgField`, updates `gBattleMons`, and handles Bench Out.
+  - `TcgHandleDirectFaints()` now just calls `Tcg_ResolveFaints(FALSE)`.
+  - `HandleFaintedMonActions()` routes all TCG battles to
+    `Tcg_HandleFaintedMonActions()` before the vanilla faint state machine.
+  - `Tcg_HandleFaintedMonActions()` queues at most one switch-in animation per
+    promoted battler and never opens `openpartyscreen`.
+  - Removed the old inline TCG prize/discard block from
+    `HandleFaintedMonActions()`; the vanilla path is restored for link/recorded
+    battles.
+  - Bench-sniper damage now calls `Tcg_ResolveFaints(FALSE)` after setting HP to
+    0 instead of duplicating prize/discard logic.
+  - Sinkhole damage queues the TCG switch-in path with
+    `Tcg_ResolveFaints(TRUE)`.
+- Added `BattleScript_TcgFaintedMon`, which jumps directly to the send-out part
+  of the existing faint script, skipping the party screen.
+
+**Removed**
+- Summary `fullHp`/`zeroStatus` overrides and `RestoreSummaryMonHp()`.
+- The old TCG prize/discard/promotion block inside
+  `HandleFaintedMonActions()`.
+- Duplicate bench-sniper prize/discard logic in `ApplyModifiersAfterDmgRoll`.
+
+**Invariants guaranteed**
+- A card box projected to `struct Pokemon` always has card max HP, current HP
+  derived from `hpLost` (clamped, never underflowed to 0), and status 0.
+- Direct damage and normal attack faints resolve through the same function.
+- A faint is discarded and scored exactly once; the slot is cleared before any
+  later faint pass sees it.
+- TCG promotion never opens the vanilla party menu; the switch-in animation
+  comes from `BattleScript_TcgFaintedMon`.
+- Evolution stacks, energies and `gTcgField` metadata move with the promoted
+  card.
+- No TCG Pocket rule changed: 20-card decks, Energy Zone, 3 Bench slots, prize
+  values/targets, no deck-out and status rules remain exactly as documented in
+  `docs/tcg.md`.
+
+**Verification**
+- `arm-none-eabi-gcc -fsyntax-only` on `tcg_mon.c`, `tcg.c`, `pokemon.c`,
+  `pokemon_summary_screen.c`, `battle_util.c`, `battle_main.c`,
+  `battle_controller_player.c`, `pokemon_storage_system.c`, `tcg_field.c`,
+  `tcg_hand_ui.c` and `tcg_trainer_cards.c`: no errors.
+- `battle_main.c` only emits the known charmap substitute-macro warnings.
+- `git diff --check` clean.
+- No full build, per the no-build rule.
+
 ---
 
 ## 4. Mandatory directives and phase mapping
@@ -240,16 +326,17 @@ projection between three different models:
   an inconsistent max HP. Summary/PC then patched `MON_DATA_HP` and
   `MON_DATA_STATUS` locally to hide the symptom.
 
-**Phase D contract to implement:**
-- One creation API for card mons that always applies card HP, status 0, card ID,
-  nickname and moves after `CreateMon`.
-- One projection API for party/box/PC/summary views that derives max HP from the
-  card ID (the single source of truth), never from level-1 base stats.
-- One helper that prepares a `BoxPokemon`/summary view from a card ID without
-  relying on `struct Pokemon.hp` surviving storage.
-- Remove the per-screen HP/status patches in
-  `src/pokemon_summary_screen.c`, `src/item_menu.c` and any PC/Bag equivalent
-  once the contract is in place.
+**Phase D contract implemented:**
+- One creation API for card mons (`CreateTempMonFromCardId`) that always applies
+  card HP, status 0, card ID, nickname and moves after `CreateMon`.
+- One projection API (`TcgMon_ProjectBoxMon` via `BoxMonToMon`) for
+  party/box/PC/summary views that derives max HP from the card ID (the single
+  source of truth), never from level-1 base stats.
+- One box constructor (`TcgMon_InitBoxMonFromCard`) that starts with
+  `hpLost = 0` and status 0.
+- Per-screen HP/status patches removed from
+  `src/pokemon_summary_screen.c`; `src/item_menu.c` and
+  `src/pokemon_storage_system.c` already use the creation/projection path.
 
 ### Directive 3 — Visual audit and full old-view replacement (Phase E)
 
@@ -300,7 +387,47 @@ Cleanup:
 
 ---
 
-## 5. Non-negotiable invariants
+## 5. Hidden-failure risk register
+
+Every known hidden failure from the initial audit is assigned to a phase. No item
+is allowed to remain unassigned. "D" is the current phase; E/F/G are tracked
+debts, not forgotten work. This includes the explicitly named items:
+`CreateTask()` returning 0, `AllocateMonSpritesGfx()` NULL checks, the
+`AddItemIconSprite()` heap template, the double prize/discard between
+`TcgHandleDirectFaints()` and `HandleFaintedMonActions()`, orphan evolutions in
+`ValidateDeck()`, and the destructive `itemId <= 25` cleanup in
+`EnsureStarterDeckCardsInBag()`.
+
+| ID | Hidden failure / evidence | Impact | Phase | Required resolution |
+|:--|:--|:--|:--|:--|
+| D-1 | `struct BoxPokemon` has no `hp`/`maxHP`; it stores `hpLost`. `BoxMonToMon` subtracts `hpLost` from a level-1 recomputed max HP, so card damage underflows/clamps to 0. Summary/PC patched HP/status locally. | Cards appear fainted or with wrong HP after a PC/Summary round-trip. | **D ✅ Completed** | One creation/projection contract. `CreateTempMonFromCardId` is the only card creation path; `BoxMonToMon` delegates card boxes to it; `hpLost=0`, `status=0`, real card max HP. Remove Summary HP/status patches. |
+| D-2 | `TcgHandleDirectFaints()` and `HandleFaintedMonActions()` both discard, award prizes and clear energies for the same 0-HP card. | Double prizes/discard, possible instant loss/win. | **D ✅ Completed** | One idempotent `Tcg_ResolveFaints()` used by direct damage and normal faints. Resolution checks species/HP, clears the slot, awards once and queues at most one animation per promoted battler. |
+| D-3 | `HandleFaintedMonActions()` executes `BattleScript_HandleFaintedMon`, which reaches `openpartyscreen BS_FAINTED` for trainer battles. | Vanilla party menu opens during TCG promotion. | **D ✅ Completed** | TCG path uses `BattleScript_TcgFaintedMon`, which jumps directly to the send-out animation; no `openpartyscreen`. |
+| D-4 | Promotion copies the bench mon to slot 0 and swaps energies/stacks, but does not resync `gTcgField.slots[side][0]` and the promoted bench slot. | `TcgField` evolution/action metadata points at the fainted card after promotion. | **D ✅ Completed** | `Tcg_ResolveFaints()` syncs both active and promoted slots through `TcgField_SyncSlotFromMon`. |
+| D-5 | `GetBoxMonData(box, MON_DATA_MAX_HP)` returns 0 because `BoxPokemon` has no max HP field. | Any UI reading a box mon's max HP directly shows 0. | **D ✅ / E** | D centralizes projection; E audits every UI read and forbids direct box max-HP reads. |
+| D-6 | `CreateTask()` returns `0` when the 16-task table is full. TCG calls in `tcg_hand_ui.c`, `battle_controller_player.c` and `battle_controller_opponent.c` use the ID without checking. | Corrupts task 0, softlocks hand/trainer/turn flows. | **E (UI tasks) / G (battle tasks)** | E adds a checked task helper for `TcgHandUi`; G replaces all remaining unchecked TCG `CreateTask` calls with a shared failure path. |
+| D-7 | `AllocateMonSpritesGfx()` in `reshow_battle_screen.c` does not check either `AllocZeroed` result before dereferencing. | NULL dereference/crash after a fragmented heap when returning from hand/PC. | **E** | Check both allocations; fail into a safe return-to-battle path instead of dereferencing NULL. |
+| D-8 | `AddItemIconSprite()` allocates a `struct SpriteTemplate` on the heap, stores it in `sprite->template`, then frees it immediately. It also leaks loaded sheet/palette tags when sprite creation fails. | Dangling template pointer and palette/tile leaks in Bag/PC/Summary. | **E** | Replace the heap template with a static/templated path (or keep it alive until sprite destruction) and free tags on every failure path. |
+| D-9 | `TcgCardIcon` has only six item-palette slots and a nearest-palette fallback that can return palette 0. PC/Bag still use separate item-icon paths. | Wrong item colors, OBJ palette exhaustion, VRAM corruption in 20-card decks. | **E** | Extend the bounded allocator to PC/Bag; build a shared atlas/quantized palette pool; assert invalid fallbacks. |
+| D-10 | `TcgHandUi_OpenInternal` ignores `CreateTask` failure; `TcgHandUi_OpenSummary` destroys the task and can fail to recreate it on return. | Hand UI never runs or cannot reopen after Summary. | **E** | Checked task creation with a recoverable close path and a deterministic Summary return. |
+| D-11 | Start Menu has no `HAND` entry; `MENU_ACTION_POKEMON` currently calls `ShowDeckStorageSystem` (DECK). | Player cannot open the TCG hand outside battle; menu labels are misleading. | **E** | Audit every HAND/DECK entry point and wire them to `TcgHandUi` / adapted deck view respectively. |
+| D-12 | `ValidateDeck()` checks size, Basic, quantities and species copies but not orphan evolutions (Stage 1 without its Basic, Stage 2 without its Stage 1). | Invalid decks can be set current and become unplayable. | **F** | Add evolution-line validation matching `tools/validate_all_decks.py` and keep the runtime/data validators in sync. |
+| D-13 | `EnsureStarterDeckCardsInBag()` deletes every `itemId <= 25` from `POCKET_ITEMS_LEG` on every call. | Destroys legitimate legacy items and is not idempotent by save version. | **G** | Gate the migration behind a one-time save flag and delete only known obsolete starter entries, never a raw ID range. |
+| D-14 | 18 map scripts still contain `double_battle` macros. | Scripts request doubles before `TcgBattle_NormalizeFormat()` neutralizes them. | **G** | Remove/replace the macros and add a data check that no TCG map script requests doubles. |
+| D-15 | `docs/tcg.md` still documents the hand as `party_menu.c`, `TAG_PARTY_ITEM_ICON`, `LoadTcgHandIconPalettes` and `WAIT_FOR_INITIAL_MON`. | Documentation contradicts the shipped architecture. | **G** | Rewrite the affected sections after Phase F; keep this living document as the phase tracker until then. |
+| D-16 | `TcgBattle_NormalizeFormat()` skips link/recorded battles; TCG link behavior is undefined and can still use vanilla faint/party logic. | Link/recorded TCG battles can diverge from 1v1 TCG rules. | **F** | Decide and document link support; either normalize a dedicated TCG link path or reject TCG link battles explicitly. |
+| D-17 | `CreateMon(..., level 1, ...)` computes vanilla stats, then `SetMonCardId` writes the card ID into EXP; `GetLevelFromMonExp` interprets that ID as experience. | Box projection can compute a bogus level/stats before the card HP override. | **D ✅ / F** | D normalizes card projection to level 1 and card HP; F audits any remaining level/EXP reads for card mons. |
+| D-18 | `TcgCardIcon` uses `SPECIES_UNOWN` as a hidden tile donor. If the tile overwrite or palette load fails, the sprite can become visible as Unown. | Visible placeholder art violates the Trainer-card icon rule. | **E** | Fail closed: destroy the sprite and return `MAX_SPRITES` rather than exposing the donor; add a visual assertion/check. |
+| D-19 | `TcgHandleDirectFaints()` only updates data; callers must refresh battler sprites/healthboxes. Any new caller that forgets leaves stale graphics. | Stale 0-HP Active or old sprite after direct damage. | **D ✅ / E** | D documents and centralizes data resolution; E adds a single refresh helper used by every direct-faint caller. |
+| D-20 | `TcgField_PlayBasic()` updates `gPartiesCount` only for the player; opponent party count is maintained elsewhere. | Bench/party counts can drift for the opponent after trainer effects. | **F** | Audit every `gPartiesCount` writer and make field slot counts derive from `TcgField_GetCount()` for both sides. |
+| D-21 | `TcgHandUi` palette slot tags (`55200+`) and window/palette indices are fixed constants shared with other UI paths. | Tag collisions can corrupt item or mon icon palettes. | **E** | Reserve a dedicated tag range and assert tag uniqueness at UI open. |
+| D-22 | `TcgHandUi` destroys/recreates graphics around Summary; if `ShowPokemonSummaryScreen` fails or returns without the callback, the hand stays closed. | Softlock after Summary. | **E** | Add a close/reopen fallback and keep the hand task state explicit. |
+| D-23 | `ValidateDeck()` accepts card ID 0 gaps as long as total count is 20; some callers may write partially filled decks. | A deck can pass with 20 counted cards but invalid zero holes depending on caller. | **F** | Validate every slot 0..19 is non-zero and belongs to an owned card; keep the script validator as the reference. |
+| D-24 | `HandleFaintedMonActions()` uses `gBattleMons[...].hp == 0` as its only faint test and has no TCG resolved marker. | Any path that zeroes party data without zeroing `gBattleMons` can replay a faint. | **D ✅ Completed** | The shared resolver is idempotent on party data; `HandleFaintedMonActions` routes TCG battles to it before the vanilla test. |
+
+---
+
+## 6. Non-negotiable invariants
 
 1. TCG battles are 1v1 with two battlers; battlers 2/3 never drive TCG logic.
 2. The hand is `TcgHand`; it never writes `gParties` and never creates synthetic
@@ -318,7 +445,7 @@ Cleanup:
 
 ---
 
-## 6. Known documentation drift in `docs/tcg.md`
+## 7. Known documentation drift in `docs/tcg.md`
 
 These sections are stale and will be rewritten in Phase G:
 
@@ -331,16 +458,20 @@ These sections are stale and will be rewritten in Phase G:
   palette pool.
 - Section 11, "Initial Active": replace the `WAIT_FOR_INITIAL_MON` description
   with `TCG_PHASE_CHOOSE_ACTIVE` and `BATTLE_INTRO_STATE_TCG_CHOOSE_ACTIVE`.
+- Section 11, "Deck Summary HP/Status": the `CopyMonToSummaryStruct()` HP/status
+  override no longer exists; card HP now comes from `TcgMon_ProjectBoxMon()`.
 - Section 12.2: the "full build + syntax" verification paragraph predates the
   no-build rule; Phase C and later record syntax-only verification until the
   user resumes full builds.
 
 ---
 
-## 7. Verification log
+## 8. Verification log
 
 | Phase | Verification |
 |:--|:--|
 | A | Full build `EXIT 0`; sizes recorded above; `git diff --check` clean. |
 | B | Syntax-only on all new/modified files; `git diff --check` clean; no full build. |
 | C | Syntax-only on all modified files; known charmap warnings only in `battle_main.c`; `git diff --check` clean; no full build. |
+| D | Syntax-only on the new contract and all modified files; known charmap warnings only in `battle_main.c`; `git diff --check` clean; no full build. |
+d. |

@@ -1856,6 +1856,9 @@ bool32 IsAbilityAndRecord(enum BattlerId battler, enum Ability battlerAbility, e
 
 bool32 HandleFaintedMonActions(void)
 {
+    if (gBattleTypeFlags & BATTLE_TYPE_TCG)
+        return Tcg_HandleFaintedMonActions();
+
     if (gBattleTypeFlags & BATTLE_TYPE_SAFARI)
         return FALSE;
 
@@ -1923,68 +1926,6 @@ bool32 HandleFaintedMonActions(void)
                 if (gBattleMons[gBattleStruct->eventState.faintedActionBattler].hp == 0
                  && !(gAbsentBattlerFlags & (1u << gBattleStruct->eventState.faintedActionBattler)))
                 {
-                    u8 fBattler = gBattleStruct->eventState.faintedActionBattler;
-
-                    // An empty battler is not a fainted Pokémon. TCG battles can
-                    // have display-only battler slots that never received a card;
-                    // asking the player to replace one would open the party menu
-                    // with no real faint behind it.
-                    if (gBattleMons[fBattler].species == SPECIES_NONE)
-                    {
-                        gAbsentBattlerFlags |= 1u << fBattler;
-                        continue;
-                    }
-
-                    u8 side = GetBattlerSide(fBattler);
-                    u16 cardId = GetMonCardId(GetBattlerMon(fBattler));
-                    const struct TcgCardInfo *cInfo = GetTcgCardInfo(cardId);
-                    u8 points = (cardId == CARD_CLEFAIRY_DOLL) ? 0 : ((cInfo && cInfo->isRareShiny) ? 2 : 1);
-
-                    RecordDiscardedCard(side, cardId);
-                    for (u8 s = 0; s < gTcgBattleState.fieldCardDepth[side][0]; s++)
-                        RecordDiscardedCard(side, gTcgBattleState.fieldCardStack[side][0][s]);
-                    TcgClearFieldCardStack(side, 0);
-                    DiscardEnergyFromSlot(side, 0, 99);
-
-                    if (IsOnPlayerSide(fBattler))
-                    {
-                        gTcgBattleState.opponentPrizePoints += points;
-                        if (gTcgBattleState.opponentPrizePoints >= gTcgBattleState.opponentPrizeTarget)
-                            gBattleOutcome |= B_OUTCOME_LOST;
-                    }
-                    else
-                    {
-                        gTcgBattleState.playerPrizePoints += points;
-                        if (gTcgBattleState.playerPrizePoints >= gTcgBattleState.playerPrizeTarget)
-                            gBattleOutcome |= B_OUTCOME_WON;
-
-                        // TCG Pocket: a fainted Active is replaced only by an
-                        // existing Benched Pokémon. New Basic cards cannot be
-                        // played from hand during the promotion step, so the
-                        // opponent must already have its bench in play.
-                    }
-
-                    // TCG Pocket: Bench Out instant defeat
-                    {
-                        struct Pokemon *party = GetBattlerParty(fBattler);
-                        bool32 hasAliveMons = FALSE;
-                        for (u32 p = 0; p < MAX_FIELD_POKEMON; p++)
-                        {
-                            if (GetMonData(&party[p], MON_DATA_SPECIES) != SPECIES_NONE && GetMonData(&party[p], MON_DATA_HP) > 0)
-                            {
-                                hasAliveMons = TRUE;
-                                break;
-                            }
-                        }
-                        if (!hasAliveMons)
-                        {
-                            if (IsOnPlayerSide(fBattler))
-                                gBattleOutcome |= B_OUTCOME_LOST;
-                            else
-                                gBattleOutcome |= B_OUTCOME_WON;
-                        }
-                    }
-
                     BattleScriptExecute(BattleScript_HandleFaintedMon);
                     gBattleStruct->eventState.faintedAction = FAINTED_ACTIONS_HANDLE_NEXT_BATTLER;
                     return TRUE;
@@ -7914,8 +7855,7 @@ s32 ApplyModifiersAfterDmgRoll(struct DamageContext *ctx, s32 dmg)
                 u16 bHp = GetMonData(&targetParty[b], MON_DATA_HP);
                 if (GetMonData(&targetParty[b], MON_DATA_SPECIES) != SPECIES_NONE && bHp > 0)
                 {
-                    u16 bCid = GetMonCardId(&targetParty[b]);
-                    const struct TcgCardInfo *bInfo = GetTcgCardInfo(bCid);
+                    const struct TcgCardInfo *bInfo = GetTcgCardInfo(GetMonCardId(&targetParty[b]));
                     // Diglett/Dugtrio: Go Underground prevents attack damage
                     // while the card is on the Bench.
                     if (bInfo != NULL && bInfo->pokemonPowerId == 28)
@@ -7924,28 +7864,7 @@ s32 ApplyModifiersAfterDmgRoll(struct DamageContext *ctx, s32 dmg)
                     u16 newHp = (bHp > 10) ? bHp - 10 : 0;
                     SetMonData(&targetParty[b], MON_DATA_HP, &newHp);
                     if (newHp == 0)
-                    {
-                        u8 defSide = GetBattlerSide(ctx->battlerDef);
-                        u8 pts = (bCid == CARD_CLEFAIRY_DOLL) ? 0 : ((bInfo && bInfo->isRareShiny) ? 2 : 1);
-                        RecordDiscardedCard(defSide, bCid);
-                        for (u8 s = 0; s < gTcgBattleState.fieldCardDepth[defSide][b]; s++)
-                            RecordDiscardedCard(defSide, gTcgBattleState.fieldCardStack[defSide][b][s]);
-                        TcgClearFieldCardStack(defSide, b);
-                        DiscardEnergyFromSlot(defSide, b, 99);
-                        ZeroMonData(&targetParty[b]);
-                        if (defSide == B_SIDE_PLAYER)
-                        {
-                            gTcgBattleState.opponentPrizePoints += pts;
-                            if (gTcgBattleState.opponentPrizePoints >= gTcgBattleState.opponentPrizeTarget)
-                                gBattleOutcome |= B_OUTCOME_LOST;
-                        }
-                        else
-                        {
-                            gTcgBattleState.playerPrizePoints += pts;
-                            if (gTcgBattleState.playerPrizePoints >= gTcgBattleState.playerPrizeTarget)
-                                gBattleOutcome |= B_OUTCOME_WON;
-                        }
-                    }
+                        Tcg_ResolveFaints(FALSE);
                     break;
                 }
             }

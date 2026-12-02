@@ -1513,38 +1513,20 @@ static struct BoxPokemon *GetCurrentBoxmon(void)
     return &sMonSummaryScreen->monList.mons[sMonSummaryScreen->curMonIndex].box;
 }
 
-static void RestoreSummaryMonHp(struct Pokemon *mon, u16 hp, u32 status)
-{
-    u16 maxHp = GetMonData(mon, MON_DATA_MAX_HP);
-    if (hp > maxHp)
-        hp = maxHp;
-    SetMonData(mon, MON_DATA_HP, &hp);
-    SetMonData(mon, MON_DATA_STATUS, &status);
-}
-
 static void CopyMonToSummaryStruct(struct Pokemon *mon)
 {
     if (!sMonSummaryScreen->isBoxMon)
     {
         struct Pokemon *partyMon = sMonSummaryScreen->monList.mons;
         *mon = partyMon[sMonSummaryScreen->curMonIndex];
-        u16 cardId = GetMonCardId(mon);
-        if (cardId == 0 || GetTcgCardInfo(cardId) == NULL)
-            cardId = GetCardIdFromSpecies(GetMonData(mon, MON_DATA_SPECIES));
-        if (cardId != 0 && GetTcgCardInfo(cardId) != NULL)
-        {
-            u16 hp = GetMonData(mon, MON_DATA_HP);
-            u32 status = GetMonData(mon, MON_DATA_STATUS);
-            CreateTempMonFromCardId(mon, cardId);
-            RestoreSummaryMonHp(mon, hp, status);
-            mon->box.isBadEgg = FALSE;
-            mon->box.isEgg = FALSE;
-        }
     }
     else
     {
         struct BoxPokemon *boxMon = sMonSummaryScreen->monList.boxMons;
         u16 cardId = (u16)(GetBoxMonData(&boxMon[sMonSummaryScreen->curMonIndex], MON_DATA_EXP) & 0xFFFF);
+
+        // Legacy saves may have a zero card ID in the box even though the deck
+        // slot still owns the card. Recover it before projecting.
         if (cardId == 0)
         {
             u8 boxId = StorageGetCurrentBox();
@@ -1569,38 +1551,13 @@ static void CopyMonToSummaryStruct(struct Pokemon *mon)
                     cardId = deck->cards[pos];
             }
         }
+
+        // The card contract supplies full HP, hpLost = 0 and status 0. For
+        // non-card boxes, BoxMonToMon handles the vanilla projection.
         if (cardId != 0 && GetTcgCardInfo(cardId) != NULL)
-        {
-            const struct TcgCardInfo *cardInfo = GetTcgCardInfo(cardId);
             CreateTempMonFromCardId(mon, cardId);
-            // Deck cards are stored as BoxPokemon, which have no current HP or
-            // status. Force full HP and a clean status so the Summary does not
-            // show them as fainted while displaying full HP.
-            u16 fullHp = (cardInfo->maxHp > 0) ? cardInfo->maxHp : 50;
-            u32 zeroStatus = 0;
-            SetMonData(mon, MON_DATA_HP, &fullHp);
-            SetMonData(mon, MON_DATA_STATUS, &zeroStatus);
-            mon->box.isBadEgg = FALSE;
-            mon->box.isEgg = FALSE;
-        }
         else
-        {
             BoxMonToMon(&boxMon[sMonSummaryScreen->curMonIndex], mon);
-            cardId = GetMonCardId(mon);
-            if (cardId == 0 || GetTcgCardInfo(cardId) == NULL)
-                cardId = GetCardIdFromSpecies(GetMonData(mon, MON_DATA_SPECIES));
-            if (cardId != 0 && GetTcgCardInfo(cardId) != NULL)
-            {
-                const struct TcgCardInfo *cardInfo = GetTcgCardInfo(cardId);
-                CreateTempMonFromCardId(mon, cardId);
-                u16 fullHp = (cardInfo->maxHp > 0) ? cardInfo->maxHp : 50;
-                u32 zeroStatus = 0;
-                SetMonData(mon, MON_DATA_HP, &fullHp);
-                SetMonData(mon, MON_DATA_STATUS, &zeroStatus);
-                mon->box.isBadEgg = FALSE;
-                mon->box.isEgg = FALSE;
-            }
-        }
     }
 }
 
@@ -1989,14 +1946,12 @@ void ExtractMonSkillStatsData(struct Pokemon *mon, struct PokeSummary *sum)
     sum->nature = GetNature(mon);
     sum->mintNature = GetMonData(mon, MON_DATA_HIDDEN_NATURE);
     sum->currentHP = GetMonData(mon, MON_DATA_HP);
+    sum->maxHP = GetMonData(mon, MON_DATA_MAX_HP);
+    if (sum->currentHP > sum->maxHP)
+        sum->currentHP = sum->maxHP;
+
     if (cardInfo != NULL && cardInfo->maxHp > 0)
     {
-        sum->maxHP = cardInfo->maxHp;
-        // Deck/box cards have no stored current HP: show them at full health
-        // instead of as fainted when the Summary is opened from the PC deck.
-        if (sMonSummaryScreen->mode == SUMMARY_MODE_BOX
-         || sMonSummaryScreen->mode == SUMMARY_MODE_BOX_CURSOR)
-            sum->currentHP = cardInfo->maxHp;
         sum->atk = cardInfo->move1Damage;
         sum->def = cardInfo->move2Damage;
         sum->spatk = cardInfo->retreatCost;
@@ -2005,7 +1960,6 @@ void ExtractMonSkillStatsData(struct Pokemon *mon, struct PokeSummary *sum)
     }
     else
     {
-        sum->maxHP = GetMonData(mon, MON_DATA_MAX_HP);
         sum->atk = GetMonData(mon, MON_DATA_ATK);
         sum->def = GetMonData(mon, MON_DATA_DEF);
         sum->spatk = GetMonData(mon, MON_DATA_SPATK);

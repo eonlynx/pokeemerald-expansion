@@ -58,6 +58,7 @@
 #include "trainer_hill.h"
 #include "util.h"
 #include "tcg.h"
+#include "tcg_mon.h"
 #include "constants/abilities.h"
 #include "constants/battle_frontier.h"
 #include "constants/battle_move_effects.h"
@@ -1380,6 +1381,12 @@ void CalculateMonStats(struct Pokemon *mon)
 
 void CalculateMonStatsCont(struct Pokemon *mon, bool32 updateSpeedStat)
 {
+    // TCG cards have fixed card HP and are not level-based RPG mons. Running
+    // the vanilla stat formula would interpret the card ID stored in EXP as
+    // experience and overwrite the card's max HP.
+    if (TcgMon_IsCardMon(mon))
+        return;
+
     s32 oldMaxHP = GetMonData(mon, MON_DATA_MAX_HP);
     s32 currentHP = GetMonData(mon, MON_DATA_HP);
     enum Species species = GetMonData(mon, MON_DATA_SPECIES);
@@ -1460,6 +1467,13 @@ void CalculateMonStatsCont(struct Pokemon *mon, bool32 updateSpeedStat)
 void BoxMonToMon(const struct BoxPokemon *src, struct Pokemon *dest)
 {
     u32 value = 0;
+
+    // TCG cards are not level-based RPG mons. BoxPokemon has no maxHP field,
+    // so projecting a card through the vanilla hpLost arithmetic can clamp HP
+    // to 0. The card metadata is the source of truth.
+    if (TcgMon_ProjectBoxMon(src, dest))
+        return;
+
     dest->box = *src;
     dest->status = GetBoxMonData(&dest->box, MON_DATA_STATUS);
     dest->hp = 0;

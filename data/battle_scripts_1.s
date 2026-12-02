@@ -2732,6 +2732,10 @@ BattleScript_GiveExp::
 	getexp BS_TARGET
 	end
 
+BattleScript_TcgFaintedMon::
+	setbyte sSHIFT_SWITCHED, 0
+	goto BattleScript_FaintedMonSendOutNew
+
 BattleScript_HandleFaintedMon::
 	setbyte sSHIFT_SWITCHED, 0
 	checkteamslost BattleScript_HandleFaintedMonMultiple
