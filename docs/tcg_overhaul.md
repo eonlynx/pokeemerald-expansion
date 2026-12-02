@@ -1101,7 +1101,7 @@ a synchronous owner.
    practical and confirm the game shows an error or returns safely instead of
    corrupting the field or softlocking.
 
-#### Phase 8 deliverable (planned): exhaustive comparison table
+#### Phase 8 deliverable (completed): exhaustive comparison table
 
 At the end of Phase 8, `docs/tcg_overhaul.md` (and the corresponding section of
 `docs/tcg.md`) must include an exhaustive comparison table between
@@ -1672,3 +1672,202 @@ Verification: `-fsyntax-only` passed for `tcg.c`, `tcg_field.c`,
 pending.
 
 Commit: `77ab36d21e`.
+
+### 10.11 Phase 8 closure and reference comparison
+
+Status: **completed**. This phase closes the documentation, runs the data
+validators, performs the authorized full ROM build and records the final
+comparison matrix used by future maintenance.
+
+#### Reference sources
+
+- `poketcg/src/engine/duel/ai/` (`core.asm`, `trainer_cards.asm`,
+  `energy.asm`, `retreat.asm`, `pkmn_powers.asm`, `attacks.asm`,
+  `hand_pokemon.asm`, `deck_ai.asm`).
+- `poketcg2-en/src/engine/bank05.asm` (`AIActionTable_*`,
+  `AIDecidePlayPokemonCard`, `AIDecideEvolution`, `AIProcessEnergyCards`,
+  `AIDecideWhetherToRetreat`, `AIDecideBenchPokemonToSwitchTo`,
+  `AIProcessAttacks`, `AIPlayInitialBasicCards`).
+- `poketcg2-en/src/engine/bank12.asm` (`AIMainTurnLogic` and Trainer phases
+  01-17).
+- `poketcg2-en/src/engine/duel/effect_commands.asm`,
+  `effect_functions1.asm`, `effect_functions2.asm`, `special_attacks.asm`,
+  `special_basic_cards.asm`, `special_evolutions.asm`.
+- `poketcg2-en/src/constants/deck_ai_constants.asm`.
+
+#### A. Systems comparison
+
+| Aspect / mechanic | poketcg / poketcg2-en | This project | Expected? (Sí/No) | Priority |
+|:--|:--|:--|:--|:--|
+| Turn ownership | One side acts per turn; inactive side passes | `TcgTurn` owns active side/busy lock; inactive side emits `B_ACTION_NOTHING_FAINTED` immediately | Sí | - |
+| Draw step | Draw at start of turn | Draw at start of every side turn, including turn 1 | Sí (Pocket draw rule) | - |
+| Energy Zone | Energy cards/attachments from deck | No Energy cards; one generated Energy per turn from deck energy types | Sí (Pocket rule) | - |
+| Energy attachment | Attach to a Pokémon; one per turn | One generated Energy to Active or Bench; player manual, AI scored | Sí | - |
+| First turn | Reference first player can attack | First player cannot attack and gets no Energy; second player is normal | Sí (Pocket rule) | - |
+| Opening hand | 7 cards / active setup | 5 cards, guaranteed Basic, player chooses Active through HAND | Sí (Pocket rule) | - |
+| Opening reveal | Reference intro sequence | Single fade, trainer backsprite, Poké Ball reveal, no duplicate hand | Sí (project UI spec) | - |
+| Evolution timing | Cannot evolve on placement turn or first turn; once per turn | Same rules, side-indexed for both players; Prehistoric Power blocks | Sí | - |
+| Evolution stack | Under-card stack | `fieldCardStack`/`fieldCardDepth` preserve the full stack | Sí | - |
+| Evolution damage | Damage counters persist | Damage persists across evolution; status clears | Sí | - |
+| Devolution | Returns to previous evolution | Devolution Spray pops the stack and preserves damage | Sí | - |
+| Retreat limit | Once per turn, cost paid on execution | Once per turn; zero-cost still consumes; status cured | Sí | - |
+| Retreat modifiers | Sticky Goo/Retreat Aid etc. | `GetTcgRetreatCost(side)` applies Active Sticky Goo and field Retreat Aid | Sí | - |
+| Poison checkup | 10 HP between turns | 10 HP through TCG checkup | Sí | - |
+| Burn checkup | 20 HP + cure flip | 20 HP + heads cure | Sí | - |
+| Sleep checkup | Flip to wake | Heads wakes; no attack while asleep | Sí | - |
+| Paralysis | Lasts through owner's next turn | Cures at end of owner's next turn | Sí | - |
+| Confusion | 50% attack failure, no recoil | 50% attack failure, no recoil | Sí | - |
+| Weakness | +20/+30 depending on reference | Flat +20 only for Active; never Bench | Sí (Pocket damage rule) | - |
+| Resistance | Reference has resistance | No resistance in TCG Pocket adaptation | Sí (Pocket rule) | - |
+| Bench damage | Attack effects can hit Bench | Bench sniper and Power damage; Aurora Veil/Go Underground protect | Sí | - |
+| Faints | Discard stack, promote Bench, prize | `Tcg_ResolveFaints()` single resolver; stack/Energy/prizes/promotion | Sí | - |
+| Prizes | KO prizes | 1 standard, 2 rare shiny, 0 Clefairy Doll; trainer/wild targets | Sí | - |
+| Bench Out | No Bench after KO loses | Explicit Bench Out message and immediate loss | Sí (Pocket rule) | - |
+| Deck size | 60 cards in reference | 20 cards | Sí (Pocket rule) | - |
+| Deck copies | 4 copies in reference | Max 2 per card/species; no evolution orphans; at least one Basic | Sí (project spec) | - |
+| Energy cards in deck | Reference includes Energy | Intentionally absent | Sí (Pocket rule) | - |
+| Hand limit / deck-out | 10-card hand; deck-out loss | 10-card hand; empty deck draw does nothing | Sí (Pocket rule) | - |
+| Supporter limit | One Supporter per turn | `supporterUsedBySide` + `TcgTrainerRules_CanUse` | Sí | - |
+| Trainer usability | Reference AI/phase checks | Shared `canUse` for player and AI; no card consumed without target/resource | Sí | - |
+| 48 Trainer cards | GB1/GB2 Trainer pool | All 48 implemented for both sides with rules table | Sí | - |
+| Trainer targeting | Reference selection UI | Player targeted cards choose a target; some search/reorder cards auto-pick the first legal card | No (UI simplification) | Low |
+| Pokedex | Manual reorder | Auto-prioritizes Basics/Evolutions/Trainers; never draws | No (UI simplification) | Low |
+| Challenge | Accept/decline Bench-fill branch | AI-declines path, draws 2 | No (UI simplification) | Low |
+| Computer Error | Up to 5 per player choice | Both draw 5 and turn ends | No (UI simplification) | Low |
+| Imposter Professor Oak | Reference 7 cards | 5 cards (Pocket adaptation) | Sí (Pocket rule) | - |
+| Master Ball | Top 7 search | Top 7 automatic first Pokémon | No (UI simplification) | Low |
+| AI Trainer phases | Bank12 phase pipeline 01-17 | Ordered tactical loop with scores, one Supporter, Power/Energy/retreat phases | Sí (adapted) | - |
+| AI Energy | Reference energy.asm scoring | `TcgOpponent_ChooseEnergySlot()` scores attack/evolution/type fit | Sí | - |
+| AI evolution/Bench | Reference hand_pokemon/evolution | Evolve best first, cap Basics per turn, avoid dumping | Sí | - |
+| AI retreat | Reference retreat.asm | Retreat when Active is in KO range or cannot attack and Bench is better | Sí | - |
+| AI Powers | Reference pkmn_powers.asm | Only manually activatable, benefit-checked, once per turn | Sí | - |
+| AI attacks | Reference attack scoring | Best affordable move by printed damage; status-aware | Sí | - |
+| Move effects | 16 TCG effect families | All 16 handled; card descriptions determine coin vs guaranteed status/recoil | Sí | - |
+| Coin flip convention | Reference varies by routine | Project convention explicitly `0 = heads`, `1 = tails` | Sí | - |
+| Status immunity | Thick Skinned etc. | `TcgSideCanReceiveStatus()` blocks Poison/Sleep/Paralysis/Confusion/Burn | Sí | - |
+| Force switch | Switch target and stacks | Swaps monsters, Energy, turn metadata and `fieldCardStack` | Sí | - |
+| Bench sniper target | Player/AI target choice | First valid Bench target; Aurora Veil/Go Underground checked | No (targeting simplification) | Medium |
+| Manual Powers | Active/bench rules in reference | Active + Bench UI; engine enforces Bench-only/Active-only | Sí | - |
+| Passive Powers | Damage/retreat/status hooks | Green Shield, Poison Fluid, Hay Fever, Toxic Gas, Sticky Goo, Aurora Veil, Go Underground, Frenzy, Strikes Back, Kabuto Armor, Prehistoric Power, Transparency, Puppet Master, Dampening Shield, Invisible Wall, Dark Wave, Neutralizing Shield, Darkness Veil, Retreat Aid, Thick Skinned, Guard | Sí | - |
+| On-play Powers | Trigger when played | `TcgTriggerOnPlayPower()` fires Sneak Attack, Firegiver, Rebirth, Quickfreeze, Peal, Reel In, Healing Wind, Summon Minions, Power of Darkness | Sí | - |
+| Goop Gas/Toxic Gas | Block Powers | Goop Gas global turn counter; active Muk blocks all other Powers | Sí | - |
+| Hay Fever | Blocks Trainer Items while active | Active-only check in `TcgTrainerRules_CanUse` | Sí | - |
+| Prehistoric Power | Blocks Evolution while active | Active-only check in normal evolution and Breeder execution | Sí | - |
+| Final Beam | On-KO coin damage | Queued after faint pass; finite recursive re-resolve | Sí | - |
+| Sinkhole | Retreat coin damage | Tails damages retreated Pokémon after switch | Sí | - |
+| Vine Pull | Force foe switch on retreat | Implemented for player and AI retreat | Sí | - |
+| Cowardice | Return Active to hand | Shared safe primitive; refuses without Bench | Sí | - |
+| Power of Darkness | On-play return foe to hand | On-play heads; promotes if Active was returned | Sí | - |
+| Step In | Bench-to-Active switch | Bench-only manual Power | Sí | - |
+| Shift / Clairvoyance / Peek | Informational or type display | No mechanical effect; not exposed as a dedicated UI panel | No (information-only) | Low |
+| Hand UI | Reference hand overlay | Party-screen projection with six visible cards and scroll | Sí (project UI spec) | - |
+| Deck/PC UI | Reference deck menus | TCG PC default/custom/current decks; Move Items removed | Sí (project UI spec) | - |
+| Summary UI | Card details | Trainer restricted to info page; standard info panel; battle sprite fallback | Sí | - |
+| Bench UI | Healthboxes/bench view | `TcgBenchUi` three slots with icons/HP/selection | Sí | - |
+| Bench Power UI | Not in old project | `PLAY → Bench → POWER` | Sí (project UI spec) | - |
+| Icons/palettes | Reference item icons | Shared `TcgCardIcon` atlas; full 0x200 buffer clear; fail-closed palette/tile | Sí | - |
+| Battle text | Reference text tables | Central `tcg_battle_text.h` + `TcgMessage` queue | Sí | - |
+| Intro/fade/reshow | Reference intro | Single fade owner; trainer backsprite; no duplicate hand | Sí | - |
+| Save/load | Reference SRAM save | Decks/boxes/current deck in SaveBlock1; battle cleanup on exit | Sí | - |
+| Battle exit | Return to overworld | `RestorePlayerPartyAfterBattle()` restores party, resets TCG state and `TcgBenchUi` | Sí | - |
+| Long-battle resources | Reference sprite/tile reuse | `TcgBenchUi_Reset()` at exit; no TCG heap allocations; battle buffers owned by vanilla | Sí | - |
+| Link/recorded battles | Reference link support | TCG rejects link/recorded battles and fails closed | Sí (project format) | - |
+| Simultaneous effects | Reference ordering | Single faint resolver; pending damage after faint; deterministic order | Sí | - |
+
+The per-card matrix for all 48 Trainer Cards (target mode, `canUse` condition,
+effect and consume policy) is section 10.7 of this document; Phase 8 re-audited
+it against the current `TcgTrainerRules` table and found no missing card.
+
+#### B. All 60 Pokémon Powers
+
+Status legend: **Implemented** (manual/passive/on-play), **Informational**
+(no mechanical effect), **Deferred** (documented limitation).
+
+| ID | Power | Card | Reference behaviour | This project | Expected? | Priority |
+|:--|:--|:--|:--|:--|:--|:--|
+| 1 | Vine Pull | Dark Ivysaur | Force a foe Bench switch when retreating | Implemented for player/AI retreat | Sí | - |
+| 2 | Solar Power | Venusaur | Remove special status from both Active | Implemented, side-relative | Sí | - |
+| 3 | Energy Trans | Venusaur | Move Grass Energy between your Pokémon | Implemented Bench→Active | Sí | - |
+| 4 | Green Shield | Metapod | Grass Pokémon ignore Weakness | Passive implemented | Sí | - |
+| 5 | Poison Fluid | Kakuna | Poison attacker when hit | Passive implemented | Sí | - |
+| 6 | Sneak Attack | Dark Golbat | 10 damage to a foe Bench when played | Manual + on-play | Sí | - |
+| 7 | Pollen Stench | Dark Gloom | Heads Confuses foe, tails self | Implemented, corrected coin | Sí | - |
+| 8 | Heal | Vileplume | Heads heals 10 | Implemented, corrected coin | Sí | - |
+| 9 | Hay Fever | Dark Vileplume | Blocks Trainer Items while Active | Active-only `canUse` gate | Sí | - |
+| 10 | Shift | Venomoth | Change type | Informational; no type-change UI | No (information-only) | Low |
+| 11 | Toxic Gas | Muk | Nullify other Powers while Active | Implemented | Sí | - |
+| 12 | Sticky Goo | Dark Muk | +2 foe Retreat Cost | Implemented Active-only | Sí | - |
+| 13 | Poison Mist | Weezing | Heads poisons Defending | Implemented, immunity/coin | Sí | - |
+| 14 | Gather Fire | Charmander | Move Fire Energy Bench→Active | Implemented | Sí | - |
+| 15 | Energy Burn | Charizard | Convert attached Energy to Fire | Implemented | Sí | - |
+| 16 | Firegiver | Moltres | Attach Fire Energy when played | On-play | Sí | - |
+| 17 | Rain Dance | Blastoise | Attach extra Water Energy | Implemented | Sí | - |
+| 18 | Cowardice | Tentacool/Qwilfish | Return this Active to hand before attacking | Implemented Active-only | Sí | - |
+| 19 | Rebirth | Dark Starmie | Heal all damage by discarding Energy | On-play/manual | Sí | - |
+| 20 | Final Beam | Dark Gyarados | Heads 20 damage when KO'd | Queued after faint pass | Sí | - |
+| 21 | Clairvoyance | Omanyte | Reveal foe hand | Informational; no reveal panel | No (information-only) | Low |
+| 22 | Prehistoric Dream | Omanyte | Heads +10 Fossil damage | Implemented, corrected coin | Sí | - |
+| 23 | Fossil Guidance | Omanyte | Heads recover Fossil from discard | Implemented side-relative | Sí | - |
+| 24 | Aurora Veil | Articuno | Protect Bench from attack damage | Implemented | Sí | - |
+| 25 | Quickfreeze | Articuno | Heads paralyze when played | On-play/manual, immunity | Sí | - |
+| 26 | Magnet | Magnemite | Heads search Magnemite | Implemented side-relative | Sí | - |
+| 27 | Peal of Thunder | Zapdos | 30 damage to random foe when played | On-play/manual | Sí | - |
+| 28 | Go Underground | Dugtrio | Prevent attack damage on Bench | Passive implemented | Sí | - |
+| 29 | Sinkhole | Dark Dugtrio | Tails 20 damage on retreat | Fixed coin/timing | Sí | - |
+| 30 | Peek | Mankey | Look at top deck/foe hand | Informational; no panel | No (information-only) | Low |
+| 31 | Frenzy | Dark Primeape | +30 damage while Confused | Passive implemented | Sí | - |
+| 32 | Strikes Back | Machamp | 10 counter damage when hit | Passive implemented | Sí | - |
+| 33 | Kabuto Armor | Kabuto | Halve attack damage | Passive implemented | Sí | - |
+| 34 | Fossilize | Kabuto | Heads devolves a Fossil evolution | Implemented manual, coin fixed | Sí | - |
+| 35 | Prehistoric Power | Aerodactyl | Blocks Evolution while Active | Implemented Active-only + Breeder | Sí | - |
+| 36 | Matter Exchange | Dark Kadabra | Discard 1, draw 1 | Implemented side-relative | Sí | - |
+| 37 | Damage Swap | Alakazam | Move 10 damage from Active to Bench | Implemented side-relative | Sí | - |
+| 38 | Strange Behavior | Slowbro | Move 10 damage from Bench to self | Implemented side-relative | Sí | - |
+| 39 | Reel In | Dark Slowbro | Recover up to 3 Pokémon when played | On-play/manual | Sí | - |
+| 40 | Transparency | Haunter | Heads prevent all damage | Passive implemented, coin fixed | Sí | - |
+| 41 | Curse | Gengar | Move 10 damage between foe Pokémon | Implemented side-relative | Sí | - |
+| 42 | Power of Darkness | Gengar | Heads return a foe Pokémon when played | On-play implemented | Sí | - |
+| 43 | Play Tricks | Dark Gengar | Redistribute foe damage | Implemented side-relative | Sí | - |
+| 44 | Long-Distance Hypnosis | Drowzee/Girafarig | Heads foe Sleep, tails self | Implemented coin/immunity | Sí | - |
+| 45 | Puppet Master | Hypno | Clefairy Doll uses Hypno attacks | Implemented | Sí | - |
+| 46 | Dampening Shield | Mr. Mime | Negate Weakness for both Active | Passive implemented | Sí | - |
+| 47 | Invisible Wall | Mr. Mime | Block attacks of 30+ | Passive implemented | Sí | - |
+| 48 | Dark Wave | Team GR's Mewtwo | Dark Pokémon +10 damage | Passive implemented | Sí | - |
+| 49 | Neutralizing Shield | Mew | Block evolved attackers | Passive implemented | Sí | - |
+| 50 | Trickery | Rattata | Heal 10 and cycle top card | Implemented side-relative | Sí | - |
+| 51 | Darkness Veil | Dark Clefable | Dark Pokémon take -10 | Passive implemented | Sí | - |
+| 52 | Helping Hand | Wigglytuff | Bench Power: heads cure Active status | Implemented Bench-only UI/engine | Sí | - |
+| 53 | Retreat Aid | Dodrio | Reduce Active Retreat Cost by 1 | Field-wide passive | Sí | - |
+| 54 | Thick Skinned | Snorlax/Ursaring | Immune to status | Implemented | Sí | - |
+| 55 | Guard | Snorlax | Prevent foe retreat | Implemented | Sí | - |
+| 56 | Evolutionary Light | Dark Dragonair | Search 1 Evolution per turn | Implemented side-relative | Sí | - |
+| 57 | Healing Wind | Dragonite | Heal 20 each when played | On-play implemented | Sí | - |
+| 58 | Special Delivery | Dragonite | Draw 1, put 1 on top | Implemented side-relative | Sí | - |
+| 59 | Step In | Dragonite | Bench switches itself Active | Implemented Bench-only | Sí | - |
+| 60 | Summon Minions | Dark Dragonite | Put up to 2 Basics from deck on Bench | On-play/manual | Sí | - |
+
+#### C. Unresolved `No` rows
+
+The only remaining `No` rows are deliberate, low-risk simplifications:
+
+| Row | Reason | Priority |
+|:--|:--|:--|
+| Trainer auto-targeting for search/reorder cards (Pokedex, Challenge, Computer Error, Master Ball, some first-legal-card searches) | The project specifies automatic selection instead of a dedicated multi-card UI; effects consume and resolve correctly. | Low |
+| Bench sniper / forced switch first-target selection | Attack resolution takes the first legal Bench target; no extra target cursor in the attack path. | Medium |
+| Shift / Clairvoyance / Peek | Information-only Powers; no mechanical effect is required for the implemented battle rules. | Low |
+
+No `High` or `Critical` rows remain.
+
+#### D. Final verification
+
+- `python tools/validate_all_decks.py`: **PASS** — 463 cards, 871 decks,
+  624 Trainer mappings, 0 evolution orphans, 0 size/copy/Basic errors.
+- `python tools/audit_tcg_data.py`: **PASS** — 463 cards, 394 moves,
+  624 trainers/decks, bijection valid.
+- `make firered -j12`: **EXIT 0**.
+  - `pokefirered.gba` = 33,554,432 bytes.
+  - EWRAM: 244,476 B / 256 KiB (93.26%).
+  - IWRAM: 28,440 B / 32 KiB (86.79%).
+  - ROM: 25,232,000 B / 32 MiB (75.20%).
+  - Only the standard linker RWX-segment warning remains.
+- Final smoke-test checklist is in `docs/tcg.md` section 10.

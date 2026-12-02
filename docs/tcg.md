@@ -59,12 +59,16 @@ The project is 100% English in code, comments, identifiers, data and docs.
 | Module | Responsibility |
 |:--|:--|
 | `src/tcg.c` / `include/tcg.h` | Card database access, deck validation, `TcgBattleState`, turn/Energy flow, prizes, faints, Trainer/Power effects, battle setup. |
+| `src/tcg_turn.c` / `include/tcg_turn.h` | `TcgTurn`: active side, busy lock, side toggle, end-of-turn Energy reset and turn banners. |
+| `src/tcg_message.c` / `include/tcg_message.h` | `TcgMessage`: persistent per-window message queue, printer cancellation, input cooldown and safe automatic advance. |
 | `src/tcg_hand.c` / `include/tcg_hand.h` | `TcgHand`: the player's 10-card hand as card IDs. Independent from `struct Pokemon`. |
 | `src/tcg_field.c` / `include/tcg_field.h` | `TcgField`: card identity, evolution stack and per-slot turn metadata for the four field slots per side. |
+| `src/tcg_bench_ui.c` / `include/tcg_bench_ui.h` | `TcgBenchUi`: three-slot Bench panel, icons, HP strips, selection highlight and battle-exit cleanup. |
 | `src/party_menu.c` | TCG HAND browser: backs up the real field, projects the six visible `TcgHand` cards into the party screen, and resolves play/evolve/Trainer actions. |
 | `src/tcg_hand_ui.c` / `include/tcg_hand_ui.h` | Removed in Phase 6. The legacy overlay was no longer opened anywhere; HAND and the opening Active use the party screen. |
 | `src/tcg_mon.c` / `include/tcg_mon.h` | `TcgMon`: the single card ↔ `Pokemon` / `BoxPokemon` projection contract. |
 | `src/tcg_card_icons.c` / `include/tcg_card_icons.h` | `TcgCardIcon`: shared 15-color item atlas, sprite creation and palette remapping. |
+| `src/tcg_trainer_rules.c` / `include/tcg_trainer_rules.h` | Single 48-card rules table: target mode, `canUse`, consume policy, animation and player/opponent execution dispatch. |
 | `src/tcg_trainer_cards.c` | All 48 Trainer card effects for both player and opponent. |
 | `include/tcg_battle_text.h` | Every player-visible TCG battle literal. |
 | `src/pokemon_storage_system.c` | TCG PC deck storage. The legacy Move Items mode has been removed. |
@@ -156,8 +160,13 @@ Each deck has a 16-byte name, a wallpaper ID and 20 card IDs (0 = empty slot).
 
 - draws one card;
 - advances the Energy Zone and stores the generated type;
-- attaches the opponent's Energy automatically;
+- leaves the generated Energy available for the side to attach;
 - resets once-per-turn flags (retreat, Supporter, Power, Energy attachment).
+
+The player attaches Energy manually from the field submenu. The opponent's
+tactical AI chooses the target in `TcgOpponent_ChooseEnergySlot()`; it no longer
+dumps Energy onto the Active automatically. Wild Pokémon still receive their
+scripted opening Energy so their first attack is usable.
 
 `Task_TcgTurnStartMessage()` shows pending prize notices, the generated Energy
 and the opponent's attachment before the player action menu is built.
@@ -165,9 +174,12 @@ and the opponent's attachment before the player action menu is built.
 ### 4.3. Action menu and field selection
 
 The root menu is `FIGHT / ENERGY / SUMMARY / DONE` for the Active, and
-`----- / ENERGY / SUMMARY / DONE` for Bench slots. Selecting `FIGHT` opens the
-move/retreat list. Selecting `ENERGY` attaches the turn Energy to the chosen
-slot. `SUMMARY` opens the card summary and returns to battle.
+`POWER / ENERGY / SUMMARY / DONE` for a Bench slot with a manually activatable
+Power (otherwise `----- / ENERGY / SUMMARY / DONE`). Selecting `FIGHT` opens the
+move/retreat list. Selecting `POWER` activates the Bench card's Power after the
+same status, Goop Gas and once-per-turn checks used by the Active. Selecting
+`ENERGY` attaches the turn Energy to the chosen slot. `SUMMARY` opens the card
+summary and returns to battle.
 
 Trainer and Supporter cards are played from the party-screen HAND. The hand
 view removes the card and stores it in `pendingTrainerCard`. Targeted cards
@@ -195,9 +207,19 @@ Opponent:
 
 The Active Pokémon's Power is selected from the move list. Passive Powers show
 `This Power is passive.`. Manually activatable Powers must satisfy status,
-Goop Gas and once-per-turn checks. On success the controller prints
+Goop Gas, Toxic Gas and once-per-turn checks. Bench-only Powers
+(`Helping Hand`, `Step In`) and Active-only Powers (`Cowardice`) are enforced by
+both the UI and the engine. On success the controller prints
 `"{Name}'s\n{Power}!"` and runs the effect. Direct damage from a Power calls
 `TcgHandleDirectFaints()` before the action menu returns.
+
+Powers with an on-play trigger (`Sneak Attack`, `Firegiver`, `Rebirth`,
+`Quickfreeze`, `Peal of Thunder`, `Reel In`, `Healing Wind`, `Summon Minions`,
+`Power of Darkness`) are fired from `TcgTriggerOnPlayPower()` when the card is
+placed or evolved. `Final Beam` is queued until the faint pass finishes;
+`Vine Pull`, `Cowardice`, `Sinkhole` and `Step In` use the shared
+`TcgForceSwitchSide()` / `TcgReturnSlotToHand()` primitives so Energy, card
+stacks and turn metadata stay synchronized.
 
 ### 4.6. Checkup, faints and prizes
 
@@ -212,6 +234,32 @@ Goop Gas and once-per-turn checks. On success the controller prints
   text is displayed.
 - Prize notices are queued and shown at the start of the next player turn
   (`drew a Prize!`, `drew N Prizes!`, `took all the Prizes!`).
+
+### 4.7. Tactical opponent AI
+
+The reference behaviour was taken from `poketcg/src/engine/duel/ai/` and from
+`poketcg2-en/src/engine/bank05.asm` + `bank12.asm` (`AIMainTurnLogic`,
+`AIDecidePlayPokemonCard`, `AIDecideEvolution`, `AIProcessEnergyCards`,
+`AIDecideWhetherToRetreat`, `AIDecideBenchPokemonToSwitchTo`,
+`AIProcessAttacks`, `AIPlayInitialBasicCards`).
+
+`TcgOpponent_ContinueTurn()` is an ordered tactical loop:
+
+1. evolve the best available Pokémon;
+2. place a useful Basic, capped at two per turn and never filling the Bench
+   just to dump cards;
+3. use a Power only when it advances the board;
+4. score every Trainer and use the best one above the threshold;
+5. attach Energy to the slot that enables the next attack or a key evolution;
+6. retreat when the Active is in KO range or cannot attack and the Bench is
+   better;
+7. attack with the best affordable move.
+
+`TcgOpponent_ScoreTrainer()` scores all 48 Trainers using HP, damage, hand
+size, Bench state and attack range. The AI never uses a Trainer whose score is
+zero, still enforces one Supporter per turn through
+`TcgTrainerRules_CanUse()`, and schedules field actions through a task that
+waits for the message and refreshes sprites/healthboxes before continuing.
 
 ---
 
@@ -274,6 +322,10 @@ macros instead of inline literals.
   created when a task slot is actually free.
 - During `TCG_PHASE_CHOOSE_ACTIVE`, Cancel is rejected and only a legal Basic
   Pokémon can be placed as the opening Active.
+- Summary opened from HAND uses the projected hand count as its navigation
+  bound; it cannot walk into empty or out-of-range party slots.
+- A played Pokémon is removed from HAND before its on-play Power resolves, so
+  effects that draw/return cards cannot make the menu delete the wrong card.
 
 ### 6.2. PC deck storage
 
@@ -289,7 +341,16 @@ been removed. Deck selection, custom deck editing and card adding remain:
 - Every task creation in the PC is checked; allocation failures free their
   resources and return to the previous menu/field callback.
 
-### 6.3. Summary and Bag
+### 6.3. Bench panel
+
+`TcgBenchUi` owns three slots per side: panel frame, card icon, HP strip and the
+selection highlight used by target selection and the field cursor. It is
+updated after every placement, evolution, Energy attachment, Power, Trainer,
+switch, faint and promotion. `TcgBenchUi_Reset()` is called explicitly when the
+battle ends, freeing sprite tiles, palettes and monster icon palettes before the
+overworld callback takes over.
+
+### 6.4. Summary and Bag
 
 - Trainer cards are restricted to the info page.
 - Pokémon cards show stage, HP, attacks, retreat, weakness, prize value and
@@ -298,7 +359,7 @@ been removed. Deck selection, custom deck editing and card adding remain:
   legacy RPG pockets.
 - Card names include their set-local number in the TCG pockets.
 
-### 6.4. Icons and palettes
+### 6.5. Icons and palettes
 
 - `TcgCardIcon` uses one shared 15-color item palette and remaps each 24×24
   item icon into it.
@@ -346,17 +407,32 @@ than silently changed:
 - A Trainer whose effect has no legal target returns to the hand.
 - Manual selection for Recycle, Recall, Item Finder, Master Ball, Pokémon
   Trader and similar cards is automatic (first legal card).
-- Opponent Powers and Puppet Master use automatic target selection.
-- Trainer animations use the shared generic animation table.
+- Opponent Trainer execution and Power targeting remain automatic, but the AI
+  chooses *whether* to use each card/Power through its score and board state.
+- Puppet Master resolves Hypno automatically.
+- Trainer animations use the single `TcgTrainerRules` animation column; the
+  table is the authoritative source and has a safe `ANIM_STAT` fallback.
+- Some surrogate cards have no move description; their coin requirement falls
+  back to the per-effect default.
+
+### 7.2. Reference parity
+
+The exhaustive `poketcg` / `poketcg2-en` comparison matrix (systems, move
+effects, all 60 Pokémon Powers, the 48 Trainer Cards, AI, UI, decks/prizes and
+battle flow) is maintained in `docs/tcg_overhaul.md` section 10.11. The matrix
+uses explicit `Sí`/`No` rows; only deliberate UI/information simplifications
+remain as `No` with Low/Medium priority.
 
 ---
 
 ## 8. Build and Verification
 
-- Full build: `make firered -j12` from an elevated prompt (MSYS2 preproc needs
-  global privilege in this environment). Verified build: `EXIT 0`,
-  `pokefirered.gba` = 33,554,432 bytes; EWRAM 91.85%, IWRAM 86.79%,
-  ROM 75.15%. Only the standard linker RWX-segment warning remains.
+- Full build: `make firered -j12` from an elevated prompt (the MSYS2
+  `preproc`/`scaninc` tools need global namespace privilege in this
+  environment). Final verified build: `EXIT 0`,
+  `pokefirered.gba` = 33,554,432 bytes; EWRAM 93.26% (244,476 B / 256 KiB),
+  IWRAM 86.79% (28,440 B / 32 KiB), ROM 75.20% (25,232,000 B / 32 MiB). Only
+  the standard linker RWX-segment warning remains.
 - Static verification used during the overhaul:
   `arm-none-eabi-gcc -fsyntax-only` with the project include flags, plus
   `git diff --check`.
@@ -377,6 +453,10 @@ than silently changed:
 - Do not open the vanilla party screen for a TCG faint; use
   `BattleScript_TcgFaintedMon`.
 - After direct damage from a Trainer/Power call `TcgHandleDirectFaints()`.
+- Use `TcgForceSwitchSide()` / `TcgReturnSlotToHand()` for switches/returns;
+  they keep card stacks, Energy and per-side turn metadata aligned.
+- Remove a played card from HAND before resolving an on-play Power.
+- Delay `Final Beam` damage until the current faint pass finishes.
 - Always bounds-check bench healthbox and sprite IDs against `MAX_SPRITES`.
 - Use `lastGeneratedEnergyType[] = NUM_ENERGY_TYPES` as the “no energy yet”
   sentinel; 0 would look like Grass.
@@ -414,6 +494,23 @@ than silently changed:
     uses top 7 for both sides; Rocket's Sneak Attack/Trap affect the opposing
     hand; Pokédex reorders without drawing.
 11. Hand/Summary/PC: 10-card hand with 6 visible and scroll, Summary return,
-    custom deck add/validation failure.
+    custom deck add/validation failure; open Summary from HAND while in battle
+    and from DECK/PC in battle.
 12. Icons: Trainer icons, mon icons, bench healthboxes, no Unown placeholder or
     palette flicker; link/recorded battle rejection if reachable.
+13. Bench Powers: select a Benched card with `Helping Hand` and use
+    `PLAY → Bench → POWER`; verify the Active status is cured and the Bench
+    Power is consumed once per turn. Repeat with `Step In`.
+14. Active-only Bench rejection: verify `Cowardice` appears as `POWER` only for
+    the Active and is unavailable from a Bench slot.
+15. Deferred Powers: trigger `Vine Pull` on retreat, `Sinkhole` tails damage,
+    `Final Beam` KO damage, `Power of Darkness` on-play, and `Step In` switch.
+16. Interactions: `Goop Gas` + Power, `Hay Fever` + Item, `Prehistoric Power`
+    + normal evolution and `Pokémon Breeder`, `Thick Skinned` status immunity,
+    and a double-KO `Strikes Back` exchange.
+17. Long battle: play 15-20 turns with evolutions, retreats, KOs, Bench
+    Powers, Summary and HAND/DECK; verify no sprite/tile/palette/task leak or
+    stale bench selection.
+18. Exit: win, loss and Bench Out to the overworld; verify party/deck/flags are
+    restored, `TcgBenchUi` tiles/palettes are released, and saving/reloading
+    the current deck still works.
