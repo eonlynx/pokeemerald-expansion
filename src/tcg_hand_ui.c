@@ -685,6 +685,19 @@ static void TcgHandUi_OpenInternal(enum TcgHandUiMode mode, bool8 reset)
     TcgHandUi_SetMessage(COMPOUND_STRING("A: SELECT  B: BACK"));
 
     sHandUi.taskId = CreateTask(Task_TcgHandUi, 0);
+    if (!gTasks[sHandUi.taskId].isActive || gTasks[sHandUi.taskId].func != Task_TcgHandUi)
+    {
+        // CreateTask() returns 0 when the task table is full. Do not hijack
+        // task 0; fail closed and let the caller rebuild the battle screen.
+        sHandUi.taskId = TASK_NONE;
+        sHandUi.opened = FALSE;
+        if (mode == TCG_HAND_CHOOSE_ACTIVE && !gTcgBattleState.activeMonPlaced)
+            gTcgBattleState.phase = TCG_PHASE_INTRO;
+        TcgHandUi_FreeGraphics();
+        SetMainCallback2(CB2_SetUpReshowBattleScreenAfterMenu);
+        return;
+    }
+
     SetVBlankCallback(VBlankCB_TcgHandUi);
     SetMainCallback2(CB2_TcgHandUi);
     ResetPaletteFade();

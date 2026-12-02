@@ -4,6 +4,7 @@
 #include "palette.h"
 #include "pokemon.h"
 #include "main.h"
+#include "overworld.h"
 #include "scanline_effect.h"
 #include "text.h"
 #include "gpu_regs.h"
@@ -37,7 +38,13 @@ void ReshowBattleScreenDummy(void)
 void ReshowBattleScreenAfterMenu(void)
 {
     // The hand/party menu frees these to make room for item-icon sprites.
-    AllocateMonSpritesGfx();
+    if (!AllocateMonSpritesGfx())
+    {
+        // Heap exhausted: rebuilding the battle screen would dereference NULL
+        // sprite buffers. Return to the field as a last-resort recovery.
+        SetMainCallback2(CB2_ReturnToField);
+        return;
+    }
     for (u8 b = 0; b < gBattlersCount; b++)
         SyncBattlerStructFromPartyMon(b);
     gPaletteFade.bufferTransferDisabled = 1;

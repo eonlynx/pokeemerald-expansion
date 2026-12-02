@@ -26,6 +26,8 @@ enum {
 #define TAG_BERRY_CHECK_CIRCLE_GFX 10000
 #define TAG_BERRY_PIC_PAL 30020
 
+static EWRAM_DATA struct SpriteTemplate sBagIconTemplates[MAX_SPRITES];
+
 // this file's functions
 static void SpriteCB_BagVisualSwitchingPockets(struct Sprite *sprite);
 static void SpriteCB_ShakeBagSprite(struct Sprite *sprite);
@@ -502,8 +504,28 @@ void AddBagItemIconSprite(enum Item itemId, u8 id)
                 spriteTemplate.tileTag = id + TAG_ITEM_ICON;
                 spriteTemplate.paletteTag = id + TAG_ITEM_ICON;
                 LoadSpriteSheet(&spriteSheet);
-                LoadSpritePalette(&spritePalette);
-                iconSpriteId = CreateSpriteUnchecked(&spriteTemplate, 0, 0, 0);
+                if (IndexOfSpriteTileTag(id + TAG_ITEM_ICON) == 0xFF)
+                {
+                    /* sheet allocation failed */
+                }
+                else if (LoadSpritePalette(&spritePalette) == 0xFF)
+                {
+                    FreeSpriteTilesByTag(id + TAG_ITEM_ICON);
+                }
+                else
+                {
+                    iconSpriteId = CreateSpriteUnchecked(&spriteTemplate, 0, 0, 0);
+                    if (iconSpriteId < MAX_SPRITES)
+                    {
+                        sBagIconTemplates[iconSpriteId] = spriteTemplate;
+                        gSprites[iconSpriteId].template = &sBagIconTemplates[iconSpriteId];
+                    }
+                    else
+                    {
+                        FreeSpriteTilesByTag(id + TAG_ITEM_ICON);
+                        FreeSpritePaletteByTag(id + TAG_ITEM_ICON);
+                    }
+                }
             }
             else if (cardInfo != NULL && cardInfo->equivItemId != ITEM_NONE)
             {
@@ -521,6 +543,8 @@ void AddBagItemIconSprite(enum Item itemId, u8 id)
             const struct TcgCardInfo *cardInfo = GetTcgCardInfo(itemId);
             if (cardInfo != NULL && cardInfo->equivItemId != ITEM_NONE)
                 iconItem = cardInfo->equivItemId;
+            else if (cardInfo != NULL)
+                iconItem = ITEM_POKE_BALL;
             iconSpriteId = AddItemIconSprite(id + TAG_ITEM_ICON, id + TAG_ITEM_ICON, iconItem);
         }
         else

@@ -1,5 +1,6 @@
 #include "global.h"
 #include "tcg.h"
+#include "tcg_card_icons.h"
 #include "malloc.h"
 #include "bg.h"
 #include "data.h"
@@ -270,6 +271,8 @@ enum {
     PALTAG_ITEM_ICON_11,
     PALTAG_MARKING_MENU,
 };
+
+static EWRAM_DATA struct SpriteTemplate sStorageMonIconTemplates[MAX_SPRITES];
 
 enum {
     GFXTAG_CURSOR,
@@ -4227,11 +4230,12 @@ static void LoadDisplayMonGfx(enum Species species, u32 pid, bool32 isEgg)
             cardId = GetMonData(&gParties[B_TRAINER_PLAYER][sCursorPosition], MON_DATA_EXP);
 
         const struct TcgCardInfo *cardInfo = GetTcgCardInfo(cardId);
-        if (cardInfo && (cardInfo->cardType == CARD_TYPE_TRAINER_ITEM || cardInfo->cardType == CARD_TYPE_TRAINER_SUPPORTER) && cardInfo->equivItemId != ITEM_NONE)
+        if (cardInfo && (cardInfo->cardType == CARD_TYPE_TRAINER_ITEM || cardInfo->cardType == CARD_TYPE_TRAINER_SUPPORTER))
         {
+            enum Item itemId = (cardInfo->equivItemId != ITEM_NONE) ? cardInfo->equivItemId : ITEM_POKE_BALL;
             memset(sStorage->tileBuffer, 0, MON_PIC_SIZE);
             u8 decompBuffer[0x120];
-            DecompressDataWithHeaderWram(GetItemIconPic(cardInfo->equivItemId), decompBuffer);
+            DecompressDataWithHeaderWram(GetItemIconPic(itemId), decompBuffer);
             for (u32 ty = 0; ty < 3; ty++)
             {
                 for (u32 tx = 0; tx < 3; tx++)
@@ -4241,7 +4245,7 @@ static void LoadDisplayMonGfx(enum Species species, u32 pid, bool32 isEgg)
                 }
             }
             CpuCopy32(sStorage->tileBuffer, sStorage->displayMonTilePtr, MON_PIC_SIZE);
-            LoadPalette(GetItemIconPalette(cardInfo->equivItemId), sStorage->displayMonPalOffset, PLTT_SIZE_4BPP);
+            LoadPalette(GetItemIconPalette(itemId), sStorage->displayMonPalOffset, PLTT_SIZE_4BPP);
             sStorage->displayMonSprite->invisible = FALSE;
         }
         else
@@ -4676,93 +4680,22 @@ static void InitCursorItemIcon(void)
 //------------------------------------------------------------------------------
 
 
-static const u16 sItemPalTags[] = {
-    PALTAG_ITEM_ICON_0,
-    PALTAG_ITEM_ICON_1,
-    PALTAG_ITEM_ICON_2,
-    PALTAG_ITEM_ICON_3,
-    PALTAG_ITEM_ICON_4,
-    PALTAG_ITEM_ICON_5,
-    PALTAG_ITEM_ICON_6,
-    PALTAG_ITEM_ICON_7,
-    PALTAG_ITEM_ICON_8,
-    PALTAG_ITEM_ICON_9,
-    PALTAG_ITEM_ICON_10,
-    PALTAG_ITEM_ICON_11,
-};
-EWRAM_DATA static u16 sLoadedItemIds[ARRAY_COUNT(sItemPalTags)] = {0};
-
 static void ResetItemSpritePalettes(void)
 {
-    u32 i;
-    for (i = 0; i < ARRAY_COUNT(sItemPalTags); i++)
-    {
-        FreeSpritePaletteByTag(sItemPalTags[i]);
-        sLoadedItemIds[i] = ITEM_NONE;
-    }
+    TcgCardIcon_FreeSharedItemPalette();
 }
 
 static u8 GetOrCreateItemSpritePalette(u16 itemId)
 {
-    u32 i;
-    const u16 *pal = GetItemIconPalette(itemId);
+    u8 palNum;
 
-    for (i = 0; i < ARRAY_COUNT(sItemPalTags); i++)
-    {
-        if (sLoadedItemIds[i] == itemId || (sLoadedItemIds[i] != ITEM_NONE && memcmp(GetItemIconPalette(sLoadedItemIds[i]), pal, 32) == 0))
-        {
-            u32 palNum = IndexOfSpritePaletteTag(sItemPalTags[i]);
-            if (palNum != 0xFF)
-                return palNum;
-        }
-    }
-
-    for (i = 0; i < ARRAY_COUNT(sItemPalTags); i++)
-    {
-        u32 palNum = IndexOfSpritePaletteTag(sItemPalTags[i]);
-        if (palNum == 0xFF)
-        {
-            struct SpritePalette spPal = { pal, sItemPalTags[i] };
-            palNum = LoadSpritePalette(&spPal);
-            sLoadedItemIds[i] = itemId;
-            if (palNum != 0xFF)
-                return palNum;
-        }
-    }
-
-    u32 bestIdx = 0;
-    u32 bestDist = 0xFFFFFFFF;
-    for (i = 0; i < ARRAY_COUNT(sItemPalTags); i++)
-    {
-        if (sLoadedItemIds[i] != ITEM_NONE)
-        {
-            const u16 *otherPal = GetItemIconPalette(sLoadedItemIds[i]);
-            u32 dist = 0;
-            for (u32 c = 0; c < 16; c++)
-            {
-                s32 r1 = (pal[c] & 0x1F);
-                s32 g1 = ((pal[c] >> 5) & 0x1F);
-                s32 b1 = ((pal[c] >> 10) & 0x1F);
-                s32 r2 = (otherPal[c] & 0x1F);
-                s32 g2 = ((otherPal[c] >> 5) & 0x1F);
-                s32 b2 = ((otherPal[c] >> 10) & 0x1F);
-                dist += (r1 - r2) * (r1 - r2) + (g1 - g2) * (g1 - g2) + (b1 - b2) * (b1 - b2);
-            }
-            if (dist < bestDist)
-            {
-                bestDist = dist;
-                bestIdx = i;
-            }
-        }
-    }
-
-    u32 fallback = IndexOfSpritePaletteTag(sItemPalTags[bestIdx]);
-    if (fallback != 0xFF)
-        return fallback;
-    fallback = IndexOfSpritePaletteTag(PALTAG_DISPLAY_MON);
-    if (fallback != 0xFF)
-        return fallback;
-    return 0;
+    (void)itemId;
+    palNum = TcgCardIcon_GetSharedItemPalette();
+    if (palNum == 0xFF)
+        palNum = IndexOfSpritePaletteTag(PALTAG_DISPLAY_MON);
+    if (palNum == 0xFF)
+        palNum = 0;
+    return palNum;
 }
 
 static void InitMonIconFields(void)
@@ -4770,7 +4703,7 @@ static void InitMonIconFields(void)
     u16 i;
 
     ResetItemSpritePalettes();
-    LoadMonIconPalettes();
+    TcgCardIcon_GetSharedItemPalette();
     for (i = 0; i < MAX_MON_ICONS; i++)
         sStorage->numIconsPerSpecies[i] = 0;
     for (i = 0; i < MAX_MON_ICONS; i++)
@@ -4848,6 +4781,7 @@ static void InitBoxMonSprites(u8 boxId)
     u32 personality;
 
     ResetItemSpritePalettes();
+    TcgCardIcon_GetSharedItemPalette();
     count = 0;
     boxPosition = 0;
 
@@ -4870,15 +4804,17 @@ static void InitBoxMonSprites(u8 boxId)
 
                     u32 cardId = GetBoxMonDataAt(boxId, boxPosition, MON_DATA_EXP);
                     const struct TcgCardInfo *info = GetTcgCardInfo(cardId);
-                    if (info && (info->cardType == CARD_TYPE_TRAINER_ITEM || info->cardType == CARD_TYPE_TRAINER_SUPPORTER) && info->equivItemId != ITEM_NONE)
+                    if (info && (info->cardType == CARD_TYPE_TRAINER_ITEM || info->cardType == CARD_TYPE_TRAINER_SUPPORTER))
                     {
+                        enum Item itemId = (info->equivItemId != ITEM_NONE) ? info->equivItemId : ITEM_POKE_BALL;
                         ALIGNED(4) u8 decompBuffer[0x120];
                         ALIGNED(4) u8 buffer4x4[0x200];
-                        DecompressDataWithHeaderWram(GetItemIconPic(info->equivItemId), decompBuffer);
+                        DecompressDataWithHeaderWram(GetItemIconPic(itemId), decompBuffer);
                         CopyItemIconPicTo4x4Buffer(decompBuffer, buffer4x4);
+                        TcgCardIcon_RemapItemIconToSharedPalette(itemId, buffer4x4);
                         u16 tileNum = sStorage->boxMonsSprites[boxPosition]->oam.tileNum;
                         CpuCopy32(buffer4x4, (void *)(OBJ_VRAM0) + tileNum * TILE_SIZE_4BPP, 0x200);
-                        sStorage->boxMonsSprites[boxPosition]->oam.paletteNum = GetOrCreateItemSpritePalette(info->equivItemId);
+                        sStorage->boxMonsSprites[boxPosition]->oam.paletteNum = GetOrCreateItemSpritePalette(itemId);
                     }
                 }
             }
@@ -4911,15 +4847,17 @@ static void CreateBoxMonIconAtPos(u8 boxPosition)
 
             u32 cardId = GetCurrentBoxMonData(boxPosition, MON_DATA_EXP);
             const struct TcgCardInfo *info = GetTcgCardInfo(cardId);
-            if (info && (info->cardType == CARD_TYPE_TRAINER_ITEM || info->cardType == CARD_TYPE_TRAINER_SUPPORTER) && info->equivItemId != ITEM_NONE)
+            if (info && (info->cardType == CARD_TYPE_TRAINER_ITEM || info->cardType == CARD_TYPE_TRAINER_SUPPORTER))
             {
+                enum Item itemId = (info->equivItemId != ITEM_NONE) ? info->equivItemId : ITEM_POKE_BALL;
                 ALIGNED(4) u8 decompBuffer[0x120];
                 ALIGNED(4) u8 buffer4x4[0x200];
-                DecompressDataWithHeaderWram(GetItemIconPic(info->equivItemId), decompBuffer);
+                DecompressDataWithHeaderWram(GetItemIconPic(itemId), decompBuffer);
                 CopyItemIconPicTo4x4Buffer(decompBuffer, buffer4x4);
+                TcgCardIcon_RemapItemIconToSharedPalette(itemId, buffer4x4);
                 u16 tileNum = sStorage->boxMonsSprites[boxPosition]->oam.tileNum;
                 CpuCopy32(buffer4x4, (void *)(OBJ_VRAM0) + tileNum * TILE_SIZE_4BPP, 0x200);
-                sStorage->boxMonsSprites[boxPosition]->oam.paletteNum = GetOrCreateItemSpritePalette(info->equivItemId);
+                sStorage->boxMonsSprites[boxPosition]->oam.paletteNum = GetOrCreateItemSpritePalette(itemId);
             }
         }
     }
@@ -5029,15 +4967,17 @@ static u8 CreateBoxMonIconsInColumn(u8 column, u16 distance, s16 speed)
 
                 u32 cardId = GetBoxMonDataAt(sStorage->incomingBoxId, boxPosition, MON_DATA_EXP);
                 const struct TcgCardInfo *info = GetTcgCardInfo(cardId);
-                if (info && (info->cardType == CARD_TYPE_TRAINER_ITEM || info->cardType == CARD_TYPE_TRAINER_SUPPORTER) && info->equivItemId != ITEM_NONE)
+                if (info && (info->cardType == CARD_TYPE_TRAINER_ITEM || info->cardType == CARD_TYPE_TRAINER_SUPPORTER))
                 {
+                    enum Item itemId = (info->equivItemId != ITEM_NONE) ? info->equivItemId : ITEM_POKE_BALL;
                     ALIGNED(4) u8 decompBuffer[0x120];
                     ALIGNED(4) u8 buffer4x4[0x200];
-                    DecompressDataWithHeaderWram(GetItemIconPic(info->equivItemId), decompBuffer);
+                    DecompressDataWithHeaderWram(GetItemIconPic(itemId), decompBuffer);
                     CopyItemIconPicTo4x4Buffer(decompBuffer, buffer4x4);
+                    TcgCardIcon_RemapItemIconToSharedPalette(itemId, buffer4x4);
                     u16 tileNum = sStorage->boxMonsSprites[boxPosition]->oam.tileNum;
                     CpuCopy32(buffer4x4, (void *)(OBJ_VRAM0) + tileNum * TILE_SIZE_4BPP, 0x200);
-                    sStorage->boxMonsSprites[boxPosition]->oam.paletteNum = GetOrCreateItemSpritePalette(info->equivItemId);
+                    sStorage->boxMonsSprites[boxPosition]->oam.paletteNum = GetOrCreateItemSpritePalette(itemId);
                 }
                 iconsCreated++;
             }
@@ -5646,6 +5586,11 @@ static struct Sprite *CreateMonIconSprite(enum Species species, u32 personality,
         template.paletteTag = PALTAG_MON_ICON_0 + gSpeciesInfo[species].iconPalIndex;
     }
 
+    if (IndexOfSpritePaletteTag(template.paletteTag) == 0xFF)
+        LoadSpritePalette(&gMonIconPaletteTable[template.paletteTag - POKE_ICON_BASE_PAL_TAG]);
+    if (IndexOfSpritePaletteTag(template.paletteTag) == 0xFF)
+        return NULL;
+
     tileNum = TryLoadMonIconTiles(species, iconType);
     if (tileNum == 0xFFFF)
         return NULL;
@@ -5657,6 +5602,8 @@ static struct Sprite *CreateMonIconSprite(enum Species species, u32 personality,
         return NULL;
     }
 
+    sStorageMonIconTemplates[spriteId] = template;
+    gSprites[spriteId].template = &sStorageMonIconTemplates[spriteId];
     gSprites[spriteId].oam.tileNum = tileNum;
     gSprites[spriteId].oam.priority = oamPriority;
     gSprites[spriteId].data[0] = species;

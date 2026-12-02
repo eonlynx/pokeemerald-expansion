@@ -38,7 +38,7 @@ void SetBattlerShadowSpriteCallback(enum BattlerId battler, enum Species species
 void HideBattlerShadowSprite(enum BattlerId battler);
 void FillAroundBattleWindows(void);
 void ClearTemporarySpeciesSpriteData(enum BattlerId battler, bool32 dontClearTransform, bool32 dontClearSubstitute);
-void AllocateMonSpritesGfx(void);
+bool32 AllocateMonSpritesGfx(void);
 void FreeMonSpritesGfx(void);
 bool32 ShouldPlayNormalMonCry(struct Pokemon *mon);
 

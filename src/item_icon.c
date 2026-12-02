@@ -12,6 +12,7 @@
 // EWRAM vars
 EWRAM_DATA u8 *gItemIconDecompressionBuffer = NULL;
 EWRAM_DATA u8 *gItemIcon4x4Buffer = NULL;
+EWRAM_DATA static struct SpriteTemplate sItemIconTemplates[MAX_SPRITES];
 
 static const struct OamData sOamData_ItemIcon =
 {
@@ -91,7 +92,7 @@ u8 AddItemIconSprite(u16 tilesTag, u16 paletteTag, enum Item itemId)
         u8 spriteId;
         struct SpriteSheet spriteSheet;
         struct SpritePalette spritePalette;
-        struct SpriteTemplate *spriteTemplate;
+        struct SpriteTemplate spriteTemplate;
 
         DecompressDataWithHeaderWram(GetItemIconPic(itemId), gItemIconDecompressionBuffer);
         CopyItemIconPicTo4x4Buffer(gItemIconDecompressionBuffer, gItemIcon4x4Buffer);
@@ -99,24 +100,37 @@ u8 AddItemIconSprite(u16 tilesTag, u16 paletteTag, enum Item itemId)
         spriteSheet.size = 0x200;
         spriteSheet.tag = tilesTag;
         LoadSpriteSheet(&spriteSheet);
-
-        spritePalette.data = GetItemIconPalette(itemId);
-        spritePalette.tag = paletteTag;
-        LoadSpritePalette(&spritePalette);
-
-        spriteTemplate = Alloc(sizeof(*spriteTemplate));
-        if (spriteTemplate == NULL)
+        if (IndexOfSpriteTileTag(tilesTag) == 0xFF)
         {
             FreeItemIconTemporaryBuffers();
             return MAX_SPRITES;
         }
-        CpuCopy16(&gItemIconSpriteTemplate, spriteTemplate, sizeof(*spriteTemplate));
-        spriteTemplate->tileTag = tilesTag;
-        spriteTemplate->paletteTag = paletteTag;
-        spriteId = CreateSpriteUnchecked(spriteTemplate, 0, 0, 0);
+
+        spritePalette.data = GetItemIconPalette(itemId);
+        spritePalette.tag = paletteTag;
+        if (LoadSpritePalette(&spritePalette) == 0xFF)
+        {
+            FreeSpriteTilesByTag(tilesTag);
+            FreeItemIconTemporaryBuffers();
+            return MAX_SPRITES;
+        }
+
+        spriteTemplate = gItemIconSpriteTemplate;
+        spriteTemplate.tileTag = tilesTag;
+        spriteTemplate.paletteTag = paletteTag;
+        spriteId = CreateSpriteUnchecked(&spriteTemplate, 0, 0, 0);
+        if (spriteId < MAX_SPRITES)
+        {
+            sItemIconTemplates[spriteId] = spriteTemplate;
+            gSprites[spriteId].template = &sItemIconTemplates[spriteId];
+        }
+        else
+        {
+            FreeSpriteTilesByTag(tilesTag);
+            FreeSpritePaletteByTag(paletteTag);
+        }
 
         FreeItemIconTemporaryBuffers();
-        Free(spriteTemplate);
 
         return spriteId;
     }
@@ -133,7 +147,7 @@ u8 AddCustomItemIconSprite(const struct SpriteTemplate *customSpriteTemplate, u1
         u8 spriteId;
         struct SpriteSheet spriteSheet;
         struct SpritePalette spritePalette;
-        struct SpriteTemplate *spriteTemplate;
+        struct SpriteTemplate spriteTemplate;
 
         DecompressDataWithHeaderWram(GetItemIconPic(itemId), gItemIconDecompressionBuffer);
         CopyItemIconPicTo4x4Buffer(gItemIconDecompressionBuffer, gItemIcon4x4Buffer);
@@ -141,24 +155,37 @@ u8 AddCustomItemIconSprite(const struct SpriteTemplate *customSpriteTemplate, u1
         spriteSheet.size = 0x200;
         spriteSheet.tag = tilesTag;
         LoadSpriteSheet(&spriteSheet);
-
-        spritePalette.data = GetItemIconPalette(itemId);
-        spritePalette.tag = paletteTag;
-        LoadSpritePalette(&spritePalette);
-
-        spriteTemplate = Alloc(sizeof(*spriteTemplate));
-        if (spriteTemplate == NULL)
+        if (IndexOfSpriteTileTag(tilesTag) == 0xFF)
         {
             FreeItemIconTemporaryBuffers();
             return MAX_SPRITES;
         }
-        CpuCopy16(customSpriteTemplate, spriteTemplate, sizeof(*spriteTemplate));
-        spriteTemplate->tileTag = tilesTag;
-        spriteTemplate->paletteTag = paletteTag;
-        spriteId = CreateSprite(spriteTemplate, 0, 0, 0);
+
+        spritePalette.data = GetItemIconPalette(itemId);
+        spritePalette.tag = paletteTag;
+        if (LoadSpritePalette(&spritePalette) == 0xFF)
+        {
+            FreeSpriteTilesByTag(tilesTag);
+            FreeItemIconTemporaryBuffers();
+            return MAX_SPRITES;
+        }
+
+        spriteTemplate = *customSpriteTemplate;
+        spriteTemplate.tileTag = tilesTag;
+        spriteTemplate.paletteTag = paletteTag;
+        spriteId = CreateSpriteUnchecked(&spriteTemplate, 0, 0, 0);
+        if (spriteId < MAX_SPRITES)
+        {
+            sItemIconTemplates[spriteId] = spriteTemplate;
+            gSprites[spriteId].template = &sItemIconTemplates[spriteId];
+        }
+        else
+        {
+            FreeSpriteTilesByTag(tilesTag);
+            FreeSpritePaletteByTag(paletteTag);
+        }
 
         FreeItemIconTemporaryBuffers();
-        Free(spriteTemplate);
 
         return spriteId;
     }

@@ -1381,13 +1381,18 @@ void ClearTemporarySpeciesSpriteData(enum BattlerId battler, bool32 dontClearTra
         ClearBehindSubstituteBit(battler);
 }
 
-void AllocateMonSpritesGfx(void)
+bool32 AllocateMonSpritesGfx(void)
 {
     if (gMonSpritesGfxPtr != NULL)
-        return;
+        return TRUE;
 
     gMonSpritesGfxPtr = AllocZeroed(sizeof(*gMonSpritesGfxPtr));
+    if (gMonSpritesGfxPtr == NULL)
+        return FALSE;
+
     gMonSpritesGfxPtr->firstDecompressed = AllocZeroed(MON_PIC_SIZE * MAX_MON_PIC_FRAMES * MAX_BATTLERS_COUNT);
+    if (gMonSpritesGfxPtr->firstDecompressed == NULL)
+        goto fail;
 
     for (u32 i = 0; i < MAX_BATTLERS_COUNT; i++)
     {
@@ -1407,6 +1412,16 @@ void AllocateMonSpritesGfx(void)
     }
 
     gMonSpritesGfxPtr->barFontGfx = AllocZeroed(0x1000);
+    if (gMonSpritesGfxPtr->barFontGfx == NULL)
+        goto fail;
+
+    return TRUE;
+
+fail:
+    FREE_AND_SET_NULL(gMonSpritesGfxPtr->barFontGfx);
+    FREE_AND_SET_NULL(gMonSpritesGfxPtr->firstDecompressed);
+    FREE_AND_SET_NULL(gMonSpritesGfxPtr);
+    return FALSE;
 }
 
 void FreeMonSpritesGfx(void)
