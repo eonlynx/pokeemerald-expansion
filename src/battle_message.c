@@ -66,6 +66,13 @@ static EWRAM_DATA u16 sBattlerAbilities[MAX_BATTLERS_COUNT] = {0};
 #endif
 EWRAM_DATA struct BattleMsgData *gBattleMsgDataPtr = NULL;
 
+// BattlePutTextOnWindow() starts an asynchronous text printer that keeps a
+// pointer to the source string. Callers often build two-line messages in local
+// buffers, so copy the text for the shared battle windows before printing.
+#define BATTLE_TEXT_COPY_WINDOWS 3
+#define BATTLE_TEXT_COPY_LENGTH  256
+static EWRAM_DATA u8 sBattleTextCopy[BATTLE_TEXT_COPY_WINDOWS][BATTLE_TEXT_COPY_LENGTH];
+
 // todo: make some of those names less vague: attacker/target vs pkmn, etc.
 
 static const u8 sText_EmptyString4[] = _("");
@@ -3868,6 +3875,16 @@ void BattlePutTextOnWindow(const u8 *text, u8 windowId)
     {
         FillWindowPixelBuffer(windowId, textInfo[windowId].fillValue);
         copyToVram = TRUE;
+    }
+
+    if (windowId < BATTLE_TEXT_COPY_WINDOWS)
+    {
+        u32 i;
+
+        for (i = 0; i < BATTLE_TEXT_COPY_LENGTH - 1 && text[i] != EOS; i++)
+            sBattleTextCopy[windowId][i] = text[i];
+        sBattleTextCopy[windowId][i] = EOS;
+        text = sBattleTextCopy[windowId];
     }
 
     printerTemplate.currentChar = text;

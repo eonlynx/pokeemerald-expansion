@@ -2042,12 +2042,15 @@ void StartSendOutAnim(enum BattlerId battler, bool32 dontClearTransform, bool32 
     // trainer picture or another unrelated sprite (which stalls trainer intros).
     if (gBattlerSpriteIds[battler] < MAX_SPRITES
      && gSprites[gBattlerSpriteIds[battler]].inUse
-     && gSprites[gBattlerSpriteIds[battler]].data[RESHOW_BATTLER_SPRITE_DATA] == RESHOW_BATTLER_SPRITE_MARKER)
+     && ReshowBattleScreen_IsMarkedBattlerSprite(battler, gBattlerSpriteIds[battler]))
     {
         FreeSpriteOamMatrix(&gSprites[gBattlerSpriteIds[battler]]);
         DestroySprite(&gSprites[gBattlerSpriteIds[battler]]);
         gBattlerSpriteIds[battler] = MAX_SPRITES;
     }
+    // The reshow stand-in is now consumed or obsolete. Clearing the mark keeps
+    // a later sprite that reuses this slot from being treated as a stand-in.
+    ReshowBattleScreen_ClearBattlerSpriteMark(battler);
     if (gHealthboxSpriteIds[battler] < MAX_SPRITES
      && gSprites[gHealthboxSpriteIds[battler]].inUse)
         SetHealthboxSpriteInvisible(gHealthboxSpriteIds[battler]);

@@ -30,6 +30,33 @@ static void CreateCaughtMonSprite(void);
 
 #define CATCH_TUTORIAL_TRAINER_PIC (IS_FRLG ? TRAINER_PIC_OLD_MAN : TRAINER_PIC_WALLY)
 
+// Stores spriteId + 1; 0 means "no stand-in marked for this battler".
+static EWRAM_DATA u8 sReshowBattlerSpriteIds[MAX_BATTLERS_COUNT];
+
+void ReshowBattleScreen_ResetBattlerSpriteMarks(void)
+{
+    memset(sReshowBattlerSpriteIds, 0, sizeof(sReshowBattlerSpriteIds));
+}
+
+void ReshowBattleScreen_MarkBattlerSprite(enum BattlerId battler, u8 spriteId)
+{
+    if (battler < MAX_BATTLERS_COUNT)
+        sReshowBattlerSpriteIds[battler] = spriteId + 1;
+}
+
+void ReshowBattleScreen_ClearBattlerSpriteMark(enum BattlerId battler)
+{
+    if (battler < MAX_BATTLERS_COUNT)
+        sReshowBattlerSpriteIds[battler] = 0;
+}
+
+bool32 ReshowBattleScreen_IsMarkedBattlerSprite(enum BattlerId battler, u8 spriteId)
+{
+    return battler < MAX_BATTLERS_COUNT
+        && sReshowBattlerSpriteIds[battler] != 0
+        && sReshowBattlerSpriteIds[battler] - 1 == spriteId;
+}
+
 void ReshowBattleScreenDummy(void)
 {
 
@@ -37,6 +64,8 @@ void ReshowBattleScreenDummy(void)
 
 void ReshowBattleScreenAfterMenu(void)
 {
+    ReshowBattleScreen_ResetBattlerSpriteMarks();
+
     // The hand/party menu frees these to make room for item-icon sprites.
     if (!AllocateMonSpritesGfx())
     {
@@ -190,6 +219,7 @@ static void CB2_ReshowBattleScreenAfterMenu(void)
 
 void ReshowBlankBattleScreenAfterMenu(void)
 {
+    ReshowBattleScreen_ResetBattlerSpriteMarks();
     gPaletteFade.bufferTransferDisabled = 1;
     SetHBlankCallback(NULL);
     SetVBlankCallback(NULL);
@@ -346,7 +376,7 @@ void CreateBattlerSprite(enum BattlerId battler)
             gSprites[gBattlerSpriteIds[battler]].callback = SpriteCallbackDummy;
             gSprites[gBattlerSpriteIds[battler]].data[0] = battler;
             gSprites[gBattlerSpriteIds[battler]].data[2] = species;
-            gSprites[gBattlerSpriteIds[battler]].data[RESHOW_BATTLER_SPRITE_DATA] = RESHOW_BATTLER_SPRITE_MARKER;
+            ReshowBattleScreen_MarkBattlerSprite(battler, gBattlerSpriteIds[battler]);
 
             StartSpriteAnim(&gSprites[gBattlerSpriteIds[battler]], 0);
         }
@@ -387,7 +417,7 @@ void CreateBattlerSprite(enum BattlerId battler)
             gSprites[gBattlerSpriteIds[battler]].callback = SpriteCallbackDummy;
             gSprites[gBattlerSpriteIds[battler]].data[0] = battler;
             gSprites[gBattlerSpriteIds[battler]].data[2] = species;
-            gSprites[gBattlerSpriteIds[battler]].data[RESHOW_BATTLER_SPRITE_DATA] = RESHOW_BATTLER_SPRITE_MARKER;
+            ReshowBattleScreen_MarkBattlerSprite(battler, gBattlerSpriteIds[battler]);
 
             StartSpriteAnim(&gSprites[gBattlerSpriteIds[battler]], 0);
         }
