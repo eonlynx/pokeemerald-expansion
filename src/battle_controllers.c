@@ -1,5 +1,6 @@
 #include "global.h"
 #include "battle.h"
+#include "reshow_battle_screen.h"
 #include "battle_ai_main.h"
 #include "battle_ai_util.h"
 #include "battle_anim.h"
@@ -2034,16 +2035,21 @@ void StartSendOutAnim(enum BattlerId battler, bool32 dontClearTransform, bool32 
     struct Pokemon *mon = GetBattlerMon(battler);
     u32 sendoutType;
 
-    // Returning from the opening HAND rebuilds the battle screen and creates a
-    // visible battler sprite before the Poké Ball throw. Remove that stand-in so
-    // the send-out animation creates the only visible sprite.
-    if (gBattlerSpriteIds[battler] < MAX_SPRITES && gSprites[gBattlerSpriteIds[battler]].inUse)
+    // Returning from a menu rebuilds the battle screen and creates a visible
+    // battler sprite before the Poké Ball throw. Only remove a sprite that the
+    // reshow path explicitly marked: gBattlerSpriteIds can still hold a stale
+    // slot from a previous battle, and destroying it could take out a healthbox,
+    // trainer picture or another unrelated sprite (which stalls trainer intros).
+    if (gBattlerSpriteIds[battler] < MAX_SPRITES
+     && gSprites[gBattlerSpriteIds[battler]].inUse
+     && gSprites[gBattlerSpriteIds[battler]].data[RESHOW_BATTLER_SPRITE_DATA] == RESHOW_BATTLER_SPRITE_MARKER)
     {
         FreeSpriteOamMatrix(&gSprites[gBattlerSpriteIds[battler]]);
         DestroySprite(&gSprites[gBattlerSpriteIds[battler]]);
         gBattlerSpriteIds[battler] = MAX_SPRITES;
     }
-    if (gHealthboxSpriteIds[battler] < MAX_SPRITES)
+    if (gHealthboxSpriteIds[battler] < MAX_SPRITES
+     && gSprites[gHealthboxSpriteIds[battler]].inUse)
         SetHealthboxSpriteInvisible(gHealthboxSpriteIds[battler]);
 
     if (IsOnPlayerSide(battler))

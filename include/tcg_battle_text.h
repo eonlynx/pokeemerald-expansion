@@ -153,7 +153,7 @@
 #define TCG_TEXT_INTRO_DRAW_WILD             COMPOUND_STRING("{B_PLAYER_NAME} drew 5 cards!\p")
 #define TCG_TEXT_INTRO_FIRST_PLAYER          COMPOUND_STRING("Coin flip: HEADS!\n{B_PLAYER_NAME} takes the 1st turn!\p")
 #define TCG_TEXT_INTRO_FIRST_OPPONENT        COMPOUND_STRING("Coin flip: TAILS!\n{B_TRAINER1_NAME} takes the 1st turn!\p")
-#define TCG_TEXT_INTRO_FIRST_WILD            COMPOUND_STRING("Coin flip: TAILS!\nThe wild {B_OPPONENT_MON1_NAME}\ntakes the 1st turn!\p")
+#define TCG_TEXT_INTRO_FIRST_WILD            COMPOUND_STRING("Coin flip: TAILS!\pThe wild {B_OPPONENT_MON1_NAME}\ntakes the 1st turn!\p")
 #define TCG_TEXT_INTRO_CHOOSE_BASIC          COMPOUND_STRING("Choose a Basic {PKMN}\nto place in the Arena.\p")
 
 #endif // GUARD_TCG_BATTLE_TEXT_H

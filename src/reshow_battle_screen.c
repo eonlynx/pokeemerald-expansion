@@ -346,6 +346,7 @@ void CreateBattlerSprite(enum BattlerId battler)
             gSprites[gBattlerSpriteIds[battler]].callback = SpriteCallbackDummy;
             gSprites[gBattlerSpriteIds[battler]].data[0] = battler;
             gSprites[gBattlerSpriteIds[battler]].data[2] = species;
+            gSprites[gBattlerSpriteIds[battler]].data[RESHOW_BATTLER_SPRITE_DATA] = RESHOW_BATTLER_SPRITE_MARKER;
 
             StartSpriteAnim(&gSprites[gBattlerSpriteIds[battler]], 0);
         }
@@ -386,6 +387,7 @@ void CreateBattlerSprite(enum BattlerId battler)
             gSprites[gBattlerSpriteIds[battler]].callback = SpriteCallbackDummy;
             gSprites[gBattlerSpriteIds[battler]].data[0] = battler;
             gSprites[gBattlerSpriteIds[battler]].data[2] = species;
+            gSprites[gBattlerSpriteIds[battler]].data[RESHOW_BATTLER_SPRITE_DATA] = RESHOW_BATTLER_SPRITE_MARKER;
 
             StartSpriteAnim(&gSprites[gBattlerSpriteIds[battler]], 0);
         }

@@ -3443,7 +3443,14 @@ static void DoBattleIntro(void)
         }
 
         if (!gTcgBattleState.activeMonPlaced)
+        {
+            // Opening the hand sets CHOOSE_ACTIVE before the fade. If that
+            // hand ever fails to open or closes without placing a card, retry
+            // once the battle screen is idle instead of waiting forever.
+            if (gMain.callback2 == BattleMainCB2 && !gPaletteFade.active)
+                gTcgBattleState.phase = TCG_PHASE_INTRO;
             break;
+        }
 
         // Wait for the hand party menu to close and the battle screen to be rebuilt.
         if (gMain.callback2 != BattleMainCB2 || gPaletteFade.active)
