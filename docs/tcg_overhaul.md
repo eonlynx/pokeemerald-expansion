@@ -1996,4 +1996,4 @@ Real effect fixes:
   - Only the standard linker RWX warning and two pre-existing unused-function
     warnings in `pokemon_storage_system.c` remain.
 
-Commit: `TBD`.
+Commit: `d4319dd140`.
