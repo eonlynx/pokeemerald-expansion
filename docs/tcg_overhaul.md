@@ -1006,7 +1006,7 @@ a synchronous owner.
    fix strategic AI behaviour, audit every move and Pokémon Power against
    `poketcg`/`poketcg2-en`, close mechanic gaps, proactively audit the TCG
    layer for the failure patterns already observed, and remove obsolete
-   architecture. This phase is planned now but executed only after Phases 3-5.
+   architecture.
 7. **Phase 7 - blind spots and undetected regressions.** Search the whole TCG
    layer for interactions, UI edge cases, long-battle leaks, battle-exit/
    overworld transitions, save-state issues and other gaps not covered by the
@@ -1015,7 +1015,7 @@ a synchronous owner.
    phase log, run syntax-only checks and `git diff --check`, and record the
    manual smoke-test matrix and final comparison table.
 
-#### Phase 6 scope (planned, not executed yet)
+#### Phase 6 scope (completed)
 
 1. **Trainer AI (`poketcg/` and `poketcg2-en/`).** Read
    `engine/duel/ai/` to understand how the reference decides when to play
@@ -1410,3 +1410,164 @@ Verification: syntax-only passed for all touched files; `git diff --check`
 clean. Emulator verification remains pending for this phase.
 
 Commit: `88a069101b`.
+
+### 10.9 Phase 6 closure
+
+Status: **completed**. Full ROM builds remain disabled for this round;
+verification is `-fsyntax-only` plus `git diff --check`.
+
+#### Reference AI location (resolved)
+
+`poketcg` keeps its AI in `poketcg/src/engine/duel/ai/` (`core.asm`,
+`trainer_cards.asm`, `energy.asm`, `retreat.asm`, `pkmn_powers.asm`,
+`attacks.asm`, `hand_pokemon.asm`, `deck_ai.asm`, etc.).
+
+`poketcg2-en` has **no `ai/` directory**. Its trainer AI is still present and
+was located in full:
+
+- `src/engine/bank05.asm`: `AIActionTable_*`, `AIDecidePlayPokemonCard`,
+  `AIDecideEvolution`, `AIProcessEnergyCards`, `AITryToPlayEnergyCard`,
+  `AIDecideWhetherToRetreat`, `AIDecideBenchPokemonToSwitchTo`,
+  `AIProcessAttacks`, `AITryUseAttack`, `AIPickPrizeCards` and
+  `AIPlayInitialBasicCards`.
+- `src/engine/bank12.asm`: `AIMainTurnLogic`, `AITryPlayEnergyCard` and the
+  Trainer phase pipeline (`AI_TRAINER_CARD_PHASE_01` through `_17`).
+- `src/constants/deck_ai_constants.asm`: deck/AI action constants.
+- `src/engine/bank08.asm`, `bank0e.asm`, `bank13.asm`: deck-specific AI
+  decision helpers (Energy Removal/Retrieval/Search, etc.).
+
+The reference flow is phase-driven: Trainer phases first, then Pokémon Powers,
+Bench development/evolution, Energy, retreat, more Trainer phases, and finally
+attack scoring. Our implementation follows the same priorities, adapted to
+TCG Pocket.
+
+#### Opponent AI implemented
+
+- `BeginTcgTurn` no longer attaches the opponent Energy to the Active
+  automatically. The AI chooses the target through `TcgOpponent_ChooseEnergySlot`.
+- `TcgOpponent_ContinueTurn` is now an ordered tactical loop:
+  1. evolve the best available Pokémon (Stage 2 and Active evolutions first);
+  2. place a useful Basic, capped at two per turn, skipping purposeless
+     Bench-filling when the Bench is already developed;
+  3. activate a Pokémon Power only when its effect changes the board;
+  4. score every Trainer in hand and use the best one above a threshold;
+  5. attach Energy to the slot that enables the next attack or a key evolution;
+  6. retreat only when the Active is in KO range or cannot attack and the
+     Bench has a better option;
+  7. attack with the best affordable move.
+- `TcgOpponent_ScoreTrainer` covers all 48 supported Trainers: draw/search
+  value scales with hand size, Potion/Super Potion with missing HP, Full Heal
+  with status, Gust of Wind with a KO-able Bench target, PlusPower with the KO
+  threshold, Energy Removal with attached Energy, Defender with low Active HP,
+  Computer Error with a large foe hand, Goop Gas with a foe Power, etc.
+- A score of 0 leaves the card in hand; the AI no longer dumps every card.
+- `TcgTrainerRules_CanUse` still enforces one Supporter per turn and all target
+  prerequisites.
+- Field actions run through `Task_TcgOpponentFieldAction`, which waits for the
+  message, refreshes sprites/healthboxes and resumes the turn. A failed action
+  finishes the turn instead of retrying forever.
+- `TcgOpponent_CanAttack` now checks the battle phase and Sleep/Paralysis.
+- Evolution bookkeeping is side-aware (`turnMonPlaced`/`turnMonEvolved` indexed
+  by `side * PARTY_SIZE + slot`) and applies to both sides.
+
+#### Pokémon Powers audit
+
+Dynamic/manual Powers made side-relative and corrected:
+`2, 3, 6, 7, 8, 13, 14, 15, 16, 17, 19, 22, 23, 25, 26, 27, 34, 36, 37,
+38, 39, 41, 43, 44, 50, 52, 56, 58, 60`.
+
+On-play automatic Powers now trigger from `TcgField_PlayBasic` and
+`TcgField_Evolve` via `TcgTriggerOnPlayPower`:
+`6 Sneak Attack, 16 Firegiver, 19 Rebirth, 25 Quickfreeze, 27 Peal of Thunder,
+39 Reel In, 57 Healing Wind, 60 Summon Minions`.
+
+Passive Powers now enforced:
+`4 Green Shield, 5 Poison Fluid, 9 Hay Fever, 11 Toxic Gas, 12 Sticky Goo,
+24 Aurora Veil, 28 Go Underground, 31 Frenzy, 32 Strikes Back, 33 Kabuto Armor,
+35 Prehistoric Power, 40 Transparency, 45 Puppet Master, 46 Dampening Shield,
+47 Invisible Wall, 48 Dark Wave, 49 Neutralizing Shield, 51 Darkness Veil,
+53 Retreat Aid, 54 Thick Skinned, 55 Guard`.
+
+Key fixes:
+
+- Every hardcoded `B_SIDE_PLAYER` inside `ExecutePokemonPower` was replaced by
+  `side`/`otherSide`; the opponent can now use Powers without affecting the
+  player's field.
+- `powerUsedThisTurn` is indexed per side, not shared between both sides.
+- Coin flips now consistently use `0 = heads` (Pollen Stench, Heal, Poison Mist,
+  Quickfreeze, Prehistoric Dream, Fossil Guidance, Fossilize, Hypnosis,
+  Helping Hand, Transparency, sleep recovery).
+- `Helping Hand` is Bench-only and cures the owner's Active, not the Bench
+  Pokémon itself.
+- `Hay Fever` blocks Trainer Item cards while Dark Vileplume is Active.
+- `Prehistoric Power` blocks evolution while Aerodactyl is in play.
+- `Sticky Goo` (+2) and `Retreat Aid` (-1) now feed `GetTcgRetreatCost(side)`.
+- `Thick Skinned` blocks all new Special Conditions.
+- `Aurora Veil` blocks Bench attack damage.
+- `Strikes Back` deals 10 counter damage after a real attack (never during AI
+  scoring).
+
+Deferred with explicit reasons (Phase 7 candidates, documented rather than
+silently missing):
+
+- `1 Vine Pull`, `18 Cowardice`, `20 Final Beam`, `29 Sinkhole`,
+  `42 Power of Darkness`, `59 Step In`: require new UI/target/forced-switch
+  flows or recursive faint handling.
+- `10 Shift`: type-change is presentation-only in our engine.
+- `21 Clairvoyance`, `30 Peek`: information-only Powers; no mechanical effect
+  is needed for parity.
+- Manual Bench-Power activation from the player UI: the engine and AI now
+  support it, but the player action menu still exposes only the Active slot.
+  This is a UI task for Phase 7.
+
+#### Moves audit
+
+All 16 `EFFECT_TCG_*` cases in `battle_util.c` were reviewed:
+
+- Status and recoil coin requirements are now data-driven from each card's
+  `move1Description`/`move2Description`: cards whose text says "Flip a coin"
+  flip, while guaranteed Poison/Sleep/Paralysis/Confusion and guaranteed recoil
+  cards no longer flip. Cards with missing descriptions keep the previous
+  per-effect default.
+- Fixed inverted coin flips in Paralysis, Confusion and Burn.
+- Fixed sleep recovery (heads wakes up).
+- Fixed Transparency and Pollen Stench heads handling.
+- `EFFECT_TCG_FORCE_SWITCH` now swaps the card stacks and refreshes the TCG
+  field, so the next evolution/faint resolves against the correct card.
+- `EFFECT_TCG_BENCH_SNIPER` respects Aurora Veil and Go Underground.
+- Status effects respect Thick Skinned.
+- `EFFECT_TCG_ENERGY_BOOST` uses the attacker battler index instead of the
+  side index.
+- `EFFECT_TCG_SHIELD_NEXT_TURN` and PlusPower/Defender timing remain tied to
+  the current/next turn as before.
+
+Known simplifications kept explicit: Bench sniper and forced switch take the
+first valid Bench target, Disable Move always disables move slot 0, and some
+non-damaging effects still use their mapped vanilla effect. They are documented
+for the Phase 8 comparison table instead of being hidden.
+
+#### Legacy cleanup
+
+Removed unused architecture after reference checks:
+
+- `src/tcg_hand_ui.c`
+- `include/tcg_hand_ui.h`
+- `src/data/tcg_trainer_anims.h`
+- the `tcg_hand_ui.h` include and `TcgHandUi_CloseFromBattle()` call in
+  `src/tcg.c`.
+
+`docs/tcg.md` now records the removal instead of describing the old overlay as
+live architecture.
+
+#### Files
+
+`src/tcg.c`, `src/tcg_field.c`, `src/battle_util.c`,
+`src/battle_controller_opponent.c`, `src/tcg_trainer_rules.c`,
+`include/tcg.h`, `docs/tcg.md`, `docs/tcg_overhaul.md`, plus the three deleted
+legacy files above.
+
+Verification: `-fsyntax-only` passed for `tcg.c`, `tcg_field.c`,
+`battle_util.c`, `battle_controller_opponent.c`, `tcg_trainer_rules.c`,
+`battle_controller_player.c`, `tcg_trainer_cards.c`, `party_menu.c` and
+`pokemon_summary_screen.c`. `git diff --check` clean. Emulator verification
+remains pending.

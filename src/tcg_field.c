@@ -133,14 +133,15 @@ bool8 TcgField_PlayBasic(u8 side, u16 cardId, u8 slot)
     fieldSlot->depth = 1;
     fieldSlot->stack[0] = cardId;
 
+    TcgTriggerOnPlayPower(side, slot, cardId);
+    MarkMonPlaced(side, slot);
+    fieldSlot->turnPlaced = gTcgBattleState.turnMonPlaced[side * PARTY_SIZE + slot];
+    if (side == B_SIDE_PLAYER && slot == 0)
+        gTcgBattleState.activeMonPlaced = TRUE;
+    gPartiesCount[GetFieldTrainer(side)] = TcgField_GetCount(side);
+
     if (side == B_SIDE_PLAYER)
     {
-        MarkMonPlaced(slot);
-        fieldSlot->turnPlaced = gTcgBattleState.turnMonPlaced[slot];
-        if (slot == 0)
-            gTcgBattleState.activeMonPlaced = TRUE;
-        gPartiesCount[B_TRAINER_PLAYER] = TcgField_GetCount(side);
-
         TcgMessage_Show(B_WIN_MSG, (slot == 0)
             ? TCG_TEXT_PLACED_ARENA_GENERIC
             : TCG_TEXT_PLACED_GENERIC);
@@ -166,7 +167,9 @@ bool8 TcgField_CanEvolve(u8 side, u8 slot, const struct TcgCardInfo *info)
     if (species == SPECIES_NONE || hp == 0 || fieldSlot->depth >= ARRAY_COUNT(fieldSlot->stack))
         return FALSE;
 
-    if (side == B_SIDE_PLAYER && !CanMonEvolveThisTurn(slot))
+    if (TcgSideHasPowerOnField(side ^ 1, 35)) // Aerodactyl: Prehistoric Power
+        return FALSE;
+    if (!CanMonEvolveThisTurn(side, slot))
         return FALSE;
 
     if (cardId == CARD_MYSTERIOUS_FOSSIL)
@@ -211,11 +214,9 @@ bool8 TcgField_Evolve(u8 side, u8 slot, u16 cardId)
     SetMonData(mon, MON_DATA_HP, &newHp);
     SetMonData(mon, MON_DATA_STATUS, &zeroStatus);
 
-    if (side == B_SIDE_PLAYER)
-    {
-        MarkMonEvolved(slot);
-        fieldSlot->turnEvolved = gTcgBattleState.turnMonEvolved[slot];
-    }
+    MarkMonEvolved(side, slot);
+    fieldSlot->turnEvolved = gTcgBattleState.turnMonEvolved[side * PARTY_SIZE + slot];
+    TcgTriggerOnPlayPower(side, slot, cardId);
 
     TcgField_SyncSlotFromMon(side, slot);
     if (newHp == 0)

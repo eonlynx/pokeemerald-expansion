@@ -62,7 +62,7 @@ The project is 100% English in code, comments, identifiers, data and docs.
 | `src/tcg_hand.c` / `include/tcg_hand.h` | `TcgHand`: the player's 10-card hand as card IDs. Independent from `struct Pokemon`. |
 | `src/tcg_field.c` / `include/tcg_field.h` | `TcgField`: card identity, evolution stack and per-slot turn metadata for the four field slots per side. |
 | `src/party_menu.c` | TCG HAND browser: backs up the real field, projects the six visible `TcgHand` cards into the party screen, and resolves play/evolve/Trainer actions. |
-| `src/tcg_hand_ui.c` / `include/tcg_hand_ui.h` | Legacy card-overlay implementation. It is not opened by the battle anymore; HAND and the opening Active use the party screen. |
+| `src/tcg_hand_ui.c` / `include/tcg_hand_ui.h` | Removed in Phase 6. The legacy overlay was no longer opened anywhere; HAND and the opening Active use the party screen. |
 | `src/tcg_mon.c` / `include/tcg_mon.h` | `TcgMon`: the single card ↔ `Pokemon` / `BoxPokemon` projection contract. |
 | `src/tcg_card_icons.c` / `include/tcg_card_icons.h` | `TcgCardIcon`: shared 15-color item atlas, sprite creation and palette remapping. |
 | `src/tcg_trainer_cards.c` | All 48 Trainer card effects for both player and opponent. |

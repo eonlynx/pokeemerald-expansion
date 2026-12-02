@@ -3,7 +3,6 @@
 #include "tcg_mon.h"
 #include "tcg_hand.h"
 #include "tcg_field.h"
-#include "tcg_hand_ui.h"
 #include "tcg_turn.h"
 #include "tcg_message.h"
 #include "tcg_battle_text.h"
@@ -712,7 +711,6 @@ void InitTcgBattleState(void)
 {
     memset(&gTcgBattleState, 0, sizeof(gTcgBattleState));
     gTcgBattleState.phase = TCG_PHASE_INTRO;
-    TcgHandUi_CloseFromBattle();
     TcgTurn_Reset();
     TcgMessage_Reset();
     ResetTcgPartyMenuState();
@@ -970,6 +968,7 @@ void BeginTcgTurn(u8 side)
     gTcgBattleState.energyAttachedSide = 0xFF;
     gTcgBattleState.retreatedThisTurn = FALSE;
     gTcgBattleState.supporterUsedBySide[side] = FALSE;
+    gTcgBattleState.opponentBasicsPlayedThisTurn = 0;
 
     // Goop Gas Attack blocks Pokémon Powers for one full round.
     if (gTcgBattleState.goopGasTurns > 0 && --gTcgBattleState.goopGasTurns == 0)
@@ -987,8 +986,9 @@ void BeginTcgTurn(u8 side)
     GenerateTurnEnergy(side);
 
     // The opponent always attaches its generated energy to its Active Pokémon.
-    if (side == B_SIDE_OPPONENT && gTcgBattleState.energyAvailable[B_SIDE_OPPONENT])
-        AttachTurnEnergyToSlot(B_SIDE_OPPONENT, 0);
+    // The opponent AI chooses the Energy target in TcgOpponent_ContinueTurn;
+    // attaching here blindly would defeat the tactical energy logic. Wild
+    // Pokémon still receive their scripted opening Energy right below.
 
     // Wild Pokémon use a miniature deck and need enough Energy to use their
     // cheapest attack on their first active turn. Trainers still use one
@@ -1205,16 +1205,15 @@ void SwapSlotEnergies(u8 side, u8 slotA, u8 slotB)
     gTcgBattleState.fieldCardDepth[side][slotA] = gTcgBattleState.fieldCardDepth[side][slotB];
     gTcgBattleState.fieldCardDepth[side][slotB] = tmpDepth;
 
-    if (side == B_SIDE_PLAYER)
-    {
-        u8 tmpPlaced = gTcgBattleState.turnMonPlaced[slotA];
-        gTcgBattleState.turnMonPlaced[slotA] = gTcgBattleState.turnMonPlaced[slotB];
-        gTcgBattleState.turnMonPlaced[slotB] = tmpPlaced;
+    u8 indexA = side * PARTY_SIZE + slotA;
+    u8 indexB = side * PARTY_SIZE + slotB;
+    u8 tmpPlaced = gTcgBattleState.turnMonPlaced[indexA];
+    gTcgBattleState.turnMonPlaced[indexA] = gTcgBattleState.turnMonPlaced[indexB];
+    gTcgBattleState.turnMonPlaced[indexB] = tmpPlaced;
 
-        u8 tmpEvolved = gTcgBattleState.turnMonEvolved[slotA];
-        gTcgBattleState.turnMonEvolved[slotA] = gTcgBattleState.turnMonEvolved[slotB];
-        gTcgBattleState.turnMonEvolved[slotB] = tmpEvolved;
-    }
+    u8 tmpEvolved = gTcgBattleState.turnMonEvolved[indexA];
+    gTcgBattleState.turnMonEvolved[indexA] = gTcgBattleState.turnMonEvolved[indexB];
+    gTcgBattleState.turnMonEvolved[indexB] = tmpEvolved;
 
     u8 battler = GetBattlerAtPosition(side == B_SIDE_PLAYER ? B_POSITION_PLAYER_LEFT : B_POSITION_OPPONENT_LEFT);
     if (battler < gBattlersCount)
@@ -1663,11 +1662,16 @@ static void TcgPowerSetStatus(u8 side, u32 status)
     SetMonData(GetBattlerMon(b), MON_DATA_STATUS, &status);
 }
 
-static bool8 TcgPowerDrawMatching(u8 cardType, u16 species)
+static bool8 TcgPowerDrawMatching(u8 side, u8 cardType, u16 species)
 {
-    for (u32 i = 0; i < gTcgBattleState.playerDeckRemainingCount; i++)
+    u16 *deck = (side == B_SIDE_PLAYER)
+        ? gTcgBattleState.playerDeckRemaining : gTcgBattleState.opponentDeckRemaining;
+    u8 *deckCount = (side == B_SIDE_PLAYER)
+        ? &gTcgBattleState.playerDeckRemainingCount : &gTcgBattleState.opponentDeckRemainingCount;
+
+    for (u32 i = 0; i < *deckCount; i++)
     {
-        u16 cid = gTcgBattleState.playerDeckRemaining[i];
+        u16 cid = deck[i];
         const struct TcgCardInfo *info = GetTcgCardInfo(cid);
         if (info == NULL)
             continue;
@@ -1675,13 +1679,18 @@ static bool8 TcgPowerDrawMatching(u8 cardType, u16 species)
             continue;
         if (species != SPECIES_NONE && info->species != species)
             continue;
-        if (TcgHand_GetCount() >= TCG_HAND_MAX)
+        if (side == B_SIDE_PLAYER && TcgHand_GetCount() >= TCG_HAND_MAX)
             return FALSE;
-        for (u32 j = i; j + 1 < gTcgBattleState.playerDeckRemainingCount; j++)
-            gTcgBattleState.playerDeckRemaining[j] = gTcgBattleState.playerDeckRemaining[j + 1];
-        gTcgBattleState.playerDeckRemaining[gTcgBattleState.playerDeckRemainingCount - 1] = 0;
-        gTcgBattleState.playerDeckRemainingCount--;
-        TcgHand_AddCard(cid);
+        if (side == B_SIDE_OPPONENT && gTcgBattleState.opponentHandCount >= 10)
+            return FALSE;
+        for (u32 j = i; j + 1 < *deckCount; j++)
+            deck[j] = deck[j + 1];
+        deck[*deckCount - 1] = 0;
+        (*deckCount)--;
+        if (side == B_SIDE_PLAYER)
+            TcgHand_AddCard(cid);
+        else
+            gTcgBattleState.opponentHand[gTcgBattleState.opponentHandCount++] = cid;
         return TRUE;
     }
     return FALSE;
@@ -1698,20 +1707,68 @@ bool8 TcgSideActiveHasPower(u8 side, u16 powerId)
     return info != NULL && info->pokemonPowerId == powerId;
 }
 
-u8 GetTcgPlayerRetreatCost(void)
+bool8 TcgSideHasPowerOnField(u8 side, u16 powerId)
 {
-    const struct TcgCardInfo *info = GetTcgCardInfo(GetMonCardId(GetBattlerMon(B_BATTLER_0)));
+    struct Pokemon *party;
+
+    if (side >= NUM_BATTLE_SIDES)
+        return FALSE;
+    party = (side == B_SIDE_PLAYER) ? gParties[B_TRAINER_PLAYER] : gParties[B_TRAINER_OPPONENT_A];
+
+    for (u8 slot = 0; slot < MAX_FIELD_POKEMON; slot++)
+    {
+        const struct TcgCardInfo *info;
+        if (GetMonData(&party[slot], MON_DATA_SPECIES) == SPECIES_NONE
+         || GetMonData(&party[slot], MON_DATA_HP) == 0)
+            continue;
+        info = GetTcgCardInfo(GetMonCardId(&party[slot]));
+        if (info != NULL && info->pokemonPowerId == powerId)
+            return TRUE;
+    }
+    return FALSE;
+}
+
+bool8 TcgSideCanReceiveStatus(u8 side, u8 slot)
+{
+    struct Pokemon *party;
+    const struct TcgCardInfo *info;
+
+    if (side >= NUM_BATTLE_SIDES || slot >= MAX_FIELD_POKEMON)
+        return FALSE;
+    party = (side == B_SIDE_PLAYER) ? gParties[B_TRAINER_PLAYER] : gParties[B_TRAINER_OPPONENT_A];
+    if (GetMonData(&party[slot], MON_DATA_SPECIES) == SPECIES_NONE
+     || GetMonData(&party[slot], MON_DATA_HP) == 0)
+        return FALSE;
+    info = GetTcgCardInfo(GetMonCardId(&party[slot]));
+    // Snorlax/Ursaring: Thick Skinned.
+    return info == NULL || info->pokemonPowerId != 54;
+}
+
+u8 GetTcgRetreatCost(u8 side)
+{
+    const struct TcgCardInfo *info;
+    s16 cost;
+
+    if (side >= NUM_BATTLE_SIDES)
+        return 0;
+    info = GetTcgCardInfo(GetMonCardId(&gParties[side == B_SIDE_PLAYER
+        ? B_TRAINER_PLAYER : B_TRAINER_OPPONENT_A][0]));
     if (info == NULL)
         return 0;
 
-    s16 cost = info->retreatCost;
-    if (TcgSideActiveHasPower(B_SIDE_OPPONENT, 12)) // Sticky Goo
+    cost = info->retreatCost;
+    if (TcgSideHasPowerOnField(side ^ 1, 12)) // Dark Muk: Sticky Goo
         cost += 2;
-    if (TcgSideActiveHasPower(B_SIDE_PLAYER, 53)) // Retreat Aid
+    if (TcgSideHasPowerOnField(side, 53)) // Dodrio: Retreat Aid
         cost -= 1;
     if (cost < 0)
         cost = 0;
     return cost;
+}
+
+u8 GetTcgPlayerRetreatCost(void)
+{
+    return GetTcgRetreatCost(B_SIDE_PLAYER);
 }
 
 s8 GetTcgPuppetMasterHypnoSlot(u8 side)
@@ -1827,6 +1884,37 @@ bool8 TcgPowerIsManuallyActivatable(u16 powerId)
     }
 }
 
+void TcgTriggerOnPlayPower(u8 side, u8 slot, u16 cardId)
+{
+    const struct TcgCardInfo *info = GetTcgCardInfo(cardId);
+    enum BattlerId battler;
+
+    if (info == NULL || info->pokemonPowerId == 0 || slot >= MAX_FIELD_POKEMON)
+        return;
+    battler = GetBattlerAtPosition(side == B_SIDE_PLAYER
+        ? B_POSITION_PLAYER_LEFT : B_POSITION_OPPONENT_LEFT);
+
+    switch (info->pokemonPowerId)
+    {
+    case 57: // Dragonite: Healing Wind heals 20 from each of your Pokémon
+        for (u8 s = 0; s < MAX_FIELD_POKEMON; s++)
+            TcgPowerHealSlot(side, s, 20);
+        SyncBattlerStructFromPartyMon(battler);
+        return;
+    case 6:  // Dark Golbat: Sneak Attack
+    case 16: // Moltres: Firegiver
+    case 19: // Dark Starmie: Rebirth
+    case 25: // Articuno: Quickfreeze
+    case 27: // Zapdos: Peal of Thunder
+    case 39: // Dark Slowbro: Reel In
+    case 60: // Dark Dragonite: Summon Minions
+        ExecutePokemonPower(cardId, slot, battler);
+        return;
+    default:
+        return;
+    }
+}
+
 bool8 ExecutePokemonPower(u16 cardId, u8 slot, u8 battler)
 {
     const struct TcgCardInfo *info = GetTcgCardInfo(cardId);
@@ -1834,6 +1922,18 @@ bool8 ExecutePokemonPower(u16 cardId, u8 slot, u8 battler)
         return FALSE;
 
     u8 side = GetBattlerSide(battler);
+    u8 otherSide = side ^ 1;
+    enum BattleTrainer ownTrainer = (side == B_SIDE_PLAYER) ? B_TRAINER_PLAYER : B_TRAINER_OPPONENT_A;
+    enum BattleTrainer foeTrainer = (side == B_SIDE_PLAYER) ? B_TRAINER_OPPONENT_A : B_TRAINER_PLAYER;
+    struct Pokemon *ownParty = gParties[ownTrainer];
+    struct Pokemon *foeParty = gParties[foeTrainer];
+    enum BattlerId foeBattler = GetBattlerAtPosition(side == B_SIDE_PLAYER
+        ? B_POSITION_OPPONENT_LEFT : B_POSITION_PLAYER_LEFT);
+
+    // Wigglytuff: Helping Hand is explicitly a Bench Power.
+    if (info->pokemonPowerId == 52 && slot == 0)
+        return FALSE;
+
     if (gTcgBattleState.goopGasActive[side] || gTcgBattleState.goopGasActive[side ^ 1])
         return FALSE;
 
@@ -1852,11 +1952,11 @@ bool8 ExecutePokemonPower(u16 cardId, u8 slot, u8 battler)
             return FALSE;
     }
 
-    if (gTcgBattleState.powerUsedThisTurn[slot])
+    if (gTcgBattleState.powerUsedThisTurn[side * PARTY_SIZE + slot])
         return FALSE;
 
-    gTcgBattleState.powerUsedThisTurn[slot] = TRUE;
-    u8 oppBattler = GetBattlerAtPosition(B_POSITION_OPPONENT_LEFT);
+    gTcgBattleState.powerUsedThisTurn[side * PARTY_SIZE + slot] = TRUE;
+    u8 oppBattler = foeBattler;
 
     switch (info->pokemonPowerId)
     {
@@ -1872,113 +1972,134 @@ bool8 ExecutePokemonPower(u16 cardId, u8 slot, u8 battler)
     case 3: // Energy Trans: move 1 Grass Energy from the Bench to the Active
         for (u8 b = 1; b < MAX_FIELD_POKEMON; b++)
         {
-            if (gTcgBattleState.slotEnergyByType[B_SIDE_PLAYER][b][ENERGY_GRASS] > 0)
+            if (gTcgBattleState.slotEnergyByType[side][b][ENERGY_GRASS] > 0)
             {
-                gTcgBattleState.slotEnergyByType[B_SIDE_PLAYER][b][ENERGY_GRASS]--;
-                gTcgBattleState.slotEnergyCount[B_SIDE_PLAYER][b]--;
-                gTcgBattleState.slotEnergyByType[B_SIDE_PLAYER][0][ENERGY_GRASS]++;
-                gTcgBattleState.slotEnergyCount[B_SIDE_PLAYER][0]++;
-                gTcgBattleState.activeEnergyCount[battler] = gTcgBattleState.slotEnergyCount[B_SIDE_PLAYER][0];
-                break;
+                gTcgBattleState.slotEnergyByType[side][b][ENERGY_GRASS]--;
+                gTcgBattleState.slotEnergyCount[side][b]--;
+                gTcgBattleState.slotEnergyByType[side][0][ENERGY_GRASS]++;
+                gTcgBattleState.slotEnergyCount[side][0]++;
+                if (slot == 0)
+                    gTcgBattleState.activeEnergyCount[battler] = gTcgBattleState.slotEnergyCount[side][0];
+                return TRUE;
             }
         }
-        return TRUE;
+        return FALSE;
     case 6: // Sneak Attack: 10 damage to 1 of the foe's Benched Pokémon
         {
             u8 best = 0xFF;
             u16 bestHp = 0;
             for (u8 s = 1; s < MAX_FIELD_POKEMON; s++)
             {
-                u16 hp = GetMonData(&gParties[B_TRAINER_OPPONENT_A][s], MON_DATA_HP);
-                if (GetMonData(&gParties[B_TRAINER_OPPONENT_A][s], MON_DATA_SPECIES) != SPECIES_NONE && hp > bestHp)
+                u16 hp = GetMonData(&foeParty[s], MON_DATA_HP);
+                if (GetMonData(&foeParty[s], MON_DATA_SPECIES) != SPECIES_NONE && hp > bestHp)
                 {
                     bestHp = hp;
                     best = s;
                 }
             }
             if (best != 0xFF)
-                TcgPowerDamageSlot(B_SIDE_OPPONENT, best, 10);
+                TcgPowerDamageSlot(otherSide, best, 10);
         }
         return TRUE;
     case 7: // Pollen Stench: heads confuses the foe, tails confuses this Pokémon
-        if (Random() & 1)
+        if ((Random() & 1) == 0)
             gBattleMons[oppBattler].volatiles.confusionTimer = 3;
         else
             gBattleMons[battler].volatiles.confusionTimer = 3;
         return TRUE;
     case 8: // Heal: heads heals 10 HP
-        if (Random() & 1)
-            TcgPowerHealSlot(B_SIDE_PLAYER, 0, 10);
+        if ((Random() & 1) == 0)
+            TcgPowerHealSlot(side, slot, 10);
         return TRUE;
     case 13: // Poison Mist: heads poisons the Defending Pokémon
-        if ((Random() & 1) == 0)
-            TcgPowerSetStatus(B_SIDE_OPPONENT, STATUS1_POISON);
+        if ((Random() & 1) == 0 && TcgSideCanReceiveStatus(otherSide, 0))
+            TcgPowerSetStatus(otherSide, STATUS1_POISON);
         return TRUE;
     case 14: // Gather Fire: move 1 Fire Energy from the Bench to the Active
         for (u8 b = 1; b < MAX_FIELD_POKEMON; b++)
         {
-            if (gTcgBattleState.slotEnergyByType[B_SIDE_PLAYER][b][ENERGY_FIRE] > 0)
+            if (gTcgBattleState.slotEnergyByType[side][b][ENERGY_FIRE] > 0)
             {
-                gTcgBattleState.slotEnergyByType[B_SIDE_PLAYER][b][ENERGY_FIRE]--;
-                gTcgBattleState.slotEnergyCount[B_SIDE_PLAYER][b]--;
-                gTcgBattleState.slotEnergyByType[B_SIDE_PLAYER][0][ENERGY_FIRE]++;
-                gTcgBattleState.slotEnergyCount[B_SIDE_PLAYER][0]++;
-                gTcgBattleState.activeEnergyCount[battler] = gTcgBattleState.slotEnergyCount[B_SIDE_PLAYER][0];
-                break;
+                gTcgBattleState.slotEnergyByType[side][b][ENERGY_FIRE]--;
+                gTcgBattleState.slotEnergyCount[side][b]--;
+                gTcgBattleState.slotEnergyByType[side][0][ENERGY_FIRE]++;
+                gTcgBattleState.slotEnergyCount[side][0]++;
+                if (slot == 0)
+                    gTcgBattleState.activeEnergyCount[battler] = gTcgBattleState.slotEnergyCount[side][0];
+                return TRUE;
             }
         }
-        return TRUE;
+        return FALSE;
     case 15: // Energy Burn: convert all attached Energy on this Pokémon to Fire
         {
-            u8 total = gTcgBattleState.slotEnergyCount[B_SIDE_PLAYER][slot];
+            u8 total = gTcgBattleState.slotEnergyCount[side][slot];
             for (u8 t = 0; t < NUM_ENERGY_TYPES; t++)
-                gTcgBattleState.slotEnergyByType[B_SIDE_PLAYER][slot][t] = 0;
-            gTcgBattleState.slotEnergyByType[B_SIDE_PLAYER][slot][ENERGY_FIRE] = total;
+                gTcgBattleState.slotEnergyByType[side][slot][t] = 0;
+            gTcgBattleState.slotEnergyByType[side][slot][ENERGY_FIRE] = total;
         }
         return TRUE;
     case 16: // Firegiver: attach 1 Fire Energy to the Active Pokémon
-        gTcgBattleState.slotEnergyByType[B_SIDE_PLAYER][0][ENERGY_FIRE]++;
-        gTcgBattleState.slotEnergyCount[B_SIDE_PLAYER][0]++;
-        gTcgBattleState.activeEnergyCount[battler] = gTcgBattleState.slotEnergyCount[B_SIDE_PLAYER][0];
+        gTcgBattleState.slotEnergyByType[side][0][ENERGY_FIRE]++;
+        gTcgBattleState.slotEnergyCount[side][0]++;
+        if (slot == 0)
+            gTcgBattleState.activeEnergyCount[battler] = gTcgBattleState.slotEnergyCount[side][0];
         return TRUE;
     case 17: // Rain Dance: attach 1 Water Energy to the Active Pokémon
-        gTcgBattleState.slotEnergyByType[B_SIDE_PLAYER][0][ENERGY_WATER]++;
-        gTcgBattleState.slotEnergyCount[B_SIDE_PLAYER][0]++;
-        gTcgBattleState.activeEnergyCount[battler] = gTcgBattleState.slotEnergyCount[B_SIDE_PLAYER][0];
+        gTcgBattleState.slotEnergyByType[side][0][ENERGY_WATER]++;
+        gTcgBattleState.slotEnergyCount[side][0]++;
+        if (slot == 0)
+            gTcgBattleState.activeEnergyCount[battler] = gTcgBattleState.slotEnergyCount[side][0];
         return TRUE;
     case 19: // Rebirth: heal all damage by discarding attached Energy
-        TcgPowerHealSlot(B_SIDE_PLAYER, 0, 999);
-        DiscardEnergyFromSlot(B_SIDE_PLAYER, 0, 99);
+        TcgPowerHealSlot(side, slot, 999);
+        DiscardEnergyFromSlot(side, slot, 99);
         return TRUE;
     case 22: // Prehistoric Dream: heads gives Fossil Pokémon +10 damage
-        if (Random() & 1)
+        if ((Random() & 1) == 0)
             gTcgBattleState.plusPowerBonus[battler] += 10;
         return TRUE;
     case 23: // Fossil Guidance: heads recovers a Fossil card from the discard
-        if (Random() & 1)
+        if ((Random() & 1) == 0)
         {
-            for (u32 i = gTcgBattleState.playerDiscardCount; i > 0 && TcgHand_GetCount() < TCG_HAND_MAX; i--)
+            u16 *discard = (side == B_SIDE_PLAYER)
+                ? gTcgBattleState.playerDiscardPile : gTcgBattleState.opponentDiscardPile;
+            u8 *discardCount = (side == B_SIDE_PLAYER)
+                ? &gTcgBattleState.playerDiscardCount : &gTcgBattleState.opponentDiscardCount;
+            for (u32 i = *discardCount; i > 0; i--)
             {
-                if (gTcgBattleState.playerDiscardPile[i - 1] == CARD_MYSTERIOUS_FOSSIL)
+                if (discard[i - 1] == CARD_MYSTERIOUS_FOSSIL)
                 {
-                    for (u32 j = i - 1; j + 1 < gTcgBattleState.playerDiscardCount; j++)
-                        gTcgBattleState.playerDiscardPile[j] = gTcgBattleState.playerDiscardPile[j + 1];
-                    gTcgBattleState.playerDiscardCount--;
-                    TcgHand_AddCard(CARD_MYSTERIOUS_FOSSIL);
+                    for (u32 j = i - 1; j + 1 < *discardCount; j++)
+                        discard[j] = discard[j + 1];
+                    (*discardCount)--;
+                    if (side == B_SIDE_PLAYER)
+                    {
+                        if (TcgHand_GetCount() < TCG_HAND_MAX)
+                            TcgHand_AddCard(CARD_MYSTERIOUS_FOSSIL);
+                    }
+                    else if (gTcgBattleState.opponentHandCount < 10)
+                    {
+                        gTcgBattleState.opponentHand[gTcgBattleState.opponentHandCount++] = CARD_MYSTERIOUS_FOSSIL;
+                    }
                     break;
                 }
             }
         }
         return TRUE;
     case 25: // Quickfreeze: heads paralyzes the Defending Pokémon
-        if ((Random() & 1) == 0)
-            TcgPowerSetStatus(B_SIDE_OPPONENT, STATUS1_PARALYSIS);
+        if ((Random() & 1) == 0 && TcgSideCanReceiveStatus(otherSide, 0))
+            TcgPowerSetStatus(otherSide, STATUS1_PARALYSIS);
         return TRUE;
     case 26: // Magnet: heads searches the deck for a Magnemite
         if ((Random() & 1) == 0)
         {
-            if (!TcgPowerDrawMatching(0xFF, SPECIES_MAGNEMITE))
-                DrawCardForPlayer();
+            if (!TcgPowerDrawMatching(side, 0xFF, SPECIES_MAGNEMITE))
+            {
+                if (side == B_SIDE_PLAYER)
+                    DrawCardForPlayer();
+                else
+                    DrawCardForOpponent();
+            }
         }
         return TRUE;
     case 27: // Peal of Thunder: 30 damage to a random foe Pokémon
@@ -1987,25 +2108,25 @@ bool8 ExecutePokemonPower(u16 cardId, u8 slot, u8 battler)
             u8 count = 0;
             for (u8 s = 0; s < MAX_FIELD_POKEMON; s++)
             {
-                if (GetMonData(&gParties[B_TRAINER_OPPONENT_A][s], MON_DATA_SPECIES) != SPECIES_NONE
-                 && GetMonData(&gParties[B_TRAINER_OPPONENT_A][s], MON_DATA_HP) > 0)
+                if (GetMonData(&foeParty[s], MON_DATA_SPECIES) != SPECIES_NONE
+                 && GetMonData(&foeParty[s], MON_DATA_HP) > 0)
                     slots[count++] = s;
             }
             if (count > 0)
-                TcgPowerDamageSlot(B_SIDE_OPPONENT, slots[Random() % count], 30);
+                TcgPowerDamageSlot(otherSide, slots[Random() % count], 30);
         }
         return TRUE;
     case 34: // Fossilize: heads returns all Fossil evolution cards to hand
-        if (Random() & 1)
+        if ((Random() & 1) == 0)
         {
             for (u8 s = 0; s < MAX_FIELD_POKEMON; s++)
             {
-                if (GetMonData(&gParties[B_TRAINER_PLAYER][s], MON_DATA_SPECIES) == SPECIES_NONE)
+                if (GetMonData(&ownParty[s], MON_DATA_SPECIES) == SPECIES_NONE)
                     continue;
 
-                u16 topCard = GetMonCardId(&gParties[B_TRAINER_PLAYER][s]);
+                u16 topCard = GetMonCardId(&ownParty[s]);
                 const struct TcgCardInfo *topInfo = GetTcgCardInfo(topCard);
-                u16 bottomCard = gTcgBattleState.fieldCardStack[B_SIDE_PLAYER][s][0];
+                u16 bottomCard = gTcgBattleState.fieldCardStack[side][s][0];
                 bool8 fossil = (bottomCard == CARD_MYSTERIOUS_FOSSIL);
 
                 if (!fossil && topInfo != NULL)
@@ -2024,48 +2145,66 @@ bool8 ExecutePokemonPower(u16 cardId, u8 slot, u8 battler)
                     }
                 }
 
-                u8 depth = gTcgBattleState.fieldCardDepth[B_SIDE_PLAYER][s];
+                u8 depth = gTcgBattleState.fieldCardDepth[side][s];
                 if (!fossil || depth < 2)
                     continue;
-                if (TcgHand_GetCount() + (depth - 1) > TCG_HAND_MAX)
+                if (side == B_SIDE_PLAYER
+                 && TcgHand_GetCount() + (depth - 1) > TCG_HAND_MAX)
+                    continue;
+                if (side == B_SIDE_OPPONENT
+                 && gTcgBattleState.opponentHandCount + (depth - 1) > 10)
                     continue;
 
-                while (gTcgBattleState.fieldCardDepth[B_SIDE_PLAYER][s] > 1)
+                while (gTcgBattleState.fieldCardDepth[side][s] > 1)
                 {
-                    u16 curCard = GetMonCardId(&gParties[B_TRAINER_PLAYER][s]);
-                    u16 preCard = TcgPeekFieldUnderCard(B_SIDE_PLAYER, s);
-                    TcgPopFieldCard(B_SIDE_PLAYER, s);
-                    TcgApplyCardPreservingDamage(&gParties[B_TRAINER_PLAYER][s], preCard);
-                    TcgHand_AddCard(curCard);
+                    u16 curCard = GetMonCardId(&ownParty[s]);
+                    u16 preCard = TcgPeekFieldUnderCard(side, s);
+                    TcgPopFieldCard(side, s);
+                    TcgApplyCardPreservingDamage(&ownParty[s], preCard);
+                    if (side == B_SIDE_PLAYER)
+                        TcgHand_AddCard(curCard);
+                    else
+                        gTcgBattleState.opponentHand[gTcgBattleState.opponentHandCount++] = curCard;
                 }
                 if (s == 0)
-                    SyncBattlerStructFromPartyMon(GetBattlerAtPosition(B_POSITION_PLAYER_LEFT));
+                    SyncBattlerStructFromPartyMon(GetBattlerAtPosition(side == B_SIDE_PLAYER
+                        ? B_POSITION_PLAYER_LEFT : B_POSITION_OPPONENT_LEFT));
                 break;
             }
         }
         return TRUE;
     case 36: // Matter Exchange: discard 1 card to draw 1 card
-        if (TcgHand_GetCount() > 0)
+        if ((side == B_SIDE_PLAYER && TcgHand_GetCount() > 0)
+         || (side == B_SIDE_OPPONENT && gTcgBattleState.opponentHandCount > 0))
         {
-            u8 count = TcgHand_GetCount();
-            RecordDiscardedCard(B_SIDE_PLAYER, TcgHand_GetCard(count - 1));
-            TcgHand_RemoveAt(count - 1);
-            DrawCardForPlayer();
+            if (side == B_SIDE_PLAYER)
+            {
+                u8 count = TcgHand_GetCount();
+                RecordDiscardedCard(side, TcgHand_GetCard(count - 1));
+                TcgHand_RemoveAt(count - 1);
+                DrawCardForPlayer();
+            }
+            else
+            {
+                RecordDiscardedCard(side, gTcgBattleState.opponentHand[gTcgBattleState.opponentHandCount - 1]);
+                gTcgBattleState.opponentHand[--gTcgBattleState.opponentHandCount] = 0;
+                DrawCardForOpponent();
+            }
         }
         return TRUE;
     case 37: // Damage Swap: move 10 damage from the Active to a Benched Pokémon
         {
-            u16 hp = GetMonData(&gParties[B_TRAINER_PLAYER][0], MON_DATA_HP);
-            u16 maxHp = GetMonData(&gParties[B_TRAINER_PLAYER][0], MON_DATA_MAX_HP);
+            u16 hp = GetMonData(&ownParty[0], MON_DATA_HP);
+            u16 maxHp = GetMonData(&ownParty[0], MON_DATA_MAX_HP);
             if (hp < maxHp)
             {
                 for (u8 s = 1; s < MAX_FIELD_POKEMON; s++)
                 {
-                    if (GetMonData(&gParties[B_TRAINER_PLAYER][s], MON_DATA_SPECIES) != SPECIES_NONE
-                     && GetMonData(&gParties[B_TRAINER_PLAYER][s], MON_DATA_HP) > 0)
+                    if (GetMonData(&ownParty[s], MON_DATA_SPECIES) != SPECIES_NONE
+                     && GetMonData(&ownParty[s], MON_DATA_HP) > 0)
                     {
-                        TcgPowerHealSlot(B_SIDE_PLAYER, 0, 10);
-                        TcgPowerDamageSlot(B_SIDE_PLAYER, s, 10);
+                        TcgPowerHealSlot(side, 0, 10);
+                        TcgPowerDamageSlot(side, s, 10);
                         break;
                     }
                 }
@@ -2075,46 +2214,62 @@ bool8 ExecutePokemonPower(u16 cardId, u8 slot, u8 battler)
     case 38: // Strange Behavior: transfer 10 damage from a Benched Pokémon to this one
         for (u8 s = 1; s < MAX_FIELD_POKEMON; s++)
         {
-            u16 hp = GetMonData(&gParties[B_TRAINER_PLAYER][s], MON_DATA_HP);
-            u16 maxHp = GetMonData(&gParties[B_TRAINER_PLAYER][s], MON_DATA_MAX_HP);
-            if (GetMonData(&gParties[B_TRAINER_PLAYER][s], MON_DATA_SPECIES) != SPECIES_NONE && hp > 0 && hp < maxHp)
+            u16 hp = GetMonData(&ownParty[s], MON_DATA_HP);
+            u16 maxHp = GetMonData(&ownParty[s], MON_DATA_MAX_HP);
+            if (GetMonData(&ownParty[s], MON_DATA_SPECIES) != SPECIES_NONE && hp > 0 && hp < maxHp)
             {
-                TcgPowerHealSlot(B_SIDE_PLAYER, s, 10);
-                TcgPowerDamageSlot(B_SIDE_PLAYER, 0, 10);
+                TcgPowerHealSlot(side, s, 10);
+                TcgPowerDamageSlot(side, slot, 10);
                 break;
             }
         }
         return TRUE;
     case 39: // Reel In: recover up to 3 Pokémon from the discard
-        for (u32 i = gTcgBattleState.playerDiscardCount; i > 0 && TcgHand_GetCount() < TCG_HAND_MAX;)
         {
-            u16 cid = gTcgBattleState.playerDiscardPile[i - 1];
-            const struct TcgCardInfo *discInfo = GetTcgCardInfo(cid);
-            if (discInfo == NULL || discInfo->species == SPECIES_NONE)
+            u16 *discard = (side == B_SIDE_PLAYER)
+                ? gTcgBattleState.playerDiscardPile : gTcgBattleState.opponentDiscardPile;
+            u8 *discardCount = (side == B_SIDE_PLAYER)
+                ? &gTcgBattleState.playerDiscardCount : &gTcgBattleState.opponentDiscardCount;
+            u8 recovered = 0;
+
+            for (u32 i = *discardCount; i > 0 && recovered < 3;)
             {
-                i--;
-                continue;
+                u16 cid = discard[i - 1];
+                const struct TcgCardInfo *discInfo = GetTcgCardInfo(cid);
+                if (discInfo == NULL || discInfo->species == SPECIES_NONE)
+                {
+                    i--;
+                    continue;
+                }
+                if (side == B_SIDE_PLAYER && TcgHand_GetCount() >= TCG_HAND_MAX)
+                    break;
+                if (side == B_SIDE_OPPONENT && gTcgBattleState.opponentHandCount >= 10)
+                    break;
+                for (u32 j = i - 1; j + 1 < *discardCount; j++)
+                    discard[j] = discard[j + 1];
+                (*discardCount)--;
+                if (side == B_SIDE_PLAYER)
+                    TcgHand_AddCard(cid);
+                else
+                    gTcgBattleState.opponentHand[gTcgBattleState.opponentHandCount++] = cid;
+                recovered++;
+                i = *discardCount;
             }
-            for (u32 j = i - 1; j + 1 < gTcgBattleState.playerDiscardCount; j++)
-                gTcgBattleState.playerDiscardPile[j] = gTcgBattleState.playerDiscardPile[j + 1];
-            gTcgBattleState.playerDiscardCount--;
-            TcgHand_AddCard(cid);
-            i = gTcgBattleState.playerDiscardCount;
         }
         return TRUE;
     case 41: // Curse: move 10 damage between 2 of the opponent's Pokémon
         {
-            u16 hp = GetMonData(&gParties[B_TRAINER_OPPONENT_A][0], MON_DATA_HP);
-            u16 maxHp = GetMonData(&gParties[B_TRAINER_OPPONENT_A][0], MON_DATA_MAX_HP);
+            u16 hp = GetMonData(&foeParty[0], MON_DATA_HP);
+            u16 maxHp = GetMonData(&foeParty[0], MON_DATA_MAX_HP);
             if (hp < maxHp)
             {
                 for (u8 s = 1; s < MAX_FIELD_POKEMON; s++)
                 {
-                    if (GetMonData(&gParties[B_TRAINER_OPPONENT_A][s], MON_DATA_SPECIES) != SPECIES_NONE
-                     && GetMonData(&gParties[B_TRAINER_OPPONENT_A][s], MON_DATA_HP) > 0)
+                    if (GetMonData(&foeParty[s], MON_DATA_SPECIES) != SPECIES_NONE
+                     && GetMonData(&foeParty[s], MON_DATA_HP) > 0)
                     {
-                        TcgPowerHealSlot(B_SIDE_OPPONENT, 0, 10);
-                        TcgPowerDamageSlot(B_SIDE_OPPONENT, s, 10);
+                        TcgPowerHealSlot(otherSide, 0, 10);
+                        TcgPowerDamageSlot(otherSide, s, 10);
                         break;
                     }
                 }
@@ -2128,10 +2283,10 @@ bool8 ExecutePokemonPower(u16 cardId, u8 slot, u8 battler)
             u32 totalDamage = 0;
             for (u8 s = 0; s < MAX_FIELD_POKEMON; s++)
             {
-                u16 hp = GetMonData(&gParties[B_TRAINER_OPPONENT_A][s], MON_DATA_HP);
-                if (GetMonData(&gParties[B_TRAINER_OPPONENT_A][s], MON_DATA_SPECIES) == SPECIES_NONE || hp == 0)
+                u16 hp = GetMonData(&foeParty[s], MON_DATA_HP);
+                if (GetMonData(&foeParty[s], MON_DATA_SPECIES) == SPECIES_NONE || hp == 0)
                     continue;
-                u16 maxHp = GetMonData(&gParties[B_TRAINER_OPPONENT_A][s], MON_DATA_MAX_HP);
+                u16 maxHp = GetMonData(&foeParty[s], MON_DATA_MAX_HP);
                 totalDamage += (maxHp > hp) ? (maxHp - hp) : 0;
                 slots[count++] = s;
             }
@@ -2140,13 +2295,13 @@ bool8 ExecutePokemonPower(u16 cardId, u8 slot, u8 battler)
             {
                 for (u8 i = 0; i < count; i++)
                 {
-                    u16 maxHp = GetMonData(&gParties[B_TRAINER_OPPONENT_A][slots[i]], MON_DATA_MAX_HP);
-                    SetMonData(&gParties[B_TRAINER_OPPONENT_A][slots[i]], MON_DATA_HP, &maxHp);
+                    u16 maxHp = GetMonData(&foeParty[slots[i]], MON_DATA_MAX_HP);
+                    SetMonData(&foeParty[slots[i]], MON_DATA_HP, &maxHp);
                 }
 
                 for (u8 i = 0; i < count && totalDamage > 0; i++)
                 {
-                    u16 maxHp = GetMonData(&gParties[B_TRAINER_OPPONENT_A][slots[i]], MON_DATA_MAX_HP);
+                    u16 maxHp = GetMonData(&foeParty[slots[i]], MON_DATA_MAX_HP);
                     u16 maxDamage = (maxHp > 0) ? (maxHp - 1) : 0;
                     u16 assign = 0;
                     if (maxDamage > 0)
@@ -2155,25 +2310,29 @@ bool8 ExecutePokemonPower(u16 cardId, u8 slot, u8 battler)
                         assign = (i == count - 1) ? room : (Random() % (room + 1));
                     }
                     u16 newHp = maxHp - assign;
-                    SetMonData(&gParties[B_TRAINER_OPPONENT_A][slots[i]], MON_DATA_HP, &newHp);
+                    SetMonData(&foeParty[slots[i]], MON_DATA_HP, &newHp);
                     totalDamage -= assign;
                 }
 
-                enum BattlerId opp = GetBattlerAtPosition(B_POSITION_OPPONENT_LEFT);
-                if (opp < gBattlersCount)
-                    gBattleMons[opp].hp = GetMonData(&gParties[B_TRAINER_OPPONENT_A][0], MON_DATA_HP);
+                if (foeBattler < gBattlersCount)
+                    gBattleMons[foeBattler].hp = GetMonData(&foeParty[0], MON_DATA_HP);
             }
         }
         return TRUE;
     case 44: // Long-Distance Hypnosis: heads sleeps the foe, tails sleeps this Pokémon
         if ((Random() & 1) == 0)
-            TcgPowerSetStatus(B_SIDE_OPPONENT, STATUS1_SLEEP);
-        else
-            TcgPowerSetStatus(B_SIDE_PLAYER, STATUS1_SLEEP);
+        {
+            if (TcgSideCanReceiveStatus(otherSide, 0))
+                TcgPowerSetStatus(otherSide, STATUS1_SLEEP);
+        }
+        else if (TcgSideCanReceiveStatus(side, slot))
+        {
+            TcgPowerSetStatus(side, STATUS1_SLEEP);
+        }
         return TRUE;
     case 50: // Trickery: heal 10 HP and cycle the top card of the deck
-        TcgPowerHealSlot(B_SIDE_PLAYER, 0, 10);
-        if (DrawCardForPlayer() && TcgHand_GetCount() > 0)
+        TcgPowerHealSlot(side, slot, 10);
+        if (side == B_SIDE_PLAYER && DrawCardForPlayer() && TcgHand_GetCount() > 0)
         {
             u8 count = TcgHand_GetCount();
             u16 cid = TcgHand_GetCard(count - 1);
@@ -2181,22 +2340,32 @@ bool8 ExecutePokemonPower(u16 cardId, u8 slot, u8 battler)
             if (gTcgBattleState.playerDeckRemainingCount < DECK_SIZE)
                 gTcgBattleState.playerDeckRemaining[gTcgBattleState.playerDeckRemainingCount++] = cid;
         }
+        else if (side == B_SIDE_OPPONENT && DrawCardForOpponent() && gTcgBattleState.opponentHandCount > 0)
+        {
+            u16 cid = gTcgBattleState.opponentHand[gTcgBattleState.opponentHandCount - 1];
+            gTcgBattleState.opponentHand[--gTcgBattleState.opponentHandCount] = 0;
+            if (gTcgBattleState.opponentDeckRemainingCount < DECK_SIZE)
+                gTcgBattleState.opponentDeckRemaining[gTcgBattleState.opponentDeckRemainingCount++] = cid;
+        }
         return TRUE;
     case 52: // Helping Hand: heads cures the Active Pokémon's status
-        if (Random() & 1)
+        if ((Random() & 1) == 0)
         {
-            gBattleMons[battler].status1 = 0;
-            gBattleMons[battler].volatiles.confusionTimer = 0;
+            enum BattlerId active = GetBattlerAtPosition(side == B_SIDE_PLAYER
+                ? B_POSITION_PLAYER_LEFT : B_POSITION_OPPONENT_LEFT);
             u32 zeroStatus = 0;
-            SetMonData(&gParties[B_TRAINER_PLAYER][0], MON_DATA_STATUS, &zeroStatus);
+
+            gBattleMons[active].status1 = 0;
+            gBattleMons[active].volatiles.confusionTimer = 0;
+            SetMonData(&ownParty[0], MON_DATA_STATUS, &zeroStatus);
         }
         return TRUE;
     case 56: // Evolutionary Light: search the deck for 1 Evolution card
-        if (!TcgPowerDrawMatching(CARD_TYPE_POKEMON_STAGE1, SPECIES_NONE))
-            TcgPowerDrawMatching(CARD_TYPE_POKEMON_STAGE2, SPECIES_NONE);
+        if (!TcgPowerDrawMatching(side, CARD_TYPE_POKEMON_STAGE1, SPECIES_NONE))
+            TcgPowerDrawMatching(side, CARD_TYPE_POKEMON_STAGE2, SPECIES_NONE);
         return TRUE;
     case 58: // Special Delivery: draw 1 card, then put 1 card on top of the deck
-        if (DrawCardForPlayer() && TcgHand_GetCount() > 0)
+        if (side == B_SIDE_PLAYER && DrawCardForPlayer() && TcgHand_GetCount() > 0)
         {
             u8 count = TcgHand_GetCount();
             u16 cid = TcgHand_GetCard(count - 1);
@@ -2209,15 +2378,32 @@ bool8 ExecutePokemonPower(u16 cardId, u8 slot, u8 battler)
                 gTcgBattleState.playerDeckRemainingCount++;
             }
         }
+        else if (side == B_SIDE_OPPONENT && DrawCardForOpponent() && gTcgBattleState.opponentHandCount > 0)
+        {
+            u16 cid = gTcgBattleState.opponentHand[gTcgBattleState.opponentHandCount - 1];
+            gTcgBattleState.opponentHand[--gTcgBattleState.opponentHandCount] = 0;
+            if (gTcgBattleState.opponentDeckRemainingCount < DECK_SIZE)
+            {
+                for (u32 i = gTcgBattleState.opponentDeckRemainingCount; i > 0; i--)
+                    gTcgBattleState.opponentDeckRemaining[i] = gTcgBattleState.opponentDeckRemaining[i - 1];
+                gTcgBattleState.opponentDeckRemaining[0] = cid;
+                gTcgBattleState.opponentDeckRemainingCount++;
+            }
+        }
         return TRUE;
     case 60: // Summon Minions: put up to 2 Basic Pokémon from the deck onto the Bench
         for (u8 placed = 0; placed < 2; placed++)
         {
             u8 benchSlot = 0xFF;
+            u16 *deck = (side == B_SIDE_PLAYER)
+                ? gTcgBattleState.playerDeckRemaining : gTcgBattleState.opponentDeckRemaining;
+            u8 *deckCount = (side == B_SIDE_PLAYER)
+                ? &gTcgBattleState.playerDeckRemainingCount : &gTcgBattleState.opponentDeckRemainingCount;
+
             for (u8 s = 1; s < MAX_FIELD_POKEMON; s++)
             {
-                if (GetMonData(&gParties[B_TRAINER_PLAYER][s], MON_DATA_SPECIES) == SPECIES_NONE
-                 || GetMonData(&gParties[B_TRAINER_PLAYER][s], MON_DATA_HP) == 0)
+                if (GetMonData(&ownParty[s], MON_DATA_SPECIES) == SPECIES_NONE
+                 || GetMonData(&ownParty[s], MON_DATA_HP) == 0)
                 {
                     benchSlot = s;
                     break;
@@ -2227,9 +2413,9 @@ bool8 ExecutePokemonPower(u16 cardId, u8 slot, u8 battler)
                 break;
 
             u8 deckIndex = 0xFF;
-            for (u32 i = 0; i < gTcgBattleState.playerDeckRemainingCount; i++)
+            for (u32 i = 0; i < *deckCount; i++)
             {
-                const struct TcgCardInfo *deckInfo = GetTcgCardInfo(gTcgBattleState.playerDeckRemaining[i]);
+                const struct TcgCardInfo *deckInfo = GetTcgCardInfo(deck[i]);
                 if (deckInfo != NULL && deckInfo->cardType == CARD_TYPE_POKEMON_BASIC && deckInfo->species != SPECIES_NONE)
                 {
                     deckIndex = i;
@@ -2239,19 +2425,27 @@ bool8 ExecutePokemonPower(u16 cardId, u8 slot, u8 battler)
             if (deckIndex == 0xFF)
                 break;
 
-            u16 cid = gTcgBattleState.playerDeckRemaining[deckIndex];
-            for (u32 i = deckIndex; i + 1 < gTcgBattleState.playerDeckRemainingCount; i++)
-                gTcgBattleState.playerDeckRemaining[i] = gTcgBattleState.playerDeckRemaining[i + 1];
-            gTcgBattleState.playerDeckRemainingCount--;
-            CreateTempMonFromCardId(&gParties[B_TRAINER_PLAYER][benchSlot], cid);
-            if (benchSlot >= gPartiesCount[B_TRAINER_PLAYER])
-                gPartiesCount[B_TRAINER_PLAYER] = benchSlot + 1;
+            u16 cid = deck[deckIndex];
+            for (u32 i = deckIndex; i + 1 < *deckCount; i++)
+                deck[i] = deck[i + 1];
+            (*deckCount)--;
+            CreateTempMonFromCardId(&ownParty[benchSlot], cid);
+            TcgSetFieldCardStack(side, benchSlot, cid);
+            if (benchSlot >= gPartiesCount[ownTrainer])
+                gPartiesCount[ownTrainer] = benchSlot + 1;
         }
         return TRUE;
     default:
         // Default utility Pokémon Power: draw 1 card or grant +10 PlusPower bonus
-        if (!DrawCardForPlayer())
+        if (side == B_SIDE_PLAYER)
+        {
+            if (!DrawCardForPlayer())
+                gTcgBattleState.plusPowerBonus[battler] += 10;
+        }
+        else if (!DrawCardForOpponent())
+        {
             gTcgBattleState.plusPowerBonus[battler] += 10;
+        }
         return TRUE;
     }
 }
@@ -2287,7 +2481,7 @@ void RunPokemonCheckup(void)
         // 3. Asleep: coin flip (Heads wakes up)
         if (gBattleMons[battler].status1 & STATUS1_SLEEP)
         {
-            if (Random() & 1)
+            if ((Random() & 1) == 0)
             {
                 gBattleMons[battler].status1 &= ~STATUS1_SLEEP;
                 Tcg_ShowBattlerText(battler, TCG_TEXT_CURED_SLEEP);
@@ -2318,7 +2512,7 @@ void RunPokemonCheckup(void)
             gTcgBattleState.plusPowerBonus[battler] = 0;
     }
 
-    for (u8 i = 0; i < PARTY_SIZE; i++)
+    for (u8 i = 0; i < PARTY_SIZE * 2; i++)
         gTcgBattleState.powerUsedThisTurn[i] = FALSE;
 
     gTcgBattleState.supporterUsedBySide[B_SIDE_PLAYER] = 0;
@@ -2326,30 +2520,42 @@ void RunPokemonCheckup(void)
     gTcgBattleState.retreatedThisTurn = 0;
 }
 
-bool8 CanMonEvolveThisTurn(u8 partyIndex)
+static u8 TcgTurnMonIndex(u8 side, u8 slot)
 {
+    return side * PARTY_SIZE + slot;
+}
+
+bool8 CanMonEvolveThisTurn(u8 side, u8 slot)
+{
+    u8 index;
+
+    if (side >= NUM_BATTLE_SIDES || slot >= PARTY_SIZE)
+        return FALSE;
     if (gBattleTurnCounter <= 1)
         return FALSE; // Cannot evolve on either player's first turn
 
-    if (gTcgBattleState.turnMonPlaced[partyIndex] == gBattleTurnCounter)
+    index = TcgTurnMonIndex(side, slot);
+    if (gTcgBattleState.turnMonPlaced[index] == gBattleTurnCounter)
         return FALSE; // Cannot evolve on the turn placed
 
-    if (gTcgBattleState.turnMonEvolved[partyIndex] == gBattleTurnCounter)
+    if (gTcgBattleState.turnMonEvolved[index] == gBattleTurnCounter)
         return FALSE; // Max 1 evolution per mon per turn
 
     return TRUE;
 }
 
-void MarkMonEvolved(u8 partyIndex)
+void MarkMonEvolved(u8 side, u8 slot)
 {
-    if (partyIndex < ARRAY_COUNT(gTcgBattleState.turnMonEvolved))
-        gTcgBattleState.turnMonEvolved[partyIndex] = gBattleTurnCounter;
+    u8 index = TcgTurnMonIndex(side, slot);
+    if (index < ARRAY_COUNT(gTcgBattleState.turnMonEvolved))
+        gTcgBattleState.turnMonEvolved[index] = gBattleTurnCounter;
 }
 
-void MarkMonPlaced(u8 partyIndex)
+void MarkMonPlaced(u8 side, u8 slot)
 {
-    if (partyIndex < ARRAY_COUNT(gTcgBattleState.turnMonPlaced))
-        gTcgBattleState.turnMonPlaced[partyIndex] = gBattleTurnCounter;
+    u8 index = TcgTurnMonIndex(side, slot);
+    if (index < ARRAY_COUNT(gTcgBattleState.turnMonPlaced))
+        gTcgBattleState.turnMonPlaced[index] = gBattleTurnCounter;
 }
 
 bool8 CanPlayerRetreatThisTurn(void)

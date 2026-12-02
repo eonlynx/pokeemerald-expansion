@@ -600,6 +600,11 @@ bool8 TcgTrainerRules_CanUse(u16 cardId, u8 side)
      && info->cardType == CARD_TYPE_TRAINER_SUPPORTER
      && gTcgBattleState.supporterUsedBySide[side])
         return FALSE;
+    // Dark Vileplume: Hay Fever blocks Trainer Item cards while it is Active.
+    if (info != NULL
+     && info->cardType == CARD_TYPE_TRAINER_ITEM
+     && TcgSideHasPowerOnField(side ^ 1, 9))
+        return FALSE;
     if (rule->canUse != NULL)
         return rule->canUse(cardId, side);
     return TcgTrainerRules_CommonCanUse(cardId, side);

@@ -29,6 +29,7 @@
 #include "task.h"
 #include "test_runner.h"
 #include "tcg.h"
+#include "tcg_field.h"
 #include "tcg_mon.h"
 #include "tcg_message.h"
 #include "tcg_battle_text.h"
@@ -7756,6 +7757,49 @@ static inline s32 DoMoveDamageCalcVars(struct DamageContext *ctx)
     return dmg;
 }
 
+static const u8 sTcgTextFlipACoin[] = _("Flip a coin");
+static const u8 sTcgTextFlipCoin[] = _("Flip coin");
+
+static bool8 TcgTextContains(const u8 *text, const u8 *needle)
+{
+    u16 needleLen;
+
+    if (text == NULL || needle == NULL || needle[0] == EOS)
+        return FALSE;
+    needleLen = StringLength(needle);
+
+    for (u16 i = 0; text[i] != EOS; i++)
+    {
+        u16 j = 0;
+        while (j < needleLen && text[i + j] == needle[j])
+            j++;
+        if (j == needleLen)
+            return TRUE;
+    }
+    return FALSE;
+}
+
+// Several TCG effects share one enum but differ on whether the card text
+// requires a coin flip. The card description is the authoritative data we
+// already ship, so use it instead of adding dozens of duplicate enum values.
+static s8 TcgMoveCoinRequirement(struct DamageContext *ctx, const struct TcgCardInfo *info)
+{
+    const u8 *desc = NULL;
+
+    if (info == NULL)
+        return -1;
+    if (ctx->move == info->move1 && info->move1Description != NULL)
+        desc = info->move1Description;
+    else if (ctx->move == info->move2 && info->move2Description != NULL)
+        desc = info->move2Description;
+
+    if (desc == NULL || desc[0] == EOS)
+        return -1; // No text: keep the legacy per-effect default.
+    if (TcgTextContains(desc, sTcgTextFlipACoin) || TcgTextContains(desc, sTcgTextFlipCoin))
+        return 1;
+    return 0;
+}
+
 s32 ApplyModifiersAfterDmgRoll(struct DamageContext *ctx, s32 dmg)
 {
     u16 cardIdDef = GetMonCardId(GetBattlerMon(ctx->battlerDef));
@@ -7800,8 +7844,8 @@ s32 ApplyModifiersAfterDmgRoll(struct DamageContext *ctx, s32 dmg)
         }
         if (infoDef != NULL)
         {
-            if (infoDef->pokemonPowerId == 40 && (Random() & 1))
-                dmg = 0; // Haunter: Transparency
+            if (infoDef->pokemonPowerId == 40 && (Random() & 1) == 0)
+                dmg = 0; // Haunter: Transparency (heads prevents damage)
             else if (infoDef->pokemonPowerId == 5 && dmg > 0 && !ctx->aiCalc)
             {
                 // Koffing/Weezing: Poison Fluid poisons the attacker.
@@ -7818,6 +7862,16 @@ s32 ApplyModifiersAfterDmgRoll(struct DamageContext *ctx, s32 dmg)
             else if (infoDef->pokemonPowerId == 49 && infoAtk != NULL
                   && (infoAtk->cardType == CARD_TYPE_POKEMON_STAGE1 || infoAtk->cardType == CARD_TYPE_POKEMON_STAGE2))
                 dmg = 0; // Mew: Neutralizing Shield
+
+            // Machamp: Strikes Back. Counter damage is applied once the real
+            // damage calculation completes, never during AI scoring.
+            if (infoDef->pokemonPowerId == 32 && dmg > 0 && !ctx->aiCalc)
+            {
+                u16 counterHp = gBattleMons[ctx->battlerAtk].hp;
+                counterHp = (counterHp > 10) ? counterHp - 10 : 0;
+                gBattleMons[ctx->battlerAtk].hp = counterHp;
+                SetMonData(GetBattlerMon(ctx->battlerAtk), MON_DATA_HP, &counterHp);
+            }
         }
 
         // TCG Pocket Defender: -20 damage received
@@ -7860,18 +7914,29 @@ s32 ApplyModifiersAfterDmgRoll(struct DamageContext *ctx, s32 dmg)
         }
         break;
     case EFFECT_TCG_SELF_DAMAGE_COIN:
-        if (Random() % 2 != 0)
         {
-            BattlePutTextOnWindow(TCG_TEXT_COIN_TAILS, B_WIN_ACTION_PROMPT);
-            if (gBattleMons[ctx->battlerAtk].hp > 20)
-                gBattleMons[ctx->battlerAtk].hp -= 20;
+            s8 coin = TcgMoveCoinRequirement(ctx, infoAtk);
+            bool8 flips = (coin != 0);
+            bool8 recoil;
+
+            if (flips)
+            {
+                recoil = ((Random() & 1) != 0);
+                BattlePutTextOnWindow(recoil ? TCG_TEXT_COIN_TAILS : TCG_TEXT_COIN_HEADS, B_WIN_ACTION_PROMPT);
+            }
             else
-                gBattleMons[ctx->battlerAtk].hp = 0;
-            SetMonData(GetBattlerMon(ctx->battlerAtk), MON_DATA_HP, &gBattleMons[ctx->battlerAtk].hp);
-        }
-        else
-        {
-            BattlePutTextOnWindow(TCG_TEXT_COIN_HEADS, B_WIN_ACTION_PROMPT);
+            {
+                recoil = TRUE; // "user also takes 20 HP recoil damage"
+            }
+
+            if (recoil)
+            {
+                if (gBattleMons[ctx->battlerAtk].hp > 20)
+                    gBattleMons[ctx->battlerAtk].hp -= 20;
+                else
+                    gBattleMons[ctx->battlerAtk].hp = 0;
+                SetMonData(GetBattlerMon(ctx->battlerAtk), MON_DATA_HP, &gBattleMons[ctx->battlerAtk].hp);
+            }
         }
         break;
     case EFFECT_TCG_DISCARD_USER_ENERGY:
@@ -7890,8 +7955,11 @@ s32 ApplyModifiersAfterDmgRoll(struct DamageContext *ctx, s32 dmg)
                 {
                     const struct TcgCardInfo *bInfo = GetTcgCardInfo(GetMonCardId(&targetParty[b]));
                     // Diglett/Dugtrio: Go Underground prevents attack damage
-                    // while the card is on the Bench.
+                    // while the card is on the Bench. Articuno: Aurora Veil
+                    // protects the whole Bench from attack damage.
                     if (bInfo != NULL && bInfo->pokemonPowerId == 28)
+                        continue;
+                    if (TcgSideHasPowerOnField(GetBattlerSide(ctx->battlerDef), 24))
                         continue;
 
                     u16 newHp = (bHp > 10) ? bHp - 10 : 0;
@@ -7941,7 +8009,22 @@ s32 ApplyModifiersAfterDmgRoll(struct DamageContext *ctx, s32 dmg)
                     targetParty[0] = targetParty[b];
                     targetParty[b] = temp;
                     SwapSlotEnergies(defSide, 0, b);
+
+                    // The card stacks are side state, not part of struct
+                    // Pokemon. Swap them alongside the monsters or the next
+                    // evolution/faint resolves against the wrong card.
+                    for (u8 c = 0; c < 3; c++)
+                    {
+                        u16 tmpCard = gTcgBattleState.fieldCardStack[defSide][0][c];
+                        gTcgBattleState.fieldCardStack[defSide][0][c] = gTcgBattleState.fieldCardStack[defSide][b][c];
+                        gTcgBattleState.fieldCardStack[defSide][b][c] = tmpCard;
+                    }
+                    u8 tmpDepth = gTcgBattleState.fieldCardDepth[defSide][0];
+                    gTcgBattleState.fieldCardDepth[defSide][0] = gTcgBattleState.fieldCardDepth[defSide][b];
+                    gTcgBattleState.fieldCardDepth[defSide][b] = tmpDepth;
+
                     SyncBattlerStructFromPartyMon(ctx->battlerDef);
+                    TcgField_SyncAllFromParty();
                     break;
                 }
             }
@@ -7973,57 +8056,106 @@ s32 ApplyModifiersAfterDmgRoll(struct DamageContext *ctx, s32 dmg)
             gBattleMons[ctx->battlerDef].statStages[STAT_ACC]--;
         break;
     case EFFECT_TCG_INFLICT_POISON:
-        if (gBattleMons[ctx->battlerDef].status1 == 0)
         {
-            gBattleMons[ctx->battlerDef].status1 = STATUS1_POISON;
-            SetMonData(GetBattlerMon(ctx->battlerDef), MON_DATA_STATUS, &gBattleMons[ctx->battlerDef].status1);
-            Tcg_ShowStatusMessage(ctx->battlerDef, TCG_TEXT_POISONED);
+            s8 coin = TcgMoveCoinRequirement(ctx, infoAtk);
+            bool8 flips = (coin == 1);
+
+            if (flips && (Random() & 1) != 0)
+            {
+                BattlePutTextOnWindow(TCG_TEXT_COIN_TAILS, B_WIN_ACTION_PROMPT);
+                break;
+            }
+            if (flips)
+                BattlePutTextOnWindow(TCG_TEXT_COIN_HEADS, B_WIN_ACTION_PROMPT);
+            if (gBattleMons[ctx->battlerDef].status1 == 0
+             && TcgSideCanReceiveStatus(GetBattlerSide(ctx->battlerDef), 0))
+            {
+                gBattleMons[ctx->battlerDef].status1 = STATUS1_POISON;
+                SetMonData(GetBattlerMon(ctx->battlerDef), MON_DATA_STATUS, &gBattleMons[ctx->battlerDef].status1);
+                Tcg_ShowStatusMessage(ctx->battlerDef, TCG_TEXT_POISONED);
+            }
         }
         break;
     case EFFECT_TCG_INFLICT_SLEEP:
-        if (gBattleMons[ctx->battlerDef].status1 == 0)
         {
-            gBattleMons[ctx->battlerDef].status1 = STATUS1_SLEEP_TURN(2);
-            SetMonData(GetBattlerMon(ctx->battlerDef), MON_DATA_STATUS, &gBattleMons[ctx->battlerDef].status1);
-            Tcg_ShowStatusMessage(ctx->battlerDef, TCG_TEXT_ASLEEP);
+            s8 coin = TcgMoveCoinRequirement(ctx, infoAtk);
+            bool8 flips = (coin == 1);
+
+            if (flips && (Random() & 1) != 0)
+            {
+                BattlePutTextOnWindow(TCG_TEXT_COIN_TAILS, B_WIN_ACTION_PROMPT);
+                break;
+            }
+            if (flips)
+                BattlePutTextOnWindow(TCG_TEXT_COIN_HEADS, B_WIN_ACTION_PROMPT);
+            if (gBattleMons[ctx->battlerDef].status1 == 0
+             && TcgSideCanReceiveStatus(GetBattlerSide(ctx->battlerDef), 0))
+            {
+                gBattleMons[ctx->battlerDef].status1 = STATUS1_SLEEP_TURN(2);
+                SetMonData(GetBattlerMon(ctx->battlerDef), MON_DATA_STATUS, &gBattleMons[ctx->battlerDef].status1);
+                Tcg_ShowStatusMessage(ctx->battlerDef, TCG_TEXT_ASLEEP);
+            }
         }
         break;
     case EFFECT_TCG_INFLICT_PARALYSIS:
-        if ((Random() & 1) && gBattleMons[ctx->battlerDef].status1 == 0)
         {
-            gBattleMons[ctx->battlerDef].status1 = STATUS1_PARALYSIS;
-            SetMonData(GetBattlerMon(ctx->battlerDef), MON_DATA_STATUS, &gBattleMons[ctx->battlerDef].status1);
-            BattlePutTextOnWindow(TCG_TEXT_COIN_HEADS, B_WIN_ACTION_PROMPT);
-            Tcg_ShowStatusMessage(ctx->battlerDef, TCG_TEXT_PARALYZED);
-        }
-        else
-        {
-            BattlePutTextOnWindow(TCG_TEXT_COIN_TAILS, B_WIN_ACTION_PROMPT);
+            s8 coin = TcgMoveCoinRequirement(ctx, infoAtk);
+            bool8 flips = (coin != 0);
+
+            if (flips && (Random() & 1) != 0)
+            {
+                BattlePutTextOnWindow(TCG_TEXT_COIN_TAILS, B_WIN_ACTION_PROMPT);
+                break;
+            }
+            if (flips)
+                BattlePutTextOnWindow(TCG_TEXT_COIN_HEADS, B_WIN_ACTION_PROMPT);
+            if (gBattleMons[ctx->battlerDef].status1 == 0
+             && TcgSideCanReceiveStatus(GetBattlerSide(ctx->battlerDef), 0))
+            {
+                gBattleMons[ctx->battlerDef].status1 = STATUS1_PARALYSIS;
+                SetMonData(GetBattlerMon(ctx->battlerDef), MON_DATA_STATUS, &gBattleMons[ctx->battlerDef].status1);
+                Tcg_ShowStatusMessage(ctx->battlerDef, TCG_TEXT_PARALYZED);
+            }
         }
         break;
     case EFFECT_TCG_INFLICT_CONFUSION:
-        if (Random() & 1)
         {
-            gBattleMons[ctx->battlerDef].volatiles.confusionTimer = 3;
-            BattlePutTextOnWindow(TCG_TEXT_COIN_HEADS, B_WIN_ACTION_PROMPT);
-            Tcg_ShowStatusMessage(ctx->battlerDef, TCG_TEXT_CONFUSED);
-        }
-        else
-        {
-            BattlePutTextOnWindow(TCG_TEXT_COIN_TAILS, B_WIN_ACTION_PROMPT);
+            s8 coin = TcgMoveCoinRequirement(ctx, infoAtk);
+            bool8 flips = (coin != 0);
+
+            if (flips && (Random() & 1) != 0)
+            {
+                BattlePutTextOnWindow(TCG_TEXT_COIN_TAILS, B_WIN_ACTION_PROMPT);
+                break;
+            }
+            if (flips)
+                BattlePutTextOnWindow(TCG_TEXT_COIN_HEADS, B_WIN_ACTION_PROMPT);
+            if (TcgSideCanReceiveStatus(GetBattlerSide(ctx->battlerDef), 0))
+            {
+                gBattleMons[ctx->battlerDef].volatiles.confusionTimer = 3;
+                Tcg_ShowStatusMessage(ctx->battlerDef, TCG_TEXT_CONFUSED);
+            }
         }
         break;
     case EFFECT_TCG_INFLICT_BURN:
-        if ((Random() & 1) && gBattleMons[ctx->battlerDef].status1 == 0)
         {
-            gBattleMons[ctx->battlerDef].status1 = STATUS1_BURN;
-            SetMonData(GetBattlerMon(ctx->battlerDef), MON_DATA_STATUS, &gBattleMons[ctx->battlerDef].status1);
-            BattlePutTextOnWindow(TCG_TEXT_COIN_HEADS, B_WIN_ACTION_PROMPT);
-            Tcg_ShowStatusMessage(ctx->battlerDef, TCG_TEXT_BURNED);
-        }
-        else
-        {
-            BattlePutTextOnWindow(TCG_TEXT_COIN_TAILS, B_WIN_ACTION_PROMPT);
+            s8 coin = TcgMoveCoinRequirement(ctx, infoAtk);
+            bool8 flips = (coin != 0);
+
+            if (flips && (Random() & 1) != 0)
+            {
+                BattlePutTextOnWindow(TCG_TEXT_COIN_TAILS, B_WIN_ACTION_PROMPT);
+                break;
+            }
+            if (flips)
+                BattlePutTextOnWindow(TCG_TEXT_COIN_HEADS, B_WIN_ACTION_PROMPT);
+            if (gBattleMons[ctx->battlerDef].status1 == 0
+             && TcgSideCanReceiveStatus(GetBattlerSide(ctx->battlerDef), 0))
+            {
+                gBattleMons[ctx->battlerDef].status1 = STATUS1_BURN;
+                SetMonData(GetBattlerMon(ctx->battlerDef), MON_DATA_STATUS, &gBattleMons[ctx->battlerDef].status1);
+                Tcg_ShowStatusMessage(ctx->battlerDef, TCG_TEXT_BURNED);
+            }
         }
         break;
     case EFFECT_TCG_DRAW_CARD:
