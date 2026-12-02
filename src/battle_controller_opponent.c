@@ -45,8 +45,10 @@
 #include "tcg.h"
 #include "tcg_turn.h"
 #include "tcg_message.h"
+#include "tcg_trainer_rules.h"
 #include "tcg_battle_text.h"
-#include "data/tcg_trainer_anims.h"
+#include "battle_bg.h"
+#include "battle_gfx_sfx_util.h"
 
 void Tcg_PlayerBufferRunCommand(enum BattlerId battler);
 
@@ -457,7 +459,8 @@ static s8 FindOpponentTrainerCard(void)
         if (info->cardType == CARD_TYPE_TRAINER_SUPPORTER
          && gTcgBattleState.supporterUsedBySide[B_SIDE_OPPONENT])
             continue;
-        if (IsSupportedOpponentTrainer(cardId))
+        if (IsSupportedOpponentTrainer(cardId)
+         && TcgTrainerRules_CanUse(cardId, B_SIDE_OPPONENT))
             return i;
     }
     return -1;
@@ -618,7 +621,7 @@ static void Task_OpponentTrainerCard(u8 taskId)
         if (TcgMessage_IsBusy())
             return;
         gBattlerControllerFuncs[0] = Tcg_PlayerBufferRunCommand;
-        BtlController_EmitBattleAnimation(0, B_COMM_TO_CONTROLLER, sTcgTrainerAnimations[cardId], 0);
+        BtlController_EmitBattleAnimation(0, B_COMM_TO_CONTROLLER, TcgTrainerRules_GetAnimation(cardId), 0);
         MarkBattlerForControllerExec(0);
         data[4] = 0;
         data[0] = 5;
@@ -626,12 +629,16 @@ static void Task_OpponentTrainerCard(u8 taskId)
     case 5:
         if (!IsBattlerMarkedForControllerExec(0) || ++data[4] > 180)
         {
+            gBattle_BG0_X = 0;
+            gBattle_BG0_Y = 0;
+            LoadBattleTextboxAndBackground();
+            FillAroundBattleWindows();
             data[0] = 2;
         }
         break;
     case 2:
         {
-            bool8 success = ExecuteOpponentTrainerCardEffect(cardId);
+            bool8 success = TcgTrainerRules_ExecuteOpponent(cardId);
             TcgHandleDirectFaints();
             for (u8 b = 0; b < gBattlersCount; b++)
             {

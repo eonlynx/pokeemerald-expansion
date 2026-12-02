@@ -3,6 +3,7 @@
 #include "tcg_hand.h"
 #include "tcg_field.h"
 #include "tcg_card_icons.h"
+#include "tcg_trainer_rules.h"
 #include "tcg_battle_text.h"
 #include "item_icon.h"
 #include "malloc.h"
@@ -4232,6 +4233,22 @@ static void CursorCb_SendMon(u8 taskId)
 
         if (info->cardType == CARD_TYPE_TRAINER_ITEM || info->cardType == CARD_TYPE_TRAINER_SUPPORTER)
         {
+            // target/resource checks need the real field, not the hand
+            // projection currently occupying gParties.
+            RestoreTcgFieldPartyForHandAction();
+
+            // Validate before removing the card. A card with no legal target,
+            // no resource or no effect must stay in the hand and explain why.
+            if (!TcgTrainerRules_CanUse(cardId, B_SIDE_PLAYER))
+            {
+                SyncTcgHandToPartyMenu();
+                PartyMenuRemoveWindow(&sPartyMenuInternal->windowId[1]);
+                PlaySE(SE_FAILURE);
+                DisplayPartyMenuMessage(COMPOUND_STRING("This card cannot be used\nright now!"), TRUE);
+                gTasks[taskId].func = Task_ReturnToChooseMonAfterText;
+                return;
+            }
+
             // Resolve the card after the menu has closed; the battle controller
             // owns the visible activation/target-selection sequence.
             gTcgBattleState.pendingTrainerCard = cardId;

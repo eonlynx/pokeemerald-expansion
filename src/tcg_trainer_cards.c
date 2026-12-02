@@ -412,12 +412,18 @@ static u8 FindOpponentHealTarget(u16 cardId)
         u32 score = 0;
         if (cardId == CARD_FULL_HEAL)
         {
+            // Full Heal is an Active-only card in this project.
+            if (slot != 0)
+                continue;
             score = GetMonData(&party[slot], MON_DATA_STATUS) != 0;
-            if (slot == 0 && gBattleMons[GetBattlerAtPosition(B_POSITION_OPPONENT_LEFT)].volatiles.confusionTimer > 0)
+            if (gBattleMons[GetBattlerAtPosition(B_POSITION_OPPONENT_LEFT)].volatiles.confusionTimer > 0)
                 score = 1;
         }
         else
         {
+            if (cardId == CARD_SUPER_POTION
+             && gTcgBattleState.slotEnergyCount[B_SIDE_OPPONENT][slot] == 0)
+                continue;
             score = (maxHp > hp) ? (maxHp - hp) : 0;
         }
 
@@ -447,6 +453,25 @@ static u8 FindOpponentSwitchTarget(void)
         }
     }
     return best;
+}
+
+static u8 FindEnergySlotForSide(u8 side, u8 minEnergy)
+{
+    u8 trainer = (side == B_SIDE_PLAYER) ? B_TRAINER_PLAYER : B_TRAINER_OPPONENT_A;
+
+    for (u8 slot = 0; slot < MAX_FIELD_POKEMON; slot++)
+    {
+        if (GetMonData(&gParties[trainer][slot], MON_DATA_SPECIES) != SPECIES_NONE
+         && GetMonData(&gParties[trainer][slot], MON_DATA_HP) > 0
+         && gTcgBattleState.slotEnergyCount[side][slot] >= minEnergy)
+            return slot;
+    }
+    return 0xFF;
+}
+
+static u8 FindPlayerEnergySlot(u8 minEnergy)
+{
+    return FindEnergySlotForSide(B_SIDE_PLAYER, minEnergy);
 }
 
 static u8 FindPlayerGustTarget(void)
@@ -853,7 +878,9 @@ bool8 ExecuteOpponentTrainerCardEffect(u16 cardId)
         {
             u16 cid = gTcgBattleState.opponentDiscardPile[i - 1];
             const struct TcgCardInfo *discInfo = GetTcgCardInfo(cid);
-            if (discInfo == NULL || discInfo->cardType != CARD_TYPE_POKEMON_BASIC || discInfo->species == SPECIES_NONE)
+            if (discInfo == NULL || discInfo->cardType != CARD_TYPE_POKEMON_BASIC
+             || discInfo->species == SPECIES_NONE
+             || cid == CARD_MYSTERIOUS_FOSSIL || cid == CARD_CLEFAIRY_DOLL)
                 continue;
             for (u8 slot = 1; slot < MAX_FIELD_POKEMON; slot++)
             {
@@ -862,6 +889,7 @@ bool8 ExecuteOpponentTrainerCardEffect(u16 cardId)
                 {
                     CreateTempMonFromCardId(&oppParty[slot], cid);
                     TcgSetFieldCardStack(B_SIDE_OPPONENT, slot, cid);
+                    TcgField_SyncSlotFromMon(B_SIDE_OPPONENT, slot);
                     if (cardId == CARD_REVIVE)
                     {
                         u16 halfHp = GetMonData(&oppParty[slot], MON_DATA_MAX_HP) / 2;
@@ -886,11 +914,22 @@ bool8 ExecuteOpponentTrainerCardEffect(u16 cardId)
         gTcgBattleState.defenderBonus[oppBattler] += 20;
         break;
     case CARD_ENERGY_REMOVAL:
-        DiscardEnergyFromSlot(B_SIDE_PLAYER, 0, 1);
+        {
+            u8 slot = FindPlayerEnergySlot(1);
+            if (slot == 0xFF)
+                return FALSE;
+            DiscardEnergyFromSlot(B_SIDE_PLAYER, slot, 1);
+        }
         break;
     case CARD_SUPER_ENERGY_REMOVAL:
-        DiscardEnergyFromSlot(B_SIDE_OPPONENT, 0, 1);
-        DiscardEnergyFromSlot(B_SIDE_PLAYER, 0, 2);
+        {
+            u8 ownSlot = FindEnergySlotForSide(B_SIDE_OPPONENT, 1);
+            u8 slot = FindPlayerEnergySlot(1);
+            if (slot == 0xFF || ownSlot == 0xFF)
+                return FALSE;
+            DiscardEnergyFromSlot(B_SIDE_OPPONENT, ownSlot, 1);
+            DiscardEnergyFromSlot(B_SIDE_PLAYER, slot, 2);
+        }
         break;
     case CARD_SWITCH:
         {
@@ -901,6 +940,8 @@ bool8 ExecuteOpponentTrainerCardEffect(u16 cardId)
             oppParty[0] = oppParty[slot];
             oppParty[slot] = tmp;
             SwapSlotEnergies(B_SIDE_OPPONENT, 0, slot);
+            TcgField_SyncSlotFromMon(B_SIDE_OPPONENT, 0);
+            TcgField_SyncSlotFromMon(B_SIDE_OPPONENT, slot);
             SyncBattlerStructFromPartyMon(oppBattler);
         }
         break;
@@ -915,6 +956,8 @@ bool8 ExecuteOpponentTrainerCardEffect(u16 cardId)
             playerParty[0] = playerParty[slot];
             playerParty[slot] = tmp;
             SwapSlotEnergies(B_SIDE_PLAYER, 0, slot);
+            TcgField_SyncSlotFromMon(B_SIDE_PLAYER, 0);
+            TcgField_SyncSlotFromMon(B_SIDE_PLAYER, slot);
             SyncBattlerStructFromPartyMon(playerBattler);
         }
         break;
@@ -931,6 +974,8 @@ bool8 ExecuteOpponentTrainerCardEffect(u16 cardId)
                 gTcgBattleState.opponentHand[gTcgBattleState.opponentHandCount++] = benchCid;
             ZeroMonData(&oppParty[slot]);
             DiscardEnergyFromSlot(B_SIDE_OPPONENT, slot, 99);
+            TcgClearFieldCardStack(B_SIDE_OPPONENT, slot);
+            TcgField_SyncSlotFromMon(B_SIDE_OPPONENT, slot);
         }
         break;
     case CARD_MR_FUJI:
@@ -943,6 +988,8 @@ bool8 ExecuteOpponentTrainerCardEffect(u16 cardId)
                 gTcgBattleState.opponentDeckRemaining[gTcgBattleState.opponentDeckRemainingCount++] = benchCid;
             ZeroMonData(&oppParty[slot]);
             DiscardEnergyFromSlot(B_SIDE_OPPONENT, slot, 99);
+            TcgClearFieldCardStack(B_SIDE_OPPONENT, slot);
+            TcgField_SyncSlotFromMon(B_SIDE_OPPONENT, slot);
         }
         break;
     case CARD_DEVOLUTION_SPRAY:
@@ -970,6 +1017,7 @@ bool8 ExecuteOpponentTrainerCardEffect(u16 cardId)
                 return FALSE;
             ApplyCardToSlotPreservingDamage(&oppParty[slot], preCard, TRUE);
             TcgPopFieldCard(B_SIDE_OPPONENT, slot);
+            TcgField_SyncSlotFromMon(B_SIDE_OPPONENT, slot);
             if (gTcgBattleState.opponentHandCount < 10)
                 gTcgBattleState.opponentHand[gTcgBattleState.opponentHandCount++] = curCard;
             if (slot == 0)
@@ -994,6 +1042,7 @@ bool8 ExecuteOpponentTrainerCardEffect(u16 cardId)
                         continue;
                     ApplyCardToSlotPreservingDamage(&oppParty[slot], handCard, TRUE);
                     TcgPushFieldCard(B_SIDE_OPPONENT, slot, handCard);
+                    TcgField_SyncSlotFromMon(B_SIDE_OPPONENT, slot);
                     for (u32 k = h; k + 1 < gTcgBattleState.opponentHandCount; k++)
                         gTcgBattleState.opponentHand[k] = gTcgBattleState.opponentHand[k + 1];
                     gTcgBattleState.opponentHand[--gTcgBattleState.opponentHandCount] = 0;
@@ -1050,7 +1099,9 @@ bool8 ExecuteOpponentTrainerCardEffect(u16 cardId)
         {
             u16 cid = gTcgBattleState.playerDiscardPile[i - 1];
             const struct TcgCardInfo *discInfo = GetTcgCardInfo(cid);
-            if (discInfo == NULL || discInfo->cardType != CARD_TYPE_POKEMON_BASIC || discInfo->species == SPECIES_NONE)
+            if (discInfo == NULL || discInfo->cardType != CARD_TYPE_POKEMON_BASIC
+             || discInfo->species == SPECIES_NONE
+             || cid == CARD_MYSTERIOUS_FOSSIL || cid == CARD_CLEFAIRY_DOLL)
                 continue;
             for (u8 slot = 1; slot < MAX_FIELD_POKEMON; slot++)
             {
@@ -1288,14 +1339,28 @@ bool8 ExecuteTrainerCardEffect(u16 cardId, u8 battler, u8 targetSlot)
         break;
 
     case CARD_ENERGY_REMOVAL:
-        DiscardEnergyFromSlot(B_SIDE_OPPONENT, 0, 1);
+        if (gTcgBattleState.slotEnergyCount[B_SIDE_OPPONENT][targetSlot] == 0)
+        {
+            PlaySE(SE_FAILURE);
+            return FALSE;
+        }
+        DiscardEnergyFromSlot(B_SIDE_OPPONENT, targetSlot, 1);
         PlaySE(SE_USE_ITEM);
         success = TRUE;
         break;
 
     case CARD_SUPER_ENERGY_REMOVAL:
-        DiscardEnergyFromSlot(B_SIDE_PLAYER, 0, 1);
-        DiscardEnergyFromSlot(B_SIDE_OPPONENT, 0, 2);
+        {
+            u8 ownSlot = FindEnergySlotForSide(B_SIDE_PLAYER, 1);
+            if (ownSlot == 0xFF
+             || gTcgBattleState.slotEnergyCount[B_SIDE_OPPONENT][targetSlot] == 0)
+            {
+                PlaySE(SE_FAILURE);
+                return FALSE;
+            }
+            DiscardEnergyFromSlot(B_SIDE_PLAYER, ownSlot, 1);
+            DiscardEnergyFromSlot(B_SIDE_OPPONENT, targetSlot, 2);
+        }
         PlaySE(SE_USE_ITEM);
         success = TRUE;
         break;
@@ -1311,6 +1376,8 @@ bool8 ExecuteTrainerCardEffect(u16 cardId, u8 battler, u8 targetSlot)
                 sPlayerParty[0] = sPlayerParty[i];
                 sPlayerParty[i] = temp;
                 SwapSlotEnergies(B_SIDE_PLAYER, 0, i);
+                TcgField_SyncSlotFromMon(B_SIDE_PLAYER, 0);
+                TcgField_SyncSlotFromMon(B_SIDE_PLAYER, i);
                 gBattleMons[battler].species = GetMonData(&sPlayerParty[0], MON_DATA_SPECIES);
                 gBattleMons[battler].hp = GetMonData(&sPlayerParty[0], MON_DATA_HP);
                 gBattleMons[battler].maxHP = GetMonData(&sPlayerParty[0], MON_DATA_MAX_HP);
@@ -1345,6 +1412,8 @@ bool8 ExecuteTrainerCardEffect(u16 cardId, u8 battler, u8 targetSlot)
                 sEnemyParty[0] = sEnemyParty[i];
                 sEnemyParty[i] = temp;
                 SwapSlotEnergies(B_SIDE_OPPONENT, 0, i);
+                TcgField_SyncSlotFromMon(B_SIDE_OPPONENT, 0);
+                TcgField_SyncSlotFromMon(B_SIDE_OPPONENT, i);
                 if (opponent < gBattlersCount)
                 {
                     gBattleMons[opponent].species = GetMonData(&sEnemyParty[0], MON_DATA_SPECIES);
@@ -1377,7 +1446,10 @@ bool8 ExecuteTrainerCardEffect(u16 cardId, u8 battler, u8 targetSlot)
         {
             u16 discCid = gTcgBattleState.playerDiscardPile[d];
             const struct TcgCardInfo *discInfo = GetTcgCardInfo(discCid);
-            if (discInfo && discInfo->cardType == CARD_TYPE_POKEMON_BASIC && discInfo->species != SPECIES_NONE)
+            if (discInfo && discInfo->cardType == CARD_TYPE_POKEMON_BASIC
+             && discInfo->species != SPECIES_NONE
+             && discCid != CARD_MYSTERIOUS_FOSSIL
+             && discCid != CARD_CLEFAIRY_DOLL)
             {
                 for (u8 slot = 1; slot < MAX_FIELD_POKEMON; slot++)
                 {
@@ -1434,6 +1506,7 @@ bool8 ExecuteTrainerCardEffect(u16 cardId, u8 battler, u8 targetSlot)
                         {
                             CreateTempMonFromCardId(&sEnemyParty[slot], cid);
                             TcgSetFieldCardStack(B_SIDE_OPPONENT, slot, cid);
+                            TcgField_SyncSlotFromMon(B_SIDE_OPPONENT, slot);
                             if (slot >= gPartiesCount[B_TRAINER_OPPONENT_A])
                                 gPartiesCount[B_TRAINER_OPPONENT_A] = slot + 1;
                             for (u32 j = i - 1; j + 1 < gTcgBattleState.opponentDiscardCount; j++)
@@ -1459,7 +1532,7 @@ bool8 ExecuteTrainerCardEffect(u16 cardId, u8 battler, u8 targetSlot)
 
     case CARD_GAMBLER:
         MovePlayerHandCardsToDeck(TcgHand_GetCount());
-        DiscardPlayerHandCards(TcgHand_GetCount());
+        ShufflePlayerDeckRemaining();
         gTcgHand.scroll = 0;
         if ((Random() & 1) == 0)
             DrawCardsToPlayerHand(8);
@@ -1488,6 +1561,8 @@ bool8 ExecuteTrainerCardEffect(u16 cardId, u8 battler, u8 targetSlot)
                     TcgHand_AddCard(benchCid);
                 ZeroMonData(&sPlayerParty[i]);
                 DiscardEnergyFromSlot(B_SIDE_PLAYER, i, 99);
+                TcgClearFieldCardStack(B_SIDE_PLAYER, i);
+                TcgField_SyncSlotFromMon(B_SIDE_PLAYER, i);
                 PlaySE(SE_SELECT);
                 success = TRUE;
             }
@@ -1551,6 +1626,7 @@ bool8 ExecuteTrainerCardEffect(u16 cardId, u8 battler, u8 targetSlot)
                     {
                         ApplyCardToSlotPreservingDamage(&sPlayerParty[i], preCard, TRUE);
                         TcgPopFieldCard(B_SIDE_PLAYER, i);
+                        TcgField_SyncSlotFromMon(B_SIDE_PLAYER, i);
                         if (TcgHand_GetCount() < TCG_HAND_MAX)
                             TcgHand_AddCard(curCard);
                         PlaySE(SE_SELECT);
@@ -1586,6 +1662,7 @@ bool8 ExecuteTrainerCardEffect(u16 cardId, u8 battler, u8 targetSlot)
 
                         ApplyCardToSlotPreservingDamage(&sPlayerParty[i], handCard, TRUE);
                         TcgPushFieldCard(B_SIDE_PLAYER, i, handCard);
+                        TcgField_SyncSlotFromMon(B_SIDE_PLAYER, i);
                         TcgHand_RemoveAt(h);
                         PlaySE(SE_SELECT);
                         success = TRUE;
@@ -1733,6 +1810,8 @@ bool8 ExecuteTrainerCardEffect(u16 cardId, u8 battler, u8 targetSlot)
                     gTcgBattleState.playerDeckRemaining[gTcgBattleState.playerDeckRemainingCount++] = benchCid;
                 ZeroMonData(&sPlayerParty[i]);
                 DiscardEnergyFromSlot(B_SIDE_PLAYER, i, 99);
+                TcgClearFieldCardStack(B_SIDE_PLAYER, i);
+                TcgField_SyncSlotFromMon(B_SIDE_PLAYER, i);
                 PlaySE(SE_SELECT);
                 success = TRUE;
             }

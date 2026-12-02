@@ -1,0 +1,658 @@
+#include "global.h"
+#include "tcg_trainer_rules.h"
+#include "tcg.h"
+#include "tcg_hand.h"
+#include "battle.h"
+#include "pokemon.h"
+#include "constants/battle.h"
+#include "constants/battle_anim.h"
+#include "constants/tcg_cards.h"
+
+enum RuleCardFilter
+{
+    RULE_FILTER_POKEMON,
+    RULE_FILTER_BASIC,
+    RULE_FILTER_BASIC_NOT_SPECIAL,
+    RULE_FILTER_EVOLUTION,
+    RULE_FILTER_COLORLESS_EVOLUTION,
+    RULE_FILTER_DARK_EVOLUTION,
+    RULE_FILTER_TRAINER,
+    RULE_FILTER_ITEM,
+    RULE_FILTER_FOSSIL,
+};
+
+#define ANIM_HEAL      B_ANIM_SIMPLE_HEAL
+#define ANIM_STAT      B_ANIM_STATS_CHANGE
+#define ANIM_ITEM      B_ANIM_HELD_ITEM_EFFECT
+#define ANIM_RESTORE   B_ANIM_RESTORE_BG
+#define ANIM_SWITCH    B_ANIM_SLIDE_OFFSCREEN
+#define ANIM_KNOCK     B_ANIM_ITEM_KNOCKOFF
+#define ANIM_PROTECT   B_ANIM_PROTECTED_ITSELF
+#define ANIM_HIT       B_ANIM_MON_HIT
+
+static bool8 TcgTrainerRules_DefaultPlayerExecute(u16 cardId, u8 battler, u8 targetSlot);
+static bool8 TcgTrainerRules_DefaultOpponentExecute(u16 cardId);
+static bool8 TcgTrainerRules_CommonCanUse(u16 cardId, u8 side);
+static bool8 TcgTrainerRules_IsValidTargetForOwner(u16 cardId, u8 ownerSide, u8 slot);
+static u8 TcgTrainerRules_FindTargetForOwner(u16 cardId, u8 ownerSide);
+
+#define TCG_TRAINER_RULE(id, target, anim) \
+    { id, target, TCG_TRAINER_CONSUME_ON_USE, anim, NULL, \
+      TcgTrainerRules_DefaultPlayerExecute, TcgTrainerRules_DefaultOpponentExecute }
+
+static const struct TcgTrainerRule sTcgTrainerRules[] =
+{
+    TCG_TRAINER_RULE(CARD_SUPER_POTION,        TCG_TRAINER_TARGET_OWN_ANY,    ANIM_HEAL),
+    TCG_TRAINER_RULE(CARD_IMAKUNI_CARD,        TCG_TRAINER_TARGET_NONE,       ANIM_STAT),
+    TCG_TRAINER_RULE(CARD_ENERGY_REMOVAL,      TCG_TRAINER_TARGET_OPP_ANY,    ANIM_KNOCK),
+    TCG_TRAINER_RULE(CARD_PROFESSOR_OAK,       TCG_TRAINER_TARGET_NONE,       ANIM_RESTORE),
+    TCG_TRAINER_RULE(CARD_FOSSIL_EXCAVATION,   TCG_TRAINER_TARGET_DECK,       ANIM_RESTORE),
+    TCG_TRAINER_RULE(CARD_POTION,              TCG_TRAINER_TARGET_OWN_ANY,    ANIM_HEAL),
+    TCG_TRAINER_RULE(CARD_GAMBLER,             TCG_TRAINER_TARGET_NONE,       ANIM_STAT),
+    TCG_TRAINER_RULE(CARD_REVIVE,              TCG_TRAINER_TARGET_DISCARD,    ANIM_HEAL),
+    TCG_TRAINER_RULE(CARD_MAX_REVIVE,          TCG_TRAINER_TARGET_DISCARD,    ANIM_HEAL),
+    TCG_TRAINER_RULE(CARD_SUPER_SCOOP_UP,      TCG_TRAINER_TARGET_OWN_BENCH,  ANIM_SWITCH),
+    TCG_TRAINER_RULE(CARD_DEVOLUTION_SPRAY,    TCG_TRAINER_TARGET_OWN_ANY,    ANIM_STAT),
+    TCG_TRAINER_RULE(CARD_ITEM_FINDER,         TCG_TRAINER_TARGET_DISCARD,    ANIM_ITEM),
+    TCG_TRAINER_RULE(CARD_CHALLENGE,           TCG_TRAINER_TARGET_NONE,       ANIM_RESTORE),
+    TCG_TRAINER_RULE(CARD_SUPER_ENERGY_REMOVAL, TCG_TRAINER_TARGET_OPP_ANY,   ANIM_KNOCK),
+    TCG_TRAINER_RULE(CARD_MOON_STONE,          TCG_TRAINER_TARGET_DECK,       ANIM_RESTORE),
+    TCG_TRAINER_RULE(CARD_DEFENDER,            TCG_TRAINER_TARGET_OWN_ACTIVE, ANIM_PROTECT),
+    TCG_TRAINER_RULE(CARD_GUST_OF_WIND,        TCG_TRAINER_TARGET_OPP_BENCH,  ANIM_SWITCH),
+    TCG_TRAINER_RULE(CARD_FULL_HEAL,           TCG_TRAINER_TARGET_OWN_ACTIVE, ANIM_HEAL),
+    TCG_TRAINER_RULE(CARD_IMPOSTER_OAKS_REVENGE, TCG_TRAINER_TARGET_HAND,     ANIM_RESTORE),
+    TCG_TRAINER_RULE(CARD_IMPOSTER_PROFESSOR_OAK, TCG_TRAINER_TARGET_HAND,    ANIM_RESTORE),
+    TCG_TRAINER_RULE(CARD_SLEEP,               TCG_TRAINER_TARGET_NONE,       ANIM_STAT),
+    TCG_TRAINER_RULE(CARD_COMPUTER_ERROR,      TCG_TRAINER_TARGET_NONE,       ANIM_RESTORE),
+    TCG_TRAINER_RULE(CARD_COMPUTER_SEARCH,     TCG_TRAINER_TARGET_DECK,       ANIM_ITEM),
+    TCG_TRAINER_RULE(CARD_DIGGER,              TCG_TRAINER_TARGET_NONE,       ANIM_HIT),
+    TCG_TRAINER_RULE(CARD_MR_FUJI,             TCG_TRAINER_TARGET_OWN_BENCH,  ANIM_SWITCH),
+    TCG_TRAINER_RULE(CARD_PLUS_POWER,          TCG_TRAINER_TARGET_OWN_ACTIVE, ANIM_STAT),
+    TCG_TRAINER_RULE(CARD_SWITCH,              TCG_TRAINER_TARGET_OWN_BENCH,  ANIM_SWITCH),
+    TCG_TRAINER_RULE(CARD_SCOOP_UP,            TCG_TRAINER_TARGET_OWN_BENCH,  ANIM_SWITCH),
+    TCG_TRAINER_RULE(CARD_POKEMON_TRADER,      TCG_TRAINER_TARGET_HAND,       ANIM_ITEM),
+    TCG_TRAINER_RULE(CARD_POKEMON_RECALL,      TCG_TRAINER_TARGET_DISCARD,    ANIM_RESTORE),
+    TCG_TRAINER_RULE(CARD_POKEDEX,             TCG_TRAINER_TARGET_DECK,       ANIM_RESTORE),
+    TCG_TRAINER_RULE(CARD_POKEMON_CENTER,      TCG_TRAINER_TARGET_NONE,       ANIM_HEAL),
+    TCG_TRAINER_RULE(CARD_POKEMON_BREEDER,     TCG_TRAINER_TARGET_OWN_ANY,    ANIM_STAT),
+    TCG_TRAINER_RULE(CARD_POKEMON_FLUTE,       TCG_TRAINER_TARGET_DISCARD,    ANIM_RESTORE),
+    TCG_TRAINER_RULE(CARD_THE_BOSSS_WAY,       TCG_TRAINER_TARGET_DECK,       ANIM_RESTORE),
+    TCG_TRAINER_RULE(CARD_GOOP_GAS_ATTACK,     TCG_TRAINER_TARGET_NONE,       ANIM_STAT),
+    TCG_TRAINER_RULE(CARD_BILL,                TCG_TRAINER_TARGET_NONE,       ANIM_RESTORE),
+    TCG_TRAINER_RULE(CARD_BILLS_TELEPORTER,    TCG_TRAINER_TARGET_NONE,       ANIM_RESTORE),
+    TCG_TRAINER_RULE(CARD_BILLS_COMPUTER,      TCG_TRAINER_TARGET_DECK,       ANIM_ITEM),
+    TCG_TRAINER_RULE(CARD_MASTER_BALL,         TCG_TRAINER_TARGET_DECK,       ANIM_ITEM),
+    TCG_TRAINER_RULE(CARD_LASS,                TCG_TRAINER_TARGET_HAND,       ANIM_RESTORE),
+    TCG_TRAINER_RULE(CARD_MAINTENANCE,         TCG_TRAINER_TARGET_HAND,       ANIM_RESTORE),
+    TCG_TRAINER_RULE(CARD_POKE_RECEIVER,       TCG_TRAINER_TARGET_DECK,       ANIM_ITEM),
+    TCG_TRAINER_RULE(CARD_NIGHTLY_GARBAGE_RUN, TCG_TRAINER_TARGET_DISCARD,    ANIM_RESTORE),
+    TCG_TRAINER_RULE(CARD_RECYCLE,             TCG_TRAINER_TARGET_DISCARD,    ANIM_RESTORE),
+    TCG_TRAINER_RULE(CARD_ROCKETS_SNEAK_ATTACK, TCG_TRAINER_TARGET_HAND,      ANIM_ITEM),
+    TCG_TRAINER_RULE(CARD_HERE_COMES_TEAM_ROCKET, TCG_TRAINER_TARGET_NONE,    ANIM_RESTORE),
+    TCG_TRAINER_RULE(CARD_THE_ROCKETS_TRAP,    TCG_TRAINER_TARGET_HAND,       ANIM_RESTORE),
+};
+
+static u8 RuleTrainerForSide(u8 side)
+{
+    return (side == B_SIDE_PLAYER) ? B_TRAINER_PLAYER : B_TRAINER_OPPONENT_A;
+}
+
+static u8 RuleHandCount(u8 side)
+{
+    return (side == B_SIDE_PLAYER) ? TcgHand_GetCount() : gTcgBattleState.opponentHandCount;
+}
+
+static u8 RuleDeckCount(u8 side)
+{
+    return (side == B_SIDE_PLAYER) ? gTcgBattleState.playerDeckRemainingCount
+                                   : gTcgBattleState.opponentDeckRemainingCount;
+}
+
+static u8 RuleDiscardCount(u8 side)
+{
+    return (side == B_SIDE_PLAYER) ? gTcgBattleState.playerDiscardCount
+                                   : gTcgBattleState.opponentDiscardCount;
+}
+
+static u16 RuleDeckCard(u8 side, u8 index)
+{
+    return (side == B_SIDE_PLAYER) ? gTcgBattleState.playerDeckRemaining[index]
+                                   : gTcgBattleState.opponentDeckRemaining[index];
+}
+
+static u16 RuleDiscardCard(u8 side, u8 index)
+{
+    return (side == B_SIDE_PLAYER) ? gTcgBattleState.playerDiscardPile[index]
+                                   : gTcgBattleState.opponentDiscardPile[index];
+}
+
+static u16 RuleHandCard(u8 side, u8 index)
+{
+    return (side == B_SIDE_PLAYER) ? TcgHand_GetCard(index)
+                                   : gTcgBattleState.opponentHand[index];
+}
+
+static bool8 RuleIsDarkEvolution(const struct TcgCardInfo *info)
+{
+    return info != NULL
+        && (info->cardType == CARD_TYPE_POKEMON_STAGE1 || info->cardType == CARD_TYPE_POKEMON_STAGE2)
+        && info->name != NULL
+        && info->name[0] == 'D' && info->name[1] == 'a' && info->name[2] == 'r'
+        && info->name[3] == 'k' && info->name[4] == ' ';
+}
+
+static bool8 RuleCardMatchesFilter(u16 cardId, u8 filter)
+{
+    const struct TcgCardInfo *info = GetTcgCardInfo(cardId);
+
+    if (info == NULL)
+        return FALSE;
+
+    switch (filter)
+    {
+    case RULE_FILTER_POKEMON:
+        return info->species != SPECIES_NONE;
+    case RULE_FILTER_BASIC:
+        return info->cardType == CARD_TYPE_POKEMON_BASIC && info->species != SPECIES_NONE;
+    case RULE_FILTER_BASIC_NOT_SPECIAL:
+        return info->cardType == CARD_TYPE_POKEMON_BASIC
+            && info->species != SPECIES_NONE
+            && cardId != CARD_MYSTERIOUS_FOSSIL
+            && cardId != CARD_CLEFAIRY_DOLL;
+    case RULE_FILTER_EVOLUTION:
+        return info->cardType == CARD_TYPE_POKEMON_STAGE1
+            || info->cardType == CARD_TYPE_POKEMON_STAGE2;
+    case RULE_FILTER_COLORLESS_EVOLUTION:
+        return (info->cardType == CARD_TYPE_POKEMON_STAGE1
+             || info->cardType == CARD_TYPE_POKEMON_STAGE2)
+            && info->energyType == ENERGY_COLORLESS;
+    case RULE_FILTER_DARK_EVOLUTION:
+        return RuleIsDarkEvolution(info);
+    case RULE_FILTER_TRAINER:
+        return info->cardType == CARD_TYPE_TRAINER_ITEM
+            || info->cardType == CARD_TYPE_TRAINER_SUPPORTER;
+    case RULE_FILTER_ITEM:
+        return info->cardType == CARD_TYPE_TRAINER_ITEM;
+    case RULE_FILTER_FOSSIL:
+        return cardId == CARD_MYSTERIOUS_FOSSIL;
+    default:
+        return FALSE;
+    }
+}
+
+static bool8 RuleDeckHas(u8 side, u8 filter)
+{
+    u8 count = RuleDeckCount(side);
+
+    for (u8 i = 0; i < count; i++)
+        if (RuleCardMatchesFilter(RuleDeckCard(side, i), filter))
+            return TRUE;
+    return FALSE;
+}
+
+static bool8 RuleTopDeckHas(u8 side, u8 topCount, u8 filter)
+{
+    u8 count = RuleDeckCount(side);
+
+    if (count > topCount)
+        count = topCount;
+
+    for (u8 i = 0; i < count; i++)
+        if (RuleCardMatchesFilter(RuleDeckCard(side, i), filter))
+            return TRUE;
+    return FALSE;
+}
+
+static bool8 RuleDiscardHas(u8 side, u8 filter)
+{
+    u8 count = RuleDiscardCount(side);
+
+    for (u8 i = 0; i < count; i++)
+        if (RuleCardMatchesFilter(RuleDiscardCard(side, i), filter))
+            return TRUE;
+    return FALSE;
+}
+
+static bool8 RuleHandHas(u8 side, u8 filter)
+{
+    u8 count = RuleHandCount(side);
+
+    for (u8 i = 0; i < count; i++)
+        if (RuleCardMatchesFilter(RuleHandCard(side, i), filter))
+            return TRUE;
+    return FALSE;
+}
+
+static bool8 RuleBenchSpace(u8 side)
+{
+    u8 trainer = RuleTrainerForSide(side);
+
+    for (u8 slot = 1; slot < MAX_FIELD_POKEMON; slot++)
+    {
+        u16 species = GetMonData(&gParties[trainer][slot], MON_DATA_SPECIES);
+        if (species == SPECIES_NONE || GetMonData(&gParties[trainer][slot], MON_DATA_HP) == 0)
+            return TRUE;
+    }
+    return FALSE;
+}
+
+static bool8 RuleActiveAlive(u8 side)
+{
+    struct Pokemon *mon = &gParties[RuleTrainerForSide(side)][0];
+    return GetMonData(mon, MON_DATA_SPECIES) != SPECIES_NONE
+        && GetMonData(mon, MON_DATA_HP) > 0;
+}
+
+static bool8 RuleHasDamagedPokemon(u8 side)
+{
+    u8 trainer = RuleTrainerForSide(side);
+
+    for (u8 slot = 0; slot < MAX_FIELD_POKEMON; slot++)
+    {
+        u16 hp = GetMonData(&gParties[trainer][slot], MON_DATA_HP);
+        u16 maxHp = GetMonData(&gParties[trainer][slot], MON_DATA_MAX_HP);
+        if (GetMonData(&gParties[trainer][slot], MON_DATA_SPECIES) != SPECIES_NONE
+         && hp > 0 && hp < maxHp)
+            return TRUE;
+    }
+    return FALSE;
+}
+
+static u8 RuleSlotEnergy(u8 side, u8 slot)
+{
+    return (side < NUM_BATTLE_SIDES && slot < PARTY_SIZE)
+        ? gTcgBattleState.slotEnergyCount[side][slot] : 0;
+}
+
+static bool8 RuleHasEnergy(u8 side)
+{
+    for (u8 slot = 0; slot < MAX_FIELD_POKEMON; slot++)
+        if (RuleSlotEnergy(side, slot) != 0)
+            return TRUE;
+    return FALSE;
+}
+
+static u16 RuleFindStage1ForBasic(u16 basicSpecies)
+{
+    for (u16 c = 1; c <= NUM_TCG_CARDS; c++)
+    {
+        const struct TcgCardInfo *info = &gTcgCards[c];
+        if (info->cardType == CARD_TYPE_POKEMON_STAGE1 && info->preEvoSpecies == basicSpecies)
+            return info->species;
+    }
+    return SPECIES_NONE;
+}
+
+static bool8 RuleHandHasStage2ForBasic(u8 side, u16 basicSpecies)
+{
+    u16 stage1 = RuleFindStage1ForBasic(basicSpecies);
+    u8 handCount;
+
+    if (stage1 == SPECIES_NONE)
+        return FALSE;
+
+    handCount = RuleHandCount(side);
+    for (u8 i = 0; i < handCount; i++)
+    {
+        const struct TcgCardInfo *evo = GetTcgCardInfo(RuleHandCard(side, i));
+        if (evo != NULL
+         && evo->cardType == CARD_TYPE_POKEMON_STAGE2
+         && evo->preEvoSpecies == stage1)
+            return TRUE;
+    }
+    return FALSE;
+}
+
+static bool8 RuleCanUseBreeder(u8 side)
+{
+    u8 trainer = RuleTrainerForSide(side);
+
+    for (u8 slot = 0; slot < MAX_FIELD_POKEMON; slot++)
+    {
+        struct Pokemon *mon = &gParties[trainer][slot];
+        u16 species = GetMonData(mon, MON_DATA_SPECIES);
+
+        if (species == SPECIES_NONE || GetMonData(mon, MON_DATA_HP) == 0)
+            continue;
+        if (RuleHandHasStage2ForBasic(side, species))
+            return TRUE;
+    }
+    return FALSE;
+}
+
+static bool8 RuleCanUseNoTarget(u16 cardId, u8 side)
+{
+    u8 other = side ^ 1;
+
+    switch (cardId)
+    {
+    case CARD_PROFESSOR_OAK:
+    case CARD_BILL:
+    case CARD_BILLS_TELEPORTER:
+    case CARD_CHALLENGE:
+    case CARD_HERE_COMES_TEAM_ROCKET:
+    case CARD_GAMBLER:
+        return RuleDeckCount(side) > 0;
+
+    case CARD_BILLS_COMPUTER:
+        return RuleDeckHas(side, RULE_FILTER_EVOLUTION);
+    case CARD_MOON_STONE:
+        return RuleDeckHas(side, RULE_FILTER_COLORLESS_EVOLUTION);
+    case CARD_THE_BOSSS_WAY:
+        return RuleDeckHas(side, RULE_FILTER_DARK_EVOLUTION);
+    case CARD_MASTER_BALL:
+        return RuleTopDeckHas(side, 7, RULE_FILTER_POKEMON);
+    case CARD_POKE_RECEIVER:
+        return RuleDeckHas(side, RULE_FILTER_BASIC);
+
+    case CARD_FOSSIL_EXCAVATION:
+        return RuleHandCount(side) < TCG_HAND_MAX
+            && (RuleDeckHas(side, RULE_FILTER_FOSSIL)
+             || RuleDiscardHas(side, RULE_FILTER_FOSSIL));
+
+    case CARD_REVIVE:
+    case CARD_MAX_REVIVE:
+        return RuleDiscardHas(side, RULE_FILTER_BASIC_NOT_SPECIAL) && RuleBenchSpace(side);
+
+    case CARD_POKEMON_FLUTE:
+        return RuleDiscardHas(other, RULE_FILTER_BASIC_NOT_SPECIAL) && RuleBenchSpace(other);
+
+    case CARD_ITEM_FINDER:
+        return RuleHandCount(side) >= 3 && RuleDiscardHas(side, RULE_FILTER_ITEM);
+
+    case CARD_COMPUTER_SEARCH:
+    case CARD_MAINTENANCE:
+        return RuleHandCount(side) >= 3 && RuleDeckCount(side) > 0;
+
+    case CARD_POKEMON_TRADER:
+        return RuleHandHas(side, RULE_FILTER_POKEMON) && RuleDeckHas(side, RULE_FILTER_POKEMON);
+
+    case CARD_POKEMON_RECALL:
+        return RuleDiscardHas(side, RULE_FILTER_EVOLUTION) && RuleDeckCount(side) < DECK_SIZE;
+
+    case CARD_NIGHTLY_GARBAGE_RUN:
+        return RuleDiscardHas(side, RULE_FILTER_POKEMON) && RuleDeckCount(side) < DECK_SIZE;
+
+    case CARD_RECYCLE:
+        return RuleDiscardCount(side) > 0 && RuleDeckCount(side) < DECK_SIZE;
+
+    case CARD_POKEMON_CENTER:
+        return RuleHasDamagedPokemon(side);
+
+    case CARD_IMAKUNI_CARD:
+        return RuleActiveAlive(side)
+            && gBattleMons[GetBattlerAtPosition(side == B_SIDE_PLAYER
+                ? B_POSITION_PLAYER_LEFT : B_POSITION_OPPONENT_LEFT)].volatiles.confusionTimer == 0;
+
+    case CARD_SLEEP:
+        return RuleActiveAlive(other)
+            && !(gBattleMons[GetBattlerAtPosition(other == B_SIDE_PLAYER
+                ? B_POSITION_PLAYER_LEFT : B_POSITION_OPPONENT_LEFT)].status1 & STATUS1_SLEEP);
+
+    case CARD_DIGGER:
+        return RuleActiveAlive(side) && RuleActiveAlive(other);
+
+    case CARD_DEFENDER:
+    case CARD_PLUS_POWER:
+        return RuleActiveAlive(side);
+
+    case CARD_COMPUTER_ERROR:
+        return RuleDeckCount(side) > 0 || RuleDeckCount(other) > 0;
+
+    case CARD_IMPOSTER_OAKS_REVENGE:
+        return RuleHandCount(side) >= 2;
+
+    case CARD_IMPOSTER_PROFESSOR_OAK:
+        return RuleHandCount(other) > 0 || RuleDeckCount(other) > 0;
+
+    case CARD_LASS:
+        return RuleHandHas(side, RULE_FILTER_TRAINER) || RuleHandHas(other, RULE_FILTER_TRAINER);
+
+    case CARD_ROCKETS_SNEAK_ATTACK:
+        return RuleHandHas(other, RULE_FILTER_TRAINER);
+
+    case CARD_THE_ROCKETS_TRAP:
+        return RuleHandCount(other) > 0;
+
+    case CARD_GOOP_GAS_ATTACK:
+        return TRUE;
+
+    case CARD_POKEMON_BREEDER:
+        return RuleCanUseBreeder(side);
+
+    default:
+        return TRUE;
+    }
+}
+
+static bool8 TcgTrainerRules_CommonCanUse(u16 cardId, u8 side)
+{
+    u8 targetType = TcgTrainerRules_TargetType(cardId);
+
+    if (cardId == CARD_SUPER_ENERGY_REMOVAL && !RuleHasEnergy(side))
+        return FALSE;
+    if (cardId == CARD_POKEMON_BREEDER)
+        return RuleCanUseBreeder(side);
+
+    switch (targetType)
+    {
+    case TCG_TRAINER_TARGET_OWN_ACTIVE:
+    case TCG_TRAINER_TARGET_OWN_BENCH:
+    case TCG_TRAINER_TARGET_OWN_ANY:
+    case TCG_TRAINER_TARGET_OPP_ACTIVE:
+    case TCG_TRAINER_TARGET_OPP_BENCH:
+    case TCG_TRAINER_TARGET_OPP_ANY:
+        return TcgTrainerRules_FindTargetForOwner(cardId, side) != 0xFF;
+    case TCG_TRAINER_TARGET_NONE:
+    case TCG_TRAINER_TARGET_DECK:
+    case TCG_TRAINER_TARGET_DISCARD:
+    case TCG_TRAINER_TARGET_HAND:
+    default:
+        return RuleCanUseNoTarget(cardId, side);
+    }
+}
+
+static bool8 TcgTrainerRules_IsValidTargetForOwner(u16 cardId, u8 ownerSide, u8 slot)
+{
+    u8 targetType = TcgTrainerRules_TargetType(cardId);
+    u8 side;
+    u8 trainer;
+    struct Pokemon *mon;
+    u16 species;
+    u16 hp;
+    const struct TcgCardInfo *info;
+
+    if (targetType == TCG_TRAINER_TARGET_NONE
+     || targetType == TCG_TRAINER_TARGET_DECK
+     || targetType == TCG_TRAINER_TARGET_DISCARD
+     || targetType == TCG_TRAINER_TARGET_HAND)
+        return FALSE;
+
+    if (targetType == TCG_TRAINER_TARGET_OWN_ACTIVE
+     || targetType == TCG_TRAINER_TARGET_OWN_BENCH
+     || targetType == TCG_TRAINER_TARGET_OWN_ANY)
+        side = ownerSide;
+    else
+        side = ownerSide ^ 1;
+
+    if (targetType == TCG_TRAINER_TARGET_OWN_ACTIVE
+     || targetType == TCG_TRAINER_TARGET_OPP_ACTIVE)
+    {
+        if (slot != 0)
+            return FALSE;
+    }
+    else if (targetType == TCG_TRAINER_TARGET_OWN_BENCH
+          || targetType == TCG_TRAINER_TARGET_OPP_BENCH)
+    {
+        if (slot == 0 || slot >= MAX_FIELD_POKEMON)
+            return FALSE;
+    }
+    else if (slot >= MAX_FIELD_POKEMON)
+    {
+        return FALSE;
+    }
+
+    trainer = RuleTrainerForSide(side);
+    mon = &gParties[trainer][slot];
+    species = GetMonData(mon, MON_DATA_SPECIES);
+    hp = GetMonData(mon, MON_DATA_HP);
+
+    if (species == SPECIES_NONE || hp == 0)
+        return FALSE;
+
+    switch (cardId)
+    {
+    case CARD_POTION:
+    case CARD_SUPER_POTION:
+        if (hp >= GetMonData(mon, MON_DATA_MAX_HP))
+            return FALSE;
+        if (cardId == CARD_SUPER_POTION && RuleSlotEnergy(side, slot) == 0)
+            return FALSE;
+        break;
+
+    case CARD_FULL_HEAL:
+        if (slot != 0)
+            return FALSE;
+        if (GetMonData(mon, MON_DATA_STATUS) == 0
+         && gBattleMons[GetBattlerAtPosition(side == B_SIDE_PLAYER
+                ? B_POSITION_PLAYER_LEFT : B_POSITION_OPPONENT_LEFT)].volatiles.confusionTimer == 0)
+            return FALSE;
+        break;
+
+    case CARD_ENERGY_REMOVAL:
+    case CARD_SUPER_ENERGY_REMOVAL:
+        if (RuleSlotEnergy(side, slot) == 0)
+            return FALSE;
+        break;
+
+    case CARD_DEVOLUTION_SPRAY:
+        info = GetTcgCardInfo(GetMonCardId(mon));
+        if (info == NULL
+         || (info->cardType != CARD_TYPE_POKEMON_STAGE1
+          && info->cardType != CARD_TYPE_POKEMON_STAGE2)
+         || info->preEvoSpecies == SPECIES_NONE)
+            return FALSE;
+        break;
+
+    case CARD_POKEMON_BREEDER:
+        info = GetTcgCardInfo(GetMonCardId(mon));
+        if (info == NULL
+         || info->cardType != CARD_TYPE_POKEMON_BASIC
+         || info->species == SPECIES_NONE
+         || !RuleHandHasStage2ForBasic(ownerSide, info->species))
+            return FALSE;
+        break;
+
+    default:
+        break;
+    }
+
+    return TRUE;
+}
+
+static u8 TcgTrainerRules_FindTargetForOwner(u16 cardId, u8 ownerSide)
+{
+    u8 targetType = TcgTrainerRules_TargetType(cardId);
+    u8 start = (targetType == TCG_TRAINER_TARGET_OWN_BENCH
+             || targetType == TCG_TRAINER_TARGET_OPP_BENCH) ? 1 : 0;
+
+    for (u8 slot = start; slot < MAX_FIELD_POKEMON; slot++)
+        if (TcgTrainerRules_IsValidTargetForOwner(cardId, ownerSide, slot))
+            return slot;
+    return 0xFF;
+}
+
+const struct TcgTrainerRule *TcgTrainerRules_Get(u16 cardId)
+{
+    for (u32 i = 0; i < ARRAY_COUNT(sTcgTrainerRules); i++)
+        if (sTcgTrainerRules[i].cardId == cardId)
+            return &sTcgTrainerRules[i];
+    return NULL;
+}
+
+u8 TcgTrainerRules_TargetType(u16 cardId)
+{
+    const struct TcgTrainerRule *rule = TcgTrainerRules_Get(cardId);
+    return rule ? rule->targetType : TCG_TRAINER_TARGET_NONE;
+}
+
+u8 TcgTrainerRules_TargetSide(u16 cardId)
+{
+    switch (TcgTrainerRules_TargetType(cardId))
+    {
+    case TCG_TRAINER_TARGET_OPP_ACTIVE:
+    case TCG_TRAINER_TARGET_OPP_BENCH:
+    case TCG_TRAINER_TARGET_OPP_ANY:
+        return B_SIDE_OPPONENT;
+    default:
+        return B_SIDE_PLAYER;
+    }
+}
+
+bool8 TcgTrainerRules_CanUse(u16 cardId, u8 side)
+{
+    const struct TcgTrainerRule *rule = TcgTrainerRules_Get(cardId);
+    const struct TcgCardInfo *info = GetTcgCardInfo(cardId);
+
+    if (rule == NULL)
+        return FALSE;
+    if (info != NULL
+     && info->cardType == CARD_TYPE_TRAINER_SUPPORTER
+     && gTcgBattleState.supporterUsedBySide[side])
+        return FALSE;
+    if (rule->canUse != NULL)
+        return rule->canUse(cardId, side);
+    return TcgTrainerRules_CommonCanUse(cardId, side);
+}
+
+bool8 TcgTrainerRules_IsValidTarget(u16 cardId, u8 slot)
+{
+    return TcgTrainerRules_IsValidTargetForOwner(cardId, B_SIDE_PLAYER, slot);
+}
+
+u8 TcgTrainerRules_FindFirstTarget(u16 cardId)
+{
+    return TcgTrainerRules_FindTargetForOwner(cardId, B_SIDE_PLAYER);
+}
+
+static bool8 TcgTrainerRules_DefaultPlayerExecute(u16 cardId, u8 battler, u8 targetSlot)
+{
+    return ExecuteTrainerCardEffect(cardId, battler, targetSlot);
+}
+
+static bool8 TcgTrainerRules_DefaultOpponentExecute(u16 cardId)
+{
+    return ExecuteOpponentTrainerCardEffect(cardId);
+}
+
+bool8 TcgTrainerRules_ExecutePlayer(u16 cardId, u8 battler, u8 targetSlot)
+{
+    const struct TcgTrainerRule *rule = TcgTrainerRules_Get(cardId);
+    if (rule == NULL || rule->executePlayer == NULL)
+        return FALSE;
+    return rule->executePlayer(cardId, battler, targetSlot);
+}
+
+bool8 TcgTrainerRules_ExecuteOpponent(u16 cardId)
+{
+    const struct TcgTrainerRule *rule = TcgTrainerRules_Get(cardId);
+    if (rule == NULL || rule->executeOpponent == NULL)
+        return FALSE;
+    return rule->executeOpponent(cardId);
+}
+
+u8 TcgTrainerRules_GetAnimation(u16 cardId)
+{
+    const struct TcgTrainerRule *rule = TcgTrainerRules_Get(cardId);
+    return rule ? rule->animationId : ANIM_STAT;
+}
+
+bool8 TcgTrainerRules_ShouldConsume(u16 cardId, bool8 success)
+{
+    const struct TcgTrainerRule *rule = TcgTrainerRules_Get(cardId);
+    if (rule == NULL)
+        return FALSE;
+    if (rule->consumePolicy == TCG_TRAINER_CONSUME_ON_USE)
+        return TRUE;
+    return success;
+}

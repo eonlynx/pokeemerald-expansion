@@ -1208,3 +1208,126 @@ Verification: syntax-only passed for all touched files; `git diff --check`
 clean. Emulator verification remains pending for this phase.
 
 Commit: `6f2e98dc98`.
+
+### 10.7 Phase 4 closure
+
+Status: **completed**. Full ROM builds remain disabled for this round;
+verification is `-fsyntax-only` plus `git diff --check`.
+
+Implemented:
+
+- New `include/tcg_trainer_rules.h` / `src/tcg_trainer_rules.c` with one
+  declarative entry for each of the 48 Trainer cards. Every entry defines:
+  - target type (`NONE`, `OWN_ACTIVE`, `OWN_BENCH`, `OWN_ANY`, `OPP_ACTIVE`,
+    `OPP_BENCH`, `OPP_ANY`, `DECK`, `DISCARD`, `HAND`);
+  - `canUse` gate (shared predicate plus card-specific resource/target checks);
+  - player and opponent execution pointers;
+  - consume policy (`ON_USE` after validation, so a coin-flip tails still
+    consumes a played card instead of returning it as a ghost);
+  - safe animation id.
+- HAND validates `TcgTrainerRules_CanUse()` before removing the card. An
+  unusable card stays in hand and shows `This card cannot be used right now!`.
+- The player target-selection UI now reads target type, side and validity from
+  the rules table. Energy Removal and Super Energy Removal use `OPP_ANY` and
+  can select the opposing Bench through `TcgBenchUi`. Gust of Wind uses
+  `OPP_BENCH`; Switch/Scoop Up/Super Scoop Up/Mr. Fuji use `OWN_BENCH`;
+  Potion/Super Potion use `OWN_ANY`; Full Heal, PlusPower and Defender use
+  `OWN_ACTIVE` without a field cursor.
+- PlusPower applies directly to the Active with no target prompt and reports
+  through `TcgMessage`.
+- Opponent Trainer selection now calls the same `canUse` gate, so the AI no
+  longer plays Potion with no damaged target, Full Heal with no condition,
+  Energy Removal with no Energy, etc.
+- `Task_TcgTrainerActivate` and `Task_OpponentTrainerCard` use the rules
+  animation, then reset BG scroll, reload the battle textbox/background and
+  refill the battle windows before continuing. This removes the dirty
+  weather/terrain/palette state left by some vanilla animations.
+- `src/data/tcg_trainer_anims.h` was reduced to the same safe animation set;
+  runtime now uses `TcgTrainerRules_GetAnimation()`.
+- Fixed concrete effect defects found during the audit:
+  - Full Heal is Active-only and requires a Special Condition/confusion.
+  - Potion/Super Potion select any damaged Pokémon; Super Potion requires an
+    attached Energy and discards one.
+  - Energy Removal/Super Energy Removal use the chosen opposing slot instead
+    of hard-coding the Active; Super Energy Removal takes its own Energy from
+    any owned slot.
+  - Switch/Gust of Wind/Devolution/Breeder/Scoop Up/Mr. Fuji now resync
+    `TcgField` and the evolution stacks after moving, devolving or removing a
+    Pokémon.
+  - Gambler shuffles the returned hand before drawing.
+  - Revive/Max Revive/Pokémon Flute exclude Mysterious Fossil and Clefairy
+    Doll.
+- Opponent Full Heal/Potion target selection now mirrors the same rules;
+  opponent Super Potion ignores targets without Energy.
+
+#### The 48 Trainer cards
+
+`Target` uses the `TcgTrainerRules` enum. `canUse` lists the extra gate beyond
+the target slot being alive. All cards consume on use after `canUse` passes.
+
+| ID | Card | Kind | Target | canUse gate | Effect / adaptation |
+|---:|:--|:--|:--|:--|:--|
+| 382 | Super Potion | Item | OWN_ANY | damaged target with Energy | Heal 40, discard 1 Energy |
+| 383 | Imakuni? | Supporter | NONE | own Active alive, not confused | Confuse own Active |
+| 384 | Energy Removal | Item | OPP_ANY | foe slot has Energy | Discard 1 Energy from chosen foe |
+| 385 | Professor Oak | Supporter | NONE | deck > 0 | Discard hand, draw 5 |
+| 386 | Fossil Excavation | Item | DECK | Fossil in deck/discard, hand space | Recover Mysterious Fossil |
+| 387 | Potion | Item | OWN_ANY | damaged target | Heal 20 |
+| 388 | Gambler | Supporter | NONE | deck > 0 | Shuffle hand into deck, draw 8/1 |
+| 389 | Revive | Item | DISCARD | Basic in discard, Bench space | Basic to Bench at half HP |
+| 390 | Max Revive | Item | DISCARD | Basic in discard, Bench space | Basic to Bench at full HP |
+| 391 | Super Scoop Up | Item | OWN_BENCH | Bench target | Coin heads: return Bench Pokémon to hand |
+| 392 | Devolution Spray | Item | OWN_ANY | evolved target | Devolve one stage, cure, return top card |
+| 393 | Item Finder | Item | DISCARD | hand >= 3, Item in discard | Discard 2, recover 1 Item |
+| 394 | Challenge! | Item | NONE | deck > 0 | Draw 2 (Pocket draw branch; bench-fill branch not exposed yet) |
+| 395 | Super Energy Rem. | Item | OPP_ANY | own Energy, foe target Energy | Discard 1 own + 2 from chosen foe |
+| 396 | Moon Stone | Item | DECK | Colorless Evolution in deck | Search Colorless Evolution |
+| 397 | Defender | Item | OWN_ACTIVE | Active alive | -20 damage from next foe attack |
+| 398 | Gust of Wind | Item | OPP_BENCH | foe Bench target | Switch foe Bench to Active |
+| 400 | Full Heal | Item | OWN_ACTIVE | Active has status/confusion | Cure all Special Conditions |
+| 401 | Imposter Revenge | Supporter | HAND | hand >= 2 | Discard 1, foe shuffles and draws 4 |
+| 402 | Imposter Prof Oak | Supporter | HAND | foe hand/deck | Foe shuffles hand, draws 5 |
+| 403 | Sleep! | Item | NONE | foe Active alive, awake | Coin heads: Asleep |
+| 404 | Computer Error | Supporter | NONE | either deck > 0 | Both draw 5, turn ends |
+| 405 | Computer Search | Item | DECK | hand >= 3, deck > 0 | Discard 2, take 1 (auto top-card adaptation) |
+| 406 | Digger | Item | NONE | both Actives alive | Coin until tails, 10 to that Active |
+| 408 | Mr. Fuji | Supporter | OWN_BENCH | Bench target | Shuffle Bench Pokémon into deck |
+| 409 | PlusPower | Item | OWN_ACTIVE | Active alive | +10 damage this turn, no target prompt |
+| 410 | Switch | Item | OWN_BENCH | Bench target | Free switch with Active |
+| 411 | Scoop Up | Item | OWN_BENCH | Bench target | Return Bench Pokémon to hand |
+| 412 | Pokémon Trader | Supporter | HAND | Pokémon in hand and deck | Swap one hand Pokémon for one deck Pokémon (auto first) |
+| 413 | Pokémon Retransfer | Item | DISCARD | Evolution in discard, deck space | Put Evolution on top of deck |
+| 414 | Pokédex | Item | DECK | deck > 0 | Reorder top 5 (auto priority adaptation) |
+| 415 | Pokémon Center | Item | NONE | any own Pokémon damaged | Heal all, discard Energy |
+| 416 | Pokémon Breeder | Supporter | OWN_ANY | Basic target + matching Stage 2 in hand | Evolve Basic directly to Stage 2 |
+| 417 | Pokémon Flute | Item | DISCARD | Basic in foe discard, foe Bench space | Place Basic on foe Bench |
+| 418 | The Boss's Way | Supporter | DECK | Dark Evolution in deck | Search Dark Evolution |
+| 419 | Goop Gas Attack | Item | NONE | always | Block Pokémon Powers for one turn |
+| 420 | Bill | Supporter | NONE | deck > 0 | Draw 2 |
+| 421 | Bill's Teleporter | Supporter | NONE | deck > 0 | Coin heads: draw 4 |
+| 422 | Bill's PC | Item | DECK | Evolution in deck | Search Evolution Pokémon |
+| 423 | Master Receiver | Item | DECK | Pokémon in deck | Top 7, take 1 Pokémon, shuffle |
+| 424 | Lass | Supporter | HAND | Trainer in either hand | Shuffle Trainer cards from both hands into decks |
+| 425 | Maintenance | Item | HAND | hand >= 3, deck > 0 | Shuffle 2 back, draw 1 |
+| 426 | Poké Receiver | Item | DECK | Basic in deck | Coin heads: search Basic |
+| 427 | Nightly Garbage Run | Item | DISCARD | Pokémon in discard, deck space | Shuffle up to 3 Pokémon back |
+| 428 | Recycle | Item | DISCARD | discard > 0, deck space | Coin heads: put a card on top |
+| 429 | Rocket Sneak Atk | Supporter | HAND | Trainer in foe hand | Shuffle 1 foe Trainer into deck |
+| 430 | Team Rocket! | Supporter | NONE | deck > 0 | Draw 2 (Pocket adaptation) |
+| 431 | The Rocket's Trap | Item | HAND | foe hand > 0 | Coin heads: shuffle 3 foe cards into deck |
+
+Outstanding simplifications are explicitly listed above: Challenge's
+bench-fill branch, Computer Search/Pokémon Trader/Pokédex automatic choice,
+Master Receiver's top-7 choice, and Bill's PC/Moon Stone/The Boss's Way/Poké
+Receiver taking the first matching card. They are functional, consume
+correctly and never fail silently; full manual selection UI is deferred to
+Phase 6.
+
+Files: `tcg_trainer_rules.c`, `tcg_trainer_rules.h`, `tcg_trainer_cards.c`,
+`battle_controller_player.c`, `battle_controller_opponent.c`, `party_menu.c`,
+`tcg_trainer_anims.h`, `tcg_battle_text.h`, `tcg.h`.
+
+Verification: syntax-only passed for all touched files; `git diff --check`
+clean. Emulator verification remains pending for this phase.
+
+Commit: `TBD`.

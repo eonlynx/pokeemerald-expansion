@@ -5,11 +5,13 @@
 #include "tcg_turn.h"
 #include "tcg_message.h"
 #include "tcg_bench_ui.h"
+#include "tcg_trainer_rules.h"
 #include "tcg_battle_text.h"
 #include "pokemon_storage_system.h"
 #include "battle.h"
 #include "battle_anim.h"
 #include "battle_arena.h"
+#include "battle_bg.h"
 #include "battle_controllers.h"
 #include "battle_dome.h"
 #include "battle_gfx_sfx_util.h"
@@ -44,7 +46,6 @@
 #include "window.h"
 #include "line_break.h"
 #include "constants/battle_anim.h"
-#include "data/tcg_trainer_anims.h"
 #include "constants/battle_move_effects.h"
 #include "constants/battle_partner.h"
 #include "constants/items.h"
@@ -432,114 +433,31 @@ static EWRAM_DATA bool8 sTcgMainActionMenu = FALSE;
 
 static bool8 Tcg_TrainerNeedsTarget(u16 cardId)
 {
-    switch (cardId)
+    switch (TcgTrainerRules_TargetType(cardId))
     {
-    case CARD_POTION:
-    case CARD_SUPER_POTION:
-    case CARD_FULL_HEAL:
-    case CARD_SWITCH:
-    case CARD_SCOOP_UP:
-    case CARD_SUPER_SCOOP_UP:
-    case CARD_MR_FUJI:
-    case CARD_GUST_OF_WIND:
-    case CARD_DEVOLUTION_SPRAY:
-    case CARD_POKEMON_BREEDER:
+    case TCG_TRAINER_TARGET_OWN_BENCH:
+    case TCG_TRAINER_TARGET_OWN_ANY:
+    case TCG_TRAINER_TARGET_OPP_BENCH:
+    case TCG_TRAINER_TARGET_OPP_ANY:
         return TRUE;
     default:
         return FALSE;
     }
 }
 
-enum {
-    TCG_TARGET_NONE,
-    TCG_TARGET_OWN_ANY,
-    TCG_TARGET_OWN_BENCH,
-    TCG_TARGET_OPP_BENCH,
-    TCG_TARGET_OWN_EVOLVED,
-    TCG_TARGET_OWN_BASIC,
-};
-
-static u8 Tcg_TrainerTargetMode(u16 cardId)
-{
-    switch (cardId)
-    {
-    case CARD_POTION:
-    case CARD_SUPER_POTION:
-    case CARD_FULL_HEAL:
-        return TCG_TARGET_OWN_ANY;
-    case CARD_SWITCH:
-    case CARD_SCOOP_UP:
-    case CARD_SUPER_SCOOP_UP:
-    case CARD_MR_FUJI:
-        return TCG_TARGET_OWN_BENCH;
-    case CARD_GUST_OF_WIND:
-        return TCG_TARGET_OPP_BENCH;
-    case CARD_DEVOLUTION_SPRAY:
-        return TCG_TARGET_OWN_EVOLVED;
-    case CARD_POKEMON_BREEDER:
-        return TCG_TARGET_OWN_BASIC;
-    default:
-        return TCG_TARGET_NONE;
-    }
-}
-
 static u8 Tcg_TrainerTargetSide(u16 cardId)
 {
-    return Tcg_TrainerTargetMode(cardId) == TCG_TARGET_OPP_BENCH ? B_SIDE_OPPONENT : B_SIDE_PLAYER;
+    return TcgTrainerRules_TargetSide(cardId);
 }
 
 static bool8 Tcg_TrainerTargetIsValid(u16 cardId, u8 slot)
 {
-    if (slot >= MAX_FIELD_POKEMON)
-        return FALSE;
-
-    u8 mode = Tcg_TrainerTargetMode(cardId);
-    u8 side = Tcg_TrainerTargetSide(cardId);
-    struct Pokemon *party = (side == B_SIDE_PLAYER) ? gParties[B_TRAINER_PLAYER] : gParties[B_TRAINER_OPPONENT_A];
-    struct Pokemon *mon = &party[slot];
-    u16 species = GetMonData(mon, MON_DATA_SPECIES);
-    u16 hp = GetMonData(mon, MON_DATA_HP);
-    if (species == SPECIES_NONE || hp == 0)
-        return FALSE;
-
-    if (mode == TCG_TARGET_OWN_BENCH || mode == TCG_TARGET_OPP_BENCH)
-        return slot > 0;
-
-    if (mode == TCG_TARGET_OWN_EVOLVED || mode == TCG_TARGET_OWN_BASIC)
-    {
-        const struct TcgCardInfo *targetInfo = GetTcgCardInfo(GetMonCardId(mon));
-        if (targetInfo == NULL)
-            return FALSE;
-        if (mode == TCG_TARGET_OWN_EVOLVED)
-            return targetInfo->cardType == CARD_TYPE_POKEMON_STAGE1 || targetInfo->cardType == CARD_TYPE_POKEMON_STAGE2;
-        return targetInfo->cardType == CARD_TYPE_POKEMON_BASIC
-            && targetInfo->species != SPECIES_NONE
-            && GetMonCardId(mon) != CARD_MYSTERIOUS_FOSSIL
-            && GetMonCardId(mon) != CARD_CLEFAIRY_DOLL;
-    }
-
-    if (cardId == CARD_POTION || cardId == CARD_SUPER_POTION)
-        return hp < GetMonData(mon, MON_DATA_MAX_HP);
-
-    if (cardId == CARD_FULL_HEAL)
-    {
-        u32 status = GetMonData(mon, MON_DATA_STATUS);
-        return status != 0 || (slot == 0 && gBattleMons[GetBattlerAtPosition(B_POSITION_PLAYER_LEFT)].volatiles.confusionTimer > 0);
-    }
-
-    return TRUE;
+    return TcgTrainerRules_IsValidTarget(cardId, slot);
 }
 
 static u8 Tcg_FindFirstTrainerTarget(u16 cardId)
 {
-    u8 mode = Tcg_TrainerTargetMode(cardId);
-    u8 start = (mode == TCG_TARGET_OWN_BENCH || mode == TCG_TARGET_OPP_BENCH) ? 1 : 0;
-    for (u8 slot = start; slot < MAX_FIELD_POKEMON; slot++)
-    {
-        if (Tcg_TrainerTargetIsValid(cardId, slot))
-            return slot;
-    }
-    return 0xFF;
+    return TcgTrainerRules_FindFirstTarget(cardId);
 }
 
 static void Tcg_ReturnPendingCardToHand(void)
@@ -718,14 +636,10 @@ static void Tcg_BuildTrainerResultMessage(u16 cardId, u8 target, const u8 *targe
         break;
     case CARD_ENERGY_REMOVAL:
     case CARD_SUPER_ENERGY_REMOVAL:
-    {
-        u8 foeNick[POKEMON_NAME_LENGTH + 1];
-        Tcg_GetSlotNickname(B_SIDE_OPPONENT, 0, foeNick);
         ptr = StringCopy(ptr, TCG_TEXT_ENERGY_REMOVED);
-        ptr = StringCopy(ptr, foeNick);
+        ptr = StringCopy(ptr, targetNick);
         ptr = StringCopy(ptr, TCG_TEXT_EXCLAMATION);
         break;
-    }
     case CARD_PLUSPOWER:
         ptr = StringCopy(ptr, targetNick);
         ptr = StringCopy(ptr, TCG_TEXT_ATTACK_ROSE);
@@ -838,7 +752,7 @@ static void Task_TcgTrainerActivate(u8 taskId)
         if (TcgMessage_IsBusy())
             return;
         gBattlerControllerFuncs[0] = PlayerBufferRunCommand;
-        BtlController_EmitBattleAnimation(0, B_COMM_TO_CONTROLLER, sTcgTrainerAnimations[cardId], 0);
+        BtlController_EmitBattleAnimation(0, B_COMM_TO_CONTROLLER, TcgTrainerRules_GetAnimation(cardId), 0);
         MarkBattlerForControllerExec(0);
         data[3] = 0;
         data[0] = 5;
@@ -846,6 +760,12 @@ static void Task_TcgTrainerActivate(u8 taskId)
     case 5:
         if (!IsBattlerMarkedForControllerExec(0) || ++data[3] > 180)
         {
+            // Trainer animations must never leave a weather/terrain background,
+            // window palette or scrolled BG behind.
+            gBattle_BG0_X = 0;
+            gBattle_BG0_Y = 0;
+            LoadBattleTextboxAndBackground();
+            FillAroundBattleWindows();
             data[0] = 2;
         }
         break;
@@ -854,7 +774,7 @@ static void Task_TcgTrainerActivate(u8 taskId)
             u8 targetSide = Tcg_TrainerTargetSide(cardId);
             u8 targetNick[POKEMON_NAME_LENGTH + 1];
             Tcg_GetSlotNickname(targetSide, target, targetNick);
-            bool8 success = ExecuteTrainerCardEffect(cardId, battler, target);
+            bool8 success = TcgTrainerRules_ExecutePlayer(cardId, battler, target);
             TcgHandleDirectFaints();
 
             for (u8 b = 0; b < gBattlersCount; b++)
@@ -887,7 +807,8 @@ static void Task_TcgTrainerActivate(u8 taskId)
             {
                 PlaySE(SE_FAILURE);
                 StringCopy(line, TCG_TEXT_NO_EFFECT);
-                Tcg_ReturnPendingCardToHand();
+                if (!TcgTrainerRules_ShouldConsume(cardId, FALSE))
+                    Tcg_ReturnPendingCardToHand();
             }
             else
             {
@@ -939,7 +860,7 @@ static void Tcg_StartTrainerCardFlow(enum BattlerId battler)
     u16 cardId = gTcgBattleState.pendingTrainerCard;
     const struct TcgCardInfo *cardInfo = GetTcgCardInfo(cardId);
 
-    if (cardInfo == NULL)
+    if (cardInfo == NULL || !TcgTrainerRules_CanUse(cardId, B_SIDE_PLAYER))
     {
         Tcg_TrainerCannotBeUsed(battler);
         return;
