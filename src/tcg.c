@@ -697,6 +697,32 @@ void EnsureStarterDeckCardsInBag(void)
     // the player's collection and deck live in the Bag and SaveBlock1 decks.
 }
 
+// TCG Pocket is a one-Active-per-side game. The engine must always run as a
+// two-battler singles battle; the Bench is TCG state, never engine battlers.
+// This is the single format invariant of the port. Link and recorded battles
+// use the vanilla protocol and are outside the TCG format.
+void TcgBattle_NormalizeFormat(void)
+{
+    if (gBattleTypeFlags & (BATTLE_TYPE_LINK | BATTLE_TYPE_RECORDED_LINK | BATTLE_TYPE_RECORDED))
+        return;
+
+    gBattleTypeFlags &= ~(BATTLE_TYPE_DOUBLE
+                        | BATTLE_TYPE_MULTI
+                        | BATTLE_TYPE_INGAME_PARTNER
+                        | BATTLE_TYPE_TWO_OPPONENTS);
+
+    gBattlersCount = 2;
+    gBattlerPositions[B_BATTLER_0] = B_POSITION_PLAYER_LEFT;
+    gBattlerPositions[B_BATTLER_1] = B_POSITION_OPPONENT_LEFT;
+    gBattlerPositions[B_BATTLER_2] = B_POSITION_ABSENT;
+    gBattlerPositions[B_BATTLER_3] = B_POSITION_ABSENT;
+    gBattlerPartyIndexes[B_BATTLER_0] = 0;
+    gBattlerPartyIndexes[B_BATTLER_1] = 0;
+    gBattlerPartyIndexes[B_BATTLER_2] = 0;
+    gBattlerPartyIndexes[B_BATTLER_3] = 0;
+    gAbsentBattlerFlags = 0;
+}
+
 void InitTcgBattleState(void)
 {
     memset(&gTcgBattleState, 0, sizeof(gTcgBattleState));

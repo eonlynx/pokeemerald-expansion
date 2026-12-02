@@ -510,6 +510,10 @@ static void CB2_InitBattleInternal(void)
 {
     s32 i;
 
+    // TCG Pocket is strictly 1v1. Normalize the format before any battle
+    // subsystem (BG, controllers, party IDs, intro) observes the flags.
+    TcgBattle_NormalizeFormat();
+
     SetHBlankCallback(NULL);
     SetVBlankCallback(NULL);
 
@@ -604,8 +608,6 @@ static void CB2_InitBattleInternal(void)
         if (!(gBattleTypeFlags & (BATTLE_TYPE_LEGENDARY | BATTLE_TYPE_PYRAMID | BATTLE_TYPE_PIKE)))
             SetWildMonHeldItem();
         TryFormChange(&gParties[B_TRAINER_OPPONENT_A][0], FORM_CHANGE_BEGIN_WILD_ENCOUNTER, B_TRAINER_OPPONENT_A);
-        if (IsDoubleBattle())
-            TryFormChange(&gParties[B_TRAINER_OPPONENT_A][1], FORM_CHANGE_BEGIN_WILD_ENCOUNTER, B_TRAINER_OPPONENT_A);
     }
 
     for (enum BattleTrainer trainer = B_TRAINER_PLAYER; trainer < MAX_BATTLE_TRAINERS; trainer++)
@@ -2760,6 +2762,12 @@ static void BattleStartClearSetData(void)
     TurnValuesCleanUp(FALSE);
     memset(&gSpecialStatuses, 0, sizeof(gSpecialStatuses));
     InitTcgBattleState();
+
+    if (!(gBattleTypeFlags & (BATTLE_TYPE_LINK | BATTLE_TYPE_RECORDED_LINK | BATTLE_TYPE_RECORDED)))
+    {
+        assertf(gBattlersCount == 2, "TCG battle must use two battlers (got %d)", gBattlersCount);
+        assertf(!IsDoubleBattle(), "TCG battle must be singles");
+    }
 
     memset(&gFieldTimers, 0, sizeof(gFieldTimers));
     memset(&gSideStatuses, 0, sizeof(gSideStatuses));

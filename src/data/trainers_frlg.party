@@ -8567,7 +8567,7 @@ Class: Twins Frlg
 Pic: Twins Frlg
 Gender: Male
 Music: Cute
-Double Battle: Yes
+Double Battle: No
 AI: Check Bad Move
 
 Clefairy
@@ -8584,7 +8584,7 @@ Class: Cool Couple Frlg
 Pic: Cool Couple Frlg
 Gender: Male
 Music: Serious
-Double Battle: Yes
+Double Battle: No
 AI: Check Bad Move / Try To Faint / Check Viability
 
 Nidoqueen
@@ -8609,7 +8609,7 @@ Class: Young Couple Frlg
 Pic: Young Couple Frlg
 Gender: Male
 Music: Cute
-Double Battle: Yes
+Double Battle: No
 AI: Check Bad Move
 
 Nidoran M
@@ -8626,7 +8626,7 @@ Class: Twins Frlg
 Pic: Twins Frlg
 Gender: Male
 Music: Cute
-Double Battle: Yes
+Double Battle: No
 AI: Check Bad Move
 
 Charmander
@@ -8643,7 +8643,7 @@ Class: Crush Kin Frlg
 Pic: Crush Kin Frlg
 Gender: Male
 Music: Serious
-Double Battle: Yes
+Double Battle: No
 AI: Check Bad Move
 
 Hitmonchan @ Black Belt
@@ -8660,7 +8660,7 @@ Class: Young Couple Frlg
 Pic: Young Couple Frlg
 Gender: Male
 Music: Cute
-Double Battle: Yes
+Double Battle: No
 AI: Check Bad Move
 
 Rapidash
@@ -8677,7 +8677,7 @@ Class: Sis And Bro Frlg
 Pic: Sis And Bro Frlg
 Gender: Male
 Music: Serious
-Double Battle: Yes
+Double Battle: No
 AI: Check Bad Move
 
 Goldeen
@@ -8694,7 +8694,7 @@ Class: Sis And Bro Frlg
 Pic: Sis And Bro Frlg
 Gender: Male
 Music: Serious
-Double Battle: Yes
+Double Battle: No
 AI: Check Bad Move
 
 Seadra
@@ -9284,7 +9284,7 @@ Class: Twins Frlg
 Pic: Twins Frlg
 Gender: Male
 Music: Cute
-Double Battle: Yes
+Double Battle: No
 AI: Check Bad Move
 
 Clefairy
@@ -9830,7 +9830,7 @@ Class: Crush Kin Frlg
 Pic: Crush Kin Frlg
 Gender: Male
 Music: Serious
-Double Battle: Yes
+Double Battle: No
 AI: Check Bad Move
 
 Machoke @ Black Belt
@@ -9893,7 +9893,7 @@ Class: Twins Frlg
 Pic: Twins Frlg
 Gender: Male
 Music: Cute
-Double Battle: Yes
+Double Battle: No
 AI: Check Bad Move
 
 Clefairy
@@ -10182,7 +10182,7 @@ Class: Sis And Bro Frlg
 Pic: Sis And Bro Frlg
 Gender: Male
 Music: Serious
-Double Battle: Yes
+Double Battle: No
 AI: Check Bad Move
 
 Poliwhirl
@@ -10246,7 +10246,7 @@ Class: Twins Frlg
 Pic: Twins Frlg
 Gender: Male
 Music: Cute
-Double Battle: Yes
+Double Battle: No
 AI: Check Bad Move
 
 Pikachu
@@ -10407,7 +10407,7 @@ Class: Young Couple Frlg
 Pic: Young Couple Frlg
 Gender: Male
 Music: Cute
-Double Battle: Yes
+Double Battle: No
 AI: Check Bad Move
 
 Golduck
@@ -10742,7 +10742,7 @@ Pic: Cool Couple Frlg
 Gender: Male
 Music: Serious
 Items: Full Restore / Full Restore
-Double Battle: Yes
+Double Battle: No
 AI: Check Bad Move / Try To Faint / Check Viability
 
 Miltank
@@ -12118,7 +12118,7 @@ Class: Crush Kin Frlg
 Pic: Crush Kin Frlg
 Gender: Male
 Music: Serious
-Double Battle: Yes
+Double Battle: No
 AI: Check Bad Move
 
 Hitmonchan @ Black Belt
@@ -12135,7 +12135,7 @@ Class: Crush Kin Frlg
 Pic: Crush Kin Frlg
 Gender: Male
 Music: Serious
-Double Battle: Yes
+Double Battle: No
 AI: Check Bad Move
 
 Hitmonchan @ Black Belt
@@ -12152,7 +12152,7 @@ Class: Crush Kin Frlg
 Pic: Crush Kin Frlg
 Gender: Male
 Music: Serious
-Double Battle: Yes
+Double Battle: No
 AI: Check Bad Move
 
 Hitmonchan @ Black Belt
@@ -12430,7 +12430,7 @@ Class: Sis And Bro Frlg
 Pic: Sis And Bro Frlg
 Gender: Male
 Music: Serious
-Double Battle: Yes
+Double Battle: No
 AI: Check Bad Move
 
 Seadra
@@ -12447,7 +12447,7 @@ Class: Sis And Bro Frlg
 Pic: Sis And Bro Frlg
 Gender: Male
 Music: Serious
-Double Battle: Yes
+Double Battle: No
 AI: Check Bad Move
 
 Seadra
@@ -12613,7 +12613,7 @@ Class: Crush Kin Frlg
 Pic: Crush Kin Frlg
 Gender: Male
 Music: Serious
-Double Battle: Yes
+Double Battle: No
 AI: Check Bad Move
 
 Machoke @ Black Belt
@@ -12630,7 +12630,7 @@ Class: Crush Kin Frlg
 Pic: Crush Kin Frlg
 Gender: Male
 Music: Serious
-Double Battle: Yes
+Double Battle: No
 AI: Check Bad Move
 
 Machamp @ Black Belt
@@ -12668,7 +12668,7 @@ Class: Twins Frlg
 Pic: Twins Frlg
 Gender: Male
 Music: Cute
-Double Battle: Yes
+Double Battle: No
 AI: Check Bad Move
 
 Clefairy
@@ -12740,7 +12740,7 @@ Class: Young Couple Frlg
 Pic: Young Couple Frlg
 Gender: Male
 Music: Cute
-Double Battle: Yes
+Double Battle: No
 AI: Check Bad Move
 
 Nidorina
@@ -12757,7 +12757,7 @@ Class: Young Couple Frlg
 Pic: Young Couple Frlg
 Gender: Male
 Music: Cute
-Double Battle: Yes
+Double Battle: No
 AI: Check Bad Move
 
 Nidoking
@@ -13257,7 +13257,7 @@ Pic: Cool Couple Frlg
 Gender: Male
 Music: Serious
 Items: Full Restore / Full Restore
-Double Battle: Yes
+Double Battle: No
 AI: Check Bad Move / Try To Faint / Check Viability
 
 Miltank

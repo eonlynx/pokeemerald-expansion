@@ -25,6 +25,7 @@
 #include "string_util.h"
 #include "sound.h"
 #include "task.h"
+#include "tcg.h"
 #include "test_runner.h"
 #include "text.h"
 #include "trainer.h"
@@ -167,6 +168,9 @@ void InitBattleControllers(void)
 {
     s32 i;
 
+    // Enforce the TCG singles format before controllers and party IDs are set.
+    TcgBattle_NormalizeFormat();
+
     if (!(gBattleTypeFlags & BATTLE_TYPE_RECORDED))
         RecordedBattle_Init(B_RECORD_MODE_RECORDING);
     else
@@ -176,6 +180,9 @@ void InitBattleControllers(void)
         RecordedBattle_SaveParties();
 
     InitBtlControllersInternal();
+
+    if (!(gBattleTypeFlags & (BATTLE_TYPE_LINK | BATTLE_TYPE_RECORDED_LINK | BATTLE_TYPE_RECORDED)))
+        assertf(gBattlersCount == 2, "TCG battle must use two battlers (got %d)", gBattlersCount);
 
     SetBattlePartyIds();
 

@@ -247,6 +247,7 @@ u16 GetCardQuantityInBag(u16 cardId);
 u16 CountCardIdInDeck(const struct TcgDeck *deck, u16 cardId);
 bool8 ValidateDeck(const struct TcgDeck *deck);
 void InitTcgSaveData(void);
+void TcgBattle_NormalizeFormat(void);
 void InitTcgBattleState(void);
 void BeginTcgTurn(u8 side);
 void GenerateTurnEnergy(u8 side);

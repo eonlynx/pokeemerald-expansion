@@ -930,7 +930,7 @@ Class: Interviewer
 Pic: Interviewer
 Gender: Male
 Music: Interviewer
-Double Battle: Yes
+Double Battle: No
 AI: Check Bad Move
 
 Magnemite
@@ -947,7 +947,7 @@ Class: Interviewer
 Pic: Interviewer
 Gender: Male
 Music: Interviewer
-Double Battle: Yes
+Double Battle: No
 AI: Check Bad Move
 
 Magnemite
@@ -964,7 +964,7 @@ Class: Interviewer
 Pic: Interviewer
 Gender: Male
 Music: Interviewer
-Double Battle: Yes
+Double Battle: No
 AI: Check Bad Move
 
 Magneton
@@ -981,7 +981,7 @@ Class: Interviewer
 Pic: Interviewer
 Gender: Male
 Music: Interviewer
-Double Battle: Yes
+Double Battle: No
 AI: Check Bad Move
 
 Magneton
@@ -998,7 +998,7 @@ Class: Interviewer
 Pic: Interviewer
 Gender: Male
 Music: Interviewer
-Double Battle: Yes
+Double Battle: No
 AI: Check Bad Move
 
 Magneton
@@ -1015,7 +1015,7 @@ Class: Interviewer
 Pic: Interviewer
 Gender: Male
 Music: Interviewer
-Double Battle: Yes
+Double Battle: No
 AI: Check Bad Move
 
 Magneton
@@ -5041,7 +5041,7 @@ Pic: Leader Tate And Liza
 Gender: Male
 Music: Female
 Items: Hyper Potion / Hyper Potion / Hyper Potion / Hyper Potion
-Double Battle: Yes
+Double Battle: No
 AI: Basic Trainer
 
 Claydol
@@ -5349,7 +5349,7 @@ Class: Sr And Jr
 Pic: Sr And Jr
 Gender: Male
 Music: Twins
-Double Battle: Yes
+Double Battle: No
 AI: Check Bad Move
 
 Spinda
@@ -5374,7 +5374,7 @@ Class: Sr And Jr
 Pic: Sr And Jr
 Gender: Male
 Music: Twins
-Double Battle: Yes
+Double Battle: No
 AI: Check Bad Move
 
 Zigzagoon
@@ -5398,7 +5398,7 @@ Class: Sr And Jr
 Pic: Sr And Jr
 Gender: Male
 Music: Twins
-Double Battle: Yes
+Double Battle: No
 AI: Check Bad Move
 
 Zigzagoon
@@ -5422,7 +5422,7 @@ Class: Sr And Jr
 Pic: Sr And Jr
 Gender: Male
 Music: Twins
-Double Battle: Yes
+Double Battle: No
 AI: Check Bad Move
 
 Zigzagoon
@@ -5446,7 +5446,7 @@ Class: Sr And Jr
 Pic: Sr And Jr
 Gender: Male
 Music: Twins
-Double Battle: Yes
+Double Battle: No
 AI: Check Bad Move
 
 Linoone
@@ -5470,7 +5470,7 @@ Class: Sr And Jr
 Pic: Sr And Jr
 Gender: Male
 Music: Twins
-Double Battle: Yes
+Double Battle: No
 AI: Check Bad Move
 
 Linoone
@@ -8771,7 +8771,7 @@ Class: Twins
 Pic: Twins
 Gender: Male
 Music: Twins
-Double Battle: Yes
+Double Battle: No
 AI: Check Bad Move
 
 Plusle
@@ -8788,7 +8788,7 @@ Class: Twins
 Pic: Twins
 Gender: Male
 Music: Twins
-Double Battle: Yes
+Double Battle: No
 AI: Check Bad Move
 
 Plusle
@@ -8805,7 +8805,7 @@ Class: Twins
 Pic: Twins
 Gender: Male
 Music: Twins
-Double Battle: Yes
+Double Battle: No
 AI: Check Bad Move
 
 Seedot
@@ -8822,7 +8822,7 @@ Class: Twins
 Pic: Twins
 Gender: Male
 Music: Twins
-Double Battle: Yes
+Double Battle: No
 AI: Check Bad Move
 
 Beautifly
@@ -8839,7 +8839,7 @@ Class: Twins
 Pic: Twins
 Gender: Male
 Music: Twins
-Double Battle: Yes
+Double Battle: No
 AI: Check Bad Move
 
 Plusle
@@ -8856,7 +8856,7 @@ Class: Twins
 Pic: Twins
 Gender: Male
 Music: Twins
-Double Battle: Yes
+Double Battle: No
 AI: Check Bad Move
 
 Duskull
@@ -8877,7 +8877,7 @@ Class: Twins
 Pic: Twins
 Gender: Male
 Music: Twins
-Double Battle: Yes
+Double Battle: No
 AI: Check Bad Move
 
 Plusle
@@ -8894,7 +8894,7 @@ Class: Twins
 Pic: Twins
 Gender: Male
 Music: Twins
-Double Battle: Yes
+Double Battle: No
 AI: Check Bad Move
 
 Plusle
@@ -8919,7 +8919,7 @@ Class: Twins
 Pic: Twins
 Gender: Male
 Music: Twins
-Double Battle: Yes
+Double Battle: No
 AI: Check Bad Move
 
 Plusle
@@ -11736,7 +11736,7 @@ Class: Young Couple
 Pic: Young Couple
 Gender: Male
 Music: Girl
-Double Battle: Yes
+Double Battle: No
 AI: Check Bad Move
 
 Delcatty
@@ -11753,7 +11753,7 @@ Class: Young Couple
 Pic: Young Couple
 Gender: Male
 Music: Girl
-Double Battle: Yes
+Double Battle: No
 AI: Check Bad Move
 
 Luvdisc
@@ -11770,7 +11770,7 @@ Class: Young Couple
 Pic: Young Couple
 Gender: Male
 Music: Girl
-Double Battle: Yes
+Double Battle: No
 AI: Check Bad Move
 
 Volbeat
@@ -11787,7 +11787,7 @@ Class: Young Couple
 Pic: Young Couple
 Gender: Male
 Music: Girl
-Double Battle: Yes
+Double Battle: No
 AI: Check Bad Move
 
 Volbeat
@@ -11804,7 +11804,7 @@ Class: Young Couple
 Pic: Young Couple
 Gender: Male
 Music: Girl
-Double Battle: Yes
+Double Battle: No
 AI: Check Bad Move
 
 Volbeat
@@ -11821,7 +11821,7 @@ Class: Young Couple
 Pic: Young Couple
 Gender: Male
 Music: Girl
-Double Battle: Yes
+Double Battle: No
 AI: Check Bad Move
 
 Volbeat
@@ -11838,7 +11838,7 @@ Class: Young Couple
 Pic: Young Couple
 Gender: Male
 Music: Girl
-Double Battle: Yes
+Double Battle: No
 AI: Check Bad Move
 
 Volbeat
@@ -12580,7 +12580,7 @@ Class: Twins
 Pic: Twins
 Gender: Male
 Music: Twins
-Double Battle: Yes
+Double Battle: No
 AI: Check Bad Move
 
 Spinda
@@ -12597,7 +12597,7 @@ Class: Sr And Jr
 Pic: Sr And Jr
 Gender: Male
 Music: Twins
-Double Battle: Yes
+Double Battle: No
 AI: Check Bad Move
 
 Swablu
@@ -12622,7 +12622,7 @@ Class: Sr And Jr
 Pic: Sr And Jr
 Gender: Male
 Music: Twins
-Double Battle: Yes
+Double Battle: No
 AI: Check Bad Move
 
 Roselia
@@ -12647,7 +12647,7 @@ Class: Young Couple
 Pic: Young Couple
 Gender: Male
 Music: Girl
-Double Battle: Yes
+Double Battle: No
 AI: Check Bad Move
 
 Dustox
@@ -12672,7 +12672,7 @@ Class: Old Couple
 Pic: Old Couple
 Gender: Male
 Music: Intense
-Double Battle: Yes
+Double Battle: No
 AI: Basic Trainer
 
 Medicham
@@ -12697,7 +12697,7 @@ Class: Old Couple
 Pic: Old Couple
 Gender: Male
 Music: Intense
-Double Battle: Yes
+Double Battle: No
 AI: Basic Trainer
 
 Medicham
@@ -12722,7 +12722,7 @@ Class: Old Couple
 Pic: Old Couple
 Gender: Male
 Music: Intense
-Double Battle: Yes
+Double Battle: No
 AI: Basic Trainer
 
 Medicham
@@ -12747,7 +12747,7 @@ Class: Old Couple
 Pic: Old Couple
 Gender: Male
 Music: Intense
-Double Battle: Yes
+Double Battle: No
 AI: Check Bad Move / Try To Faint / Force Setup First Turn
 
 Medicham
@@ -12772,7 +12772,7 @@ Class: Old Couple
 Pic: Old Couple
 Gender: Male
 Music: Intense
-Double Battle: Yes
+Double Battle: No
 AI: Basic Trainer
 
 Medicham
@@ -12797,7 +12797,7 @@ Class: Sis And Bro
 Pic: Sis And Bro
 Gender: Male
 Music: Swimmer
-Double Battle: Yes
+Double Battle: No
 AI: Check Bad Move
 
 Azumarill
@@ -12814,7 +12814,7 @@ Class: Sis And Bro
 Pic: Sis And Bro
 Gender: Male
 Music: Swimmer
-Double Battle: Yes
+Double Battle: No
 AI: Check Bad Move
 
 Chinchou
@@ -12831,7 +12831,7 @@ Class: Sis And Bro
 Pic: Sis And Bro
 Gender: Male
 Music: Swimmer
-Double Battle: Yes
+Double Battle: No
 AI: Check Bad Move
 
 Chinchou
@@ -12848,7 +12848,7 @@ Class: Sis And Bro
 Pic: Sis And Bro
 Gender: Male
 Music: Swimmer
-Double Battle: Yes
+Double Battle: No
 AI: Check Bad Move
 
 Lanturn
@@ -12865,7 +12865,7 @@ Class: Sis And Bro
 Pic: Sis And Bro
 Gender: Male
 Music: Swimmer
-Double Battle: Yes
+Double Battle: No
 AI: Check Bad Move
 
 Lanturn
@@ -12882,7 +12882,7 @@ Class: Sis And Bro
 Pic: Sis And Bro
 Gender: Male
 Music: Swimmer
-Double Battle: Yes
+Double Battle: No
 AI: Check Bad Move
 
 Lanturn
@@ -12899,7 +12899,7 @@ Class: Sis And Bro
 Pic: Sis And Bro
 Gender: Male
 Music: Swimmer
-Double Battle: Yes
+Double Battle: No
 AI: Check Bad Move
 
 Goldeen
@@ -14164,7 +14164,7 @@ Pic: Leader Roxanne
 Gender: Female
 Music: Female
 Items: Full Restore / Full Restore / Full Restore
-Double Battle: Yes
+Double Battle: No
 AI: Basic Trainer
 
 Golem
@@ -14206,7 +14206,7 @@ Pic: Leader Roxanne
 Gender: Female
 Music: Female
 Items: Full Restore / Full Restore / Full Restore
-Double Battle: Yes
+Double Battle: No
 AI: Basic Trainer
 
 Omanyte
@@ -14256,7 +14256,7 @@ Pic: Leader Roxanne
 Gender: Female
 Music: Female
 Items: Full Restore / Full Restore / Full Restore
-Double Battle: Yes
+Double Battle: No
 AI: Basic Trainer
 
 Omastar
@@ -14306,7 +14306,7 @@ Pic: Leader Roxanne
 Gender: Female
 Music: Female
 Items: Full Restore / Full Restore / Full Restore
-Double Battle: Yes
+Double Battle: No
 AI: Basic Trainer
 
 Aerodactyl
@@ -14364,7 +14364,7 @@ Pic: Leader Brawly
 Gender: Male
 Music: Male
 Items: Full Restore / Full Restore / Full Restore
-Double Battle: Yes
+Double Battle: No
 AI: Basic Trainer
 
 Machamp @ Sitrus Berry
@@ -14406,7 +14406,7 @@ Pic: Leader Brawly
 Gender: Male
 Music: Male
 Items: Full Restore / Full Restore / Full Restore
-Double Battle: Yes
+Double Battle: No
 AI: Basic Trainer
 
 Machamp @ Sitrus Berry
@@ -14448,7 +14448,7 @@ Pic: Leader Brawly
 Gender: Male
 Music: Male
 Items: Full Restore / Full Restore / Full Restore
-Double Battle: Yes
+Double Battle: No
 AI: Basic Trainer
 
 Hitmonchan
@@ -14498,7 +14498,7 @@ Pic: Leader Brawly
 Gender: Male
 Music: Male
 Items: Full Restore / Full Restore / Full Restore
-Double Battle: Yes
+Double Battle: No
 AI: Basic Trainer
 
 Hitmonlee
@@ -14556,7 +14556,7 @@ Pic: Leader Wattson
 Gender: Male
 Music: Male
 Items: Full Restore / Full Restore / Full Restore
-Double Battle: Yes
+Double Battle: No
 AI: Basic Trainer
 
 Mareep
@@ -14598,7 +14598,7 @@ Pic: Leader Wattson
 Gender: Male
 Music: Male
 Items: Full Restore / Full Restore / Full Restore
-Double Battle: Yes
+Double Battle: No
 AI: Basic Trainer
 
 Pikachu
@@ -14648,7 +14648,7 @@ Pic: Leader Wattson
 Gender: Male
 Music: Male
 Items: Full Restore / Full Restore / Full Restore
-Double Battle: Yes
+Double Battle: No
 AI: Basic Trainer
 
 Raichu
@@ -14698,7 +14698,7 @@ Pic: Leader Wattson
 Gender: Male
 Music: Male
 Items: Full Restore / Full Restore / Full Restore
-Double Battle: Yes
+Double Battle: No
 AI: Basic Trainer
 
 Electabuzz
@@ -14756,7 +14756,7 @@ Pic: Leader Flannery
 Gender: Female
 Music: Female
 Items: Full Restore / Full Restore / Full Restore
-Double Battle: Yes
+Double Battle: No
 AI: Basic Trainer
 
 Magcargo @ White Herb
@@ -14798,7 +14798,7 @@ Pic: Leader Flannery
 Gender: Female
 Music: Female
 Items: Full Restore / Full Restore / Full Restore
-Double Battle: Yes
+Double Battle: No
 AI: Basic Trainer
 
 Growlithe
@@ -14848,7 +14848,7 @@ Pic: Leader Flannery
 Gender: Female
 Music: Female
 Items: Full Restore / Full Restore / Full Restore
-Double Battle: Yes
+Double Battle: No
 AI: Basic Trainer
 
 Houndour
@@ -14906,7 +14906,7 @@ Pic: Leader Flannery
 Gender: Female
 Music: Female
 Items: Full Restore / Full Restore / Full Restore
-Double Battle: Yes
+Double Battle: No
 AI: Basic Trainer
 
 Arcanine
@@ -14964,7 +14964,7 @@ Pic: Leader Norman
 Gender: Male
 Music: Male
 Items: Full Restore / Full Restore / Full Restore
-Double Battle: Yes
+Double Battle: No
 AI: Basic Trainer
 
 Chansey
@@ -15006,7 +15006,7 @@ Pic: Leader Norman
 Gender: Male
 Music: Male
 Items: Full Restore / Full Restore / Full Restore
-Double Battle: Yes
+Double Battle: No
 AI: Basic Trainer
 
 Slaking @ Sitrus Berry
@@ -15056,7 +15056,7 @@ Pic: Leader Norman
 Gender: Male
 Music: Male
 Items: Full Restore / Full Restore / Full Restore
-Double Battle: Yes
+Double Battle: No
 AI: Basic Trainer
 
 Slaking @ Sitrus Berry
@@ -15106,7 +15106,7 @@ Pic: Leader Norman
 Gender: Male
 Music: Male
 Items: Full Restore / Full Restore / Full Restore
-Double Battle: Yes
+Double Battle: No
 AI: Basic Trainer
 
 Slaking @ Sitrus Berry
@@ -15164,7 +15164,7 @@ Pic: Leader Winona
 Gender: Female
 Music: Female
 Items: Full Restore / Full Restore / Full Restore
-Double Battle: Yes
+Double Battle: No
 AI: Basic Trainer / Risky
 
 Dratini @ Sitrus Berry
@@ -15214,7 +15214,7 @@ Pic: Leader Winona
 Gender: Female
 Music: Female
 Items: Full Restore / Full Restore / Full Restore
-Double Battle: Yes
+Double Battle: No
 AI: Basic Trainer / Risky
 
 Hoothoot
@@ -15272,7 +15272,7 @@ Pic: Leader Winona
 Gender: Female
 Music: Female
 Items: Full Restore / Full Restore / Full Restore
-Double Battle: Yes
+Double Battle: No
 AI: Basic Trainer / Risky
 
 Noctowl
@@ -15330,7 +15330,7 @@ Pic: Leader Winona
 Gender: Female
 Music: Female
 Items: Full Restore / Full Restore / Full Restore
-Double Battle: Yes
+Double Battle: No
 AI: Basic Trainer / Risky
 
 Noctowl
@@ -15388,7 +15388,7 @@ Pic: Leader Tate And Liza
 Gender: Male
 Music: Female
 Items: Full Restore / Full Restore / Full Restore
-Double Battle: Yes
+Double Battle: No
 AI: Basic Trainer
 
 Slowpoke
@@ -15438,7 +15438,7 @@ Pic: Leader Tate And Liza
 Gender: Male
 Music: Female
 Items: Full Restore / Full Restore / Full Restore
-Double Battle: Yes
+Double Battle: No
 AI: Basic Trainer
 
 Drowzee
@@ -15496,7 +15496,7 @@ Pic: Leader Tate And Liza
 Gender: Male
 Music: Female
 Items: Full Restore / Full Restore / Full Restore
-Double Battle: Yes
+Double Battle: No
 AI: Basic Trainer
 
 Hypno
@@ -15554,7 +15554,7 @@ Pic: Leader Tate And Liza
 Gender: Male
 Music: Female
 Items: Full Restore / Full Restore / Full Restore
-Double Battle: Yes
+Double Battle: No
 AI: Basic Trainer
 
 Hypno
@@ -15612,7 +15612,7 @@ Pic: Leader Juan
 Gender: Male
 Music: Male
 Items: Full Restore / Full Restore / Full Restore
-Double Battle: Yes
+Double Battle: No
 AI: Basic Trainer
 
 Poliwag
@@ -15662,7 +15662,7 @@ Pic: Leader Juan
 Gender: Male
 Music: Male
 Items: Full Restore / Full Restore / Full Restore
-Double Battle: Yes
+Double Battle: No
 AI: Basic Trainer
 
 Poliwhirl
@@ -15712,7 +15712,7 @@ Pic: Leader Juan
 Gender: Male
 Music: Male
 Items: Full Restore / Full Restore / Full Restore
-Double Battle: Yes
+Double Battle: No
 AI: Basic Trainer
 
 Lapras
@@ -15770,7 +15770,7 @@ Pic: Leader Juan
 Gender: Male
 Music: Male
 Items: Full Restore / Full Restore / Full Restore
-Double Battle: Yes
+Double Battle: No
 AI: Basic Trainer
 
 Lapras

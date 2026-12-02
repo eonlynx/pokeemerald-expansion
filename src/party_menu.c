@@ -7950,10 +7950,9 @@ static u8 GetPartyLayoutFromBattleType(void)
 void OpenPartyMenuInBattle(u8 partyAction)
 {
     bool8 isHandView = (gTcgBattleState.viewingHandInPartyMenu || !gTcgBattleState.activeMonPlaced);
-    // The hand is a list of cards, never a party. Force the single-column layout
-    // so a doubles battle cannot turn the hand into a two-column party view or
-    // trigger the engine's two-Pokémon assumptions.
-    u8 layout = isHandView ? PARTY_LAYOUT_SINGLE : GetPartyLayoutFromBattleType();
+    // TCG battles are normalized to the two-battler singles format, so the
+    // party menu always uses the single-column layout.
+    u8 layout = GetPartyLayoutFromBattleType();
     if (isHandView)
     {
         // Keep the hand backup mode explicit even when sIsFieldPartyBackedUp
