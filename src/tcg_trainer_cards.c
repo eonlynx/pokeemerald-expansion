@@ -1,5 +1,7 @@
 #include "global.h"
 #include "tcg.h"
+#include "tcg_hand.h"
+#include "tcg_field.h"
 #include "pokemon.h"
 #include "battle.h"
 #include "battle_controllers.h"
@@ -7,9 +9,9 @@
 #include "sound.h"
 #include "constants/songs.h"
 #include "constants/tcg_cards.h"
-#define sPlayerParty (gTcgBattleState.viewingHandInPartyMenu ? gTcgBattleState.playerFieldParty : gParties[B_TRAINER_PLAYER])
+#define sPlayerParty (gParties[B_TRAINER_PLAYER])
 #define sEnemyParty  (gParties[B_TRAINER_OPPONENT_A])
-#define sPlayerCount (gTcgBattleState.viewingHandInPartyMenu ? gTcgBattleState.playerFieldPartyCount : gPartiesCount[B_TRAINER_PLAYER])
+#define sPlayerCount (gPartiesCount[B_TRAINER_PLAYER])
 
 static u16 FindCardForSpecies(u16 species, u8 cardType)
 {
@@ -54,7 +56,7 @@ static void ApplyCardToSlotPreservingDamage(struct Pokemon *mon, u16 cardId, boo
 
 static void DrawCardsToPlayerHand(u8 count)
 {
-    while (count > 0 && gTcgBattleState.playerDeckRemainingCount > 0 && gTcgBattleState.playerHandCount < 10)
+    while (count > 0 && gTcgBattleState.playerDeckRemainingCount > 0 && TcgHand_GetCount() < TCG_HAND_MAX)
     {
         DrawCardForPlayer();
         count--;
@@ -78,13 +80,13 @@ static void DrawSpecificCardToPlayerHand(bool8 basicOnly, bool8 pokemonOnly, boo
         if (trainerOnly && info->cardType != CARD_TYPE_TRAINER_ITEM && info->cardType != CARD_TYPE_TRAINER_SUPPORTER)
             match = FALSE;
 
-        if (match && gTcgBattleState.playerHandCount < 10)
+        if (match && TcgHand_GetCount() < TCG_HAND_MAX)
         {
             for (u32 j = i; j + 1 < gTcgBattleState.playerDeckRemainingCount; j++)
                 gTcgBattleState.playerDeckRemaining[j] = gTcgBattleState.playerDeckRemaining[j + 1];
             gTcgBattleState.playerDeckRemaining[gTcgBattleState.playerDeckRemainingCount - 1] = 0;
             gTcgBattleState.playerDeckRemainingCount--;
-            gTcgBattleState.playerHand[gTcgBattleState.playerHandCount++] = cid;
+            TcgHand_AddCard(cid);
             return;
         }
     }
@@ -105,14 +107,14 @@ static bool8 DrawEvolutionCardToPlayerHand(bool8 colorlessOnly, bool8 pokemonOnl
             continue;
         if (colorlessOnly && info->energyType != ENERGY_COLORLESS)
             continue;
-        if (gTcgBattleState.playerHandCount >= 10)
+        if (TcgHand_GetCount() >= TCG_HAND_MAX)
             return FALSE;
 
         for (u32 j = i; j + 1 < gTcgBattleState.playerDeckRemainingCount; j++)
             gTcgBattleState.playerDeckRemaining[j] = gTcgBattleState.playerDeckRemaining[j + 1];
         gTcgBattleState.playerDeckRemaining[gTcgBattleState.playerDeckRemainingCount - 1] = 0;
         gTcgBattleState.playerDeckRemainingCount--;
-        gTcgBattleState.playerHand[gTcgBattleState.playerHandCount++] = cid;
+        TcgHand_AddCard(cid);
         return TRUE;
     }
     return FALSE;
@@ -124,13 +126,13 @@ static bool8 FindCardInPlayerDeck(u16 cardId)
     {
         if (gTcgBattleState.playerDeckRemaining[i] != cardId)
             continue;
-        if (gTcgBattleState.playerHandCount >= 10)
+        if (TcgHand_GetCount() >= TCG_HAND_MAX)
             return FALSE;
         for (u32 j = i; j + 1 < gTcgBattleState.playerDeckRemainingCount; j++)
             gTcgBattleState.playerDeckRemaining[j] = gTcgBattleState.playerDeckRemaining[j + 1];
         gTcgBattleState.playerDeckRemaining[gTcgBattleState.playerDeckRemainingCount - 1] = 0;
         gTcgBattleState.playerDeckRemainingCount--;
-        gTcgBattleState.playerHand[gTcgBattleState.playerHandCount++] = cardId;
+        TcgHand_AddCard(cardId);
         return TRUE;
     }
     return FALSE;
@@ -139,11 +141,11 @@ static bool8 FindCardInPlayerDeck(u16 cardId)
 static u8 DiscardPlayerHandCards(u8 count)
 {
     u8 discarded = 0;
-    while (discarded < count && gTcgBattleState.playerHandCount > 0)
+    while (discarded < count && TcgHand_GetCount() > 0)
     {
-        u16 cid = gTcgBattleState.playerHand[gTcgBattleState.playerHandCount - 1];
+        u16 cid = TcgHand_GetCard(TcgHand_GetCount() - 1);
         RecordDiscardedCard(B_SIDE_PLAYER, cid);
-        RemoveCardFromPlayerHandAt(gTcgBattleState.playerHandCount - 1);
+        TcgHand_RemoveAt(TcgHand_GetCount() - 1);
         discarded++;
     }
     return discarded;
@@ -151,10 +153,10 @@ static u8 DiscardPlayerHandCards(u8 count)
 
 static void MovePlayerHandCardsToDeck(u8 count)
 {
-    while (count > 0 && gTcgBattleState.playerHandCount > 0 && gTcgBattleState.playerDeckRemainingCount < DECK_SIZE)
+    while (count > 0 && TcgHand_GetCount() > 0 && gTcgBattleState.playerDeckRemainingCount < DECK_SIZE)
     {
-        u16 cid = gTcgBattleState.playerHand[gTcgBattleState.playerHandCount - 1];
-        RemoveCardFromPlayerHandAt(gTcgBattleState.playerHandCount - 1);
+        u16 cid = TcgHand_GetCard(TcgHand_GetCount() - 1);
+        TcgHand_RemoveAt(TcgHand_GetCount() - 1);
         gTcgBattleState.playerDeckRemaining[gTcgBattleState.playerDeckRemainingCount++] = cid;
         count--;
     }
@@ -182,19 +184,19 @@ static bool8 IsTrainerCardId(u16 cardId);
 
 static void ShufflePlayerHandIntoDeck(u8 drawCount)
 {
-    MovePlayerHandCardsToDeck(gTcgBattleState.playerHandCount);
+    MovePlayerHandCardsToDeck(TcgHand_GetCount());
     while (drawCount-- > 0)
         DrawCardForPlayer();
 }
 
 static void MovePlayerTrainerCardToDeck(void)
 {
-    for (u32 i = gTcgBattleState.playerHandCount; i > 0; i--)
+    for (u32 i = TcgHand_GetCount(); i > 0; i--)
     {
-        u16 cid = gTcgBattleState.playerHand[i - 1];
+        u16 cid = TcgHand_GetCard(i - 1);
         if (IsTrainerCardId(cid) && gTcgBattleState.playerDeckRemainingCount < DECK_SIZE)
         {
-            RemoveCardFromPlayerHandAt(i - 1);
+            TcgHand_RemoveAt(i - 1);
             gTcgBattleState.playerDeckRemaining[gTcgBattleState.playerDeckRemainingCount++] = cid;
             return;
         }
@@ -379,13 +381,13 @@ static bool8 IsTrainerCardId(u16 cardId)
 
 static void ShuffleTrainerCardsFromHandsIntoDecks(void)
 {
-    u32 i = gTcgBattleState.playerHandCount;
+    u32 i = TcgHand_GetCount();
     while (i > 0)
     {
-        u16 cid = gTcgBattleState.playerHand[--i];
+        u16 cid = TcgHand_GetCard(--i);
         if (!IsTrainerCardId(cid) || gTcgBattleState.playerDeckRemainingCount >= DECK_SIZE)
             continue;
-        RemoveCardFromPlayerHandAt(i);
+        TcgHand_RemoveAt(i);
         gTcgBattleState.playerDeckRemaining[gTcgBattleState.playerDeckRemainingCount++] = cid;
     }
 
@@ -863,11 +865,11 @@ bool8 ExecuteTrainerCardEffect(u16 cardId, u8 battler, u8 targetSlot)
     switch (cardId)
     {
     case CARD_PROFESSOR_OAK:
-        // Discard all remaining cards in playerHand and draw 5 cards
-        for (u32 i = 0; i < gTcgBattleState.playerHandCount; i++)
-            RecordDiscardedCard(B_SIDE_PLAYER, gTcgBattleState.playerHand[i]);
-        gTcgBattleState.playerHandCount = 0;
-        gTcgBattleState.handScrollOffset = 0;
+        // Discard all remaining cards in the hand and draw 5 cards
+        for (u32 i = 0; i < TcgHand_GetCount(); i++)
+            RecordDiscardedCard(B_SIDE_PLAYER, TcgHand_GetCard(i));
+        TcgHand_Reset();
+        gTcgHand.scroll = 0;
         DrawCardsToPlayerHand(5);
         PlaySE(SE_SELECT);
         success = TRUE;
@@ -929,7 +931,7 @@ bool8 ExecuteTrainerCardEffect(u16 cardId, u8 battler, u8 targetSlot)
         DiscardPlayerHandCards(2);
         {
             bool8 recovered = FALSE;
-            for (u32 i = gTcgBattleState.playerDiscardCount; i > 0 && gTcgBattleState.playerHandCount < 10; i--)
+            for (u32 i = gTcgBattleState.playerDiscardCount; i > 0 && TcgHand_GetCount() < TCG_HAND_MAX; i--)
             {
                 u16 rec = gTcgBattleState.playerDiscardPile[i - 1];
                 const struct TcgCardInfo *recInfo = GetTcgCardInfo(rec);
@@ -938,7 +940,7 @@ bool8 ExecuteTrainerCardEffect(u16 cardId, u8 battler, u8 targetSlot)
                     for (u32 j = i - 1; j + 1 < gTcgBattleState.playerDiscardCount; j++)
                         gTcgBattleState.playerDiscardPile[j] = gTcgBattleState.playerDiscardPile[j + 1];
                     gTcgBattleState.playerDiscardCount--;
-                    gTcgBattleState.playerHand[gTcgBattleState.playerHandCount++] = rec;
+                    TcgHand_AddCard(rec);
                     recovered = TRUE;
                     break;
                 }
@@ -1129,12 +1131,8 @@ bool8 ExecuteTrainerCardEffect(u16 cardId, u8 battler, u8 targetSlot)
                             SetMonData(&sPlayerParty[slot], MON_DATA_HP, &halfHp);
                         }
                         if (slot >= sPlayerCount)
-                        {
-                            if (gTcgBattleState.viewingHandInPartyMenu)
-                                gTcgBattleState.playerFieldPartyCount = slot + 1;
-                            else
-                                gPartiesCount[B_TRAINER_PLAYER] = slot + 1;
-                        }
+                            gPartiesCount[B_TRAINER_PLAYER] = slot + 1;
+                        TcgField_SyncSlotFromMon(B_SIDE_PLAYER, slot);
                         for (u32 k = d; k + 1 < gTcgBattleState.playerDiscardCount; k++)
                             gTcgBattleState.playerDiscardPile[k] = gTcgBattleState.playerDiscardPile[k + 1];
                         gTcgBattleState.playerDiscardCount--;
@@ -1198,9 +1196,9 @@ bool8 ExecuteTrainerCardEffect(u16 cardId, u8 battler, u8 targetSlot)
         break;
 
     case CARD_GAMBLER:
-        MovePlayerHandCardsToDeck(gTcgBattleState.playerHandCount);
-        DiscardPlayerHandCards(gTcgBattleState.playerHandCount);
-        gTcgBattleState.handScrollOffset = 0;
+        MovePlayerHandCardsToDeck(TcgHand_GetCount());
+        DiscardPlayerHandCards(TcgHand_GetCount());
+        gTcgHand.scroll = 0;
         if ((Random() & 1) == 0)
             DrawCardsToPlayerHand(8);
         else
@@ -1224,8 +1222,8 @@ bool8 ExecuteTrainerCardEffect(u16 cardId, u8 battler, u8 targetSlot)
              && GetMonData(&sPlayerParty[i], MON_DATA_HP) > 0)
             {
                 u16 benchCid = GetMonCardId(&sPlayerParty[i]);
-                if (benchCid != 0 && gTcgBattleState.playerHandCount < 10)
-                    gTcgBattleState.playerHand[gTcgBattleState.playerHandCount++] = benchCid;
+                if (benchCid != 0 && TcgHand_GetCount() < TCG_HAND_MAX)
+                    TcgHand_AddCard(benchCid);
                 ZeroMonData(&sPlayerParty[i]);
                 DiscardEnergyFromSlot(B_SIDE_PLAYER, i, 99);
                 PlaySE(SE_SELECT);
@@ -1292,8 +1290,8 @@ bool8 ExecuteTrainerCardEffect(u16 cardId, u8 battler, u8 targetSlot)
                     {
                         ApplyCardToSlotPreservingDamage(&sPlayerParty[i], preCard, TRUE);
                         TcgPopFieldCard(B_SIDE_PLAYER, i);
-                        if (gTcgBattleState.playerHandCount < 10)
-                            gTcgBattleState.playerHand[gTcgBattleState.playerHandCount++] = curCard;
+                        if (TcgHand_GetCount() < TCG_HAND_MAX)
+                            TcgHand_AddCard(curCard);
                         PlaySE(SE_SELECT);
                         success = TRUE;
                     }
@@ -1316,9 +1314,9 @@ bool8 ExecuteTrainerCardEffect(u16 cardId, u8 battler, u8 targetSlot)
                 u16 stage1Species = FindStage1SpeciesForBasic(basicSpecies);
                 if (stage1Species != SPECIES_NONE)
                 {
-                    for (u32 h = 0; h < gTcgBattleState.playerHandCount; h++)
+                    for (u32 h = 0; h < TcgHand_GetCount(); h++)
                     {
-                        u16 handCard = gTcgBattleState.playerHand[h];
+                        u16 handCard = TcgHand_GetCard(h);
                         const struct TcgCardInfo *evoInfo = GetTcgCardInfo(handCard);
                         if (evoInfo == NULL
                          || evoInfo->cardType != CARD_TYPE_POKEMON_STAGE2
@@ -1327,7 +1325,7 @@ bool8 ExecuteTrainerCardEffect(u16 cardId, u8 battler, u8 targetSlot)
 
                         ApplyCardToSlotPreservingDamage(&sPlayerParty[i], handCard, TRUE);
                         TcgPushFieldCard(B_SIDE_PLAYER, i, handCard);
-                        RemoveCardFromPlayerHandAt(h);
+                        TcgHand_RemoveAt(h);
                         PlaySE(SE_SELECT);
                         success = TRUE;
                         break;
@@ -1351,14 +1349,14 @@ bool8 ExecuteTrainerCardEffect(u16 cardId, u8 battler, u8 targetSlot)
     case CARD_FOSSIL_EXCAVATION:
         if (!FindCardInPlayerDeck(CARD_MYSTERIOUS_FOSSIL))
         {
-            for (u32 i = gTcgBattleState.playerDiscardCount; i > 0 && gTcgBattleState.playerHandCount < 10; i--)
+            for (u32 i = gTcgBattleState.playerDiscardCount; i > 0 && TcgHand_GetCount() < TCG_HAND_MAX; i--)
             {
                 if (gTcgBattleState.playerDiscardPile[i - 1] == CARD_MYSTERIOUS_FOSSIL)
                 {
                     for (u32 j = i - 1; j + 1 < gTcgBattleState.playerDiscardCount; j++)
                         gTcgBattleState.playerDiscardPile[j] = gTcgBattleState.playerDiscardPile[j + 1];
                     gTcgBattleState.playerDiscardCount--;
-                    gTcgBattleState.playerHand[gTcgBattleState.playerHandCount++] = CARD_MYSTERIOUS_FOSSIL;
+                    TcgHand_AddCard(CARD_MYSTERIOUS_FOSSIL);
                     break;
                 }
             }
@@ -1368,7 +1366,7 @@ bool8 ExecuteTrainerCardEffect(u16 cardId, u8 battler, u8 targetSlot)
         break;
 
     case CARD_POKEMON_RETRANSFER:
-        for (u32 i = gTcgBattleState.playerDiscardCount; i > 0 && gTcgBattleState.playerHandCount < 10; i--)
+        for (u32 i = gTcgBattleState.playerDiscardCount; i > 0 && TcgHand_GetCount() < TCG_HAND_MAX; i--)
         {
             u16 rec = gTcgBattleState.playerDiscardPile[i - 1];
             const struct TcgCardInfo *recInfo = GetTcgCardInfo(rec);
@@ -1377,7 +1375,7 @@ bool8 ExecuteTrainerCardEffect(u16 cardId, u8 battler, u8 targetSlot)
                 for (u32 j = i - 1; j + 1 < gTcgBattleState.playerDiscardCount; j++)
                     gTcgBattleState.playerDiscardPile[j] = gTcgBattleState.playerDiscardPile[j + 1];
                 gTcgBattleState.playerDiscardCount--;
-                gTcgBattleState.playerHand[gTcgBattleState.playerHandCount++] = rec;
+                TcgHand_AddCard(rec);
                 break;
             }
         }
@@ -1393,10 +1391,10 @@ bool8 ExecuteTrainerCardEffect(u16 cardId, u8 battler, u8 targetSlot)
         break;
 
     case CARD_RECYCLE:
-        if ((Random() & 1) == 0 && gTcgBattleState.playerDiscardCount > 0 && gTcgBattleState.playerHandCount < 10)
+        if ((Random() & 1) == 0 && gTcgBattleState.playerDiscardCount > 0 && TcgHand_GetCount() < TCG_HAND_MAX)
         {
             u16 rec = gTcgBattleState.playerDiscardPile[--gTcgBattleState.playerDiscardCount];
-            gTcgBattleState.playerHand[gTcgBattleState.playerHandCount++] = rec;
+            TcgHand_AddCard(rec);
         }
         PlaySE(SE_SELECT);
         success = TRUE;

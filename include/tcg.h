@@ -181,7 +181,6 @@ struct TcgBattleState {
     u8 retreatedThisTurn:1;
     u8 firstTurnFirstPlayer:1;
     u8 activeMonPlaced:1;
-    u8 viewingHandInPartyMenu:1;
     u8 currentTurnSide;             // B_SIDE_PLAYER or B_SIDE_OPPONENT
     u8 turnStarted;                 // Set once per side turn (draw + energy already done)
     u16 initialActiveCardId;        // Card chosen from the opening hand (0 if none)
@@ -198,8 +197,6 @@ struct TcgBattleState {
     bool8 goopGasActive[NUM_BATTLE_SIDES];
     u8 goopGasTurns;
     bool8 wildOpeningEnergyDone;
-    u16 playerHand[10];
-    u8 playerHandCount;
     u16 opponentHand[10];
     u8 opponentHandCount;
     u16 playerDeckRemaining[DECK_SIZE];
@@ -212,14 +209,11 @@ struct TcgBattleState {
     u8 opponentDiscardCount;
     u8 plusPowerBonus[MAX_BATTLERS_COUNT];
     u8 defenderBonus[MAX_BATTLERS_COUNT];
-    u8 handScrollOffset;
     u16 pendingTrainerCard;
     u8 pendingTrainerTarget;
     u8 pendingSwitchDamageSide;
     u8 pendingSwitchDamageSlot;
     u8 pendingSwitchDamageAmount;
-    struct Pokemon playerFieldParty[PARTY_SIZE];
-    u8 playerFieldPartyCount;
     u8 pcStorageMode;
     u8 selectedFieldSide;
     u8 selectedFieldSlot;
@@ -286,8 +280,6 @@ u16 TcgPeekFieldUnderCard(u8 side, u8 slot);
 void TcgClearFieldCardStack(u8 side, u8 slot);
 bool8 DrawCardForPlayer(void);
 bool8 DrawCardForOpponent(void);
-void RemoveCardFromPlayerHandAt(u8 handIndex);
-bool8 TryPlaceOrEvolveFromHand(u8 handIndex, u8 *outFieldSlot, bool8 *outEvolved);
 void SyncBattlerStructFromPartyMon(u8 battler);
 void EnsureStarterDeckCardsInBag(void);
 void SyncCurrentDeckToBox0(void);
@@ -299,7 +291,6 @@ bool8 CanBuildDefaultDeck(u8 deckIndex);
 bool8 CanBuildCustomDeck(const struct TcgDeck *deck);
 bool8 TryAddCardToCustomDeckBox(u8 boxId, u16 cardId);
 void RestorePlayerPartyAfterBattle(void);
-void ResetTcgPartyMenuState(void);
 void UpdateTcgBenchHealthboxes(void);
 void ResetTcgBenchIcons(void);
 

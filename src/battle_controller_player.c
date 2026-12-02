@@ -1,5 +1,8 @@
 #include "global.h"
 #include "tcg.h"
+#include "tcg_hand.h"
+#include "tcg_field.h"
+#include "tcg_hand_ui.h"
 #include "tcg_battle_text.h"
 #include "pokemon_storage_system.h"
 #include "battle.h"
@@ -289,7 +292,7 @@ static void CompleteWhenUsedHand(enum BattlerId battler)
 {
     if (gMain.callback2 == BattleMainCB2 && !gPaletteFade.active)
     {
-        gTcgBattleState.viewingHandInPartyMenu = FALSE;
+        TcgField_SyncAllFromParty();
         for (u8 b = 0; b < gBattlersCount; b++)
         {
             SyncBattlerStructFromPartyMon(b);
@@ -320,10 +323,9 @@ static void Task_OpenHandPartyMenuAfterFade(enum BattlerId battler)
         gBattlerControllerFuncs[battler] = CompleteWhenUsedHand;
         ReshowBattleScreenDummy();
         CloseMainBattleScreen();
-        // Free the battle mon graphics while the hand/party menu is open.
-        // The party menu needs that heap for Trainer item-icon sprites.
+        // Free the battle mon graphics while the hand UI is open.
         FreeMonSpritesGfx();
-        OpenPartyMenuInBattle(PARTY_ACTION_CHOOSE_MON);
+        TcgHandUi_Open(TCG_HAND_UI_PLAY);
     }
 }
 
@@ -335,7 +337,7 @@ static void CompleteInitialActiveSelection(enum BattlerId battler)
 {
     if (gMain.callback2 == BattleMainCB2 && !gPaletteFade.active)
     {
-        gTcgBattleState.viewingHandInPartyMenu = FALSE;
+        TcgField_SyncAllFromParty();
         for (u8 b = 0; b < gBattlersCount; b++)
             SyncBattlerStructFromPartyMon(b);
         gBattlerControllerFuncs[battler] = PlayerBufferRunCommand;
@@ -349,13 +351,12 @@ static void Task_OpenInitialHandAfterFade(enum BattlerId battler)
         gBattlerControllerFuncs[battler] = CompleteInitialActiveSelection;
         CloseMainBattleScreen();
         FreeMonSpritesGfx();
-        OpenPartyMenuInBattle(PARTY_ACTION_CHOOSE_MON);
+        TcgHandUi_Open(TCG_HAND_UI_CHOOSE_ACTIVE);
     }
 }
 
 void PlayerOpenInitialActiveHand(enum BattlerId battler)
 {
-    gTcgBattleState.viewingHandInPartyMenu = TRUE;
     gBattlerInMenuId = battler;
     BeginNormalPaletteFade(PALETTES_ALL, 0, 0, 0x10, RGB_BLACK);
     gBattlerControllerFuncs[battler] = Task_OpenInitialHandAfterFade;
@@ -363,7 +364,6 @@ void PlayerOpenInitialActiveHand(enum BattlerId battler)
 
 static void OpenHandPartyMenuFromBattle(enum BattlerId battler)
 {
-    gTcgBattleState.viewingHandInPartyMenu = TRUE;
     gBattlerInMenuId = battler;
     BeginNormalPaletteFade(PALETTES_ALL, 0, 0, 0x10, RGB_BLACK);
     gBattlerControllerFuncs[battler] = Task_OpenHandPartyMenuAfterFade;
@@ -487,8 +487,8 @@ static u8 Tcg_FindFirstTrainerTarget(u16 cardId)
 
 static void Tcg_ReturnPendingCardToHand(void)
 {
-    if (gTcgBattleState.pendingTrainerCard != 0 && gTcgBattleState.playerHandCount < 10)
-        gTcgBattleState.playerHand[gTcgBattleState.playerHandCount++] = gTcgBattleState.pendingTrainerCard;
+    if (gTcgBattleState.pendingTrainerCard != 0)
+        TcgHand_ReturnCard(gTcgBattleState.pendingTrainerCard);
     gTcgBattleState.pendingTrainerCard = 0;
     gTcgBattleState.pendingTrainerTarget = 0;
 }
@@ -1822,8 +1822,6 @@ void HandleInputChooseMove(enum BattlerId battler)
                 // The cost is paid in HandleAction_Switch, once the
                 // replacement is actually confirmed. Backing out of the party
                 // menu must not consume the retreat.
-                gTcgBattleState.viewingHandInPartyMenu = FALSE;
-
                 TryToHideMoveInfoWindow();
                 PlaySE(SE_SELECT);
                 BtlController_EmitTwoReturnValues(battler, B_COMM_TO_ENGINE, B_ACTION_SWITCH, 0);

@@ -1,5 +1,8 @@
 #include "global.h"
 #include "tcg.h"
+#include "tcg_hand.h"
+#include "tcg_field.h"
+#include "tcg_hand_ui.h"
 #include "item.h"
 #include "pokemon.h"
 #include "data.h"
@@ -425,7 +428,6 @@ static bool8 sPartyIsBackedUp = FALSE;
 
 void RestorePlayerPartyAfterBattle(void)
 {
-    ResetTcgPartyMenuState();
     if (sPartyIsBackedUp)
     {
         for (u32 i = 0; i < PARTY_SIZE; i++)
@@ -437,6 +439,9 @@ void RestorePlayerPartyAfterBattle(void)
         gSaveBlock1Ptr->playerPartyCount = sSavedOverworldPartyCount;
         sPartyIsBackedUp = FALSE;
     }
+
+    TcgHand_Reset();
+    TcgField_Reset();
 }
 
 static void PopulateBoxWithDeck(u8 boxId, const struct TcgDeck *deck)
@@ -726,7 +731,9 @@ void TcgBattle_NormalizeFormat(void)
 void InitTcgBattleState(void)
 {
     memset(&gTcgBattleState, 0, sizeof(gTcgBattleState));
-    ResetTcgPartyMenuState();
+    TcgHandUi_CloseFromBattle();
+    TcgHand_Reset();
+    TcgField_Reset();
     ResetTcgBenchIcons();
 
     // Zeroed energy types would look like valid Grass energy. Use an explicit
@@ -823,10 +830,10 @@ void InitTcgBattleState(void)
         tempDeck[basicIdx] = tmp;
     }
 
-    // 5-card opening hand goes into playerHand[0..4]
+    // 5-card opening hand goes into TcgHand.
+    TcgHand_Reset();
     for (u32 i = 0; i < 5; i++)
-        gTcgBattleState.playerHand[i] = tempDeck[i];
-    gTcgBattleState.playerHandCount = 5;
+        TcgHand_AddCard(tempDeck[i]);
 
     // Remaining 15 cards go into playerDeckRemaining[0..14]
     for (u32 i = 0; i < 15; i++)
@@ -840,10 +847,6 @@ void InitTcgBattleState(void)
         ZeroMonData(&gParties[B_TRAINER_PLAYER][i]);
     gPartiesCount[B_TRAINER_PLAYER] = 0;
     gTcgBattleState.activeMonPlaced = FALSE;
-
-    for (u32 i = 0; i < PARTY_SIZE; i++)
-        ZeroMonData(&gTcgBattleState.playerFieldParty[i]);
-    gTcgBattleState.playerFieldPartyCount = 0;
 
     // Coin flip determines who goes first (HEADS = player takes 1st turn)
     gTcgBattleState.firstTurnFirstPlayer = (Random() % 2 == 0);
@@ -970,6 +973,8 @@ void InitTcgBattleState(void)
 
     gTcgBattleState.nextGeneratedEnergyType[B_SIDE_OPPONENT] =
         gTcgBattleState.opponentDeckEnergyTypes[Random() % gTcgBattleState.numOpponentDeckEnergyTypes];
+
+    TcgField_SyncAllFromParty();
 }
 
 void BeginTcgTurn(u8 side)
@@ -1454,13 +1459,7 @@ bool8 TcgRestoreInitialActive(void)
      || cardId == CARD_MYSTERIOUS_FOSSIL || cardId == CARD_CLEFAIRY_DOLL)
         return FALSE;
 
-    CreateTempMonFromCardId(&gParties[B_TRAINER_PLAYER][0], cardId);
-    CreateTempMonFromCardId(&gTcgBattleState.playerFieldParty[0], cardId);
-    TcgSetFieldCardStack(B_SIDE_PLAYER, 0, cardId);
-    gPartiesCount[B_TRAINER_PLAYER] = 1;
-    gTcgBattleState.playerFieldPartyCount = 1;
-    gTcgBattleState.activeMonPlaced = TRUE;
-    return TRUE;
+    return TcgField_PlayBasic(B_SIDE_PLAYER, cardId, 0);
 }
 
 void TcgApplyPendingSwitchDamage(void)
@@ -1502,7 +1501,7 @@ bool8 DrawCardForPlayer(void)
 {
     if (gTcgBattleState.playerDeckRemainingCount == 0)
         return FALSE; // TCG Pocket: no deck-out loss
-    if (gTcgBattleState.playerHandCount >= 10)
+    if (TcgHand_GetCount() >= TCG_HAND_MAX)
         return FALSE; // Cards stay in the deck when the hand is full
 
     u16 drawn = gTcgBattleState.playerDeckRemaining[0];
@@ -1511,7 +1510,7 @@ bool8 DrawCardForPlayer(void)
     gTcgBattleState.playerDeckRemaining[gTcgBattleState.playerDeckRemainingCount - 1] = 0;
     gTcgBattleState.playerDeckRemainingCount--;
 
-    gTcgBattleState.playerHand[gTcgBattleState.playerHandCount++] = drawn;
+    TcgHand_AddCard(drawn);
     return TRUE;
 }
 
@@ -1530,20 +1529,6 @@ bool8 DrawCardForOpponent(void)
 
     gTcgBattleState.opponentHand[gTcgBattleState.opponentHandCount++] = drawn;
     return TRUE;
-}
-
-void RemoveCardFromPlayerHandAt(u8 handIndex)
-{
-    if (handIndex >= gTcgBattleState.playerHandCount)
-        return;
-
-    for (u32 i = handIndex; i + 1 < gTcgBattleState.playerHandCount; i++)
-        gTcgBattleState.playerHand[i] = gTcgBattleState.playerHand[i + 1];
-    gTcgBattleState.playerHand[gTcgBattleState.playerHandCount - 1] = 0;
-    gTcgBattleState.playerHandCount--;
-
-    if (gTcgBattleState.handScrollOffset > 0 && gTcgBattleState.handScrollOffset + 6 > gTcgBattleState.playerHandCount)
-        gTcgBattleState.handScrollOffset--;
 }
 
 static void TcgHealFieldParty(struct Pokemon *party, u16 amount, bool8 updateBattleMons)
@@ -1566,130 +1551,6 @@ static void TcgHealFieldParty(struct Pokemon *party, u16 amount, bool8 updateBat
                 gBattleMons[battler].hp = newHp;
         }
     }
-}
-
-bool8 TryPlaceOrEvolveFromHand(u8 handIndex, u8 *outFieldSlot, bool8 *outEvolved)
-{
-    if (handIndex >= gTcgBattleState.playerHandCount)
-        return FALSE;
-
-    u16 cardId = gTcgBattleState.playerHand[handIndex];
-    const struct TcgCardInfo *info = GetTcgCardInfo(cardId);
-    if (!info)
-        return FALSE;
-
-    if (outEvolved)
-        *outEvolved = FALSE;
-
-    struct Pokemon *fieldParty = gTcgBattleState.viewingHandInPartyMenu ? gTcgBattleState.playerFieldParty : gParties[B_TRAINER_PLAYER];
-    u8 *fieldPartyCount = gTcgBattleState.viewingHandInPartyMenu ? &gTcgBattleState.playerFieldPartyCount : &gPartiesCount[B_TRAINER_PLAYER];
-
-    // 1. Basic Pokémon (or Mysterious Fossil / Clefairy Doll)
-    if (info->cardType == CARD_TYPE_POKEMON_BASIC || cardId == CARD_MYSTERIOUS_FOSSIL || cardId == CARD_CLEFAIRY_DOLL)
-    {
-        if (!gTcgBattleState.activeMonPlaced)
-        {
-            if (cardId == CARD_MYSTERIOUS_FOSSIL || cardId == CARD_CLEFAIRY_DOLL)
-                return FALSE; // Cannot start battle with a fossil/doll as initial Active
-            CreateTempMonFromCardId(&fieldParty[0], cardId);
-            TcgSetFieldCardStack(B_SIDE_PLAYER, 0, cardId);
-            *fieldPartyCount = 1;
-            gTcgBattleState.activeMonPlaced = TRUE;
-            gTcgBattleState.initialActiveCardId = cardId;
-            MarkMonPlaced(0);
-            if (info->pokemonPowerId == 57) // Healing Wind: heal each own Pokémon when played
-                TcgHealFieldParty(fieldParty, 20, TRUE);
-            RemoveCardFromPlayerHandAt(handIndex);
-            if (outFieldSlot)
-                *outFieldSlot = 0;
-            return TRUE;
-        }
-
-        // Otherwise place onto the first open Bench slot (1..3, max 4 Field Pokémon total)
-        for (u8 slot = 1; slot < MAX_FIELD_POKEMON; slot++)
-        {
-            if (GetMonData(&fieldParty[slot], MON_DATA_SPECIES) == SPECIES_NONE
-             || GetMonData(&fieldParty[slot], MON_DATA_HP) == 0)
-            {
-                CreateTempMonFromCardId(&fieldParty[slot], cardId);
-                TcgSetFieldCardStack(B_SIDE_PLAYER, slot, cardId);
-                if (slot >= *fieldPartyCount)
-                    *fieldPartyCount = slot + 1;
-                MarkMonPlaced(slot);
-                if (info->pokemonPowerId == 57) // Healing Wind
-                    TcgHealFieldParty(fieldParty, 20, TRUE);
-                RemoveCardFromPlayerHandAt(handIndex);
-                if (outFieldSlot)
-                    *outFieldSlot = slot;
-                return TRUE;
-            }
-        }
-        return FALSE;
-    }
-
-    // 2. Stage 1 / Stage 2 Evolution
-    if ((info->cardType == CARD_TYPE_POKEMON_STAGE1 || info->cardType == CARD_TYPE_POKEMON_STAGE2)
-        && info->preEvoSpecies != SPECIES_NONE)
-    {
-        // Aerodactyl: Prehistoric Power blocks Evolution cards while Active.
-        if (TcgSideActiveHasPower(B_SIDE_OPPONENT, 35))
-            return FALSE;
-
-        for (u8 slot = 0; slot < MAX_FIELD_POKEMON; slot++)
-        {
-            struct Pokemon *fieldMon = &fieldParty[slot];
-            u16 fieldSpecies = GetMonData(fieldMon, MON_DATA_SPECIES);
-            u16 fieldHp = GetMonData(fieldMon, MON_DATA_HP);
-            u16 fieldMaxHp = GetMonData(fieldMon, MON_DATA_MAX_HP);
-            u16 fieldCid = GetMonCardId(fieldMon);
-
-            bool8 matchesPreEvo = (fieldSpecies == info->preEvoSpecies)
-                && fieldCid != CARD_MYSTERIOUS_FOSSIL
-                && fieldCid != CARD_CLEFAIRY_DOLL;
-            if (fieldCid == CARD_MYSTERIOUS_FOSSIL && (info->species == SPECIES_OMANYTE || info->species == SPECIES_KABUTO || info->species == SPECIES_AERODACTYL))
-                matchesPreEvo = TRUE;
-
-            if (fieldHp > 0 && matchesPreEvo && CanMonEvolveThisTurn(slot))
-            {
-                u16 damageTaken = (fieldMaxHp > fieldHp) ? (fieldMaxHp - fieldHp) : 0;
-                CreateTempMonFromCardId(fieldMon, cardId);
-                TcgPushFieldCard(B_SIDE_PLAYER, slot, cardId);
-                u16 newMaxHp = GetMonData(fieldMon, MON_DATA_MAX_HP);
-                u16 newHp = (newMaxHp > damageTaken) ? (newMaxHp - damageTaken) : 10;
-                SetMonData(fieldMon, MON_DATA_HP, &newHp);
-
-                // Evolution cures all status conditions on Active Pokémon
-                u32 zeroStatus = 0;
-                SetMonData(fieldMon, MON_DATA_STATUS, &zeroStatus);
-                if (slot == 0)
-                {
-                    u8 playerBattler = GetBattlerAtPosition(B_POSITION_PLAYER_LEFT);
-                    if (playerBattler < gBattlersCount)
-                    {
-                        gBattleMons[playerBattler].species = GetMonData(fieldMon, MON_DATA_SPECIES);
-                        gBattleMons[playerBattler].maxHP = newMaxHp;
-                        gBattleMons[playerBattler].hp = newHp;
-                        gBattleMons[playerBattler].status1 = 0;
-                        gBattleMons[playerBattler].volatiles.confusionTimer = 0;
-                        for (u8 m = 0; m < MAX_MON_MOVES; m++)
-                            gBattleMons[playerBattler].moves[m] = GetMonData(fieldMon, MON_DATA_MOVE1 + m);
-                    }
-                }
-
-                MarkMonEvolved(slot);
-                if (info->pokemonPowerId == 57) // Healing Wind
-                    TcgHealFieldParty(fieldParty, 20, TRUE);
-                RemoveCardFromPlayerHandAt(handIndex);
-                if (outFieldSlot)
-                    *outFieldSlot = slot;
-                if (outEvolved)
-                    *outEvolved = TRUE;
-                return TRUE;
-            }
-        }
-    }
-
-    return FALSE;
 }
 
 static void TcgPowerHealSlot(u8 side, u8 slot, u16 amount)
@@ -1755,17 +1616,18 @@ static bool8 TcgPowerDrawMatching(u8 cardType, u16 species)
             continue;
         if (species != SPECIES_NONE && info->species != species)
             continue;
-        if (gTcgBattleState.playerHandCount >= 10)
+        if (TcgHand_GetCount() >= TCG_HAND_MAX)
             return FALSE;
         for (u32 j = i; j + 1 < gTcgBattleState.playerDeckRemainingCount; j++)
             gTcgBattleState.playerDeckRemaining[j] = gTcgBattleState.playerDeckRemaining[j + 1];
         gTcgBattleState.playerDeckRemaining[gTcgBattleState.playerDeckRemainingCount - 1] = 0;
         gTcgBattleState.playerDeckRemainingCount--;
-        gTcgBattleState.playerHand[gTcgBattleState.playerHandCount++] = cid;
+        TcgHand_AddCard(cid);
         return TRUE;
     }
     return FALSE;
 }
+
 
 bool8 TcgSideActiveHasPower(u8 side, u16 powerId)
 {
@@ -2036,14 +1898,14 @@ bool8 ExecutePokemonPower(u16 cardId, u8 slot, u8 battler)
     case 23: // Fossil Guidance: heads recovers a Fossil card from the discard
         if (Random() & 1)
         {
-            for (u32 i = gTcgBattleState.playerDiscardCount; i > 0 && gTcgBattleState.playerHandCount < 10; i--)
+            for (u32 i = gTcgBattleState.playerDiscardCount; i > 0 && TcgHand_GetCount() < TCG_HAND_MAX; i--)
             {
                 if (gTcgBattleState.playerDiscardPile[i - 1] == CARD_MYSTERIOUS_FOSSIL)
                 {
                     for (u32 j = i - 1; j + 1 < gTcgBattleState.playerDiscardCount; j++)
                         gTcgBattleState.playerDiscardPile[j] = gTcgBattleState.playerDiscardPile[j + 1];
                     gTcgBattleState.playerDiscardCount--;
-                    gTcgBattleState.playerHand[gTcgBattleState.playerHandCount++] = CARD_MYSTERIOUS_FOSSIL;
+                    TcgHand_AddCard(CARD_MYSTERIOUS_FOSSIL);
                     break;
                 }
             }
@@ -2106,7 +1968,7 @@ bool8 ExecutePokemonPower(u16 cardId, u8 slot, u8 battler)
                 u8 depth = gTcgBattleState.fieldCardDepth[B_SIDE_PLAYER][s];
                 if (!fossil || depth < 2)
                     continue;
-                if (gTcgBattleState.playerHandCount + (depth - 1) > 10)
+                if (TcgHand_GetCount() + (depth - 1) > TCG_HAND_MAX)
                     continue;
 
                 while (gTcgBattleState.fieldCardDepth[B_SIDE_PLAYER][s] > 1)
@@ -2115,7 +1977,7 @@ bool8 ExecutePokemonPower(u16 cardId, u8 slot, u8 battler)
                     u16 preCard = TcgPeekFieldUnderCard(B_SIDE_PLAYER, s);
                     TcgPopFieldCard(B_SIDE_PLAYER, s);
                     TcgApplyCardPreservingDamage(&gParties[B_TRAINER_PLAYER][s], preCard);
-                    gTcgBattleState.playerHand[gTcgBattleState.playerHandCount++] = curCard;
+                    TcgHand_AddCard(curCard);
                 }
                 if (s == 0)
                     SyncBattlerStructFromPartyMon(GetBattlerAtPosition(B_POSITION_PLAYER_LEFT));
@@ -2124,10 +1986,11 @@ bool8 ExecutePokemonPower(u16 cardId, u8 slot, u8 battler)
         }
         return TRUE;
     case 36: // Matter Exchange: discard 1 card to draw 1 card
-        if (gTcgBattleState.playerHandCount > 0)
+        if (TcgHand_GetCount() > 0)
         {
-            RecordDiscardedCard(B_SIDE_PLAYER, gTcgBattleState.playerHand[gTcgBattleState.playerHandCount - 1]);
-            gTcgBattleState.playerHand[--gTcgBattleState.playerHandCount] = 0;
+            u8 count = TcgHand_GetCount();
+            RecordDiscardedCard(B_SIDE_PLAYER, TcgHand_GetCard(count - 1));
+            TcgHand_RemoveAt(count - 1);
             DrawCardForPlayer();
         }
         return TRUE;
@@ -2164,7 +2027,7 @@ bool8 ExecutePokemonPower(u16 cardId, u8 slot, u8 battler)
         }
         return TRUE;
     case 39: // Reel In: recover up to 3 Pokémon from the discard
-        for (u32 i = gTcgBattleState.playerDiscardCount; i > 0 && gTcgBattleState.playerHandCount < 10;)
+        for (u32 i = gTcgBattleState.playerDiscardCount; i > 0 && TcgHand_GetCount() < TCG_HAND_MAX;)
         {
             u16 cid = gTcgBattleState.playerDiscardPile[i - 1];
             const struct TcgCardInfo *discInfo = GetTcgCardInfo(cid);
@@ -2176,7 +2039,7 @@ bool8 ExecutePokemonPower(u16 cardId, u8 slot, u8 battler)
             for (u32 j = i - 1; j + 1 < gTcgBattleState.playerDiscardCount; j++)
                 gTcgBattleState.playerDiscardPile[j] = gTcgBattleState.playerDiscardPile[j + 1];
             gTcgBattleState.playerDiscardCount--;
-            gTcgBattleState.playerHand[gTcgBattleState.playerHandCount++] = cid;
+            TcgHand_AddCard(cid);
             i = gTcgBattleState.playerDiscardCount;
         }
         return TRUE;
@@ -2251,10 +2114,11 @@ bool8 ExecutePokemonPower(u16 cardId, u8 slot, u8 battler)
         return TRUE;
     case 50: // Trickery: heal 10 HP and cycle the top card of the deck
         TcgPowerHealSlot(B_SIDE_PLAYER, 0, 10);
-        if (DrawCardForPlayer() && gTcgBattleState.playerHandCount > 0)
+        if (DrawCardForPlayer() && TcgHand_GetCount() > 0)
         {
-            u16 cid = gTcgBattleState.playerHand[gTcgBattleState.playerHandCount - 1];
-            gTcgBattleState.playerHand[--gTcgBattleState.playerHandCount] = 0;
+            u8 count = TcgHand_GetCount();
+            u16 cid = TcgHand_GetCard(count - 1);
+            TcgHand_RemoveAt(count - 1);
             if (gTcgBattleState.playerDeckRemainingCount < DECK_SIZE)
                 gTcgBattleState.playerDeckRemaining[gTcgBattleState.playerDeckRemainingCount++] = cid;
         }
@@ -2273,10 +2137,11 @@ bool8 ExecutePokemonPower(u16 cardId, u8 slot, u8 battler)
             TcgPowerDrawMatching(CARD_TYPE_POKEMON_STAGE2, SPECIES_NONE);
         return TRUE;
     case 58: // Special Delivery: draw 1 card, then put 1 card on top of the deck
-        if (DrawCardForPlayer() && gTcgBattleState.playerHandCount > 0)
+        if (DrawCardForPlayer() && TcgHand_GetCount() > 0)
         {
-            u16 cid = gTcgBattleState.playerHand[gTcgBattleState.playerHandCount - 1];
-            gTcgBattleState.playerHand[--gTcgBattleState.playerHandCount] = 0;
+            u8 count = TcgHand_GetCount();
+            u16 cid = TcgHand_GetCard(count - 1);
+            TcgHand_RemoveAt(count - 1);
             if (gTcgBattleState.playerDeckRemainingCount < DECK_SIZE)
             {
                 for (u32 i = gTcgBattleState.playerDeckRemainingCount; i > 0; i--)
