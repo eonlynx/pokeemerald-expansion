@@ -895,8 +895,8 @@ rules layer on top of the FireRed engine:
   identity/evolution stacks, `TcgMon` owns card ↔ Pokémon projection and
   `TcgBattleState` owns turns, Energy, prizes, pending effects and phases.
 - **The opening is a real phase.** `TCG_PHASE_CHOOSE_ACTIVE` drives the opening
-  Basic through `TcgHandUi`; no party-menu side effect or restore fallback is
-  involved.
+  Basic through the party-screen HAND. The real field party is explicitly backed
+  up while the hand is projected and restored before the send-out continues.
 - **Faints are TCG-only.** One idempotent resolver awards prizes, discards the
   evolution stack, clears Energy and promotes from the Bench. The faint script
   never opens the vanilla party screen.
@@ -924,3 +924,14 @@ Remaining approximations are limited to UI-level manual selection/ordering and
 the documented Trainer presentation choices in Phase H. They do not affect the
 core battle contract. The repository is ready for a full ROM build and the
 emulator smoke test.
+
+### Post-Phase H fix: HAND party screen
+
+The custom `TcgHandUi` overlay was retired from the battle flow. Battle HAND and
+the opening Active now use the normal party screen through
+`OpenHandPartyMenuInBattle()`, which backs up the real field and projects the
+visible `TcgHand` cards into the party slots. The party boxes keep per-card HP,
+show the printed card number where Level used to be, display `ITEM`/`SUPPORTER`
+in the HP area for Trainer cards, and resolve Trainer item art through the
+shared `TcgCardIcon` atlas. `TcgHand`, `TcgField` and `TcgBattleState` remain the
+state owners.

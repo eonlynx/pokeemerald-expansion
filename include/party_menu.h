@@ -119,6 +119,8 @@ void ChooseMonForTradingBoard(enum PartyMenuType menuType, MainCallback callback
 void ChooseMonForMoveTutor(void);
 void ChooseMonForWirelessMinigame(void);
 void OpenPartyMenuInBattle(u8 partyAction);
+void OpenHandPartyMenuInBattle(void);
+void ResetTcgPartyMenuState(void);
 void ChooseMonForInBattleItem(void);
 void BufferBattlePartyCurrentOrder(void);
 void BufferBattlePartyCurrentOrderBySide(enum BattlerId battler, u8 flankId);

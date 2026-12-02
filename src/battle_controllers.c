@@ -2034,6 +2034,18 @@ void StartSendOutAnim(enum BattlerId battler, bool32 dontClearTransform, bool32 
     struct Pokemon *mon = GetBattlerMon(battler);
     u32 sendoutType;
 
+    // Returning from the opening HAND rebuilds the battle screen and creates a
+    // visible battler sprite before the Poké Ball throw. Remove that stand-in so
+    // the send-out animation creates the only visible sprite.
+    if (gBattlerSpriteIds[battler] < MAX_SPRITES && gSprites[gBattlerSpriteIds[battler]].inUse)
+    {
+        FreeSpriteOamMatrix(&gSprites[gBattlerSpriteIds[battler]]);
+        DestroySprite(&gSprites[gBattlerSpriteIds[battler]]);
+        gBattlerSpriteIds[battler] = MAX_SPRITES;
+    }
+    if (gHealthboxSpriteIds[battler] < MAX_SPRITES)
+        SetHealthboxSpriteInvisible(gHealthboxSpriteIds[battler]);
+
     if (IsOnPlayerSide(battler))
     {
         if (doSlideIn)

@@ -1,5 +1,8 @@
 #include "global.h"
 #include "tcg.h"
+#include "tcg_hand.h"
+#include "tcg_field.h"
+#include "tcg_card_icons.h"
 #include "item_icon.h"
 #include "malloc.h"
 #include "battle.h"
@@ -225,6 +228,31 @@ static EWRAM_DATA enum Item sPartyMenuItemId = 0;
 EWRAM_DATA u8 gBattlePartyCurrentOrder[PARTY_SIZE / 2] = {0}; // bits 0-3 are the current pos of Slot 1, 4-7 are Slot 2, and so on
 static EWRAM_DATA u8 sInitialLevel = 0;
 static EWRAM_DATA u8 sFinalLevel = 0;
+
+// TCG HAND view. The party screen is reused as the hand browser: the real
+// field party is backed up while the six visible hand cards are projected into
+// gParties, and restored when the menu closes or a card is played.
+#define TAG_HAND_SCROLL_ARROW 55210
+static EWRAM_DATA bool8 sViewingTcgHand = FALSE;
+static EWRAM_DATA bool8 sTcgFieldPartyBackedUp = FALSE;
+static EWRAM_DATA struct Pokemon sTcgFieldPartyBackup[PARTY_SIZE];
+static EWRAM_DATA u8 sTcgFieldPartyBackupCount = 0;
+static EWRAM_DATA bool8 sHandScrollArrowsActive = FALSE;
+static EWRAM_DATA u8 sHandScrollArrowTaskId = 0;
+static EWRAM_DATA u16 sHandScrollOffset = 0;
+static EWRAM_DATA u8 sTcgTrainerIconSpriteIds[PARTY_SIZE];
+
+static void SyncTcgHandToPartyMenu(void);
+static void RestoreTcgFieldFromPartyMenu(void);
+static void RestoreTcgFieldPartyForHandAction(void);
+static void UpdateSavedTcgFieldPartyFromCurrent(void);
+static void CreateTcgHandScrollArrows(void);
+static void RemoveTcgHandScrollArrows(void);
+static void LoadTcgHandIconPalettes(void);
+static bool8 IsTcgTrainerIconSprite(u8 spriteId);
+static void ResetTcgTrainerIconTracking(void);
+void ResetTcgPartyMenuState(void);
+
 // IWRAM common
 COMMON_DATA void (*gItemUseCB)(u8, TaskFunc) = NULL;
 
@@ -657,6 +685,7 @@ static bool8 ShowPartyMenu(void)
         break;
     case 4:
         FreeAllSpritePalettes();
+        TcgCardIcon_Reset();
         gMain.state++;
         break;
     case 5:
@@ -706,7 +735,10 @@ static bool8 ShowPartyMenu(void)
         gMain.state++;
         break;
     case 14:
-        LoadMonIconPalettes();
+        if (sViewingTcgHand)
+            LoadTcgHandIconPalettes();
+        else
+            LoadMonIconPalettes();
         gMain.state++;
         break;
     case 15:
@@ -780,6 +812,7 @@ static bool8 ReloadPartyMenu(void)
         break;
     case 4:
         FreeAllSpritePalettes();
+        TcgCardIcon_Reset();
         gMain.state++;
         break;
     case 5:
@@ -812,7 +845,10 @@ static bool8 ReloadPartyMenu(void)
         gMain.state++;
         break;
     case 12:
-        LoadMonIconPalettes();
+        if (sViewingTcgHand)
+            LoadTcgHandIconPalettes();
+        else
+            LoadMonIconPalettes();
         gMain.state++;
         break;
     case 13:
@@ -872,12 +908,198 @@ static void Task_ExitPartyMenu(u8 taskId)
     }
 }
 
+static void RemoveTcgHandScrollArrows(void)
+{
+    if (sHandScrollArrowsActive
+     && sHandScrollArrowTaskId < NUM_TASKS
+     && gTasks[sHandScrollArrowTaskId].isActive)
+    {
+        RemoveScrollIndicatorArrowPair(sHandScrollArrowTaskId);
+    }
+    sHandScrollArrowTaskId = TASK_NONE;
+    sHandScrollArrowsActive = FALSE;
+}
+
 static void ResetPartyMenu(void)
 {
+    RemoveTcgHandScrollArrows();
+
     sPartyMenuInternal = NULL;
     sPartyBgTilemapBuffer = NULL;
     sPartyMenuBoxes = NULL;
     sPartyBgGfxTilemap = NULL;
+}
+
+static void ResetTcgTrainerIconTracking(void)
+{
+    u8 i;
+
+    for (i = 0; i < PARTY_SIZE; i++)
+        sTcgTrainerIconSpriteIds[i] = MAX_SPRITES;
+}
+
+void ResetTcgPartyMenuState(void)
+{
+    RemoveTcgHandScrollArrows();
+    sHandScrollOffset = 0;
+    sViewingTcgHand = FALSE;
+    sTcgFieldPartyBackedUp = FALSE;
+    ResetTcgTrainerIconTracking();
+}
+
+// Project the visible hand cards into the party slots so the party screen can
+// render them with its normal boxes, HP numbers and card metadata. The field
+// itself is saved separately and never overwritten while the hand is open.
+static void SyncTcgHandToPartyMenu(void)
+{
+    u8 i;
+
+    // The reload below resets sprite data, so drop the arrow task and let the
+    // next input frame recreate it for the new scroll position.
+    RemoveTcgHandScrollArrows();
+
+    if (!sTcgFieldPartyBackedUp)
+    {
+        for (i = 0; i < PARTY_SIZE; i++)
+            sTcgFieldPartyBackup[i] = gParties[B_TRAINER_PLAYER][i];
+        sTcgFieldPartyBackupCount = gPartiesCount[B_TRAINER_PLAYER];
+        sTcgFieldPartyBackedUp = TRUE;
+    }
+
+    sViewingTcgHand = TRUE;
+    TcgHand_ClampScroll();
+
+    for (i = 0; i < PARTY_SIZE; i++)
+    {
+        u8 handIndex = gTcgHand.scroll + i;
+        u16 cardId = (handIndex < gTcgHand.count) ? TcgHand_GetCard(handIndex) : 0;
+
+        if (cardId != 0)
+            CreateTempMonFromCardId(&gParties[B_TRAINER_PLAYER][i], cardId);
+        else
+            ZeroMonData(&gParties[B_TRAINER_PLAYER][i]);
+    }
+    CalculatePlayerPartyCount();
+}
+
+static void RestoreTcgFieldFromPartyMenu(void)
+{
+    u8 i;
+
+    RemoveTcgHandScrollArrows();
+
+    if (sTcgFieldPartyBackedUp)
+    {
+        for (i = 0; i < PARTY_SIZE; i++)
+            gParties[B_TRAINER_PLAYER][i] = sTcgFieldPartyBackup[i];
+        gPartiesCount[B_TRAINER_PLAYER] = sTcgFieldPartyBackupCount;
+        CalculatePlayerPartyCount();
+        sTcgFieldPartyBackedUp = FALSE;
+    }
+    sViewingTcgHand = FALSE;
+}
+
+// Put the real field back into gParties before calling TcgField_* helpers. On
+// success the updated field is copied into the backup so the eventual menu
+// close still restores it; on failure the hand is projected again.
+static void RestoreTcgFieldPartyForHandAction(void)
+{
+    u8 i;
+
+    if (!sTcgFieldPartyBackedUp)
+        return;
+
+    for (i = 0; i < PARTY_SIZE; i++)
+        gParties[B_TRAINER_PLAYER][i] = sTcgFieldPartyBackup[i];
+    gPartiesCount[B_TRAINER_PLAYER] = sTcgFieldPartyBackupCount;
+    CalculatePlayerPartyCount();
+}
+
+static void UpdateSavedTcgFieldPartyFromCurrent(void)
+{
+    u8 i;
+
+    for (i = 0; i < PARTY_SIZE; i++)
+        sTcgFieldPartyBackup[i] = gParties[B_TRAINER_PLAYER][i];
+    sTcgFieldPartyBackupCount = gPartiesCount[B_TRAINER_PLAYER];
+}
+
+static void CreateTcgHandScrollArrows(void)
+{
+    u8 i, taskId;
+
+    if (!sViewingTcgHand || TcgHand_GetCount() <= PARTY_SIZE)
+        return;
+    if (sHandScrollArrowsActive)
+        return;
+
+    // AddScrollIndicatorArrowPairParameterized() uses CreateTask(), which
+    // returns 0 on failure. Only call it when a real task slot is free so a
+    // failure can never be mistaken for a successful task 0.
+    for (i = 0; i < NUM_TASKS; i++)
+    {
+        if (!gTasks[i].isActive)
+            break;
+    }
+    if (i == NUM_TASKS)
+        return;
+
+    sHandScrollOffset = gTcgHand.scroll;
+    taskId = AddScrollIndicatorArrowPairParameterized(
+        SCROLL_ARROW_UP,
+        230,
+        8,
+        148,
+        TcgHand_GetCount() - PARTY_SIZE,
+        TAG_HAND_SCROLL_ARROW,
+        TAG_HAND_SCROLL_ARROW,
+        &sHandScrollOffset
+    );
+
+    sHandScrollArrowTaskId = taskId;
+    sHandScrollArrowsActive = TRUE;
+}
+
+// Trainer cards get their item picture from the shared TCG icon atlas. Loading
+// all six Unown palettes on top of that wastes OBJ palette slots, so skip the
+// Trainer card placeholders here.
+static void LoadTcgHandIconPalettes(void)
+{
+    u8 i;
+
+    for (i = 0; i < PARTY_SIZE; i++)
+    {
+        struct Pokemon *mon = &gParties[B_TRAINER_PLAYER][i];
+        const struct TcgCardInfo *info;
+        u16 species = GetMonData(mon, MON_DATA_SPECIES);
+
+        if (species == SPECIES_NONE)
+            continue;
+
+        info = GetTcgCardInfo(GetMonCardId(mon));
+        if (info != NULL
+         && (info->cardType == CARD_TYPE_TRAINER_ITEM || info->cardType == CARD_TYPE_TRAINER_SUPPORTER))
+            continue;
+
+        LoadMonIconPalette(species);
+    }
+}
+
+static bool8 IsTcgTrainerIconSprite(u8 spriteId)
+{
+    u8 i;
+
+    if (spriteId >= MAX_SPRITES || !gSprites[spriteId].inUse)
+        return FALSE;
+    if (gSprites[spriteId].callback != SpriteCallbackDummy)
+        return FALSE;
+
+    for (i = 0; i < PARTY_SIZE; i++)
+    {
+        if (sTcgTrainerIconSpriteIds[i] == spriteId)
+            return TRUE;
+    }
+    return FALSE;
 }
 
 static bool8 AllocPartyMenuBg(void)
@@ -958,6 +1180,7 @@ static void PartyPaletteBufferCopy(u8 palNum)
 
 static void FreePartyPointers(void)
 {
+    TcgCardIcon_FreeSharedItemPalette();
     FreeMonIconPalettes();
 
     if (sPartyMenuInternal)
@@ -1471,8 +1694,16 @@ static void Task_ClosePartyMenuAndSetCB2(u8 taskId)
 {
     if (!gPaletteFade.active)
     {
-        if (gPartyMenu.menuType == PARTY_MENU_TYPE_IN_BATTLE)
+        if (sViewingTcgHand || sTcgFieldPartyBackedUp)
+        {
+            // The summary screen must keep seeing the hand projection.
+            if (sPartyMenuInternal->exitCallback != CB2_ShowPokemonSummaryScreen)
+                RestoreTcgFieldFromPartyMenu();
+        }
+        else if (gPartyMenu.menuType == PARTY_MENU_TYPE_IN_BATTLE)
+        {
             UpdatePartyToFieldOrder();
+        }
 
         if (sPartyMenuInternal->exitCallback != NULL)
             SetMainCallback2(sPartyMenuInternal->exitCallback);
@@ -1500,6 +1731,8 @@ void Task_HandleChooseMonInput(u8 taskId)
     if (!gPaletteFade.active && MenuHelpers_ShouldWaitForLinkRecv() != TRUE)
     {
         s8 *slotPtr = GetCurrentPartySlotPtr();
+
+        CreateTcgHandScrollArrows();
 
         switch (PartyMenuButtonHandler(slotPtr))
         {
@@ -1693,6 +1926,14 @@ static bool8 DoesSelectedMonKnowHM(u8 *slotPtr)
 
 static void HandleChooseMonCancel(u8 taskId, s8 *slotPtr)
 {
+    // During the opening Active choice, closing the hand would leave the intro
+    // with no Active and send the flow back into this menu forever.
+    if (sViewingTcgHand && !gTcgBattleState.activeMonPlaced)
+    {
+        PlaySE(SE_FAILURE);
+        return;
+    }
+
     switch (gPartyMenu.action)
     {
     case PARTY_ACTION_SEND_OUT:
@@ -1864,6 +2105,13 @@ static void UpdatePartySelectionSingleLayout(s8 *slotPtr, s8 movementDir)
     case MENU_DIR_UP:
         if (*slotPtr == 0)
         {
+            if (sViewingTcgHand && gTcgHand.scroll > 0)
+            {
+                gTcgHand.scroll--;
+                SyncTcgHandToPartyMenu();
+                RefreshPartyMenu();
+                return;
+            }
             *slotPtr = PARTY_SIZE + 1;
         }
         else if (*slotPtr == PARTY_SIZE)
@@ -1891,6 +2139,13 @@ static void UpdatePartySelectionSingleLayout(s8 *slotPtr, s8 movementDir)
         {
             if (*slotPtr == gPartiesCount[partyTrainer] - 1)
             {
+                if (sViewingTcgHand && gTcgHand.scroll + PARTY_SIZE < TcgHand_GetCount())
+                {
+                    gTcgHand.scroll++;
+                    SyncTcgHandToPartyMenu();
+                    RefreshPartyMenu();
+                    return;
+                }
                 if (sPartyMenuInternal->chooseHalf)
                     *slotPtr = PARTY_SIZE;
                 else
@@ -3173,7 +3428,8 @@ static void CB2_ShowPokemonSummaryScreen(void)
         if (gBattleTypeFlags & BATTLE_TYPE_MULTI)
             LoadBattlePartyCurrentOrderForLayout();
 
-        UpdatePartyToBattleOrder();
+        if (!sViewingTcgHand)
+            UpdatePartyToBattleOrder();
 
         if (gBattleTypeFlags & BATTLE_TYPE_MULTI)
         {
@@ -3926,6 +4182,109 @@ static void CursorCb_SendMon(u8 taskId)
     PlaySE(SE_SELECT);
     PartyMenuRemoveWindow(&sPartyMenuInternal->windowId[0]);
 
+    if (sViewingTcgHand)
+    {
+        u8 handIndex = gTcgHand.scroll + gPartyMenu.slotId;
+        u16 cardId;
+        const struct TcgCardInfo *info;
+        u8 fieldSlot = 0xFF;
+        bool8 evolved = FALSE;
+        bool8 success = FALSE;
+
+        if (gPartyMenu.slotId >= PARTY_SIZE || handIndex >= gTcgHand.count)
+        {
+            PartyMenuRemoveWindow(&sPartyMenuInternal->windowId[1]);
+            DisplayPartyMenuMessage(COMPOUND_STRING("Cannot select that card!"), TRUE);
+            gTasks[taskId].func = Task_ReturnToChooseMonAfterText;
+            return;
+        }
+
+        cardId = TcgHand_GetCard(handIndex);
+        info = GetTcgCardInfo(cardId);
+        if (info == NULL)
+        {
+            PartyMenuRemoveWindow(&sPartyMenuInternal->windowId[1]);
+            DisplayPartyMenuMessage(COMPOUND_STRING("Cannot select that card!"), TRUE);
+            gTasks[taskId].func = Task_ReturnToChooseMonAfterText;
+            return;
+        }
+
+        if (!gTcgBattleState.activeMonPlaced
+         && (info->cardType != CARD_TYPE_POKEMON_BASIC
+          || cardId == CARD_MYSTERIOUS_FOSSIL
+          || cardId == CARD_CLEFAIRY_DOLL))
+        {
+            PartyMenuRemoveWindow(&sPartyMenuInternal->windowId[1]);
+            DisplayPartyMenuMessage(COMPOUND_STRING("Only Basic {PKMN} can\nbe chosen for Active spot!"), TRUE);
+            gTasks[taskId].func = Task_ReturnToChooseMonAfterText;
+            return;
+        }
+
+        if (info->cardType == CARD_TYPE_TRAINER_ITEM || info->cardType == CARD_TYPE_TRAINER_SUPPORTER)
+        {
+            // Resolve the card after the menu has closed; the battle controller
+            // owns the visible activation/target-selection sequence.
+            gTcgBattleState.pendingTrainerCard = cardId;
+            gTcgBattleState.pendingTrainerTarget = 0;
+            TcgHand_RemoveAt(handIndex);
+            gSelectedMonPartyId = PARTY_SIZE;
+            gPartyMenuUseExitCallback = FALSE;
+            Task_ClosePartyMenu(taskId);
+            return;
+        }
+
+        // TcgField operates on gParties, so the real field must be back in place
+        // while the card is played. The hand projection is restored on failure.
+        RestoreTcgFieldPartyForHandAction();
+
+        if (info->cardType == CARD_TYPE_POKEMON_BASIC)
+        {
+            fieldSlot = gTcgBattleState.activeMonPlaced
+                ? TcgField_FindBenchSlot(B_SIDE_PLAYER)
+                : 0;
+            if (fieldSlot != 0xFF)
+                success = TcgField_PlayBasic(B_SIDE_PLAYER, cardId, fieldSlot);
+        }
+        else if (info->cardType == CARD_TYPE_POKEMON_STAGE1 || info->cardType == CARD_TYPE_POKEMON_STAGE2)
+        {
+            fieldSlot = TcgField_FindEvolveSlot(B_SIDE_PLAYER, info);
+            if (fieldSlot != 0xFF)
+            {
+                success = TcgField_Evolve(B_SIDE_PLAYER, fieldSlot, cardId);
+                evolved = success;
+            }
+        }
+
+        if (success)
+        {
+            TcgHand_RemoveAt(handIndex);
+            UpdateSavedTcgFieldPartyFromCurrent();
+            if (fieldSlot == 0 && !evolved)
+            {
+                gSelectedMonPartyId = 0;
+                gPartyMenuUseExitCallback = TRUE;
+            }
+            else
+            {
+                gSelectedMonPartyId = PARTY_SIZE;
+                gPartyMenuUseExitCallback = FALSE;
+            }
+            Task_ClosePartyMenu(taskId);
+            return;
+        }
+
+        SyncTcgHandToPartyMenu();
+        PartyMenuRemoveWindow(&sPartyMenuInternal->windowId[1]);
+        if (!gTcgBattleState.activeMonPlaced)
+            DisplayPartyMenuMessage(COMPOUND_STRING("You must select a Basic\n{PKMN} for Active spot!"), TRUE);
+        else if (info->cardType == CARD_TYPE_POKEMON_STAGE1 || info->cardType == CARD_TYPE_POKEMON_STAGE2)
+            DisplayPartyMenuMessage(COMPOUND_STRING("No matching pre-evolution\nin play to evolve!"), TRUE);
+        else
+            DisplayPartyMenuMessage(COMPOUND_STRING("Cannot play this card\nright now!"), TRUE);
+        gTasks[taskId].func = Task_ReturnToChooseMonAfterText;
+        return;
+    }
+
     if (TrySwitchInPokemon() == TRUE)
     {
         Task_ClosePartyMenu(taskId);
@@ -4425,8 +4784,25 @@ bool32 SetUpFieldMove_Dive(void)
 // run out of OBJ palette slots or leave half-loaded tiles behind.
 static void CreatePartyMonIconSprite(struct Pokemon *mon, struct PartyMenuBox *menuBox)
 {
-    enum Species species = GetMonData(mon, MON_DATA_SPECIES);
-    bool32 isEgg = GetMonData(mon, MON_DATA_IS_EGG);
+    u16 cardId = GetMonCardId(mon);
+    const struct TcgCardInfo *info = GetTcgCardInfo(cardId);
+    enum Species species;
+    bool32 isEgg;
+
+    sTcgTrainerIconSpriteIds[menuBox->windowId] = MAX_SPRITES;
+
+    if (info != NULL
+     && (info->cardType == CARD_TYPE_TRAINER_ITEM || info->cardType == CARD_TYPE_TRAINER_SUPPORTER))
+    {
+        u8 spriteId = TcgCardIcon_CreateSprite(cardId, menuBox->spriteCoords[0], menuBox->spriteCoords[1], 1);
+        menuBox->monSpriteId = spriteId;
+        if (spriteId < MAX_SPRITES)
+            sTcgTrainerIconSpriteIds[menuBox->windowId] = spriteId;
+        return;
+    }
+
+    species = GetMonData(mon, MON_DATA_SPECIES);
+    isEgg = GetMonData(mon, MON_DATA_IS_EGG);
     CreatePartyMonIconSpriteParameterized(species, GetMonData(mon, MON_DATA_PERSONALITY), isEgg, menuBox, 1);
     UpdatePartyMonHPBar(menuBox->monSpriteId, mon);
 }
@@ -4471,6 +4847,16 @@ static void AnimateSelectedPartyIcon(u8 spriteId, u8 animNum)
 {
     if (spriteId >= MAX_SPRITES)
         return;
+
+    // Trainer-card icons own their tiles (the shared item atlas). The normal
+    // icon callback would overwrite them with the Unown placeholder every frame.
+    if (IsTcgTrainerIconSprite(spriteId))
+    {
+        gSprites[spriteId].x2 = 0;
+        gSprites[spriteId].y2 = (animNum == 0) ? 0 : -2;
+        gSprites[spriteId].callback = SpriteCallbackDummy;
+        return;
+    }
 
     gSprites[spriteId].data[0] = 0;
     if (animNum == 0)
@@ -7566,7 +7952,16 @@ void OpenPartyMenuInBattle(u8 partyAction)
             InitPartyMenu(PARTY_MENU_TYPE_IN_BATTLE, layout, partyAction, FALSE, PARTY_MSG_CHOOSE_MON, Task_HandleChooseMonInput, CB2_SetUpReshowBattleScreenAfterMenu);
     }
     ReshowBattleScreenDummy();
-    UpdatePartyToBattleOrder();
+    if (!sViewingTcgHand)
+        UpdatePartyToBattleOrder();
+}
+
+// Open the TCG hand as a party-screen view. The field is backed up first so
+// browsing the hand never destroys the Pok�mon currently in play.
+void OpenHandPartyMenuInBattle(void)
+{
+    SyncTcgHandToPartyMenu();
+    OpenPartyMenuInBattle(PARTY_ACTION_CHOOSE_MON);
 }
 
 void ChooseMonForInBattleItem(void)
@@ -7578,6 +7973,9 @@ void ChooseMonForInBattleItem(void)
 
 static u8 GetPartyMenuActionsTypeInBattle(struct Pokemon *mon)
 {
+    if (sViewingTcgHand)
+        return ACTIONS_SEND_OUT;
+
     if ((GetMonData(&gParties[B_TRAINER_PLAYER][1], MON_DATA_SPECIES) != SPECIES_NONE || gPartyMenu.action == PARTY_ACTION_SEND_OUT)
      && GetMonData(mon, MON_DATA_IS_EGG) == FALSE
      && gPartyMenu.layout != PARTY_LAYOUT_MULTI_FULL_PARTNER)

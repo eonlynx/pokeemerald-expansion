@@ -168,7 +168,7 @@ enum TcgPcStorageMode {
 // the intro never depends on a party-menu side effect or a restore fallback.
 enum TcgBattlePhase {
     TCG_PHASE_INTRO = 0,      // Intro text and send-out animations
-    TCG_PHASE_CHOOSE_ACTIVE,  // Waiting for the opening Basic from TcgHandUi
+    TCG_PHASE_CHOOSE_ACTIVE,  // Waiting for the opening Basic from the hand party menu
     TCG_PHASE_BATTLE,         // Normal turn loop
 };
 

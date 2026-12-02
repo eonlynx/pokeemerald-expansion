@@ -2,7 +2,6 @@
 #include "tcg.h"
 #include "tcg_hand.h"
 #include "tcg_field.h"
-#include "tcg_hand_ui.h"
 #include "tcg_battle_text.h"
 #include "pokemon_storage_system.h"
 #include "battle.h"
@@ -323,9 +322,9 @@ static void Task_OpenTcgHandAfterFade(enum BattlerId battler)
         gBattlerControllerFuncs[battler] = CompleteWhenUsedHand;
         ReshowBattleScreenDummy();
         CloseMainBattleScreen();
-        // Free the battle mon graphics while the hand UI is open.
+        // Free the battle mon graphics while the hand party menu is open.
         FreeMonSpritesGfx();
-        TcgHandUi_Open(TCG_HAND_PLAY);
+        OpenHandPartyMenuInBattle();
     }
 }
 
@@ -351,7 +350,7 @@ static void Task_OpenInitialHandAfterFade(enum BattlerId battler)
         gBattlerControllerFuncs[battler] = CompleteInitialActiveSelection;
         CloseMainBattleScreen();
         FreeMonSpritesGfx();
-        TcgHandUi_Open(TCG_HAND_CHOOSE_ACTIVE);
+        OpenHandPartyMenuInBattle();
     }
 }
 

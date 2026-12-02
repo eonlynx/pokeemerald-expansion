@@ -3425,7 +3425,9 @@ static void DoBattleIntro(void)
 
             PrepareStringBattle(STRINGID_INTROSENDOUT, battler);
         }
-        gBattleStruct->eventState.battleIntro++;
+        // TCG_CHOOSE_ACTIVE sits between this state and the wait state in the
+        // enum, so a plain ++ would loop back into the opening-Active choice.
+        gBattleStruct->eventState.battleIntro = BATTLE_INTRO_STATE_WAIT_FOR_PLAYER_SEND_OUT_TEXT;
         break;
     case BATTLE_INTRO_STATE_TCG_CHOOSE_ACTIVE:
         battler = GetBattlerAtPosition(B_POSITION_PLAYER_LEFT);
@@ -3443,7 +3445,7 @@ static void DoBattleIntro(void)
         if (!gTcgBattleState.activeMonPlaced)
             break;
 
-        // Wait for TcgHandUi to close and the battle screen to be rebuilt.
+        // Wait for the hand party menu to close and the battle screen to be rebuilt.
         if (gMain.callback2 != BattleMainCB2 || gPaletteFade.active)
             break;
 

@@ -61,7 +61,8 @@ The project is 100% English in code, comments, identifiers, data and docs.
 | `src/tcg.c` / `include/tcg.h` | Card database access, deck validation, `TcgBattleState`, turn/Energy flow, prizes, faints, Trainer/Power effects, battle setup. |
 | `src/tcg_hand.c` / `include/tcg_hand.h` | `TcgHand`: the player's 10-card hand as card IDs. Independent from `struct Pokemon`. |
 | `src/tcg_field.c` / `include/tcg_field.h` | `TcgField`: card identity, evolution stack and per-slot turn metadata for the four field slots per side. |
-| `src/tcg_hand_ui.c` / `include/tcg_hand_ui.h` | `TcgHandUi`: the scrollable hand overlay used during battle and for the opening Active choice. |
+| `src/party_menu.c` | TCG HAND browser: backs up the real field, projects the six visible `TcgHand` cards into the party screen, and resolves play/evolve/Trainer actions. |
+| `src/tcg_hand_ui.c` / `include/tcg_hand_ui.h` | Legacy card-overlay implementation. It is not opened by the battle anymore; HAND and the opening Active use the party screen. |
 | `src/tcg_mon.c` / `include/tcg_mon.h` | `TcgMon`: the single card ↔ `Pokemon` / `BoxPokemon` projection contract. |
 | `src/tcg_card_icons.c` / `include/tcg_card_icons.h` | `TcgCardIcon`: shared 15-color item atlas, sprite creation and palette remapping. |
 | `src/tcg_trainer_cards.c` | All 48 Trainer card effects for both player and opponent. |
@@ -145,7 +146,7 @@ Each deck has a 16-byte name, a wallpaper ID and 20 card IDs (0 = empty slot).
 4. Trainer parties are converted to card projections; wild Pokémon receive a
    random card for their species.
 5. `battle_main.c` prints the 5-card draw and the first-turn coin flip.
-6. The player chooses the opening Basic through `TcgHandUi` in
+6. The player chooses the opening Basic through the party-screen HAND in
    `TCG_PHASE_CHOOSE_ACTIVE`. The chosen card is placed in field slot 0, then
    the phase advances to `TCG_PHASE_BATTLE`.
 
@@ -168,10 +169,10 @@ The root menu is `FIGHT / ENERGY / SUMMARY / DONE` for the Active, and
 move/retreat list. Selecting `ENERGY` attaches the turn Energy to the chosen
 slot. `SUMMARY` opens the card summary and returns to battle.
 
-Trainer and Supporter cards are played from `TcgHandUi`, not from the party
-menu. The hand UI removes the card and stores it in `pendingTrainerCard`.
-Targeted cards enter the battlefield target-selection task; B cancels and
-returns the card to hand. Non-targeted cards go directly to activation.
+Trainer and Supporter cards are played from the party-screen HAND. The hand
+view removes the card and stores it in `pendingTrainerCard`. Targeted cards
+enter the battlefield target-selection task; B cancels and returns the card to
+hand. Non-targeted cards go directly to activation.
 
 ### 4.4. Trainer activation
 
@@ -255,16 +256,24 @@ macros instead of inline literals.
 
 ## 6. UI Architecture
 
-### 6.1. Hand (`TcgHandUi`)
+### 6.1. Hand (party screen)
 
-- 10-card hand, 6 visible rows, scroll arrows and cursor clamping.
-- Card rows show the set-local number and card name.
-- Actions are context-sensitive: `PLAY ACTIVE`, `PLAY BENCH`, `EVOLVE`, `USE`,
-  `SUMMARY`, `CANCEL`.
-- The opening Active choice runs in `TCG_HAND_CHOOSE_ACTIVE` mode and only
-  offers legal Basic Pokémon.
-- The task table is checked before every `CreateTask()`; a full table closes the
-  UI cleanly instead of hijacking task 0.
+- Battle HAND and the opening Active choice call
+  `OpenHandPartyMenuInBattle()`. The menu is the normal party screen
+  (`PARTY_LAYOUT_SINGLE`), not a custom card overlay.
+- `SyncTcgHandToPartyMenu()` backs up the real field party and projects the six
+  visible `TcgHand` cards into `gParties` with `CreateTempMonFromCardId()`. The
+  projection is restored when the menu closes or after a card is played.
+- Party boxes show the card name, the printed set-local card number in the old
+  Level slot, and HP/max HP plus the HP bar for Pokémon cards. Trainer Item and
+  Supporter cards hide the HP area and display `ITEM` or `SUPPORTER` there.
+- Trainer card art uses the `TcgCardIcon` shared item atlas; the Unown
+  placeholder is never shown.
+- Up/Down at the first/last visible slot scrolls the hand when it has more than
+  six cards. The scroll-arrow task is tracked separately from task 0 and is only
+  created when a task slot is actually free.
+- During `TCG_PHASE_CHOOSE_ACTIVE`, Cancel is rejected and only a legal Basic
+  Pokémon can be placed as the opening Active.
 
 ### 6.2. PC deck storage
 
@@ -383,11 +392,11 @@ than silently changed:
 1. Boot, open START → `DECK`, browse default/custom decks; `MOVE ITEMS` must
    not exist.
 2. Enter a wild and a trainer battle: 5-card intro, first-turn coin flip,
-   opening Basic through `TcgHandUi`, send-out.
+   opening Basic through the party-screen HAND, send-out.
 3. Attach Energy to Active and Bench; attack without attaching and verify the
    auto-attach; verify the once-per-turn restriction.
-4. Play target and non-target Trainers from HAND; B cancels and returns the
-   card; verify play/result messages.
+4. Play target and non-target Trainers from the party-screen HAND; B cancels
+   and returns the card; verify play/result messages.
 5. Activate a manual Pokémon Power once; verify passive/toxic/Goop Gas blocks
    and the `{Name}'s {Power}!` message.
 6. Checkup: Poison 10, Burn 20 + cure flip, Sleep wake/still asleep, Paralysis

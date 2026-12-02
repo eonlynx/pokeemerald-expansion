@@ -19,6 +19,37 @@
 
 #define TCG_RGB15(r, g, b) ((u16)((r) | ((g) << 5) | ((b) << 10)))
 
+// Trainer item icons use a bare 32x32 sprite. Creating them through
+// CreateMonIconIsEgg() queued an Unown frame copy that overwrote the item art,
+// and clearing that queue also dropped pending copies for the other party
+// icons created in the same frame. Allocating the tiles directly avoids both.
+static const struct OamData sTcgItemIconOamData =
+{
+    .y = 0,
+    .affineMode = ST_OAM_AFFINE_OFF,
+    .objMode = ST_OAM_OBJ_NORMAL,
+    .bpp = ST_OAM_4BPP,
+    .shape = SPRITE_SHAPE(32x32),
+    .x = 0,
+    .size = SPRITE_SIZE(32x32),
+    .tileNum = 0,
+    .priority = 1,
+    .paletteNum = 0,
+};
+
+static const struct SpriteFrameImage sTcgItemIconFrame = { NULL, 0x200 };
+
+static const struct SpriteTemplate sTcgItemIconSpriteTemplate =
+{
+    .tileTag = TAG_NONE,
+    .paletteTag = TAG_NONE,
+    .oam = &sTcgItemIconOamData,
+    .anims = gDummySpriteAnimTable,
+    .images = &sTcgItemIconFrame,
+    .affineAnims = gDummySpriteAffineAnimTable,
+    .callback = SpriteCallbackDummy,
+};
+
 struct TcgPaletteBox
 {
     u16 start;
@@ -327,26 +358,24 @@ u8 TcgCardIcon_CreateSprite(u16 cardId, s16 x, s16 y, u8 priority)
         enum Item itemId = (info->equivItemId != ITEM_NONE) ? info->equivItemId : ITEM_POKE_BALL;
         u8 palNum;
 
-        spriteId = CreateMonIconIsEgg(SPECIES_UNOWN, SpriteCallbackDummy, x, y, 1, 0, FALSE);
+        spriteId = CreateSpriteUnchecked(&sTcgItemIconSpriteTemplate, x, y, priority);
         if (spriteId >= MAX_SPRITES)
             return MAX_SPRITES;
-
-        gSprites[spriteId].invisible = TRUE;
 
         palNum = TcgCardIcon_GetSharedItemPalette();
         if (palNum == 0xFF)
         {
-            FreeAndDestroyMonIconSprite(&gSprites[spriteId]);
+            DestroySprite(&gSprites[spriteId]);
             return MAX_SPRITES;
         }
 
         DecompressDataWithHeaderWram(GetItemIconPic(itemId), decompBuffer);
+        memset(iconBuffer, 0, sizeof(iconBuffer));
         CopyItemIconPicTo4x4Buffer(decompBuffer, iconBuffer);
         TcgCardIcon_RemapItemIconToSharedPalette(itemId, iconBuffer);
         CpuCopy32(iconBuffer, (void *)OBJ_VRAM0 + gSprites[spriteId].oam.tileNum * TILE_SIZE_4BPP, 0x200);
         gSprites[spriteId].oam.paletteNum = palNum;
         gSprites[spriteId].oam.priority = priority;
-        gSprites[spriteId].invisible = FALSE;
         return spriteId;
     }
 

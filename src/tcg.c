@@ -9,6 +9,7 @@
 #include "pokemon.h"
 #include "data.h"
 #include "battle.h"
+#include "party_menu.h"
 #include "battle_message.h"
 #include "battle_scripts.h"
 #include "battle_util.h"
@@ -419,6 +420,8 @@ static bool8 sPartyIsBackedUp = FALSE;
 
 void RestorePlayerPartyAfterBattle(void)
 {
+    ResetTcgPartyMenuState();
+
     if (sPartyIsBackedUp)
     {
         for (u32 i = 0; i < PARTY_SIZE; i++)
@@ -706,6 +709,7 @@ void InitTcgBattleState(void)
     memset(&gTcgBattleState, 0, sizeof(gTcgBattleState));
     gTcgBattleState.phase = TCG_PHASE_INTRO;
     TcgHandUi_CloseFromBattle();
+    ResetTcgPartyMenuState();
     TcgHand_Reset();
     TcgField_Reset();
     ResetTcgBenchIcons();
