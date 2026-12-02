@@ -167,7 +167,7 @@ bool8 TcgField_CanEvolve(u8 side, u8 slot, const struct TcgCardInfo *info)
     if (species == SPECIES_NONE || hp == 0 || fieldSlot->depth >= ARRAY_COUNT(fieldSlot->stack))
         return FALSE;
 
-    if (TcgSideHasPowerOnField(side ^ 1, 35)) // Aerodactyl: Prehistoric Power
+    if (TcgSideActiveHasPower(side ^ 1, 35)) // Aerodactyl: Prehistoric Power
         return FALSE;
     if (!CanMonEvolveThisTurn(side, slot))
         return FALSE;

@@ -3457,7 +3457,9 @@ static void CB2_ShowPokemonSummaryScreen(void)
                 GetMultiPartyForSummaryScreen();
         }
 
-        if (gPartyMenu.layout == PARTY_LAYOUT_MULTI_FULL_PARTNER)
+        if (sViewingTcgHand)
+            ShowPokemonSummaryScreen(SUMMARY_MODE_LOCK_MOVES, gParties[B_TRAINER_PLAYER], gPartyMenu.slotId, gPartiesCount[B_TRAINER_PLAYER] - 1, CB2_ReturnToPartyMenuFromSummaryScreen);
+        else if (gPartyMenu.layout == PARTY_LAYOUT_MULTI_FULL_PARTNER)
             ShowPokemonSummaryScreen(SUMMARY_MODE_LOCK_MOVES, gParties[B_TRAINER_PARTNER], gPartyMenu.slotId, CalculatePartyCount(B_TRAINER_PARTNER) - 1, CB2_ReturnToPartyMenuFromSummaryScreen);
         else if (gPartyMenu.layout == PARTY_LAYOUT_MULTI_FULL)
             ShowPokemonSummaryScreen(SUMMARY_MODE_LOCK_MOVES, gParties[B_TRAINER_PLAYER], gPartyMenu.slotId, CalculatePartyCount(B_TRAINER_PLAYER) - 1, CB2_ReturnToPartyMenuFromSummaryScreen);
@@ -4299,6 +4301,11 @@ static void CursorCb_SendMon(u8 taskId)
         // while the card is played. The hand projection is restored on failure.
         RestoreTcgFieldPartyForHandAction();
 
+        // Remove the card before resolving it: on-play Powers such as Gengar's
+        // Power of Darkness can return/draw cards and would otherwise shift the
+        // hand index that is removed afterwards.
+        TcgHand_RemoveAt(handIndex);
+
         if (info->cardType == CARD_TYPE_POKEMON_BASIC)
         {
             fieldSlot = gTcgBattleState.activeMonPlaced
@@ -4319,7 +4326,6 @@ static void CursorCb_SendMon(u8 taskId)
 
         if (success)
         {
-            TcgHand_RemoveAt(handIndex);
             UpdateSavedTcgFieldPartyFromCurrent();
             if (fieldSlot == 0 && !evolved)
             {
@@ -4335,6 +4341,8 @@ static void CursorCb_SendMon(u8 taskId)
             return;
         }
 
+        if (!success)
+            TcgHand_AddCard(cardId);
         SyncTcgHandToPartyMenu();
         PartyMenuRemoveWindow(&sPartyMenuInternal->windowId[1]);
         if (!gTcgBattleState.activeMonPlaced)
@@ -4377,8 +4385,11 @@ static void TcgHandPlaceBasicOnBench(u8 taskId, u8 slot)
     cardId = TcgHand_GetCard(handIndex);
     RestoreTcgFieldPartyForHandAction();
 
+    // Remove first: an on-play Power may modify the hand while resolving.
+    TcgHand_RemoveAt(handIndex);
     if (!TcgField_PlayBasic(B_SIDE_PLAYER, cardId, slot))
     {
+        TcgHand_AddCard(cardId);
         SyncTcgHandToPartyMenu();
         PartyMenuRemoveWindow(&sPartyMenuInternal->windowId[0]);
         PartyMenuRemoveWindow(&sPartyMenuInternal->windowId[1]);
@@ -4388,7 +4399,6 @@ static void TcgHandPlaceBasicOnBench(u8 taskId, u8 slot)
         return;
     }
 
-    TcgHand_RemoveAt(handIndex);
     UpdateSavedTcgFieldPartyFromCurrent();
     gTcgBattleState.pendingPlacedCard = cardId;
     gTcgBattleState.pendingPlacedSlot = slot;

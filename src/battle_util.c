@@ -649,15 +649,34 @@ void HandleAction_Switch(void)
         // deal 20 damage to the Pokémon that retreated on tails.
         if (TcgSideActiveHasPower(B_SIDE_OPPONENT, 29))
         {
-            enum BattlerId opp = GetBattlerAtPosition(B_POSITION_OPPONENT_LEFT);
-            if (opp < gBattlersCount
-             && !(gBattleMons[opp].status1 & (STATUS1_SLEEP | STATUS1_PARALYSIS))
-             && gBattleMons[opp].volatiles.confusionTimer == 0
-             && (Random() & 1) == 0)
+            // Dark Dugtrio: Sinkhole. Tails deals 20 damage to the Pokémon
+            // that just retreated. A Benched Dugtrio's Power is not blocked
+            // by the Active Pokémon's Special Conditions.
+            if ((Random() & 1) != 0)
             {
                 gTcgBattleState.pendingSwitchDamageSide = B_SIDE_PLAYER;
                 gTcgBattleState.pendingSwitchDamageSlot = gBattleStruct->monToSwitchIntoId[gBattlerAttacker];
                 gTcgBattleState.pendingSwitchDamageAmount = 20;
+            }
+        }
+
+        // Dark Ivysaur: Vine Pull. If the retreating Active has this Power,
+        // drag out the first valid foe Benched Pokémon.
+        {
+            const struct TcgCardInfo *retreatInfo = GetTcgCardInfo(GetMonCardId(GetBattlerMon(gBattlerAttacker)));
+            if (retreatInfo != NULL && retreatInfo->pokemonPowerId == 1)
+            {
+                struct Pokemon *foe = gParties[B_TRAINER_OPPONENT_A];
+                for (u8 s = 1; s < MAX_FIELD_POKEMON; s++)
+                {
+                    if (GetMonData(&foe[s], MON_DATA_SPECIES) != SPECIES_NONE
+                     && GetMonData(&foe[s], MON_DATA_HP) > 0)
+                    {
+                        if (TcgForceSwitchSide(B_SIDE_OPPONENT, s))
+                            TcgMessage_Queue(B_WIN_MSG, COMPOUND_STRING("Vine Pull dragged out\na foe Pokemon!"), 60);
+                        break;
+                    }
+                }
             }
         }
     }

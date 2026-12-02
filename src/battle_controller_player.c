@@ -962,6 +962,95 @@ static void OpenSummaryFromBattle(enum BattlerId battler)
 
 static void Task_HandleFieldSelection(enum BattlerId battler);
 
+static bool8 TcgPowerSlotAllowed(u16 powerId, u8 slot)
+{
+    if (slot == 0 && (powerId == 52 || powerId == 59))
+        return FALSE; // Helping Hand / Step In are Bench-only.
+    if (slot > 0 && powerId == 18)
+        return FALSE; // Cowardice is Active-only.
+    return TRUE;
+}
+
+static bool8 TcgPlayer_TryUsePower(enum BattlerId battler, u8 slot)
+{
+    u16 cardId;
+    const struct TcgCardInfo *info;
+    enum BattlerId active = GetBattlerAtPosition(B_POSITION_PLAYER_LEFT);
+
+    if (slot >= PARTY_SIZE)
+        return FALSE;
+
+    cardId = GetMonCardId(&gParties[B_TRAINER_PLAYER][slot]);
+    info = GetTcgCardInfo(cardId);
+    if (info == NULL || info->pokemonPowerId == 0)
+        return FALSE;
+
+    if (!TcgPowerIsManuallyActivatable(info->pokemonPowerId)
+     || !TcgPowerSlotAllowed(info->pokemonPowerId, slot))
+    {
+        PlaySE(SE_FAILURE);
+        TcgMessage_Show(B_WIN_ACTION_PROMPT, TCG_TEXT_PASSIVE_POWER);
+        return FALSE;
+    }
+
+    if (slot == 0
+     && ((gBattleMons[active].status1 & (STATUS1_SLEEP | STATUS1_PARALYSIS))
+      || gBattleMons[active].volatiles.confusionTimer > 0))
+    {
+        PlaySE(SE_FAILURE);
+        return FALSE;
+    }
+
+    if (gTcgBattleState.goopGasActive[B_SIDE_PLAYER]
+     || gTcgBattleState.goopGasActive[B_SIDE_OPPONENT]
+     || gTcgBattleState.powerUsedThisTurn[slot])
+    {
+        PlaySE(SE_FAILURE);
+        return FALSE;
+    }
+
+    if (!ExecutePokemonPower(cardId, slot, battler))
+    {
+        PlaySE(SE_FAILURE);
+        return FALSE;
+    }
+
+    PlaySE(SE_USE_ITEM);
+    if (info->powerName != NULL && info->powerName[0] != EOS)
+    {
+        u8 line[48];
+        u8 *ptr = line;
+
+        GetMonData(&gParties[B_TRAINER_PLAYER][slot], MON_DATA_NICKNAME, ptr);
+        StringGet_Nickname(ptr);
+        ptr[8] = EOS;
+        ptr = StringCopy(ptr + StringLength(ptr), TCG_TEXT_POWER_POSSESSIVE);
+        ptr = StringCopy(ptr, info->powerName);
+        ptr = StringCopy(ptr, TCG_TEXT_POWER_SUFFIX);
+        *ptr = EOS;
+        TcgMessage_Show(B_WIN_MSG, line);
+    }
+
+    TcgHandleDirectFaints();
+    if (gBattleOutcome != 0)
+    {
+        BtlController_EmitTwoReturnValues(battler, B_COMM_TO_ENGINE, B_ACTION_NOTHING_FAINTED, 0);
+        BtlController_Complete(battler);
+        return TRUE;
+    }
+
+    for (u8 b = 0; b < gBattlersCount; b++)
+    {
+        SyncBattlerStructFromPartyMon(b);
+        if (gBattlerSpriteIds[b] < MAX_SPRITES && gSprites[gBattlerSpriteIds[b]].inUse)
+            BattleLoadMonSpriteGfx(GetBattlerMon(b), b);
+        if (gHealthboxSpriteIds[b] < MAX_SPRITES && gSprites[gHealthboxSpriteIds[b]].inUse)
+            UpdateHealthboxAttribute(gHealthboxSpriteIds[b], GetBattlerMon(b), HEALTHBOX_ALL);
+    }
+    UpdateTcgBenchHealthboxes();
+    return TRUE;
+}
+
 static void Task_HandlePokemonActionSubMenu(enum BattlerId battler)
 {
     u8 side = gTcgBattleState.selectedFieldSide;
@@ -1023,10 +1112,16 @@ static void Task_HandlePokemonActionSubMenu(enum BattlerId battler)
         u8 cursor = gActionSelectionCursor[battler];
         switch (cursor)
         {
-        case 0: // FIGHT
-            if (side == B_SIDE_OPPONENT || slot > 0)
+        case 0: // FIGHT (Active) / POWER (Bench)
+            if (side == B_SIDE_OPPONENT)
             {
                 PlaySE(SE_FAILURE);
+                return;
+            }
+            if (slot > 0)
+            {
+                if (!TcgPlayer_TryUsePower(battler, slot))
+                    PlaySE(SE_FAILURE);
                 return;
             }
             if (gBattleTurnCounter == 0 && gTcgBattleState.firstTurnFirstPlayer)
@@ -1124,8 +1219,21 @@ static void InitPokemonActionSubMenu(enum BattlerId battler)
         }
         else
         {
-            TcgMessage_Show(B_WIN_ACTION_MENU, TCG_TEXT_ACTION_MENU_BENCH);
-            gActionSelectionCursor[battler] = 1;
+            const struct TcgCardInfo *benchInfo = GetTcgCardInfo(
+                GetMonCardId(&gParties[B_TRAINER_PLAYER][slot]));
+
+            if (benchInfo != NULL && benchInfo->pokemonPowerId != 0
+             && TcgPowerIsManuallyActivatable(benchInfo->pokemonPowerId)
+             && TcgPowerSlotAllowed(benchInfo->pokemonPowerId, slot))
+            {
+                TcgMessage_Show(B_WIN_ACTION_MENU, TCG_TEXT_ACTION_MENU_BENCH_POWER);
+                gActionSelectionCursor[battler] = 0;
+            }
+            else
+            {
+                TcgMessage_Show(B_WIN_ACTION_MENU, TCG_TEXT_ACTION_MENU_BENCH);
+                gActionSelectionCursor[battler] = 1;
+            }
         }
     }
     else
@@ -1787,56 +1895,7 @@ void HandleInputChooseMove(enum BattlerId battler)
         // TCG Pocket Rule: Pokémon Power in Slot 1 cannot be used while Asleep, Paralyzed, or Confused
         if (slot == 0 && activeCardInfo && activeCardInfo->pokemonPowerId != 0)
         {
-            if (!TcgPowerIsManuallyActivatable(activeCardInfo->pokemonPowerId))
-            {
-                PlaySE(SE_FAILURE);
-                TcgMessage_Show(B_WIN_ACTION_PROMPT, TCG_TEXT_PASSIVE_POWER);
-                return;
-            }
-            if ((gBattleMons[battler].status1 & (STATUS1_SLEEP | STATUS1_PARALYSIS))
-             || (gBattleMons[battler].volatiles.confusionTimer > 0)
-             || gTcgBattleState.goopGasActive[B_SIDE_PLAYER]
-             || gTcgBattleState.powerUsedThisTurn[0])
-            {
-                PlaySE(SE_FAILURE);
-                return;
-            }
-            if (ExecutePokemonPower(activeCardId, 0, battler))
-            {
-                PlaySE(SE_USE_ITEM);
-                if (activeCardInfo->powerName != NULL && activeCardInfo->powerName[0] != EOS)
-                {
-                    u8 line[48];
-                    u8 *ptr = line;
-
-                    GetMonData(&gParties[B_TRAINER_PLAYER][0], MON_DATA_NICKNAME, ptr);
-                    StringGet_Nickname(ptr);
-                    ptr[8] = EOS;
-                    ptr = StringCopy(ptr + StringLength(ptr), TCG_TEXT_POWER_POSSESSIVE);
-                    ptr = StringCopy(ptr, activeCardInfo->powerName);
-                    ptr = StringCopy(ptr, TCG_TEXT_POWER_SUFFIX);
-                    *ptr = EOS;
-                    TcgMessage_Show(B_WIN_MSG, line);
-                }
-                TcgHandleDirectFaints();
-                if (gBattleOutcome != 0)
-                {
-                    BtlController_EmitTwoReturnValues(battler, B_COMM_TO_ENGINE, B_ACTION_NOTHING_FAINTED, 0);
-                    BtlController_Complete(battler);
-                    return;
-                }
-                for (u8 b = 0; b < gBattlersCount; b++)
-                {
-                    SyncBattlerStructFromPartyMon(b);
-                    if (gBattlerSpriteIds[b] < MAX_SPRITES && gSprites[gBattlerSpriteIds[b]].inUse)
-                        BattleLoadMonSpriteGfx(GetBattlerMon(b), b);
-                    if (gHealthboxSpriteIds[b] < MAX_SPRITES && gSprites[gHealthboxSpriteIds[b]].inUse)
-                        UpdateHealthboxAttribute(gHealthboxSpriteIds[b], GetBattlerMon(b), HEALTHBOX_ALL);
-                }
-                UpdateTcgBenchHealthboxes();
-                return;
-            }
-            PlaySE(SE_FAILURE);
+            TcgPlayer_TryUsePower(battler, 0);
             return;
         }
         else if (cardInfo != NULL)

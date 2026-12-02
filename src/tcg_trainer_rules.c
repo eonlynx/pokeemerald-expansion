@@ -307,12 +307,20 @@ static bool8 RuleCanUseBreeder(u8 side)
 {
     u8 trainer = RuleTrainerForSide(side);
 
+    // Aerodactyl: Prehistoric Power blocks Evolution while it is Active.
+    if (TcgSideActiveHasPower(side ^ 1, 35))
+        return FALSE;
+
     for (u8 slot = 0; slot < MAX_FIELD_POKEMON; slot++)
     {
         struct Pokemon *mon = &gParties[trainer][slot];
         u16 species = GetMonData(mon, MON_DATA_SPECIES);
 
         if (species == SPECIES_NONE || GetMonData(mon, MON_DATA_HP) == 0)
+            continue;
+        if (!CanMonEvolveThisTurn(side, slot))
+            continue;
+        if (gTcgBattleState.fieldCardDepth[side][slot] >= 3)
             continue;
         if (RuleHandHasStage2ForBasic(side, species))
             return TRUE;
@@ -603,7 +611,7 @@ bool8 TcgTrainerRules_CanUse(u16 cardId, u8 side)
     // Dark Vileplume: Hay Fever blocks Trainer Item cards while it is Active.
     if (info != NULL
      && info->cardType == CARD_TYPE_TRAINER_ITEM
-     && TcgSideHasPowerOnField(side ^ 1, 9))
+     && TcgSideActiveHasPower(side ^ 1, 9))
         return FALSE;
     if (rule->canUse != NULL)
         return rule->canUse(cardId, side);

@@ -1031,6 +1031,9 @@ bool8 ExecuteOpponentTrainerCardEffect(u16 cardId)
                 u16 basicSpecies = GetMonData(&oppParty[slot], MON_DATA_SPECIES);
                 if (basicSpecies == SPECIES_NONE || GetMonData(&oppParty[slot], MON_DATA_HP) == 0)
                     continue;
+                if (TcgSideActiveHasPower(B_SIDE_PLAYER, 35)
+                 || !CanMonEvolveThisTurn(B_SIDE_OPPONENT, slot))
+                    continue;
                 u16 stage1Species = FindStage1SpeciesForBasic(basicSpecies);
                 if (stage1Species == SPECIES_NONE)
                     continue;
@@ -1645,7 +1648,9 @@ bool8 ExecuteTrainerCardEffect(u16 cardId, u8 battler, u8 targetSlot)
     case CARD_POKEMON_BREEDER:
         {
             u32 i = targetSlot;
-            if (i < MAX_FIELD_POKEMON)
+            if (i < MAX_FIELD_POKEMON
+             && !TcgSideActiveHasPower(B_SIDE_OPPONENT, 35)
+             && CanMonEvolveThisTurn(B_SIDE_PLAYER, i))
             {
                 u16 basicSpecies = GetMonData(&sPlayerParty[i], MON_DATA_SPECIES);
                 u16 stage1Species = FindStage1SpeciesForBasic(basicSpecies);

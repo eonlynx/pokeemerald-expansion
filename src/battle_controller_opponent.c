@@ -1206,6 +1206,13 @@ static bool8 TcgOpponent_ShouldUsePower(u8 slot, u16 powerId)
         return FALSE;
     case 17: // Rain Dance
         return gTcgBattleState.slotEnergyCount[B_SIDE_OPPONENT][0] < 4;
+    case 18: // Cowardice
+        {
+            u16 hp = GetMonData(&own[0], MON_DATA_HP);
+            u16 maxHp = GetMonData(&own[0], MON_DATA_MAX_HP);
+            return slot == 0 && OpponentCountBenchPokemon() > 0
+                && maxHp > 0 && hp * 100 / maxHp <= 40;
+        }
     case 22: // Prehistoric Dream
         {
             const struct TcgCardInfo *info = GetTcgCardInfo(GetMonCardId(&own[slot]));
@@ -1268,6 +1275,14 @@ static bool8 TcgOpponent_ShouldUsePower(u8 slot, u16 powerId)
         return FALSE;
     case 58: // Special Delivery
         return gTcgBattleState.opponentDeckRemainingCount > 0;
+    case 59: // Step In
+        {
+            u16 hp = GetMonData(&own[0], MON_DATA_HP);
+            u16 maxHp = GetMonData(&own[0], MON_DATA_MAX_HP);
+            return slot > 0
+                && (GetTcgBestAffordableMove(B_SIDE_OPPONENT, 0, NULL) == 0xFF
+                 || (maxHp > 0 && hp * 100 / maxHp <= 40));
+        }
     case 60: // Summon Minions
         return OpponentCountBenchPokemon() < 3 && gTcgBattleState.opponentDeckRemainingCount > 0;
     default:
@@ -1303,8 +1318,10 @@ static bool8 TcgOpponent_TryPower(enum BattlerId battler, u8 *outSlot, u16 *outC
             continue;
         if (!TcgPowerIsManuallyActivatable(info->pokemonPowerId))
             continue;
-        if (info->pokemonPowerId == 52 && slot == 0) // Helping Hand is Bench-only
-            continue;
+        if ((info->pokemonPowerId == 52 || info->pokemonPowerId == 59) && slot == 0)
+            continue; // Helping Hand / Step In are Bench-only
+        if (info->pokemonPowerId == 18 && slot != 0)
+            continue; // Cowardice is Active-only
         if (slot == 0
          && ((gBattleMons[active].status1 & (STATUS1_SLEEP | STATUS1_PARALYSIS))
           || gBattleMons[active].volatiles.confusionTimer > 0))
@@ -1385,6 +1402,26 @@ static void Task_TcgOpponentFieldAction(u8 taskId)
                         gTcgBattleState.fieldCardDepth[B_SIDE_OPPONENT][slot] = tmpDepth;
                         gTcgBattleState.retreatedThisTurn = TRUE;
                         TcgField_SyncAllFromParty();
+
+                        // Dark Ivysaur: Vine Pull also drags out a foe
+                        // Benched Pokémon when the opponent retreats.
+                        {
+                            const struct TcgCardInfo *oldInfo =
+                                GetTcgCardInfo(GetMonCardId(&party[slot]));
+                            if (oldInfo != NULL && oldInfo->pokemonPowerId == 1)
+                            {
+                                struct Pokemon *foe = gParties[B_TRAINER_PLAYER];
+                                for (u8 s = 1; s < MAX_FIELD_POKEMON; s++)
+                                {
+                                    if (GetMonData(&foe[s], MON_DATA_SPECIES) != SPECIES_NONE
+                                     && GetMonData(&foe[s], MON_DATA_HP) > 0)
+                                    {
+                                        TcgForceSwitchSide(B_SIDE_PLAYER, s);
+                                        break;
+                                    }
+                                }
+                            }
+                        }
                         success = TRUE;
                     }
                 }

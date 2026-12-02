@@ -226,6 +226,9 @@ struct TcgBattleState {
     u8 pendingSwitchDamageSide;
     u8 pendingSwitchDamageSlot;
     u8 pendingSwitchDamageAmount;
+    u8 pendingFinalBeamSide;
+    u8 pendingFinalBeamSlot;
+    u8 pendingFinalBeamAmount;
     u8 pendingPlayerPrizes;      // Prizes won since the last player turn message
     u8 pendingOpponentPrizes;    // Prizes won by the foe since the last player turn
     u8 pendingPlayerAllPrizes;   // Player reached the prize target
@@ -291,6 +294,8 @@ void TcgHandleDirectFaints(void);
 bool8 Tcg_ResolveFaints(bool8 queueAnimation);
 bool32 Tcg_HandleFaintedMonActions(void);
 void TcgApplyPendingSwitchDamage(void);
+bool8 TcgForceSwitchSide(u8 side, u8 benchSlot);
+bool8 TcgReturnSlotToHand(u8 side, u8 slot);
 s8 GetTcgPuppetMasterHypnoSlot(u8 side);
 const struct TcgCardInfo *GetTcgEffectiveBattleCard(u8 battler);
 void TcgRefreshPuppetMasterMoves(void);

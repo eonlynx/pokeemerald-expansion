@@ -1078,7 +1078,7 @@ a synchronous owner.
    usability, Evolution/Bench, prize and intro/reshow regression cases so the
    fixes above stay fixed.
 
-#### Phase 7 scope (planned, not executed yet)
+#### Phase 7 scope (completed)
 
 1. **Cross-card interactions.** Build a matrix of Power + attack + Trainer
    combinations that can resolve in the same turn and test cancellation,
@@ -1573,3 +1573,100 @@ Verification: `-fsyntax-only` passed for `tcg.c`, `tcg_field.c`,
 remains pending.
 
 Commit: `4eda2cff13`.
+
+### 10.10 Phase 7 closure
+
+Status: **completed**. Full ROM builds remain disabled for this round;
+verification is `-fsyntax-only` plus `git diff --check`.
+
+#### Trainer animation ownership confirmed
+
+`TcgTrainerRules_GetAnimation()` still reads `rule->animationId` from the
+single rules table in `src/tcg_trainer_rules.c`. All 48 Trainer entries pass
+one of the safe `ANIM_*` aliases (`B_ANIM_SIMPLE_HEAL`, `B_ANIM_STATS_CHANGE`,
+`B_ANIM_HELD_ITEM_EFFECT`, `B_ANIM_RESTORE_BG`,
+`B_ANIM_SLIDE_OFFSCREEN`, `B_ANIM_ITEM_KNOCKOFF`,
+`B_ANIM_PROTECTED_ITSELF`, `B_ANIM_MON_HIT`). A card absent from the table would
+fall back to `ANIM_STAT`, not to an uninitialised animation. Removing
+`tcg_trainer_anims.h` did not leave any card without an animation.
+
+#### Player Bench Power UI
+
+- The field `PLAY` flow already let the player select the Active or a Bench
+  slot. For a Bench slot whose card has a manually activatable Power, the
+  first submenu entry now reads `POWER` instead of `-----`.
+- `TcgPlayer_TryUsePower()` centralises the Power checks and refresh logic for
+  both the Active move menu and the new Bench entry.
+- Bench-only Powers are enforced in the UI and engine:
+  `52 Helping Hand`, `59 Step In`; `18 Cowardice` is Active-only.
+- A failed or unavailable Bench Power returns to the submenu with the failure
+  sound instead of leaving an invalid action selected.
+
+#### Deferred Powers implemented safely
+
+- **1 Vine Pull (Dark Ivysaur):** when the Active with this Power retreats, the
+  first valid foe Benched Pokémon is switched in. Implemented for both the
+  player retreat path and the AI retreat task via `TcgForceSwitchSide()`.
+- **18 Cowardice (Tentacool/Qwilfish):** returns the Active to hand, discards
+  its attached Energy, promotes the first healthy Benched Pokémon and refuses
+  the Power when there is no Bench (avoiding an artificial Bench Out).
+- **20 Final Beam (Dark Gyarados):** on KO, heads queues 20 damage to the foe
+  Active. The damage is applied only after the current faint pass; if it causes
+  another KO, `Tcg_ResolveFaints()` starts a finite new pass.
+- **29 Sinkhole (Dark Dugtrio):** fixed the inverted coin (tails now damages the
+  retreated Pokémon) and removed the incorrect Active-Special-Condition gate
+  from a Benched Dugtrio's passive Power.
+- **42 Power of Darkness (Gengar):** on-play heads returns a random foe Pokémon
+  to its owner's hand. Returning the Active promotes a Bench Pokémon first.
+- **59 Step In (Dragonite):** Bench Power that switches itself into the Active
+  spot through `TcgForceSwitchSide()`.
+
+`TcgReturnSlotToHand()` and `TcgForceSwitchSide()` are the shared safe
+primitives. Both discard attached Energy, keep card stacks/Energy/turn metadata
+aligned, update the Active Energy counter, and refresh `TcgField` plus the
+engine battler projection.
+
+#### Blind spots found and fixed
+
+- **Prehistoric Power scope:** it now checks only the opposing **Active**
+  Aerodactyl, not a benched one.
+- **Pokémon Breeder vs Prehistoric Power:** `canUse`, player execution and AI
+  execution now refuse Breeder while the opposing Active has Prehistoric
+  Power, and Breeder also respects the “cannot evolve on the turn placed/first
+  turn” rules and the 3-card stack limit.
+- **Hay Fever scope:** Trainer Items are blocked only while Dark Vileplume is
+  the opposing Active, matching the card text.
+- **On-play hand shifts:** when playing a Pokémon, the card is removed from the
+  hand before resolving the on-play Power. Gengar's Power of Darkness or Dark
+  Slowbro's Reel In can now add cards to hand without making the subsequent
+  removal delete the wrong card.
+- **HAND Summary bounds:** Summary opened from HAND now uses the projected hand
+  count as its max index instead of the battle-side party count, preventing an
+  out-of-range/uninitialised card view after scrolling.
+- **Sinkhole timing:** the pending damage still resolves after the switch
+  script, so it cannot run in the middle of the switch animation.
+- **Cancellation audit:** `B` on field selection, the Pokémon action submenu,
+  the Bench-slot menu and HAND selection all return to the correct parent menu
+  without consuming cards or leaving stale bench selections.
+- **Battle exit cleanup:** `RestorePlayerPartyAfterBattle()` now resets
+  `TcgBenchUi` explicitly, freeing its sprite tiles/palettes and monster icon
+  palettes before the overworld callback takes over. TCG core has no dynamic
+  allocations of its own; battle resources remain owned and freed by
+  `FreeBattleResources()`.
+- **Faint/promotion stacks:** forced switches, Step In, Cowardice and normal
+  promotion all keep `fieldCardStack`, `fieldCardDepth`, Energy and the
+  per-side turn arrays in sync.
+
+#### Files
+
+`src/tcg.c`, `src/tcg_field.c`, `src/battle_util.c`,
+`src/battle_controller_player.c`, `src/battle_controller_opponent.c`,
+`src/tcg_trainer_rules.c`, `src/tcg_trainer_cards.c`, `src/party_menu.c`,
+`include/tcg.h`, `include/tcg_battle_text.h`, `docs/tcg_overhaul.md`.
+
+Verification: `-fsyntax-only` passed for `tcg.c`, `tcg_field.c`,
+`battle_util.c`, `battle_controller_player.c`,
+`battle_controller_opponent.c`, `tcg_trainer_rules.c`,
+`tcg_trainer_cards.c`, `party_menu.c`, `pokemon_summary_screen.c` and
+`tcg_bench_ui.c`. `git diff --check` clean. Emulator verification remains
+pending.

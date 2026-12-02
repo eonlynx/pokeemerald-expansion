@@ -6,6 +6,7 @@
 #include "tcg_turn.h"
 #include "tcg_message.h"
 #include "tcg_battle_text.h"
+#include "tcg_bench_ui.h"
 #include "item.h"
 #include "pokemon.h"
 #include "data.h"
@@ -424,6 +425,7 @@ void RestorePlayerPartyAfterBattle(void)
     TcgTurn_Reset();
     TcgMessage_Reset();
     ResetTcgPartyMenuState();
+    TcgBenchUi_Reset();
 
     if (sPartyIsBackedUp)
     {
@@ -1220,6 +1222,125 @@ void SwapSlotEnergies(u8 side, u8 slotA, u8 slotB)
         gTcgBattleState.activeEnergyCount[battler] = gTcgBattleState.slotEnergyCount[side][0];
 }
 
+bool8 TcgForceSwitchSide(u8 side, u8 benchSlot)
+{
+    struct Pokemon *party;
+    enum BattlerId battler;
+    u32 zeroStatus = 0;
+    struct Pokemon temp;
+
+    if (side >= NUM_BATTLE_SIDES || benchSlot == 0 || benchSlot >= MAX_FIELD_POKEMON)
+        return FALSE;
+    party = (side == B_SIDE_PLAYER) ? gParties[B_TRAINER_PLAYER] : gParties[B_TRAINER_OPPONENT_A];
+    if (GetMonData(&party[0], MON_DATA_SPECIES) == SPECIES_NONE
+     || GetMonData(&party[0], MON_DATA_HP) == 0
+     || GetMonData(&party[benchSlot], MON_DATA_SPECIES) == SPECIES_NONE
+     || GetMonData(&party[benchSlot], MON_DATA_HP) == 0)
+        return FALSE;
+
+    // Switching (retreat, forced switch, Step In) cures Special Conditions.
+    SetMonData(&party[0], MON_DATA_STATUS, &zeroStatus);
+    SetMonData(&party[benchSlot], MON_DATA_STATUS, &zeroStatus);
+    temp = party[0];
+    party[0] = party[benchSlot];
+    party[benchSlot] = temp;
+    SwapSlotEnergies(side, 0, benchSlot);
+    TcgField_SyncAllFromParty();
+
+    battler = GetBattlerAtPosition(side == B_SIDE_PLAYER
+        ? B_POSITION_PLAYER_LEFT : B_POSITION_OPPONENT_LEFT);
+    SyncBattlerStructFromPartyMon(battler);
+    return TRUE;
+}
+
+bool8 TcgReturnSlotToHand(u8 side, u8 slot)
+{
+    struct Pokemon *party;
+    u16 cardId;
+    u8 benchSlot = 0xFF;
+    u32 zeroStatus = 0;
+
+    if (side >= NUM_BATTLE_SIDES || slot >= MAX_FIELD_POKEMON)
+        return FALSE;
+    party = (side == B_SIDE_PLAYER) ? gParties[B_TRAINER_PLAYER] : gParties[B_TRAINER_OPPONENT_A];
+    if (GetMonData(&party[slot], MON_DATA_SPECIES) == SPECIES_NONE
+     || GetMonData(&party[slot], MON_DATA_HP) == 0)
+        return FALSE;
+
+    if (side == B_SIDE_PLAYER && TcgHand_GetCount() >= TCG_HAND_MAX)
+        return FALSE;
+    if (side == B_SIDE_OPPONENT && gTcgBattleState.opponentHandCount >= 10)
+        return FALSE;
+
+    if (slot == 0)
+    {
+        for (u8 s = 1; s < MAX_FIELD_POKEMON; s++)
+        {
+            if (GetMonData(&party[s], MON_DATA_SPECIES) != SPECIES_NONE
+             && GetMonData(&party[s], MON_DATA_HP) > 0)
+            {
+                benchSlot = s;
+                break;
+            }
+        }
+        // Returning the Active without a replacement would be an invalid
+        // Bench Out; refuse the Power instead of corrupting the field.
+        if (benchSlot == 0xFF)
+            return FALSE;
+    }
+
+    cardId = GetMonCardId(&party[slot]);
+    if (side == B_SIDE_PLAYER)
+        TcgHand_AddCard(cardId);
+    else
+        gTcgBattleState.opponentHand[gTcgBattleState.opponentHandCount++] = cardId;
+
+    // Energy attached to a Pokémon returned to hand is discarded.
+    DiscardEnergyFromSlot(side, slot, 99);
+    TcgClearFieldCardStack(side, slot);
+
+    if (slot == 0)
+    {
+        struct Pokemon promoted = party[benchSlot];
+
+        ZeroMonData(&party[benchSlot]);
+        party[0] = promoted;
+        SetMonData(&party[0], MON_DATA_STATUS, &zeroStatus);
+
+        gTcgBattleState.slotEnergyCount[side][0] = gTcgBattleState.slotEnergyCount[side][benchSlot];
+        for (u8 t = 0; t < NUM_ENERGY_TYPES; t++)
+            gTcgBattleState.slotEnergyByType[side][0][t] = gTcgBattleState.slotEnergyByType[side][benchSlot][t];
+        gTcgBattleState.slotEnergyCount[side][benchSlot] = 0;
+        memset(gTcgBattleState.slotEnergyByType[side][benchSlot], 0,
+            sizeof(gTcgBattleState.slotEnergyByType[side][benchSlot]));
+
+        for (u8 c = 0; c < 3; c++)
+            gTcgBattleState.fieldCardStack[side][0][c] = gTcgBattleState.fieldCardStack[side][benchSlot][c];
+        gTcgBattleState.fieldCardDepth[side][0] = gTcgBattleState.fieldCardDepth[side][benchSlot];
+        memset(gTcgBattleState.fieldCardStack[side][benchSlot], 0,
+            sizeof(gTcgBattleState.fieldCardStack[side][benchSlot]));
+        gTcgBattleState.fieldCardDepth[side][benchSlot] = 0;
+        gTcgBattleState.turnMonPlaced[side * PARTY_SIZE] =
+            gTcgBattleState.turnMonPlaced[side * PARTY_SIZE + benchSlot];
+        gTcgBattleState.turnMonEvolved[side * PARTY_SIZE] =
+            gTcgBattleState.turnMonEvolved[side * PARTY_SIZE + benchSlot];
+    }
+    else
+    {
+        ZeroMonData(&party[slot]);
+    }
+
+    TcgField_SyncAllFromParty();
+    gPartiesCount[(side == B_SIDE_PLAYER) ? B_TRAINER_PLAYER : B_TRAINER_OPPONENT_A] = TcgField_GetCount(side);
+    {
+        enum BattlerId battler = GetBattlerAtPosition(side == B_SIDE_PLAYER
+            ? B_POSITION_PLAYER_LEFT : B_POSITION_OPPONENT_LEFT);
+        gTcgBattleState.activeEnergyCount[battler] = gTcgBattleState.slotEnergyCount[side][0];
+        SyncBattlerStructFromPartyMon(battler);
+    }
+    return TRUE;
+}
+
 bool8 HasEnoughEnergyForAttack(u8 side, u8 slot, const struct TcgAttackCost *cost)
 {
     if (!cost || side >= NUM_BATTLE_SIDES || slot >= PARTY_SIZE)
@@ -1370,6 +1491,23 @@ static void TcgDiscardFaintedSlot(u8 side, u8 slot, struct Pokemon *party)
         }
     }
 
+    // Dark Gyarados: Final Beam. The damage is queued and applied after the
+    // current faint pass, so it can KO the foe Active without re-entering the
+    // resolver from inside the discard step.
+    if (info != NULL && info->pokemonPowerId == 20 && (Random() & 1) == 0)
+    {
+        u8 foeSide = side ^ 1;
+        struct Pokemon *foe = (foeSide == B_SIDE_PLAYER)
+            ? gParties[B_TRAINER_PLAYER] : gParties[B_TRAINER_OPPONENT_A];
+        if (GetMonData(&foe[0], MON_DATA_SPECIES) != SPECIES_NONE
+         && GetMonData(&foe[0], MON_DATA_HP) > 0)
+        {
+            gTcgBattleState.pendingFinalBeamSide = foeSide;
+            gTcgBattleState.pendingFinalBeamSlot = 0;
+            gTcgBattleState.pendingFinalBeamAmount = 20;
+        }
+    }
+
     ZeroMonData(&party[slot]);
     TcgField_SyncSlotFromMon(side, slot);
 }
@@ -1488,6 +1626,39 @@ bool8 Tcg_ResolveFaints(bool8 queueAnimation)
     {
         gTcgBattleState.pendingOpponentAllPrizes = TRUE;
         gBattleOutcome |= B_OUTCOME_LOST;
+    }
+
+    // Dark Gyarados: Final Beam pending damage is applied only after the main
+    // faint pass so its own KO can safely start a new, finite pass.
+    if (gTcgBattleState.pendingFinalBeamAmount > 0)
+    {
+        u8 side = gTcgBattleState.pendingFinalBeamSide;
+        u8 slot = gTcgBattleState.pendingFinalBeamSlot;
+        u8 amount = gTcgBattleState.pendingFinalBeamAmount;
+        struct Pokemon *party = (side == B_SIDE_PLAYER)
+            ? gParties[B_TRAINER_PLAYER] : gParties[B_TRAINER_OPPONENT_A];
+
+        gTcgBattleState.pendingFinalBeamAmount = 0;
+        if (side >= NUM_BATTLE_SIDES || slot >= MAX_FIELD_POKEMON)
+            return resolved;
+
+        u16 hp = GetMonData(&party[slot], MON_DATA_HP);
+        if (GetMonData(&party[slot], MON_DATA_SPECIES) == SPECIES_NONE || hp == 0)
+            return resolved;
+
+        hp = (hp > amount) ? (hp - amount) : 0;
+        SetMonData(&party[slot], MON_DATA_HP, &hp);
+        if (slot == 0)
+        {
+            enum BattlerId battler = GetBattlerAtPosition(side == B_SIDE_PLAYER
+                ? B_POSITION_PLAYER_LEFT : B_POSITION_OPPONENT_LEFT);
+            if (battler < gBattlersCount)
+                gBattleMons[battler].hp = hp;
+        }
+        TcgMessage_Queue(B_WIN_MSG, COMPOUND_STRING("Final Beam dealt\n20 damage!"), 60);
+        if (hp == 0)
+            return Tcg_ResolveFaints(queueAnimation);
+        resolved = TRUE;
     }
 
     return resolved;
@@ -1757,7 +1928,7 @@ u8 GetTcgRetreatCost(u8 side)
         return 0;
 
     cost = info->retreatCost;
-    if (TcgSideHasPowerOnField(side ^ 1, 12)) // Dark Muk: Sticky Goo
+    if (TcgSideActiveHasPower(side ^ 1, 12)) // Dark Muk: Sticky Goo
         cost += 2;
     if (TcgSideHasPowerOnField(side, 53)) // Dodrio: Retreat Aid
         cost -= 1;
@@ -1859,6 +2030,7 @@ bool8 TcgPowerIsManuallyActivatable(u16 powerId)
     case 15: // Energy Burn
     case 16: // Firegiver
     case 17: // Rain Dance
+    case 18: // Cowardice
     case 19: // Rebirth
     case 22: // Prehistoric Dream
     case 23: // Fossil Guidance
@@ -1877,6 +2049,7 @@ bool8 TcgPowerIsManuallyActivatable(u16 powerId)
     case 52: // Helping Hand
     case 56: // Evolutionary Light
     case 58: // Special Delivery
+    case 59: // Step In
     case 60: // Summon Minions
         return TRUE;
     default:
@@ -1909,6 +2082,33 @@ void TcgTriggerOnPlayPower(u8 side, u8 slot, u16 cardId)
     case 39: // Dark Slowbro: Reel In
     case 60: // Dark Dragonite: Summon Minions
         ExecutePokemonPower(cardId, slot, battler);
+        return;
+    case 42: // Gengar: Power of Darkness
+        if ((Random() & 1) == 0)
+        {
+            u8 foeSide = side ^ 1;
+            struct Pokemon *foe = (foeSide == B_SIDE_PLAYER)
+                ? gParties[B_TRAINER_PLAYER] : gParties[B_TRAINER_OPPONENT_A];
+            u8 foeSlots[MAX_FIELD_POKEMON];
+            u8 count = 0;
+
+            for (u8 s = 0; s < MAX_FIELD_POKEMON; s++)
+            {
+                if (GetMonData(&foe[s], MON_DATA_SPECIES) != SPECIES_NONE
+                 && GetMonData(&foe[s], MON_DATA_HP) > 0)
+                    foeSlots[count++] = s;
+            }
+            if (count > 0)
+            {
+                u8 start = Random() % count;
+                for (u8 i = 0; i < count; i++)
+                {
+                    u8 target = foeSlots[(start + i) % count];
+                    if (TcgReturnSlotToHand(foeSide, target))
+                        break;
+                }
+            }
+        }
         return;
     default:
         return;
@@ -2050,6 +2250,10 @@ bool8 ExecutePokemonPower(u16 cardId, u8 slot, u8 battler)
         if (slot == 0)
             gTcgBattleState.activeEnergyCount[battler] = gTcgBattleState.slotEnergyCount[side][0];
         return TRUE;
+    case 18: // Cowardice: return this Active Pokémon to hand
+        if (slot != 0)
+            return FALSE;
+        return TcgReturnSlotToHand(side, slot);
     case 19: // Rebirth: heal all damage by discarding attached Energy
         TcgPowerHealSlot(side, slot, 999);
         DiscardEnergyFromSlot(side, slot, 99);
@@ -2364,6 +2568,10 @@ bool8 ExecutePokemonPower(u16 cardId, u8 slot, u8 battler)
         if (!TcgPowerDrawMatching(side, CARD_TYPE_POKEMON_STAGE1, SPECIES_NONE))
             TcgPowerDrawMatching(side, CARD_TYPE_POKEMON_STAGE2, SPECIES_NONE);
         return TRUE;
+    case 59: // Step In: switch this Benched Pokémon into the Active spot
+        if (slot == 0)
+            return FALSE;
+        return TcgForceSwitchSide(side, slot);
     case 58: // Special Delivery: draw 1 card, then put 1 card on top of the deck
         if (side == B_SIDE_PLAYER && DrawCardForPlayer() && TcgHand_GetCount() > 0)
         {
