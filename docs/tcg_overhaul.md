@@ -2066,4 +2066,4 @@ pocket is not `POCKET_TCG_ITEMS` or `POCKET_TCG_SUPPORTERS`.
   guard.
 - Full build and final numbers are recorded in `docs/tcg.md` section 8.
 
-Commit: `TBD`.
+Commit: `206dc76bde`.
