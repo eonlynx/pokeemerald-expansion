@@ -71,6 +71,7 @@ def parse_cards():
             "setNumber": field("setNumber"),
             "name": string_field("name"),
             "description": string_field("description"),
+            "equivItem": field("equivItemId"),
             "species": field("species"),
             "pre": field("preEvoSpecies"),
             "type": field("cardType"),
@@ -158,6 +159,24 @@ def check_cards(cards):
     for set_code, numbers in by_set.items():
         if sorted(numbers) != list(range(1, len(numbers) + 1)):
             error(f"Set {set_code} numbers are not contiguous/unique: {sorted(numbers)[:20]}")
+
+    trainer_items = {}
+    trainer_count = 0
+    for cid, card in cards.items():
+        if not card["type"].startswith("CARD_TYPE_TRAINER_"):
+            continue
+        trainer_count += 1
+        item = card["equivItem"]
+        if item in (None, "ITEM_NONE"):
+            error(f"Trainer {cid} has no icon item (equivItemId)")
+            continue
+        if item in trainer_items:
+            error(f"Trainer {cid} reuses icon {item} from Trainer {trainer_items[item]}")
+        trainer_items[item] = cid
+    if trainer_count != 48:
+        error(f"Expected 48 Trainer cards, found {trainer_count}")
+    if len(trainer_items) != trainer_count:
+        error(f"Expected one unique icon per Trainer, found {len(trainer_items)} for {trainer_count}")
 
 
 def check_moves(cards, moves):

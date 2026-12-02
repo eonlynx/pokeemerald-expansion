@@ -7825,6 +7825,17 @@ s32 ApplyModifiersAfterDmgRoll(struct DamageContext *ctx, s32 dmg)
     const struct TcgCardInfo *infoAtk = GetTcgEffectiveBattleCard(ctx->battlerAtk);
     const struct TcgCardInfo *infoDef = GetTcgCardInfo(cardIdDef);
 
+    // Sandslash: Blind. The blinded side flips when it attacks; tails makes
+    // the attack do nothing. The flag is one-shot and also expires at checkup.
+    if (!ctx->aiCalc && gTcgBattleState.blindTarget[ctx->battlerAtk])
+    {
+        bool8 tails = ((Random() & 1) != 0);
+        gTcgBattleState.blindTarget[ctx->battlerAtk] = 0;
+        BattlePutTextOnWindow(tails ? TCG_TEXT_COIN_TAILS : TCG_TEXT_COIN_HEADS, B_WIN_ACTION_PROMPT);
+        if (tails)
+            return 0;
+    }
+
     // TCG Pocket: Weakness adds flat +20 damage only to active Pokémon (never bench) and only if base damage > 0
     if (dmg > 0 && ctx->battlerDef == gBattlerTarget)
     {
@@ -7856,10 +7867,19 @@ s32 ApplyModifiersAfterDmgRoll(struct DamageContext *ctx, s32 dmg)
         // Passive Pokémon Powers that modify damage.
         if (infoAtk != NULL)
         {
-            if (infoAtk->pokemonPowerId == 48 && infoAtk->energyType == ENERGY_DARKNESS)
-                dmg += 10; // Mewtwo: Dark Wave
+            // Dark Wave is a team-wide passive, not a self-only bonus.
+            if (infoAtk->energyType == ENERGY_DARKNESS
+             && TcgSideHasPowerOnField(GetBattlerSide(ctx->battlerAtk), 48))
+                dmg += 10; // Team Rocket's Mewtwo: Dark Wave
             if (infoAtk->pokemonPowerId == 31 && gBattleMons[ctx->battlerAtk].volatiles.confusionTimer > 0)
                 dmg += 30; // Primeape: Frenzy
+
+            // Prehistoric Dream: all of the side's Fossil Pokémon gain +10.
+            if (gTcgBattleState.fossilBonus[GetBattlerSide(ctx->battlerAtk)] > 0
+             && (infoAtk->species == SPECIES_OMANYTE || infoAtk->species == SPECIES_OMASTAR
+              || infoAtk->species == SPECIES_KABUTO || infoAtk->species == SPECIES_KABUTOPS
+              || infoAtk->species == SPECIES_AERODACTYL))
+                dmg += gTcgBattleState.fossilBonus[GetBattlerSide(ctx->battlerAtk)];
         }
         if (infoDef != NULL)
         {
@@ -7874,8 +7894,9 @@ s32 ApplyModifiersAfterDmgRoll(struct DamageContext *ctx, s32 dmg)
             }
             else if (infoDef->pokemonPowerId == 33)
                 dmg /= 2; // Kabuto: Kabuto Armor
-            else if (infoDef->pokemonPowerId == 51 && infoDef->energyType == ENERGY_DARKNESS)
-                dmg -= 10; // Clefable: Darkness Veil
+            else if (infoDef->energyType == ENERGY_DARKNESS
+                  && TcgSideHasPowerOnField(GetBattlerSide(ctx->battlerDef), 51))
+                dmg -= 10; // Dark Clefable: Darkness Veil (team-wide)
             else if (infoDef->pokemonPowerId == 47 && dmg >= 30)
                 dmg = 0; // Mr. Mime: Invisible Wall
             else if (infoDef->pokemonPowerId == 49 && infoAtk != NULL
@@ -8050,11 +8071,22 @@ s32 ApplyModifiersAfterDmgRoll(struct DamageContext *ctx, s32 dmg)
         }
         break;
     case EFFECT_TCG_SELFDESTRUCT:
-        if (gBattleMons[ctx->battlerAtk].hp > 20)
-            gBattleMons[ctx->battlerAtk].hp -= 20;
-        else
-            gBattleMons[ctx->battlerAtk].hp = 0;
-        SetMonData(GetBattlerMon(ctx->battlerAtk), MON_DATA_HP, &gBattleMons[ctx->battlerAtk].hp);
+        {
+            // Selfdestruct hits each Active Pokémon for the printed damage.
+            u16 selfDamage = 20;
+            if (infoAtk != NULL)
+            {
+                if (ctx->move == infoAtk->move1)
+                    selfDamage = infoAtk->move1Damage;
+                else if (ctx->move == infoAtk->move2)
+                    selfDamage = infoAtk->move2Damage;
+            }
+            if (gBattleMons[ctx->battlerAtk].hp > selfDamage)
+                gBattleMons[ctx->battlerAtk].hp -= selfDamage;
+            else
+                gBattleMons[ctx->battlerAtk].hp = 0;
+            SetMonData(GetBattlerMon(ctx->battlerAtk), MON_DATA_HP, &gBattleMons[ctx->battlerAtk].hp);
+        }
         break;
     case EFFECT_TCG_HEAL_USER:
         {
@@ -8071,8 +8103,10 @@ s32 ApplyModifiersAfterDmgRoll(struct DamageContext *ctx, s32 dmg)
         gBattleMons[ctx->battlerDef].volatiles.disableTimer = 2;
         break;
     case EFFECT_TCG_BLIND_TARGET:
-        if (gBattleMons[ctx->battlerDef].statStages[STAT_ACC] > 0)
-            gBattleMons[ctx->battlerDef].statStages[STAT_ACC]--;
+        // Sandslash: the Defending Pokémon flips a coin before its next
+        // attack. The flag is consumed by the damage calculation and cleared
+        // at the end of that side's turn.
+        gTcgBattleState.blindTarget[ctx->battlerDef] = 1;
         break;
     case EFFECT_TCG_INFLICT_POISON:
         {

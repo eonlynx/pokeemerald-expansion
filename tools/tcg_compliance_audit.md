@@ -31,7 +31,8 @@ P2 (content completeness and polish):
 | COST/ display | Done | `COST/1G+2C` format; no Type/PP. |
 | Trainer target selection | Done | Potion, Super Potion, Full Heal, Switch, Scoop Up, Super Scoop Up, Mr. Fuji, Gust of Wind, Devolution Spray, Pokémon Breeder. |
 | Immediate trainer resolution | Done | Card closes hand, shows field message + unique animation, resolves, returns to action menu (does not reopen HAND). |
-| Animations 1:1 | Done | 48 unique `B_ANIM_*` entries in `src/data/tcg_trainer_anims.h`. |
+| Icons 1:1 | Done | 48 Trainer cards use 48 distinct `equivItemId` icons; icons are chosen by card meaning. |
+| Animation policy | Exception | Only the safe general-animation subset is used. Trainer animations are grouped by category (heal/stat/item/restore/switch/knock/protect/hit); weather/form animations are intentionally banned for battle-state safety. This exception is documented in `docs/tcg.md`. |
 | Battle literals centralised | Done | `include/tcg_battle_text.h`; intro strings in `battle_message.c` use the same macros. |
 | First player no Energy/attack | Done | `GenerateTurnEnergy` and both controllers check `firstTurnFirstPlayer`; second player has a normal first turn. |
 | Weakness +20 Active only | Done | `ApplyModifiersAfterDmgRoll`; passive shields added. |
@@ -57,7 +58,7 @@ P2 (content completeness and polish):
 - `python tools/audit_tcg_data.py` -> PASS: 463 cards, 394 distinct attack move IDs, 0 move IDs shared by different names/effects, surrogate donor consistency, every trainer party species covered, 624 unique decks and bijective map.
 - `make firered -j12` (elevated) -> **EXIT 0**; `pokefirered.gba` generated (33,554,432 bytes). The non-elevated MSYS2 error was `NtCreateDirectoryObject(...): 0xC0000022`.
 - `arm-none-eabi-gcc -fsyntax-only` on battle/TCG/UI `.c` files -> no errors.
-- Animation mapping: 48 entries, 48 unique animations.
+- Icon mapping: 48 Trainer entries, 48 unique item icons. Animation mapping uses the documented safe-category exception (8 safe animation families; no weather/form animations).
 - Card descriptions: 2 lines (`Set Name`, `Rarity`), 0 lines longer than 18 characters.
 - Card numbers: set-local `setCode` + `setNumber`; e.g. Bulbasaur is `B01` in Beginning Pokémon and `A01` in Team Rocket's Ambition. All set number ranges are contiguous.
 - 624 unique trainer decks; 0 duplicate deck signatures; first 468 trainers 100% monotype; 605/624 (97.0%) monotype, 19 dual; 98 base themes used, max 8 trainers per theme; no deck with more than two types.
@@ -76,7 +77,7 @@ See `docs/tcg.md` section 12.3 for the maintained list. The highest-value remain
 1. Play-test the generated ROM on hardware/emulator. The compile itself now passes with `make firered -j12` elevated.
 2. Add a per-card set field and set-aware PC/deck provenance UI. The 431 GB2 cards, 32 surrogates and 215 thematic decks are regenerated; Energy cards remain intentionally omitted.
 3. Hand-curate animation/name fit for the 394 TCG attacks. Move-effect collisions are gone and types are canonical, but automated pool selection is not a substitute for a full manual pass.
-4. Re-audit Trainer Item/Supporter -> vanilla item icons and animations subjectively.
+4. Trainer icons were re-audited for uniqueness and representativeness in Phase 9; animation reuse is the documented safe-category exception, not an unrecorded shortcut.
 5. Paginate/lazy-load Bag and PC lists; this reduces UI buffers but storage capacity still needs a separate decision.
 6. PC trainer-icon tile/palette allocation for decks with many distinct Trainer cards.
 7. Move-name fitting in the narrow battle move windows.

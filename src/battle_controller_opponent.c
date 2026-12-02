@@ -1185,12 +1185,14 @@ static bool8 TcgOpponent_ShouldUsePower(u8 slot, u16 powerId)
                 return TRUE;
         return FALSE;
     case 6: // Sneak Attack
-        return FoeCountBenchPokemon() > 0;
+        return FoeCountFieldPokemon() > 0;
     case 7: // Pollen Stench
         return gBattleMons[GetBattlerAtPosition(B_POSITION_PLAYER_LEFT)].volatiles.confusionTimer == 0;
     case 8: // Heal
-    case 19: // Rebirth
         return GetMonData(&own[slot], MON_DATA_HP) < GetMonData(&own[slot], MON_DATA_MAX_HP);
+    case 19: // Rebirth
+        return gTcgBattleState.slotEnergyCount[B_SIDE_OPPONENT][slot] > 0
+            && GetMonData(&own[slot], MON_DATA_HP) < GetMonData(&own[slot], MON_DATA_MAX_HP);
     case 13: // Poison Mist
     case 25: // Quickfreeze
         return gBattleMons[GetBattlerAtPosition(B_POSITION_PLAYER_LEFT)].status1 == 0;
@@ -1205,7 +1207,18 @@ static bool8 TcgOpponent_ShouldUsePower(u8 slot, u16 powerId)
                 return TRUE;
         return FALSE;
     case 17: // Rain Dance
-        return gTcgBattleState.slotEnergyCount[B_SIDE_OPPONENT][0] < 4;
+        for (u8 s = 0; s < MAX_FIELD_POKEMON; s++)
+        {
+            const struct TcgCardInfo *info;
+            if (GetMonData(&own[s], MON_DATA_SPECIES) == SPECIES_NONE
+             || GetMonData(&own[s], MON_DATA_HP) == 0)
+                continue;
+            info = GetTcgCardInfo(GetMonCardId(&own[s]));
+            if (info != NULL && info->energyType == ENERGY_WATER
+             && gTcgBattleState.slotEnergyCount[B_SIDE_OPPONENT][s] < 4)
+                return TRUE;
+        }
+        return FALSE;
     case 18: // Cowardice
         {
             u16 hp = GetMonData(&own[0], MON_DATA_HP);

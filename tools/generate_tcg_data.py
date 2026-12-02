@@ -26,14 +26,14 @@ import tcg_asm_parser
 TRAINER_CARD_META = {
     'SuperPotion': (
         'Super Potion', 'ITEM_SUPER_POTION', 'CARD_TYPE_TRAINER_ITEM',
-        'Discard 1 Energy\nto heal 40 HP\nfrom Active mon.'
+        'Discard 1 Energy\nto heal 40 HP\nfrom your Pokémon.'
     ),
     'ImakuniCard': (
-        'Imakuni?', 'ITEM_FOCUS_BAND', 'CARD_TYPE_TRAINER_SUPPORTER',
+        'Imakuni?', 'ITEM_TEACHY_TV', 'CARD_TYPE_TRAINER_SUPPORTER',
         'Confuses your own\nActive Pokémon.\nPlay with care!'
     ),
     'ProfessorOak': (
-        'Professor Oak', 'ITEM_LINKING_CORD', 'CARD_TYPE_TRAINER_SUPPORTER',
+        'Professor Oak', 'ITEM_POKE_BALL', 'CARD_TYPE_TRAINER_SUPPORTER',
         'Discard your hand\nand draw up to 5\ncards from deck.'
     ),
     'FossilExcavation': (
@@ -42,7 +42,7 @@ TRAINER_CARD_META = {
     ),
     'Potion': (
         'Potion', 'ITEM_POTION', 'CARD_TYPE_TRAINER_ITEM',
-        'Heal 20 HP damage\nfrom your Active\nPokémon.'
+        'Heal 20 HP damage\nfrom 1 of your\nPokémon.'
     ),
     'Gambler': (
         'Gambler', 'ITEM_LUCKY_EGG', 'CARD_TYPE_TRAINER_SUPPORTER',
@@ -65,12 +65,12 @@ TRAINER_CARD_META = {
         'Devolve 1 evolved\nPokémon and cure\nits conditions.'
     ),
     'ItemFinder': (
-        'Item Finder', 'ITEM_SCOPE_LENS', 'CARD_TYPE_TRAINER_ITEM',
+        'Item Finder', 'ITEM_DOWSING_MACHINE', 'CARD_TYPE_TRAINER_ITEM',
         'Discard 2 cards\nto recover 1 Item\nfrom discard.'
     ),
     'Challenge': (
-        'Challenge!', 'ITEM_CHOICE_BAND', 'CARD_TYPE_TRAINER_ITEM',
-        'Draw 2 cards or\nfill your Bench\nwith Basic mons.'
+        'Challenge!', 'ITEM_BLACK_BELT', 'CARD_TYPE_TRAINER_ITEM',
+        'Ask foe to accept.\nIf declined, draw\n2 cards.'
     ),
     'MoonStone': (
         'Moon Stone', 'ITEM_MOON_STONE', 'CARD_TYPE_TRAINER_ITEM',
@@ -97,16 +97,16 @@ TRAINER_CARD_META = {
         'Discard 1 card.\nFoe shuffles hand\nand draws 4.'
     ),
     'ImposterProfessorOak': (
-        'Imposter Prof Oak', 'ITEM_ODD_INCENSE', 'CARD_TYPE_TRAINER_SUPPORTER',
-        'Foe shuffles hand\ninto their deck\nand draws 4.'
+        'Imposter Prof Oak', 'ITEM_SILPH_SCOPE', 'CARD_TYPE_TRAINER_SUPPORTER',
+        'Foe shuffles hand\ninto deck and\ndraws 5.'
     ),
     'Sleep': (
-        'Sleep!', 'ITEM_FLAME_ORB', 'CARD_TYPE_TRAINER_ITEM',
+        'Sleep!', 'ITEM_AWAKENING', 'CARD_TYPE_TRAINER_ITEM',
         'Flip a coin.\nIf heads, foe is\nnow Asleep.'
     ),
     'ComputerError': (
-        'Computer Error', 'ITEM_RED_CARD', 'CARD_TYPE_TRAINER_SUPPORTER',
-        'Both players may\ndraw up to 5 new\ncards from deck.'
+        'Computer Error', 'ITEM_CARD_KEY', 'CARD_TYPE_TRAINER_SUPPORTER',
+        'Both players draw\n5 cards; turn\nends after.'
     ),
     'ComputerSearch': (
         'Computer Search', 'ITEM_UPGRADE', 'CARD_TYPE_TRAINER_ITEM',
@@ -114,7 +114,7 @@ TRAINER_CARD_META = {
     ),
     'Digger': (
         'Digger', 'ITEM_SOFT_SAND', 'CARD_TYPE_TRAINER_ITEM',
-        'Flip coin: heads\ndeals 10 HP to\nfoe, tails to you.'
+        'Flip coins in turn\nuntil tails; that\nActive takes 10.'
     ),
     'ClefairyDoll': (
         'Clefairy Doll', 'ITEM_POKE_DOLL', 'CARD_TYPE_POKEMON_BASIC',
@@ -137,15 +137,15 @@ TRAINER_CARD_META = {
         'Return 1 of your\nBenched Pokémon\nto your hand.'
     ),
     'PokemonTrader': (
-        'Pokémon Trader', 'ITEM_CLEANSE_TAG', 'CARD_TYPE_TRAINER_SUPPORTER',
+        'Pokémon Trader', 'ITEM_LINKING_CORD', 'CARD_TYPE_TRAINER_SUPPORTER',
         'Swap 1 Pokémon in\nyour hand for 1\nin your deck.'
     ),
     'PokemonRecall': (
         'Pokémon Retransfer', 'ITEM_METAL_COAT', 'CARD_TYPE_TRAINER_ITEM',
-        'Recover 1 Evolved\nPokémon card from\nyour discard.'
+        'Put 1 Evolution\ncard from discard\non top of deck.'
     ),
     'Pokedex': (
-        'Pokédex', 'ITEM_DEEP_SEA_TOOTH', 'CARD_TYPE_TRAINER_ITEM',
+        'Pokédex', 'ITEM_TOWN_MAP', 'CARD_TYPE_TRAINER_ITEM',
         'Look at top 5\ncards of deck and\nrearrange them.'
     ),
     'PokemonCenter': (
@@ -153,7 +153,7 @@ TRAINER_CARD_META = {
         'Heal all HP from\nyour Pokémon and\ndiscard Energy.'
     ),
     'PokemonBreeder': (
-        'Pokémon Breeder', 'ITEM_SOOTHE_BELL', 'CARD_TYPE_TRAINER_SUPPORTER',
+        'Pokémon Breeder', 'ITEM_RARE_CANDY', 'CARD_TYPE_TRAINER_SUPPORTER',
         'Evolve a Basic\nPokémon directly\nto Stage 2.'
     ),
     'PokemonFlute': (
@@ -161,12 +161,12 @@ TRAINER_CARD_META = {
         'Put 1 Basic from\nfoe discard onto\nfoe\'s Bench.'
     ),
     'TheBosssWay': (
-        'The Boss\'s Way', 'ITEM_KINGS_ROCK', 'CARD_TYPE_TRAINER_ITEM',
-        'Search your deck\nfor 1 Evolution\ncard to hand.'
+        'The Boss\'s Way', 'ITEM_DARK_MEMORY', 'CARD_TYPE_TRAINER_ITEM',
+        'Search deck for\n1 Dark Evolution\ncard to hand.'
     ),
     'GoopGasAttack': (
         'Goop Gas Attack', 'ITEM_TOXIC_ORB', 'CARD_TYPE_TRAINER_ITEM',
-        'Blocks all active\nPokémon Powers\nfor 1 full turn.'
+        'Blocks all\nPokémon Powers\nfor 1 full turn.'
     ),
     'Bill': (
         'Bill', 'ITEM_EXP_SHARE', 'CARD_TYPE_TRAINER_SUPPORTER',
@@ -181,7 +181,7 @@ TRAINER_CARD_META = {
         'Search your deck\nfor 1 Evolution\nPokémon card.'
     ),
     'MasterBall': (
-        'Master Receiver', 'ITEM_DEEP_SEA_SCALE', 'CARD_TYPE_TRAINER_ITEM',
+        'Master Receiver', 'ITEM_MASTER_BALL', 'CARD_TYPE_TRAINER_ITEM',
         'Look at top 7\ndeck cards; take\n1 Pokémon found.'
     ),
     'Lass': (
@@ -189,7 +189,7 @@ TRAINER_CARD_META = {
         'Both players\nshuffle Trainer\ncards into deck.'
     ),
     'Maintenance': (
-        'Maintenance', 'ITEM_LEFTOVERS', 'CARD_TYPE_TRAINER_ITEM',
+        'Maintenance', 'ITEM_REPEAT_BALL', 'CARD_TYPE_TRAINER_ITEM',
         'Shuffle 2 cards\nfrom hand to deck\nand draw 1 card.'
     ),
     'Pokeball': (
@@ -197,12 +197,12 @@ TRAINER_CARD_META = {
         'Flip a coin.\nIf heads, draw 1\nBasic from deck.'
     ),
     'NightlyGarbageRun': (
-        'Nightly Garbage Run', 'ITEM_MOOMOO_MILK', 'CARD_TYPE_TRAINER_ITEM',
+        'Nightly Garbage Run', 'ITEM_RELIC_VASE', 'CARD_TYPE_TRAINER_ITEM',
         'Shuffle up to 3\ndiscarded Pokémon\ninto your deck.'
     ),
     'Recycle': (
         'Recycle', 'ITEM_ETHER', 'CARD_TYPE_TRAINER_ITEM',
-        'Flip a coin.\nIf heads, recover\n1 discarded card.'
+        'Flip a coin. If\nheads, put 1 card\non top of deck.'
     ),
     'RocketsSneakAttack': (
         'Rocket Sneak Atk', 'ITEM_BLACK_GLASSES', 'CARD_TYPE_TRAINER_SUPPORTER',
@@ -213,16 +213,16 @@ TRAINER_CARD_META = {
         'Draw 2 cards from\nyour deck into\nyour hand.'
     ),
     'TheRocketsTrap': (
-        'The Rocket\'s Trap', 'ITEM_IRON_BALL', 'CARD_TYPE_TRAINER_ITEM',
+        'The Rocket\'s Trap', 'ITEM_NET_BALL', 'CARD_TYPE_TRAINER_ITEM',
         'Flip a coin.\nIf heads, shuffle\n3 foe hand cards.'
     ),
     'EnergyRemoval': (
         'Energy Removal', 'ITEM_REPEL', 'CARD_TYPE_TRAINER_ITEM',
-        'Discard 1 Energy\nattached to foe\'s\nActive Pokémon.'
+        'Discard 1 Energy\nattached to 1 foe\nPokémon.'
     ),
     'SuperEnergyRemoval': (
         'Super Energy Rem.', 'ITEM_SUPER_REPEL', 'CARD_TYPE_TRAINER_ITEM',
-        'Discard 1 of your\nEnergy and 2 from\nfoe\'s Active mon.'
+        'Discard 1 of your\nEnergy and 2 from\n1 foe Pokémon.'
     ),
 }
 
@@ -232,12 +232,12 @@ TRAINER_CARD_META = {
 POWER_DESCRIPTIONS = {
     'Vine Pull': 'Switch 1 foe Benched Pokémon\nto Active when retreating.',
     'Solar Power': 'Remove all special status\nfrom both Active Pokémon.',
-    'Energy Trans': 'Move Grass Energy freely\nbetween your Pokémon.',
+    'Energy Trans': 'Move 1 Grass Energy from\nyour Bench to Active.',
     'Green Shield': 'Your Grass Pokémon ignore\nWeakness while in play.',
     'Poison Fluid': 'Poisons attacker when hit\nby an opponent\'s attack.',
     'Sneak Attack': 'Deals 10 HP damage to 1 foe\nPokémon when put in play.',
     'Pollen Stench': 'Flip coin: heads Confuses\nföe; tails Confuses yours.',
-    'Heal': 'Flip a coin once per turn:\nif heads, heal 10 HP.',
+    'Heal': 'Flip a coin: heads heals\n10 HP from this mon.',
     'Hay Fever': 'Blocks Trainer Item cards\nwhile this Pokémon is up.',
     'Shift': 'Change this Pokémon\'s type\nto match any Pokémon.',
     'Toxic Gas': 'Nullifies all other Pokémon\nPowers while Active.',
@@ -245,10 +245,10 @@ POWER_DESCRIPTIONS = {
     'Poison Mist': 'Flip coin: if heads, poisons\nthe Defending Pokémon.',
     'Gather Fire': 'Move 1 Fire Energy from a\nBenched mon to Active mon.',
     'Energy Burn': 'Converts all attached Energy\ninto Fire Energy.',
-    'Firegiver': 'Generates bonus Fire Energy\nwhen put into play.',
-    'Rain Dance': 'Attach extra Water Energy to\nyour Water Pokémon.',
+    'Firegiver': 'Attach 1 Fire Energy to\nthis Pokémon when played.',
+    'Rain Dance': 'Attach 1 Water Energy to\na Water Pokémon.',
     'Cowardice': 'Return this Pokémon to your\nhand before attacking.',
-    'Rebirth': 'Heal all damage by discarding\nattached Energy cards.',
+    'Rebirth': 'Discard attached Energy to\nheal all damage from this mon.',
     'Final Beam': 'Flip coin when Knocked Out:\nheads deals 20 HP to foe.',
     'Clairvoyance': 'Reveals cards in opponent\'s\nhand while in play.',
     'Prehistoric Dream': 'Flip coin: if heads, boosts\nyour Fossil Pokémon +10.',

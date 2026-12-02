@@ -219,6 +219,8 @@ struct TcgBattleState {
     u8 opponentDiscardCount;
     u8 plusPowerBonus[MAX_BATTLERS_COUNT];
     u8 defenderBonus[MAX_BATTLERS_COUNT];
+    u8 fossilBonus[NUM_BATTLE_SIDES];
+    u8 blindTarget[MAX_BATTLERS_COUNT];
     u16 pendingTrainerCard;
     u8 pendingTrainerTarget;
     u16 pendingPlacedCard;

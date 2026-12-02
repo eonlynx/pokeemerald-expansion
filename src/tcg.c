@@ -2184,14 +2184,15 @@ bool8 ExecutePokemonPower(u16 cardId, u8 slot, u8 battler)
             }
         }
         return FALSE;
-    case 6: // Sneak Attack: 10 damage to 1 of the foe's Benched Pokémon
+    case 6: // Sneak Attack: 10 damage to 1 foe Pokémon
         {
             u8 best = 0xFF;
-            u16 bestHp = 0;
-            for (u8 s = 1; s < MAX_FIELD_POKEMON; s++)
+            u16 bestHp = 0xFFFF;
+            for (u8 s = 0; s < MAX_FIELD_POKEMON; s++)
             {
                 u16 hp = GetMonData(&foeParty[s], MON_DATA_HP);
-                if (GetMonData(&foeParty[s], MON_DATA_SPECIES) != SPECIES_NONE && hp > bestHp)
+                if (GetMonData(&foeParty[s], MON_DATA_SPECIES) != SPECIES_NONE
+                 && hp > 0 && hp < bestHp)
                 {
                     bestHp = hp;
                     best = s;
@@ -2238,29 +2239,49 @@ bool8 ExecutePokemonPower(u16 cardId, u8 slot, u8 battler)
             gTcgBattleState.slotEnergyByType[side][slot][ENERGY_FIRE] = total;
         }
         return TRUE;
-    case 16: // Firegiver: attach 1 Fire Energy to the Active Pokémon
-        gTcgBattleState.slotEnergyByType[side][0][ENERGY_FIRE]++;
-        gTcgBattleState.slotEnergyCount[side][0]++;
+    case 16: // Firegiver: attach 1 Fire Energy to this Pokémon
+        gTcgBattleState.slotEnergyByType[side][slot][ENERGY_FIRE]++;
+        gTcgBattleState.slotEnergyCount[side][slot]++;
         if (slot == 0)
-            gTcgBattleState.activeEnergyCount[battler] = gTcgBattleState.slotEnergyCount[side][0];
+            gTcgBattleState.activeEnergyCount[battler] = gTcgBattleState.slotEnergyCount[side][slot];
         return TRUE;
-    case 17: // Rain Dance: attach 1 Water Energy to the Active Pokémon
-        gTcgBattleState.slotEnergyByType[side][0][ENERGY_WATER]++;
-        gTcgBattleState.slotEnergyCount[side][0]++;
-        if (slot == 0)
-            gTcgBattleState.activeEnergyCount[battler] = gTcgBattleState.slotEnergyCount[side][0];
+    case 17: // Rain Dance: attach 1 Water Energy to a Water Pokémon
+        {
+            u8 target = 0xFF;
+            for (u8 s = 0; s < MAX_FIELD_POKEMON; s++)
+            {
+                const struct TcgCardInfo *ownInfo;
+                if (GetMonData(&ownParty[s], MON_DATA_SPECIES) == SPECIES_NONE
+                 || GetMonData(&ownParty[s], MON_DATA_HP) == 0)
+                    continue;
+                ownInfo = GetTcgCardInfo(GetMonCardId(&ownParty[s]));
+                if (ownInfo != NULL && ownInfo->energyType == ENERGY_WATER)
+                {
+                    target = s;
+                    break;
+                }
+            }
+            if (target == 0xFF)
+                return FALSE;
+            gTcgBattleState.slotEnergyByType[side][target][ENERGY_WATER]++;
+            gTcgBattleState.slotEnergyCount[side][target]++;
+            if (target == 0)
+                gTcgBattleState.activeEnergyCount[battler] = gTcgBattleState.slotEnergyCount[side][target];
+        }
         return TRUE;
     case 18: // Cowardice: return this Active Pokémon to hand
         if (slot != 0)
             return FALSE;
         return TcgReturnSlotToHand(side, slot);
     case 19: // Rebirth: heal all damage by discarding attached Energy
+        if (gTcgBattleState.slotEnergyCount[side][slot] == 0)
+            return FALSE;
         TcgPowerHealSlot(side, slot, 999);
         DiscardEnergyFromSlot(side, slot, 99);
         return TRUE;
-    case 22: // Prehistoric Dream: heads gives Fossil Pokémon +10 damage
+    case 22: // Prehistoric Dream: heads gives your Fossil Pokémon +10
         if ((Random() & 1) == 0)
-            gTcgBattleState.plusPowerBonus[battler] += 10;
+            gTcgBattleState.fossilBonus[side] += 10;
         return TRUE;
     case 23: // Fossil Guidance: heads recovers a Fossil card from the discard
         if ((Random() & 1) == 0)
@@ -2396,25 +2417,40 @@ bool8 ExecutePokemonPower(u16 cardId, u8 slot, u8 battler)
             }
         }
         return TRUE;
-    case 37: // Damage Swap: move 10 damage from the Active to a Benched Pokémon
+    case 37: // Damage Swap: move 10 damage between your Pokémon
         {
-            u16 hp = GetMonData(&ownParty[0], MON_DATA_HP);
-            u16 maxHp = GetMonData(&ownParty[0], MON_DATA_MAX_HP);
-            if (hp < maxHp)
+            u8 source = 0xFF;
+            for (u8 s = 0; s < MAX_FIELD_POKEMON; s++)
             {
-                for (u8 s = 1; s < MAX_FIELD_POKEMON; s++)
+                u16 hp = GetMonData(&ownParty[s], MON_DATA_HP);
+                u16 maxHp = GetMonData(&ownParty[s], MON_DATA_MAX_HP);
+                if (GetMonData(&ownParty[s], MON_DATA_SPECIES) != SPECIES_NONE
+                 && hp > 0 && hp < maxHp)
                 {
-                    if (GetMonData(&ownParty[s], MON_DATA_SPECIES) != SPECIES_NONE
-                     && GetMonData(&ownParty[s], MON_DATA_HP) > 0)
+                    source = s;
+                    break;
+                }
+            }
+            if (source != 0xFF)
+            {
+                for (u8 s = 0; s < MAX_FIELD_POKEMON; s++)
+                {
+                    if (s == source || GetMonData(&ownParty[s], MON_DATA_SPECIES) == SPECIES_NONE
+                     || GetMonData(&ownParty[s], MON_DATA_HP) == 0)
+                        continue;
+                    if (s > 0)
                     {
-                        TcgPowerHealSlot(side, 0, 10);
-                        TcgPowerDamageSlot(side, s, 10);
-                        break;
+                        const struct TcgCardInfo *targetInfo = GetTcgCardInfo(GetMonCardId(&ownParty[s]));
+                        if (targetInfo != NULL && targetInfo->pokemonPowerId == 28)
+                            continue;
                     }
+                    TcgPowerHealSlot(side, source, 10);
+                    TcgPowerDamageSlot(side, s, 10);
+                    return TRUE;
                 }
             }
         }
-        return TRUE;
+        return FALSE;
     case 38: // Strange Behavior: transfer 10 damage from a Benched Pokémon to this one
         for (u8 s = 1; s < MAX_FIELD_POKEMON; s++)
         {
@@ -2461,25 +2497,40 @@ bool8 ExecutePokemonPower(u16 cardId, u8 slot, u8 battler)
             }
         }
         return TRUE;
-    case 41: // Curse: move 10 damage between 2 of the opponent's Pokémon
+    case 41: // Curse: move 10 damage between 2 foe Pokémon
         {
-            u16 hp = GetMonData(&foeParty[0], MON_DATA_HP);
-            u16 maxHp = GetMonData(&foeParty[0], MON_DATA_MAX_HP);
-            if (hp < maxHp)
+            u8 source = 0xFF;
+            for (u8 s = 0; s < MAX_FIELD_POKEMON; s++)
             {
-                for (u8 s = 1; s < MAX_FIELD_POKEMON; s++)
+                u16 hp = GetMonData(&foeParty[s], MON_DATA_HP);
+                u16 maxHp = GetMonData(&foeParty[s], MON_DATA_MAX_HP);
+                if (GetMonData(&foeParty[s], MON_DATA_SPECIES) != SPECIES_NONE
+                 && hp > 0 && hp < maxHp)
                 {
-                    if (GetMonData(&foeParty[s], MON_DATA_SPECIES) != SPECIES_NONE
-                     && GetMonData(&foeParty[s], MON_DATA_HP) > 0)
+                    source = s;
+                    break;
+                }
+            }
+            if (source != 0xFF)
+            {
+                for (u8 s = 0; s < MAX_FIELD_POKEMON; s++)
+                {
+                    if (s == source || GetMonData(&foeParty[s], MON_DATA_SPECIES) == SPECIES_NONE
+                     || GetMonData(&foeParty[s], MON_DATA_HP) == 0)
+                        continue;
+                    if (s > 0)
                     {
-                        TcgPowerHealSlot(otherSide, 0, 10);
-                        TcgPowerDamageSlot(otherSide, s, 10);
-                        break;
+                        const struct TcgCardInfo *targetInfo = GetTcgCardInfo(GetMonCardId(&foeParty[s]));
+                        if (targetInfo != NULL && targetInfo->pokemonPowerId == 28)
+                            continue;
                     }
+                    TcgPowerHealSlot(otherSide, source, 10);
+                    TcgPowerDamageSlot(otherSide, s, 10);
+                    return TRUE;
                 }
             }
         }
-        return TRUE;
+        return FALSE;
     case 43: // Play Tricks: randomly redistribute damage on the foe's field
         {
             u8 slots[MAX_FIELD_POKEMON];
@@ -2717,8 +2768,13 @@ void RunPokemonCheckup(void)
 
         // PlusPower only applies to an attack made during the same turn.
         if (GetBattlerSide(battler) == gTcgBattleState.currentTurnSide)
+        {
             gTcgBattleState.plusPowerBonus[battler] = 0;
+            gTcgBattleState.blindTarget[battler] = 0;
+        }
     }
+
+    gTcgBattleState.fossilBonus[gTcgBattleState.currentTurnSide] = 0;
 
     for (u8 i = 0; i < PARTY_SIZE * 2; i++)
         gTcgBattleState.powerUsedThisTurn[i] = FALSE;

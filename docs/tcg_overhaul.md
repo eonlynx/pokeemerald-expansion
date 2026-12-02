@@ -1729,7 +1729,7 @@ comparison matrix used by future maintenance.
 | Hand limit / deck-out | 10-card hand; deck-out loss | 10-card hand; empty deck draw does nothing | Sí (Pocket rule) | - |
 | Supporter limit | One Supporter per turn | `supporterUsedBySide` + `TcgTrainerRules_CanUse` | Sí | - |
 | Trainer usability | Reference AI/phase checks | Shared `canUse` for player and AI; no card consumed without target/resource | Sí | - |
-| 48 Trainer cards | GB1/GB2 Trainer pool | All 48 implemented for both sides with rules table | Sí | - |
+| 48 Trainer cards | GB1/GB2 Trainer pool | All 48 implemented for both sides; Phase 9 corrected search/trade/shuffle/description paths | Sí | - |
 | Trainer targeting | Reference selection UI | Player targeted cards choose a target; some search/reorder cards auto-pick the first legal card | No (UI simplification) | Low |
 | Pokedex | Manual reorder | Auto-prioritizes Basics/Evolutions/Trainers; never draws | No (UI simplification) | Low |
 | Challenge | Accept/decline Bench-fill branch | AI-declines path, draws 2 | No (UI simplification) | Low |
@@ -1765,7 +1765,8 @@ comparison matrix used by future maintenance.
 | Summary UI | Card details | Trainer restricted to info page; standard info panel; battle sprite fallback | Sí | - |
 | Bench UI | Healthboxes/bench view | `TcgBenchUi` three slots with icons/HP/selection | Sí | - |
 | Bench Power UI | Not in old project | `PLAY → Bench → POWER` | Sí (project UI spec) | - |
-| Icons/palettes | Reference item icons | Shared `TcgCardIcon` atlas; full 0x200 buffer clear; fail-closed palette/tile | Sí | - |
+| Icons/palettes | Reference item icons | Shared `TcgCardIcon` atlas; 48 distinct Trainer icons; full 0x200 buffer clear; fail-closed palette/tile | Sí | - |
+| Trainer animations | Reference per-card animation fit | Eight safe animation families, documented uniqueness exception; weather/form animations banned | Sí (documented exception) | - |
 | Battle text | Reference text tables | Central `tcg_battle_text.h` + `TcgMessage` queue | Sí | - |
 | Intro/fade/reshow | Reference intro | Single fade owner; trainer backsprite; no duplicate hand | Sí | - |
 | Save/load | Reference SRAM save | Decks/boxes/current deck in SaveBlock1; battle cleanup on exit | Sí | - |
@@ -1873,3 +1874,126 @@ No `High` or `Critical` rows remain.
 - Final smoke-test checklist is in `docs/tcg.md` section 10.
 
 Commit: `ff258a3516`.
+
+### 10.12 Phase 9 closure — icons, descriptions and effects
+
+Status: **completed**. This phase re-opened the 1:1 content audit after the
+closed build and found several stale claims and real effect mismatches.
+
+#### A. Icon audit (48 Trainer cards)
+
+Every Trainer now maps to a distinct, semantically chosen vanilla item icon.
+The icon set remains unique across the 48 Trainers (and across the two special
+Pokémon cards that use item icons).
+
+Changed mappings:
+
+| Card | Previous icon | New icon | Reason |
+|:--|:--|:--|:--|
+| Imakuni? | Focus Band | Teachy TV | Media/performer identity |
+| Professor Oak | Linking Cord | Poké Ball | Starter/Pokédex professor association |
+| Challenge! | Choice Band | Black Belt | Trainer challenge/fight |
+| Imposter Prof Oak | Odd Incense | Silph Scope | Disguise/reveal |
+| Sleep! | Flame Orb | Awakening | Sleep association |
+| Computer Error | Red Card | Card Key | Computer/access error |
+| Item Finder | Scope Lens | Dowsing Machine | Item detection |
+| Pokémon Trader | Cleanse Tag | Linking Cord | Trade/link |
+| Pokédex | Deep Sea Tooth | Town Map | Map/reference device |
+| Pokémon Breeder | Soothe Bell | Rare Candy | Direct evolution |
+| The Boss's Way | King's Rock | Dark Memory | Dark Evolution |
+| Master Receiver | Deep Sea Scale | Master Ball | Master Ball search |
+| Maintenance | Leftovers | Repeat Ball | Shuffle/reuse |
+| Nightly Garbage Run | Moomoo Milk | Relic Vase | Discard/relic |
+| The Rocket's Trap | Iron Ball | Net Ball | Trap/net |
+
+The generator metadata (`tools/generate_tcg_data.py`) and the generated
+`src/data/tcg_cards.h` were updated together.
+
+**Animation policy (documented exception):** the old compliance note claimed
+48 unique animations, but the runtime safe table only had eight animation
+families. Using weather/terrain/form animations for the sake of uniqueness was
+rejected because those animations can leave BG/palette/scroll state dirty.
+The actual policy is now explicit: **icons are 1:1 unique; Trainer animations
+are grouped by the eight safe families** (heal, stat, item, restore, switch,
+knock, protect, hit). This is the documented exception to the uniqueness rule,
+not an unrecorded collision. `tools/tcg_compliance_audit.md` was corrected.
+
+#### B. Trainer effect and description audit
+
+Real effect fixes:
+
+- **Computer Search:** after discarding 2 it now actually searches the deck
+  for any card and shuffles; it previously drew the top card.
+- **Poké Receiver:** no longer falls back to a random draw when heads and no
+  Basic exists; the search fails cleanly.
+- **Master Ball:** player execution now fails cleanly if the top 7 contain no
+  Pokémon, instead of always claiming success.
+- **Pokémon Trader (opponent):** now removes a Pokémon from the AI hand and
+  puts it into the deck before taking the replacement; it previously only
+  drew a card.
+- **Fossil Excavation (opponent):** now checks the opponent deck as well as the
+  discard, then shuffles.
+- **Mr. Fuji, Nightly Garbage Run, Gambler, Maintenance, Lass, Rocket Sneak
+  Attack, The Rocket's Trap:** now shuffle the affected deck where the card
+  text says “shuffle”. Several paths previously appended the cards to the
+  bottom without shuffling.
+- **Pokémon Breeder:** now marks the evolution turn and fires on-play Powers
+  (for example Gengar's Power of Darkness), and removes the evolution card from
+  hand before the on-play Power can alter hand indices.
+- **Descriptions corrected to the implemented behavior:** Potion/Super Potion
+  can heal any of your Pokémon; Energy Removal/Super Energy Removal can target
+  any foe Pokémon; Goop Gas blocks all Pokémon Powers, not only Active ones;
+  Challenge documents the declined-challenge draw; Digger documents the
+  alternating coin flips; Recycle and Pokémon Retransfer describe placing a
+  card on top of the deck; Imposter Prof Oak/Computer Error/Recall text matches
+  the actual draw/top-deck behavior.
+- **Icon fields and player-visible descriptions** now match their code paths.
+
+#### C. Pokémon Power audit
+
+- **Dark Wave (48):** now applies +10 to every Dark Pokémon on the side while
+  Team GR's Mewtwo is in play, not only to Mewtwo itself.
+- **Darkness Veil (51):** now reduces damage taken by every Dark Pokémon on the
+  side while Dark Clefable is in play.
+- **Firegiver (16):** attaches the Fire Energy to the Pokémon that entered
+  play, not always to the Active.
+- **Rain Dance (17):** attaches Water Energy to a Water Pokémon; it fails
+  cleanly if no Water Pokémon is in play.
+- **Rebirth (19):** requires attached Energy before healing, matching the
+  discard cost.
+- **Damage Swap (37) and Curse (41):** now move 10 damage between any two
+  eligible Pokémon on the correct side, not only from the Active to the first
+  Bench slot.
+- **Prehistoric Dream (22):** now grants the +10 bonus to the side's Fossil
+  Pokémon attacks for the turn instead of only the attacking battler.
+- **Sneak Attack (6):** can hit any foe Pokémon, not only a Bench target.
+- Power descriptions were updated for Energy Trans, Heal, Firegiver, Rain
+  Dance, Rebirth, Damage Swap, Curse, Dark Wave and Darkness Veil.
+
+#### D. Move audit
+
+- **Selfdestruct:** now deals the printed attack damage to both Active
+  Pokémon. It previously did full damage to the defender and only 20 recoil to
+  the user.
+- **Blind Target (Sandslash):** now records a one-shot blind flag; the blinded
+  side flips at its next attack and tails makes that attack do nothing. It
+  previously only reduced accuracy by one stage.
+- **Coin-driven status/recoil:** already data-driven from each card's move
+  description; the Phase 9 pass verified the Phase 6 behavior is retained.
+- **Direct-damage/faint order:** Selfdestruct and Final Beam both leave KO
+  resolution to the normal/queued TCG faint resolver.
+
+#### E. Verification
+
+- `python tools/validate_all_decks.py`: PASS (463 cards, 871 decks).
+- `python tools/audit_tcg_data.py`: PASS (463 cards, 394 moves, 624 trainers).
+- `-fsyntax-only`: PASS for every modified TCG/UI file.
+- `make firered -j12`: **EXIT 0**.
+  - `pokefirered.gba` = 33,554,432 bytes.
+  - EWRAM: 244,480 B / 256 KiB (93.26%).
+  - IWRAM: 28,440 B / 32 KiB (86.79%).
+  - ROM: 25,232,928 B / 32 MiB (75.20%).
+  - Only the standard linker RWX warning and two pre-existing unused-function
+    warnings in `pokemon_storage_system.c` remain.
+
+Commit: `TBD`.

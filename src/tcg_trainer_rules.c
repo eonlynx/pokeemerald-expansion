@@ -21,6 +21,10 @@ enum RuleCardFilter
     RULE_FILTER_FOSSIL,
 };
 
+// Icons are 1:1 unique per Trainer. Animations are deliberately grouped into
+// these eight safe families; weather/terrain/form animations are banned
+// because they can leave BG/palette/scroll state dirty. This is the documented
+// exception in docs/tcg.md and docs/tcg_overhaul.md.
 #define ANIM_HEAL      B_ANIM_SIMPLE_HEAL
 #define ANIM_STAT      B_ANIM_STATS_CHANGE
 #define ANIM_ITEM      B_ANIM_HELD_ITEM_EFFECT

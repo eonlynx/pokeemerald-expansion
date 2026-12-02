@@ -363,6 +363,16 @@ overworld callback takes over.
 
 - `TcgCardIcon` uses one shared 15-color item palette and remaps each 24×24
   item icon into it.
+- The 48 Trainer cards use 48 distinct `equivItemId` icons, audited for
+  uniqueness and for semantic fit (for example Item Finder uses Dowsing
+  Machine, Pokédex uses Town Map, Pokémon Breeder uses Rare Candy, Master
+  Receiver uses Master Ball).
+- **Animation exception:** icons are 1:1 unique, but Trainer animations are
+  grouped into the eight safe general-animation families (heal, stat, item,
+  restore, switch, knock, protect, hit). Weather/terrain/form animations are
+  deliberately banned because they can leave BG/palette/scroll state dirty.
+  This is a documented exception to the icon/animation uniqueness rule, not an
+  unrecorded collision.
 - Pokémon icons keep their species palettes.
 - Trainer/Pokémon icon creation is fail-closed: palette, tile and sprite
   allocation failures return `MAX_SPRITES`/`NULL`; callers that store sprite IDs
@@ -385,7 +395,8 @@ overworld callback takes over.
 - **Validation:** `tools/validate_all_decks.py` checks size, Basic presence,
   2-copy limits, species limits and evolution orphans.
 - **Data audit:** `tools/audit_tcg_data.py` checks card coverage, unique
-  attack names/effects, surrogate consistency and the trainer map.
+  attack names/effects, surrogate consistency, the trainer map and 1:1 unique
+  Trainer icon IDs.
 
 ### 7.1. Trainer approximations
 
@@ -423,6 +434,29 @@ battle flow) is maintained in `docs/tcg_overhaul.md` section 10.11. The matrix
 uses explicit `Sí`/`No` rows; only deliberate UI/information simplifications
 remain as `No` with Low/Medium priority.
 
+### 7.3. Phase 9 content audit
+
+The last audit corrected these concrete content issues:
+
+- Trainer icons now use 48 distinct, semantically chosen `equivItemId` values
+  (Dowsing Machine for Item Finder, Town Map for Pokédex, Rare Candy for
+  Pokémon Breeder, Master Ball for Master Receiver, etc.).
+- Trainer animations are explicitly grouped by the eight safe general-animation
+  families. This is the documented exception to icon/animation uniqueness;
+  weather/terrain/form animations remain banned.
+- Computer Search now searches for a chosen/first legal card and shuffles;
+  Poké Receiver no longer falls back to a random draw; Master Ball fails
+  cleanly when its top 7 contain no Pokémon.
+- Opponent Pokémon Trader now performs a real trade, Fossil Excavation checks
+  both deck and discard, and Mr. Fuji/Nightly Garbage Run/Gambler/Maintenance/
+  Lass/Rocket Sneak Attack/The Rocket's Trap shuffle the affected deck.
+- Pokémon Breeder now marks the evolution turn and fires on-play Powers.
+- Dark Wave and Darkness Veil are team-wide Dark passives; Firegiver attaches
+  to the entering Pokémon; Rain Dance targets a Water Pokémon; Rebirth requires
+  Energy; Damage Swap/Curse can move damage between any two eligible targets.
+- Selfdestruct deals its printed damage to both Active Pokémon; Blind Target
+  now uses a one-shot coin flip instead of a single accuracy stage.
+
 ---
 
 ## 8. Build and Verification
@@ -430,9 +464,10 @@ remain as `No` with Low/Medium priority.
 - Full build: `make firered -j12` from an elevated prompt (the MSYS2
   `preproc`/`scaninc` tools need global namespace privilege in this
   environment). Final verified build: `EXIT 0`,
-  `pokefirered.gba` = 33,554,432 bytes; EWRAM 93.26% (244,476 B / 256 KiB),
-  IWRAM 86.79% (28,440 B / 32 KiB), ROM 75.20% (25,232,000 B / 32 MiB). Only
-  the standard linker RWX-segment warning remains.
+  `pokefirered.gba` = 33,554,432 bytes; EWRAM 93.26% (244,480 B / 256 KiB),
+  IWRAM 86.79% (28,440 B / 32 KiB), ROM 75.20% (25,232,928 B / 32 MiB). Only
+  the standard linker RWX-segment warning and two pre-existing unused-function
+  warnings in `pokemon_storage_system.c` remain.
 - Static verification used during the overhaul:
   `arm-none-eabi-gcc -fsyntax-only` with the project include flags, plus
   `git diff --check`.
@@ -514,3 +549,14 @@ remain as `No` with Low/Medium priority.
 18. Exit: win, loss and Bench Out to the overworld; verify party/deck/flags are
     restored, `TcgBenchUi` tiles/palettes are released, and saving/reloading
     the current deck still works.
+19. Phase 9 icons: inspect all 48 Trainer cards in HAND, DECK and Summary;
+    each must show its distinct updated icon (Dowsing Machine, Town Map, Rare
+    Candy, Master Ball, etc.) and no two Trainer cards may share one.
+20. Phase 9 Trainer effects: Computer Search searches rather than draws;
+    Poké Receiver fails without a Basic; Master Ball fails cleanly; opponent
+    Pokémon Trader performs a real trade; Mr. Fuji/Nightly Garbage Run/Gambler/
+    Maintenance/Lass/Rocket Sneak Attack/Rocket's Trap shuffle correctly.
+21. Phase 9 combat content: Selfdestruct damages both Active Pokémon; Sandslash
+    blind coin blocks the next attack on tails; Dark Wave/Darkness Veil affect
+    all Dark Pokémon; Firegiver/Rain Dance/Rebirth/Damage Swap/Curse behave as
+    their updated descriptions say.
