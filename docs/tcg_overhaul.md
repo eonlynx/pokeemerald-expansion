@@ -666,8 +666,13 @@ rules that conflict with TCG Pocket.
 - `arm-none-eabi-gcc -fsyntax-only` on `tcg.c`, `tcg_field.c`,
   `tcg_trainer_cards.c`, `battle_util.c`, both battle controllers and the
   touched data header.
+- **Full build:** `make firered -j12` completed with `EXIT 0`.
+  `pokefirered.gba`: 33,554,432 bytes. EWRAM 240,792/262,144 B (91.85%),
+  IWRAM 28,440/32,768 B (86.79%), ROM 25,215,584/33,554,432 B (75.15%).
+  SHA-256: `75AD224B1834A9E72DD5FCD6EEE8B1E87BD205DC90FF31DE020907F172BBD721`.
+- Removed the last unused-file warning (`TcgHealFieldParty`) and rebuilt:
+  `EXIT 0`. Only the standard linker RWX-segment warning remains.
 - `git diff --check` clean.
-- No full build, per the no-build rule.
 
 ---
 
@@ -877,7 +882,7 @@ architecture. The previous drift is closed:
 | E | Syntax-only on the icon/atlas and UI hardening files; known charmap warnings only in `battle_main.c`; `git diff --check` clean; no full build. |
 | F | Syntax-only on rules/deck/trainer/link files; known charmap warnings only in `battle_main.c`; `git diff --check` clean; no full build. |
 | G | Syntax-only on every touched module, including text, storage, icons, controllers and shared battle UI; known charmap warnings only in `battle_main.c`; `git diff --check` clean; no full build. |
-| H | Direct reference audit; syntax-only on `tcg.c`, `tcg_field.c`, `tcg_trainer_cards.c`, `battle_util.c`, both battle controllers; `git diff --check` clean; no full build. |
+| H | Direct reference audit; syntax-only on `tcg.c`, `tcg_field.c`, `tcg_trainer_cards.c`, `battle_util.c`, both battle controllers. Full build `make firered -j12` `EXIT 0`; ROM 33,554,432 B; only the standard linker RWX warning; `git diff --check` clean. |
 
 ---
 

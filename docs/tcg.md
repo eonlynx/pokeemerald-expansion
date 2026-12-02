@@ -345,7 +345,9 @@ than silently changed:
 ## 8. Build and Verification
 
 - Full build: `make firered -j12` from an elevated prompt (MSYS2 preproc needs
-  global privilege in this environment).
+  global privilege in this environment). Verified build: `EXIT 0`,
+  `pokefirered.gba` = 33,554,432 bytes; EWRAM 91.85%, IWRAM 86.79%,
+  ROM 75.15%. Only the standard linker RWX-segment warning remains.
 - Static verification used during the overhaul:
   `arm-none-eabi-gcc -fsyntax-only` with the project include flags, plus
   `git diff --check`.

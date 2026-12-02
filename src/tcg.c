@@ -1602,28 +1602,6 @@ bool8 DrawCardForOpponent(void)
     return TRUE;
 }
 
-static void TcgHealFieldParty(struct Pokemon *party, u16 amount, bool8 updateBattleMons)
-{
-    for (u8 slot = 0; slot < MAX_FIELD_POKEMON; slot++)
-    {
-        u16 species = GetMonData(&party[slot], MON_DATA_SPECIES);
-        u16 hp = GetMonData(&party[slot], MON_DATA_HP);
-        if (species == SPECIES_NONE || hp == 0)
-            continue;
-        u16 maxHp = GetMonData(&party[slot], MON_DATA_MAX_HP);
-        u16 newHp = (hp + amount > maxHp) ? maxHp : hp + amount;
-        if (newHp == hp)
-            continue;
-        SetMonData(&party[slot], MON_DATA_HP, &newHp);
-        if (slot == 0 && updateBattleMons)
-        {
-            enum BattlerId battler = GetBattlerAtPosition(B_POSITION_PLAYER_LEFT);
-            if (battler < gBattlersCount)
-                gBattleMons[battler].hp = newHp;
-        }
-    }
-}
-
 static void TcgPowerHealSlot(u8 side, u8 slot, u16 amount)
 {
     struct Pokemon *party = (side == B_SIDE_PLAYER) ? gParties[B_TRAINER_PLAYER] : gParties[B_TRAINER_OPPONENT_A];
