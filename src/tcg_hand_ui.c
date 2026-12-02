@@ -3,6 +3,7 @@
 #include "tcg_hand.h"
 #include "tcg_field.h"
 #include "tcg_hand_ui.h"
+#include "tcg_battle_text.h"
 #include "tcg_card_icons.h"
 #include "battle.h"
 #include "bg.h"
@@ -448,7 +449,7 @@ static void TcgHandUi_ExecuteAction(void)
     case TCGHAND_ACT_CANCEL:
         sHandUi.state = TCGHAND_STATE_LIST;
         TcgHandUi_DrawList();
-        TcgHandUi_SetMessage(COMPOUND_STRING("A: SELECT  B: BACK"));
+        TcgHandUi_SetMessage(TCG_TEXT_HAND_FOOTER);
         break;
     }
 }
@@ -487,7 +488,7 @@ static void Task_TcgHandUi(u8 taskId)
         {
             sHandUi.state = TCGHAND_STATE_LIST;
             TcgHandUi_DrawList();
-            TcgHandUi_SetMessage(COMPOUND_STRING("A: SELECT  B: BACK"));
+            TcgHandUi_SetMessage(TCG_TEXT_HAND_FOOTER);
         }
         else if (sHandUi.mode == TCG_HAND_CHOOSE_ACTIVE && !gTcgBattleState.activeMonPlaced)
         {
@@ -682,7 +683,7 @@ static void TcgHandUi_OpenInternal(enum TcgHandUiMode mode, bool8 reset)
     TcgHandUi_ClampCursor();
     TcgHandUi_InitGraphics();
     TcgHandUi_DrawList();
-    TcgHandUi_SetMessage(COMPOUND_STRING("A: SELECT  B: BACK"));
+    TcgHandUi_SetMessage(TCG_TEXT_HAND_FOOTER);
 
     sHandUi.taskId = CreateTask(Task_TcgHandUi, 0);
     if (!gTasks[sHandUi.taskId].isActive || gTasks[sHandUi.taskId].func != Task_TcgHandUi)

@@ -30,6 +30,7 @@
 #include "test_runner.h"
 #include "tcg.h"
 #include "tcg_mon.h"
+#include "tcg_battle_text.h"
 #include "trig.h"
 #include "trainer_slide.h"
 #include "window.h"
@@ -66,6 +67,7 @@ static bool32 CanSleepDueToSleepClause(enum BattlerId battlerAtk, enum BattlerId
 static bool32 IsOpposingSideEmpty(enum BattlerId battler);
 static void ResetParadoxWeatherStat(enum BattlerId battler);
 static void ResetParadoxTerrainStat(enum BattlerId battler);
+static void Tcg_ShowStatusMessage(enum BattlerId battler, const u8 *suffix);
 static bool32 CanBattlerFormChange(enum BattlerId battler, enum FormChanges method);
 const u8 *AbsorbedByDrainHpAbility(enum BattlerId battlerDef);
 const u8 *AbsorbedByStatIncreaseAbility(struct DamageContext *ctx, enum Stat statId, u32 statAmount);
@@ -78,6 +80,24 @@ ARM_FUNC NOINLINE static uq4_12_t PercentToUQ4_12_Floored(u32 percent);
 extern const u8 *const gBattlescriptsForRunningByItem[];
 extern const u8 *const gBattlescriptsForUsingItem[];
 extern const u8 *const gBattlescriptsForSafariActions[];
+
+// TCG card attacks apply Special Conditions directly, so the vanilla status
+// strings never run. Build the same "{name} is now ..." line here.
+static void Tcg_ShowStatusMessage(enum BattlerId battler, const u8 *suffix)
+{
+    u8 nickname[POKEMON_NAME_LENGTH + 1];
+    u8 line[40];
+    u8 *ptr;
+
+    GetMonData(GetBattlerMon(battler), MON_DATA_NICKNAME, nickname);
+    StringGet_Nickname(nickname);
+    nickname[8] = EOS;
+
+    ptr = StringCopy(line, nickname);
+    ptr = StringCopy(ptr, suffix);
+    *ptr = EOS;
+    BattlePutTextOnWindow(line, B_WIN_MSG);
+}
 
 enum BattlerId GetBattlerAtPosition(enum BattlerPosition position)
 {
@@ -7820,17 +7840,17 @@ s32 ApplyModifiersAfterDmgRoll(struct DamageContext *ctx, s32 dmg)
         if (Random() % 2 == 0)
         {
             dmg += 20;
-            BattlePutTextOnWindow(COMPOUND_STRING("Coin flip: HEADS!"), B_WIN_ACTION_PROMPT);
+            BattlePutTextOnWindow(TCG_TEXT_COIN_HEADS, B_WIN_ACTION_PROMPT);
         }
         else
         {
-            BattlePutTextOnWindow(COMPOUND_STRING("Coin flip: TAILS!"), B_WIN_ACTION_PROMPT);
+            BattlePutTextOnWindow(TCG_TEXT_COIN_TAILS, B_WIN_ACTION_PROMPT);
         }
         break;
     case EFFECT_TCG_SELF_DAMAGE_COIN:
         if (Random() % 2 != 0)
         {
-            BattlePutTextOnWindow(COMPOUND_STRING("Coin flip: TAILS!"), B_WIN_ACTION_PROMPT);
+            BattlePutTextOnWindow(TCG_TEXT_COIN_TAILS, B_WIN_ACTION_PROMPT);
             if (gBattleMons[ctx->battlerAtk].hp > 20)
                 gBattleMons[ctx->battlerAtk].hp -= 20;
             else
@@ -7839,7 +7859,7 @@ s32 ApplyModifiersAfterDmgRoll(struct DamageContext *ctx, s32 dmg)
         }
         else
         {
-            BattlePutTextOnWindow(COMPOUND_STRING("Coin flip: HEADS!"), B_WIN_ACTION_PROMPT);
+            BattlePutTextOnWindow(TCG_TEXT_COIN_HEADS, B_WIN_ACTION_PROMPT);
         }
         break;
     case EFFECT_TCG_DISCARD_USER_ENERGY:
@@ -7878,15 +7898,20 @@ s32 ApplyModifiersAfterDmgRoll(struct DamageContext *ctx, s32 dmg)
         {
             u32 heads = 0;
             u32 baseHit = (dmg > 0) ? dmg : 20;
+            u8 line[32];
+            u8 *ptr = line;
+
             for (u32 c = 0; c < 3; c++)
             {
                 if (Random() % 2 == 0)
                     heads++;
             }
-            if (heads > 0)
-                BattlePutTextOnWindow(COMPOUND_STRING("Coin flip: HEADS!"), B_WIN_ACTION_PROMPT);
-            else
-                BattlePutTextOnWindow(COMPOUND_STRING("Coin flip: TAILS!"), B_WIN_ACTION_PROMPT);
+
+            ptr = StringCopy(ptr, TCG_TEXT_COIN_FLIP_PREFIX);
+            ptr = ConvertIntToDecimalStringN(ptr, heads, STR_CONV_MODE_LEFT_ALIGN, 1);
+            ptr = StringCopy(ptr, TCG_TEXT_COIN_MULTI_SUFFIX);
+            *ptr = EOS;
+            BattlePutTextOnWindow(line, B_WIN_ACTION_PROMPT);
             dmg = baseHit * heads;
         }
         break;
@@ -7940,6 +7965,7 @@ s32 ApplyModifiersAfterDmgRoll(struct DamageContext *ctx, s32 dmg)
         {
             gBattleMons[ctx->battlerDef].status1 = STATUS1_POISON;
             SetMonData(GetBattlerMon(ctx->battlerDef), MON_DATA_STATUS, &gBattleMons[ctx->battlerDef].status1);
+            Tcg_ShowStatusMessage(ctx->battlerDef, TCG_TEXT_POISONED);
         }
         break;
     case EFFECT_TCG_INFLICT_SLEEP:
@@ -7947,6 +7973,7 @@ s32 ApplyModifiersAfterDmgRoll(struct DamageContext *ctx, s32 dmg)
         {
             gBattleMons[ctx->battlerDef].status1 = STATUS1_SLEEP_TURN(2);
             SetMonData(GetBattlerMon(ctx->battlerDef), MON_DATA_STATUS, &gBattleMons[ctx->battlerDef].status1);
+            Tcg_ShowStatusMessage(ctx->battlerDef, TCG_TEXT_ASLEEP);
         }
         break;
     case EFFECT_TCG_INFLICT_PARALYSIS:
@@ -7954,22 +7981,24 @@ s32 ApplyModifiersAfterDmgRoll(struct DamageContext *ctx, s32 dmg)
         {
             gBattleMons[ctx->battlerDef].status1 = STATUS1_PARALYSIS;
             SetMonData(GetBattlerMon(ctx->battlerDef), MON_DATA_STATUS, &gBattleMons[ctx->battlerDef].status1);
-            BattlePutTextOnWindow(COMPOUND_STRING("Coin flip: HEADS!"), B_WIN_ACTION_PROMPT);
+            BattlePutTextOnWindow(TCG_TEXT_COIN_HEADS, B_WIN_ACTION_PROMPT);
+            Tcg_ShowStatusMessage(ctx->battlerDef, TCG_TEXT_PARALYZED);
         }
         else
         {
-            BattlePutTextOnWindow(COMPOUND_STRING("Coin flip: TAILS!"), B_WIN_ACTION_PROMPT);
+            BattlePutTextOnWindow(TCG_TEXT_COIN_TAILS, B_WIN_ACTION_PROMPT);
         }
         break;
     case EFFECT_TCG_INFLICT_CONFUSION:
         if (Random() & 1)
         {
             gBattleMons[ctx->battlerDef].volatiles.confusionTimer = 3;
-            BattlePutTextOnWindow(COMPOUND_STRING("Coin flip: HEADS!"), B_WIN_ACTION_PROMPT);
+            BattlePutTextOnWindow(TCG_TEXT_COIN_HEADS, B_WIN_ACTION_PROMPT);
+            Tcg_ShowStatusMessage(ctx->battlerDef, TCG_TEXT_CONFUSED);
         }
         else
         {
-            BattlePutTextOnWindow(COMPOUND_STRING("Coin flip: TAILS!"), B_WIN_ACTION_PROMPT);
+            BattlePutTextOnWindow(TCG_TEXT_COIN_TAILS, B_WIN_ACTION_PROMPT);
         }
         break;
     case EFFECT_TCG_INFLICT_BURN:
@@ -7977,11 +8006,12 @@ s32 ApplyModifiersAfterDmgRoll(struct DamageContext *ctx, s32 dmg)
         {
             gBattleMons[ctx->battlerDef].status1 = STATUS1_BURN;
             SetMonData(GetBattlerMon(ctx->battlerDef), MON_DATA_STATUS, &gBattleMons[ctx->battlerDef].status1);
-            BattlePutTextOnWindow(COMPOUND_STRING("Coin flip: HEADS!"), B_WIN_ACTION_PROMPT);
+            BattlePutTextOnWindow(TCG_TEXT_COIN_HEADS, B_WIN_ACTION_PROMPT);
+            Tcg_ShowStatusMessage(ctx->battlerDef, TCG_TEXT_BURNED);
         }
         else
         {
-            BattlePutTextOnWindow(COMPOUND_STRING("Coin flip: TAILS!"), B_WIN_ACTION_PROMPT);
+            BattlePutTextOnWindow(TCG_TEXT_COIN_TAILS, B_WIN_ACTION_PROMPT);
         }
         break;
     case EFFECT_TCG_DRAW_CARD:

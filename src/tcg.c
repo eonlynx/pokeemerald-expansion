@@ -4,6 +4,7 @@
 #include "tcg_hand.h"
 #include "tcg_field.h"
 #include "tcg_hand_ui.h"
+#include "tcg_battle_text.h"
 #include "item.h"
 #include "pokemon.h"
 #include "data.h"
@@ -1334,9 +1335,17 @@ static void TcgDiscardFaintedSlot(u8 side, u8 slot, struct Pokemon *party)
     if (points > 0)
     {
         if (side == B_SIDE_PLAYER)
+        {
             gTcgBattleState.opponentPrizePoints += points;
+            gTcgBattleState.pendingOpponentPrizes = (gTcgBattleState.pendingOpponentPrizes + points > 99)
+                ? 99 : gTcgBattleState.pendingOpponentPrizes + points;
+        }
         else
+        {
             gTcgBattleState.playerPrizePoints += points;
+            gTcgBattleState.pendingPlayerPrizes = (gTcgBattleState.pendingPlayerPrizes + points > 99)
+                ? 99 : gTcgBattleState.pendingPlayerPrizes + points;
+        }
     }
 
     ZeroMonData(&party[slot]);
@@ -1402,6 +1411,9 @@ static bool8 TcgResolveFaintSlot(u8 side, u8 slot, bool8 queueAnimation)
     }
     else
     {
+        // No Benched Pokémon: this is the TCG Pocket "Bench Out" loss.
+        BattlePutTextOnWindow((side == B_SIDE_PLAYER)
+            ? TCG_TEXT_PLAYER_BENCH_OUT : TCG_TEXT_OPPONENT_BENCH_OUT, B_WIN_MSG);
         gBattleOutcome |= (side == B_SIDE_PLAYER) ? B_OUTCOME_LOST : B_OUTCOME_WON;
         if (activeBattler < gBattlersCount)
         {
@@ -1446,9 +1458,15 @@ bool8 Tcg_ResolveFaints(bool8 queueAnimation)
     }
 
     if (gTcgBattleState.playerPrizePoints >= gTcgBattleState.playerPrizeTarget)
+    {
+        gTcgBattleState.pendingPlayerAllPrizes = TRUE;
         gBattleOutcome |= B_OUTCOME_WON;
+    }
     if (gTcgBattleState.opponentPrizePoints >= gTcgBattleState.opponentPrizeTarget)
+    {
+        gTcgBattleState.pendingOpponentAllPrizes = TRUE;
         gBattleOutcome |= B_OUTCOME_LOST;
+    }
 
     return resolved;
 }
@@ -1533,7 +1551,7 @@ void TcgApplyPendingSwitchDamage(void)
             gBattleMons[battler].hp = hp;
     }
 
-    BattlePutTextOnWindow(COMPOUND_STRING("Sinkhole: 20 damage!"), B_WIN_MSG);
+    BattlePutTextOnWindow(TCG_TEXT_SINKHOLE, B_WIN_MSG);
     Tcg_ResolveFaints(TRUE);
 }
 

@@ -602,7 +602,7 @@ static void Tcg_GetSlotNickname(u8 side, u8 slot, u8 *out)
 static void Tcg_BuildTrainerResultMessage(u16 cardId, u8 target, const u8 *targetNick, u8 *line)
 {
     const struct TcgCardInfo *info = GetTcgCardInfo(cardId);
-    const u8 *cardName = info ? info->name : COMPOUND_STRING("The card");
+    const u8 *cardName = info ? info->name : TCG_TEXT_THE_CARD;
     u8 *ptr = line;
 
     switch (cardId)
@@ -694,9 +694,21 @@ static void Tcg_BuildTrainerResultMessage(u16 cardId, u8 target, const u8 *targe
     case CARD_CHALLENGE:
     case CARD_HERE_COMES_TEAM_ROCKET:
     case CARD_COMPUTER_ERROR:
-    case CARD_GAMBLER:
         ptr = StringCopy(ptr, gSaveBlock2Ptr->playerName);
         ptr = StringCopy(ptr, TCG_TEXT_DREW_CARDS);
+        break;
+    case CARD_GAMBLER:
+        ptr = StringCopy(ptr, gSaveBlock2Ptr->playerName);
+        ptr = StringCopy(ptr, TCG_TEXT_SHUFFLED_HAND);
+        break;
+    case CARD_POKEDEX:
+        ptr = StringCopy(ptr, gSaveBlock2Ptr->playerName);
+        ptr = StringCopy(ptr, TCG_TEXT_DREW_ONE);
+        break;
+    case CARD_ITEM_FINDER:
+    case CARD_RECYCLE:
+        ptr = StringCopy(ptr, gSaveBlock2Ptr->playerName);
+        ptr = StringCopy(ptr, TCG_TEXT_RECOVERED_CARD);
         break;
     case CARD_MASTER_BALL:
     case CARD_POKE_RECEIVER:
@@ -704,12 +716,9 @@ static void Tcg_BuildTrainerResultMessage(u16 cardId, u8 target, const u8 *targe
     case CARD_MOON_STONE:
     case CARD_THE_BOSSS_WAY:
     case CARD_COMPUTER_SEARCH:
-    case CARD_ITEM_FINDER:
     case CARD_FOSSIL_EXCAVATION:
     case CARD_POKEMON_RETRANSFER:
     case CARD_NIGHTLY_GARBAGE_RUN:
-    case CARD_RECYCLE:
-    case CARD_POKEDEX:
         ptr = StringCopy(ptr, gSaveBlock2Ptr->playerName);
         ptr = StringCopy(ptr, TCG_TEXT_SEARCHED_DECK);
         break;
@@ -1093,19 +1102,19 @@ static void InitPokemonActionSubMenu(enum BattlerId battler)
         BattlePutTextOnWindow(TCG_TEXT_DO_WHAT_WITH, B_WIN_ACTION_PROMPT);
         if (slot == 0)
         {
-            BattlePutTextOnWindow(COMPOUND_STRING("FIGHT{CLEAR_TO 56}ENERGY\nSUMMARY{CLEAR_TO 56}DONE"), B_WIN_ACTION_MENU);
+            BattlePutTextOnWindow(TCG_TEXT_ACTION_MENU_ACTIVE, B_WIN_ACTION_MENU);
             gActionSelectionCursor[battler] = 0;
         }
         else
         {
-            BattlePutTextOnWindow(COMPOUND_STRING("-----{CLEAR_TO 56}ENERGY\nSUMMARY{CLEAR_TO 56}DONE"), B_WIN_ACTION_MENU);
+            BattlePutTextOnWindow(TCG_TEXT_ACTION_MENU_BENCH, B_WIN_ACTION_MENU);
             gActionSelectionCursor[battler] = 1;
         }
     }
     else
     {
         BattlePutTextOnWindow(TCG_TEXT_FOE_IN_PLAY, B_WIN_ACTION_PROMPT);
-        BattlePutTextOnWindow(COMPOUND_STRING("-----{CLEAR_TO 56}-----\nSUMMARY{CLEAR_TO 56}DONE"), B_WIN_ACTION_MENU);
+        BattlePutTextOnWindow(TCG_TEXT_ACTION_MENU_FOE, B_WIN_ACTION_MENU);
         gActionSelectionCursor[battler] = 2;
     }
 
@@ -1804,6 +1813,20 @@ void HandleInputChooseMove(enum BattlerId battler)
             if (ExecutePokemonPower(activeCardId, 0, battler))
             {
                 PlaySE(SE_USE_ITEM);
+                if (activeCardInfo->powerName != NULL && activeCardInfo->powerName[0] != EOS)
+                {
+                    u8 line[48];
+                    u8 *ptr = line;
+
+                    GetMonData(&gParties[B_TRAINER_PLAYER][0], MON_DATA_NICKNAME, ptr);
+                    StringGet_Nickname(ptr);
+                    ptr[8] = EOS;
+                    ptr = StringCopy(ptr + StringLength(ptr), TCG_TEXT_POWER_POSSESSIVE);
+                    ptr = StringCopy(ptr, activeCardInfo->powerName);
+                    ptr = StringCopy(ptr, TCG_TEXT_POWER_SUFFIX);
+                    *ptr = EOS;
+                    BattlePutTextOnWindow(line, B_WIN_MSG);
+                }
                 TcgHandleDirectFaints();
                 if (gBattleOutcome != 0)
                 {
@@ -1844,6 +1867,7 @@ void HandleInputChooseMove(enum BattlerId battler)
                  || gTcgBattleState.slotEnergyCount[B_SIDE_PLAYER][0] < retreatCost)
                 {
                     PlaySE(SE_FAILURE);
+                    BattlePutTextOnWindow(TCG_TEXT_CANNOT_RETREAT, B_WIN_ACTION_PROMPT);
                     return;
                 }
 
@@ -2903,7 +2927,7 @@ static void MoveSelectionDisplayMoveNames(enum BattlerId battler)
         }
         else if (moveInfo->moves[i] == MOVE_RETREAT)
         {
-            StringCopy(gDisplayedStringBattle, COMPOUND_STRING("Retreat"));
+            StringCopy(gDisplayedStringBattle, TCG_TEXT_RETREAT_LABEL);
         }
         else if (info != NULL)
         {
@@ -2997,7 +3021,7 @@ static void MoveSelectionDisplayPPString(enum BattlerId battler)
         }
     }
 
-    StringCopy(gDisplayedStringBattle, COMPOUND_STRING("COST/"));
+    StringCopy(gDisplayedStringBattle, TCG_TEXT_COST_PREFIX);
     u8 *ptr = gDisplayedStringBattle + 5;
 
     if (move == MOVE_NONE)
@@ -3091,7 +3115,7 @@ static void MoveSelectionDisplayMoveType(enum BattlerId battler)
     if (dmg > 0)
     {
         u8 *ptr = ConvertIntToDecimalStringN(gDisplayedStringBattle, dmg, STR_CONV_MODE_LEFT_ALIGN, 3);
-        StringCopy(ptr, COMPOUND_STRING(" DMG"));
+        StringCopy(ptr, TCG_TEXT_DAMAGE_SUFFIX);
     }
     else
     {
@@ -3389,6 +3413,59 @@ static void HandleChooseActionAfterDma3(enum BattlerId battler)
     }
 }
 
+static void Tcg_FormatPrizeMessage(u8 *line)
+{
+    u8 *ptr = line;
+
+    if (gTcgBattleState.pendingPlayerAllPrizes)
+    {
+        ptr = StringCopy(ptr, gSaveBlock2Ptr->playerName);
+        ptr = StringCopy(ptr, TCG_TEXT_ALL_PRIZES);
+    }
+    else if (gTcgBattleState.pendingOpponentAllPrizes)
+    {
+        ptr = StringCopy(ptr, TCG_TEXT_OPPONENT_ALL_PRIZES);
+    }
+    else if (gTcgBattleState.pendingPlayerPrizes)
+    {
+        ptr = StringCopy(ptr, gSaveBlock2Ptr->playerName);
+        if (gTcgBattleState.pendingPlayerPrizes == 1)
+        {
+            ptr = StringCopy(ptr, TCG_TEXT_PRIZE_DREW);
+        }
+        else
+        {
+            ptr = StringCopy(ptr, TCG_TEXT_PRIZE_DREW_MULTI_PREFIX);
+            ptr = ConvertIntToDecimalStringN(ptr, gTcgBattleState.pendingPlayerPrizes, STR_CONV_MODE_LEFT_ALIGN, 2);
+            ptr = StringCopy(ptr, TCG_TEXT_PRIZES_SUFFIX);
+        }
+    }
+    else if (gTcgBattleState.pendingOpponentPrizes)
+    {
+        if (gTcgBattleState.pendingOpponentPrizes == 1)
+        {
+            ptr = StringCopy(ptr, TCG_TEXT_OPPONENT_PRIZE_DREW);
+        }
+        else
+        {
+            ptr = StringCopy(ptr, TCG_TEXT_OPPONENT_PRIZE_MULTI);
+            ptr = ConvertIntToDecimalStringN(ptr, gTcgBattleState.pendingOpponentPrizes, STR_CONV_MODE_LEFT_ALIGN, 2);
+            ptr = StringCopy(ptr, TCG_TEXT_PRIZES_SUFFIX);
+        }
+    }
+    else
+    {
+        *ptr = EOS;
+        return;
+    }
+
+    *ptr = EOS;
+    gTcgBattleState.pendingPlayerPrizes = 0;
+    gTcgBattleState.pendingOpponentPrizes = 0;
+    gTcgBattleState.pendingPlayerAllPrizes = FALSE;
+    gTcgBattleState.pendingOpponentAllPrizes = FALSE;
+}
+
 static void Task_TcgTurnStartMessage(u8 taskId)
 {
     s16 *data = gTasks[taskId].data;
@@ -3398,6 +3475,20 @@ static void Task_TcgTurnStartMessage(u8 taskId)
     switch (data[0])
     {
     case 0:
+        if (gTcgBattleState.pendingPlayerPrizes
+         || gTcgBattleState.pendingOpponentPrizes
+         || gTcgBattleState.pendingPlayerAllPrizes
+         || gTcgBattleState.pendingOpponentAllPrizes)
+        {
+            Tcg_FormatPrizeMessage(line);
+            BattlePutTextOnWindow(line, B_WIN_MSG);
+            BattlePutTextOnWindow(COMPOUND_STRING(""), B_WIN_ACTION_PROMPT);
+            BattlePutTextOnWindow(COMPOUND_STRING(""), B_WIN_ACTION_MENU);
+            data[1] = 0;
+            data[6] = 1;
+            data[0] = 1;
+            break;
+        }
         if (gBattleTurnCounter == 0 && gTcgBattleState.firstTurnFirstPlayer)
         {
             StringCopy(line, TCG_TEXT_TURN1_NO_ENERGY_MSG);
@@ -3428,7 +3519,15 @@ static void Task_TcgTurnStartMessage(u8 taskId)
         if (JOY_NEW(A_BUTTON) || ++data[1] > 70)
         {
             data[1] = 0;
-            data[0] = 2;
+            if (data[6])
+            {
+                data[6] = 0;
+                data[0] = 0;
+            }
+            else
+            {
+                data[0] = 2;
+            }
         }
         break;
     case 2:
@@ -3527,7 +3626,7 @@ static void PlayerHandleChooseAction(enum BattlerId battler)
     enum BattlerId partner = GetBattlerAtPosition(B_POSITION_PLAYER_RIGHT);
     if (B_SHOW_PARTNER_TARGET && gBattleTypeFlags & BATTLE_TYPE_INGAME_PARTNER && IsBattlerAlive(partner))
     {
-        StringCopy(gStringVar1, COMPOUND_STRING("Partner will use:\n"));
+        StringCopy(gStringVar1, TCG_TEXT_PARTNER_PREFIX);
         enum Move move = GetBattlerChosenMove(partner);
         StringAppend(gStringVar1, GetMoveName(move));
         enum MoveTarget moveTarget = GetBattlerMoveSelectionTargetType(partner, move);
@@ -3678,6 +3777,16 @@ static void PlayerHandleChoosePokemon(enum BattlerId battler)
     else
     {
         gBattleControllerData[battler] = CreateTask(TaskDummy, 0xFF);
+        if (gBattleControllerData[battler] >= NUM_TASKS
+         || gTasks[gBattleControllerData[battler]].func != TaskDummy)
+        {
+            // No task slot: keep the current Pokémon instead of writing
+            // through task 0 or opening a party menu without controller data.
+            BtlController_EmitChosenMonReturnValue(battler, B_COMM_TO_ENGINE,
+                gBattlerPartyIndexes[battler] + 1, gBattlePartyCurrentOrder);
+            BtlController_Complete(battler);
+            return;
+        }
         gTasks[gBattleControllerData[battler]].data[0] = gBattleResources->bufferA[battler][1];
         *(&gBattleStruct->battlerPreventingSwitchout) = gBattleResources->bufferA[battler][8];
         *(&gBattleStruct->prevSelectedPartySlot) = gBattleResources->bufferA[battler][2];
@@ -3709,6 +3818,12 @@ void PlayerHandleExpUpdate(enum BattlerId battler)
         LoadBattleBarGfx(1);
         expPointsToGive = T1_READ_32(&gBattleResources->bufferA[battler][2]);
         taskId = CreateTask(Task_GiveExpToMon, 10);
+        if (taskId >= NUM_TASKS || gTasks[taskId].func != Task_GiveExpToMon)
+        {
+            // Skip the EXP animation rather than corrupting task 0.
+            BtlController_Complete(battler);
+            return;
+        }
         gTasks[taskId].tExpTask_monId = monId;
         gTasks[taskId].tExpTask_gainedExp_1 = expPointsToGive;
         gTasks[taskId].tExpTask_gainedExp_2 = expPointsToGive >> 16;

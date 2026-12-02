@@ -215,13 +215,18 @@ u8 CreateTaggedMonIcon(u32 tileTag, u32 paletteTag, enum Species species)
     struct SpritePalette palette;
     palette.data = gMonIconPaletteTable[gSpeciesInfo[SanitizeSpeciesId(species)].iconPalIndex].data;
     palette.tag = paletteTag;
-    LoadSpritePalette(&palette);
+    if (LoadSpritePalette(&palette) == 0xFF)
+        return MAX_SPRITES;
 
     struct SpriteSheet spriteSheet;
     spriteSheet.data = GetMonIconTilesIsEgg(species, 0, FALSE);
     spriteSheet.size = 2 * sSpriteImageSizes[sMonIconOamData.shape][sMonIconOamData.size];
     spriteSheet.tag = tileTag;
-    LoadSpriteSheet(&spriteSheet);
+    if (LoadSpriteSheet(&spriteSheet) == 0)
+    {
+        FreeSpritePaletteByTag(paletteTag);
+        return MAX_SPRITES;
+    }
 
     struct SpriteTemplate spriteTemplate =
     {
@@ -233,9 +238,13 @@ u8 CreateTaggedMonIcon(u32 tileTag, u32 paletteTag, enum Species species)
         .affineAnims = sMonIconAffineAnims
     };
 
-    u8 spriteId = CreateSprite(&spriteTemplate, 0, 0, 0);
+    u8 spriteId = CreateSpriteUnchecked(&spriteTemplate, 0, 0, 0);
     if (spriteId >= MAX_SPRITES)
+    {
+        FreeSpriteTilesByTag(tileTag);
+        FreeSpritePaletteByTag(paletteTag);
         return MAX_SPRITES;
+    }
     sMonIconSpriteTemplates[spriteId] = spriteTemplate;
     gSprites[spriteId].template = &sMonIconSpriteTemplates[spriteId];
     gSprites[spriteId].animPaused = TRUE;
@@ -471,7 +480,7 @@ static u8 CreateMonIconSprite(struct MonIconSpriteTemplate *iconTemplate, s16 x,
         .callback = iconTemplate->callback,
     };
 
-    spriteId = CreateSprite(&spriteTemplate, x, y, subpriority);
+    spriteId = CreateSpriteUnchecked(&spriteTemplate, x, y, subpriority);
     if (spriteId >= MAX_SPRITES)
         return MAX_SPRITES;
     sMonIconSpriteTemplates[spriteId] = spriteTemplate;

@@ -474,8 +474,17 @@ static void Tcg_BuildOpponentTrainerResultMessage(u16 cardId, u8 *line)
     case CARD_CHALLENGE:
     case CARD_HERE_COMES_TEAM_ROCKET:
     case CARD_COMPUTER_ERROR:
-    case CARD_GAMBLER:
         ptr = StringCopy(ptr, TCG_TEXT_OPPONENT_DREW_CARDS);
+        break;
+    case CARD_GAMBLER:
+        ptr = StringCopy(ptr, TCG_TEXT_OPPONENT_SHUFFLED_HAND);
+        break;
+    case CARD_POKEDEX:
+        ptr = StringCopy(ptr, TCG_TEXT_OPPONENT_DREW_ONE);
+        break;
+    case CARD_ITEM_FINDER:
+    case CARD_RECYCLE:
+        ptr = StringCopy(ptr, TCG_TEXT_OPPONENT_RECOVERED_CARD);
         break;
     case CARD_MASTER_BALL:
     case CARD_POKE_RECEIVER:
@@ -483,22 +492,19 @@ static void Tcg_BuildOpponentTrainerResultMessage(u16 cardId, u8 *line)
     case CARD_MOON_STONE:
     case CARD_THE_BOSSS_WAY:
     case CARD_COMPUTER_SEARCH:
-    case CARD_ITEM_FINDER:
     case CARD_FOSSIL_EXCAVATION:
     case CARD_POKEMON_RETRANSFER:
     case CARD_NIGHTLY_GARBAGE_RUN:
-    case CARD_RECYCLE:
-    case CARD_POKEDEX:
         ptr = StringCopy(ptr, TCG_TEXT_OPPONENT_SEARCHED);
         break;
     case CARD_POTION:
     case CARD_SUPER_POTION:
         ptr = StringCopy(ptr, cardName);
-        ptr = StringCopy(ptr, COMPOUND_STRING(" restored\nHP!"));
+        ptr = StringCopy(ptr, TCG_TEXT_RESTORED_HP);
         break;
     case CARD_FULL_HEAL:
         ptr = StringCopy(ptr, cardName);
-        ptr = StringCopy(ptr, COMPOUND_STRING(" cured\nstatus!"));
+        ptr = StringCopy(ptr, TCG_TEXT_CURED_STATUS);
         break;
     case CARD_POKEMON_CENTER:
         ptr = StringCopy(ptr, TCG_TEXT_OPPONENT_HEALED_ALL);
@@ -529,7 +535,7 @@ static void Tcg_BuildOpponentTrainerResultMessage(u16 cardId, u8 *line)
     case CARD_ENERGY_REMOVAL:
     case CARD_SUPER_ENERGY_REMOVAL:
         ptr = StringCopy(ptr, TCG_TEXT_ENERGY_REMOVED);
-        ptr = StringCopy(ptr, COMPOUND_STRING("your {PKMN}!"));
+        ptr = StringCopy(ptr, TCG_TEXT_YOUR_MON_SUFFIX);
         break;
     case CARD_PLUSPOWER:
         ptr = StringCopy(ptr, TCG_TEXT_OPPONENT_ATTACK_ROSE);

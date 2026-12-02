@@ -2916,11 +2916,21 @@ void BtlController_HandleIntroTrainerBallThrow(enum BattlerId battler, u16 tagTr
     }
 
     taskId = CreateTask(Task_StartSendOutAnim, 5);
+    if (taskId >= NUM_TASKS || gTasks[taskId].func != Task_StartSendOutAnim)
+    {
+        // No task slot: run the send-out immediately so the battle cannot
+        // softlock waiting for an animation task that was never created.
+        gBattleResources->bufferA[battler][1] = gBattlerPartyIndexes[battler];
+        StartSendOutAnim(battler, FALSE, FALSE, ShouldDoSlideInAnim(battler));
+        gBattlerControllerFuncs[battler] = controllerCallback;
+        return;
+    }
     gTasks[taskId].tBattlerId = battler;
     gTasks[taskId].tFramesToWait = framesToWait;
     SetWordTaskArg(taskId, tControllerFunc_1, (uint32_t)(controllerCallback));
 
-    if (gBattleSpritesDataPtr->healthBoxesData[battler].partyStatusSummaryShown)
+    if (gBattleSpritesDataPtr->healthBoxesData[battler].partyStatusSummaryShown
+     && gBattlerStatusSummaryTaskId[battler] < NUM_TASKS)
         gTasks[gBattlerStatusSummaryTaskId[battler]].func = Task_HidePartyStatusSummary;
 
     gBattleSpritesDataPtr->animationData->introAnimActive = TRUE;
@@ -3033,6 +3043,12 @@ void BtlController_HandleDrawPartyStatusSummary(enum BattlerId battler, enum Bat
         }
 
         gBattlerStatusSummaryTaskId[battler] = CreatePartyStatusSummarySprites(battler, (struct HpAndStatus *)&gBattleResources->bufferA[battler][4], gBattleResources->bufferA[battler][1], gBattleResources->bufferA[battler][2]);
+        if (gBattlerStatusSummaryTaskId[battler] >= NUM_TASKS)
+        {
+            gBattleSpritesDataPtr->healthBoxesData[battler].partyStatusSummaryShown = FALSE;
+            BtlController_Complete(battler);
+            return;
+        }
         gBattleSpritesDataPtr->healthBoxesData[battler].partyStatusDelayTimer = 0;
 
         // If intro, skip the delay after drawing
@@ -3045,7 +3061,8 @@ void BtlController_HandleDrawPartyStatusSummary(enum BattlerId battler, enum Bat
 
 void BtlController_HandleHidePartyStatusSummary(enum BattlerId battler)
 {
-    if (gBattleSpritesDataPtr->healthBoxesData[battler].partyStatusSummaryShown)
+    if (gBattleSpritesDataPtr->healthBoxesData[battler].partyStatusSummaryShown
+     && gBattlerStatusSummaryTaskId[battler] < NUM_TASKS)
         gTasks[gBattlerStatusSummaryTaskId[battler]].func = Task_HidePartyStatusSummary;
     BtlController_Complete(battler);
 }

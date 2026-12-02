@@ -13,12 +13,12 @@
 //   B_WIN_ACTION_PROMPT  question or instruction (2 lines)
 //   B_WIN_ACTION_MENU    4-way action menu (2 lines, 2 columns)
 
-// --- Trainer card activation -------------------------------------------------
+// --- Trainer card / Pokémon Power activation ---------------------------------
 #define TCG_TEXT_PLAYED_PREFIX              COMPOUND_STRING(" played\n")
 #define TCG_TEXT_OPPONENT_PLAYED_PREFIX     COMPOUND_STRING("The foe played\n")
-#define TCG_TEXT_ACTIVATED_PREFIX           COMPOUND_STRING(" activated\n")
-#define TCG_TEXT_OPPONENT_ACTIVATED_PREFIX  COMPOUND_STRING("The foe activated\n")
-#define TCG_TEXT_EFFECT_RESOLVED            COMPOUND_STRING("'s effect\nresolved!")
+#define TCG_TEXT_POWER_POSSESSIVE           COMPOUND_STRING("'s\n")
+#define TCG_TEXT_POWER_SUFFIX               COMPOUND_STRING("!")
+#define TCG_TEXT_EFFECT_RESOLVED            COMPOUND_STRING("'s\neffect resolved!")
 #define TCG_TEXT_NO_EFFECT                  COMPOUND_STRING("It had no effect!")
 
 // --- Draw / search / discard results ----------------------------------------
@@ -28,28 +28,30 @@
 #define TCG_TEXT_OPPONENT_DREW_ONE          COMPOUND_STRING("The foe drew\na card!")
 #define TCG_TEXT_SEARCHED_DECK              COMPOUND_STRING(" searched\nthe deck!")
 #define TCG_TEXT_RECOVERED_CARD             COMPOUND_STRING(" recovered\na card!")
-#define TCG_TEXT_SHUFFLED_HAND              COMPOUND_STRING(" shuffled their\nhand into the deck!")
-#define TCG_TEXT_DISCARDED_CARDS            COMPOUND_STRING(" discarded\ncards!")
+#define TCG_TEXT_OPPONENT_RECOVERED_CARD    COMPOUND_STRING("The foe recovered\na card!")
+#define TCG_TEXT_SHUFFLED_HAND               COMPOUND_STRING(" shuffled their\nhand into the deck!")
+#define TCG_TEXT_OPPONENT_SHUFFLED_HAND      COMPOUND_STRING("The foe shuffled its\nhand into the deck!")
 
 // --- Healing / status --------------------------------------------------------
 #define TCG_TEXT_RESTORED                   COMPOUND_STRING(" restored\n")
+#define TCG_TEXT_RESTORED_HP                COMPOUND_STRING(" restored\nHP!")
 #define TCG_TEXT_HP_SUFFIX                  COMPOUND_STRING("'s HP!")
 #define TCG_TEXT_CURED                      COMPOUND_STRING(" cured\n")
+#define TCG_TEXT_CURED_STATUS               COMPOUND_STRING(" cured\nstatus!")
 #define TCG_TEXT_CURED_SUFFIX               COMPOUND_STRING("!")
-#define TCG_TEXT_HEALED_ALL                 COMPOUND_STRING(" healed all\nof your {PKMN}!")
+#define TCG_TEXT_YOUR_MON_SUFFIX            COMPOUND_STRING("your {PKMN}!")
+#define TCG_TEXT_HEALED_ALL                 COMPOUND_STRING("Healed all\nof your {PKMN}!")
 #define TCG_TEXT_CONFUSED                   COMPOUND_STRING(" is now\nConfused!")
 #define TCG_TEXT_ASLEEP                     COMPOUND_STRING(" is now\nAsleep!")
 #define TCG_TEXT_PARALYZED                  COMPOUND_STRING(" is now\nParalyzed!")
 #define TCG_TEXT_POISONED                   COMPOUND_STRING(" is now\nPoisoned!")
+#define TCG_TEXT_BURNED                     COMPOUND_STRING(" is now\nBurned!")
 #define TCG_TEXT_POWERS_BLOCKED             COMPOUND_STRING("{PKMN} Powers\nare blocked!")
 #define TCG_TEXT_PASSIVE_POWER              COMPOUND_STRING("This Power is\npassive.")
 
 // --- Switching / retreating --------------------------------------------------
-#define TCG_TEXT_SWITCHED_TO                COMPOUND_STRING(" switched to\n")
 #define TCG_TEXT_RETURNED_TO_HAND           COMPOUND_STRING(" returned\nto your hand!")
 #define TCG_TEXT_SHUFFLED_INTO_DECK         COMPOUND_STRING(" shuffled\ninto the deck!")
-#define TCG_TEXT_PLACED_ON_BENCH            COMPOUND_STRING(" was placed\non the Bench!")
-#define TCG_TEXT_RETREATED                   COMPOUND_STRING(" retreated to\nthe Bench!")
 #define TCG_TEXT_CANNOT_RETREAT             COMPOUND_STRING("Unable to Retreat.")
 #define TCG_TEXT_PLACED_GENERIC             COMPOUND_STRING("A {PKMN} was placed\non the Bench!")
 #define TCG_TEXT_PLACED_FOE_BENCH           COMPOUND_STRING("A foe {PKMN} was\nplaced on its Bench!")
@@ -78,47 +80,52 @@
 
 // --- Energy ------------------------------------------------------------------
 #define TCG_TEXT_ATTACHED                   COMPOUND_STRING("Attached ")
-#define TCG_TEXT_ENERGY_SUFFIX              COMPOUND_STRING(" Energy")
-#define TCG_TEXT_TO                         COMPOUND_STRING(" to ")
 #define TCG_TEXT_ENERGY_ALREADY             COMPOUND_STRING("Energy was already\nattached this turn!")
 #define TCG_TEXT_TURN1_NO_ATTACK            COMPOUND_STRING("Turn 1: Cannot attack!")
 #define TCG_TEXT_TURN1_NO_ENERGY            COMPOUND_STRING("Turn 1: No energy\navailable!")
-#define TCG_TEXT_TURN1_ZERO                 COMPOUND_STRING("Turn 1: 0E")
 #define TCG_TEXT_ENERGY_REMOVED             COMPOUND_STRING("Energy was removed\nfrom ")
-#define TCG_TEXT_ENERGY_GENERATED           COMPOUND_STRING("Generated a ")
+#define TCG_TEXT_ENERGY_GENERATED           COMPOUND_STRING("Generated a\n")
 #define TCG_TEXT_ENERGY_GENERATED_SUFFIX    COMPOUND_STRING(" Energy!")
 #define TCG_TEXT_TURN1_NO_ENERGY_MSG        COMPOUND_STRING("Turn 1: no Energy.")
-#define TCG_TEXT_FOE_ATTACHED               COMPOUND_STRING("Foe attached ")
+#define TCG_TEXT_FOE_ATTACHED               COMPOUND_STRING("Foe: ")
 #define TCG_TEXT_ENERGY_TO                  COMPOUND_STRING(" Energy\nto ")
 
 // --- Main action menu --------------------------------------------------------
 #define TCG_TEXT_WHAT_WILL                  COMPOUND_STRING("What will ")
 #define TCG_TEXT_DO                          COMPOUND_STRING(" do?")
-#define TCG_TEXT_FOE_ENERGY                 COMPOUND_STRING("Foe: +1")
 #define TCG_TEXT_FOE_IN_PLAY                COMPOUND_STRING("Foe {PKMN} in play.\n{B_BUTTON}BACK")
 #define TCG_TEXT_DO_WHAT_WITH               COMPOUND_STRING("Do what with\nthis {PKMN}?")
 #define TCG_TEXT_SELECT_PKMN                COMPOUND_STRING("Select a {PKMN}.\n{B_BUTTON}CANCEL")
+#define TCG_TEXT_ACTION_MENU_ACTIVE         COMPOUND_STRING("FIGHT{CLEAR_TO 56}ENERGY\nSUMMARY{CLEAR_TO 56}DONE")
+#define TCG_TEXT_ACTION_MENU_BENCH          COMPOUND_STRING("-----{CLEAR_TO 56}ENERGY\nSUMMARY{CLEAR_TO 56}DONE")
+#define TCG_TEXT_ACTION_MENU_FOE            COMPOUND_STRING("-----{CLEAR_TO 56}-----\nSUMMARY{CLEAR_TO 56}DONE")
+#define TCG_TEXT_RETREAT_LABEL              COMPOUND_STRING("Retreat")
+#define TCG_TEXT_COST_PREFIX                COMPOUND_STRING("COST/")
+#define TCG_TEXT_DAMAGE_SUFFIX              COMPOUND_STRING(" DMG")
+#define TCG_TEXT_PARTNER_PREFIX             COMPOUND_STRING("Partner will use:\n")
+#define TCG_TEXT_HAND_FOOTER                COMPOUND_STRING("A: SELECT  B: BACK")
 
 // --- Trainer target selection ------------------------------------------------
 #define TCG_TEXT_CHOOSE_PKMN                COMPOUND_STRING("Choose a {PKMN}\nfor ")
 #define TCG_TEXT_CHOOSE_FOE_PKMN            COMPOUND_STRING("Choose a foe {PKMN}\nfor ")
-#define TCG_TEXT_CHOOSE_TARGET              COMPOUND_STRING("Choose a target.")
-#define TCG_TEXT_NO_TARGET                  COMPOUND_STRING("No valid target!")
-#define TCG_TEXT_CHOOSE_BASIC               COMPOUND_STRING("Choose a Basic {PKMN}\nto place in the Arena.")
-#define TCG_TEXT_PLEASE_ACTIVE              COMPOUND_STRING("Please choose an\nActive {PKMN}.")
 
-// --- Party menu (opening hand / battle hand) ---------------------------------
-#define TCG_TEXT_ONLY_BASIC_ACTIVE          COMPOUND_STRING("Only Basic {PKMN} can\nbe chosen for Active spot!")
-#define TCG_TEXT_MUST_SELECT_BASIC          COMPOUND_STRING("You must select a Basic\n{PKMN} for Active spot!")
-#define TCG_TEXT_NO_PREEVO                  COMPOUND_STRING("No matching pre-evolution\nin play to evolve!")
-#define TCG_TEXT_CANNOT_PLAY                COMPOUND_STRING("Cannot play this card\nright now!")
-#define TCG_TEXT_CANNOT_SELECT              COMPOUND_STRING("Cannot select that card!")
-
-// --- Coin flips and prizes ---------------------------------------------------
+// --- Coin flips --------------------------------------------------------------
 #define TCG_TEXT_COIN_HEADS                 COMPOUND_STRING("Coin flip: HEADS!")
 #define TCG_TEXT_COIN_TAILS                 COMPOUND_STRING("Coin flip: TAILS!")
+#define TCG_TEXT_COIN_FLIP_PREFIX           COMPOUND_STRING("Coin flip: ")
+#define TCG_TEXT_COIN_MULTI_SUFFIX          COMPOUND_STRING("/3 heads!")
+
+// --- Prizes / Bench Out ------------------------------------------------------
 #define TCG_TEXT_PRIZE_DREW                 COMPOUND_STRING(" drew a Prize!")
+#define TCG_TEXT_PRIZE_DREW_MULTI_PREFIX    COMPOUND_STRING(" drew\n")
+#define TCG_TEXT_PRIZES_SUFFIX              COMPOUND_STRING(" Prizes!")
 #define TCG_TEXT_ALL_PRIZES                 COMPOUND_STRING(" took all\nthe Prizes!")
+#define TCG_TEXT_OPPONENT_PRIZE_DREW        COMPOUND_STRING("The foe drew\na Prize!")
+#define TCG_TEXT_OPPONENT_PRIZE_MULTI       COMPOUND_STRING("The foe drew\n")
+#define TCG_TEXT_OPPONENT_ALL_PRIZES        COMPOUND_STRING("The foe took all\nthe Prizes!")
+#define TCG_TEXT_SINKHOLE                   COMPOUND_STRING("Sinkhole: 20 damage!")
+#define TCG_TEXT_PLAYER_BENCH_OUT           COMPOUND_STRING("No Benched {PKMN}!\nYou lose!")
+#define TCG_TEXT_OPPONENT_BENCH_OUT         COMPOUND_STRING("The foe has no\nBenched {PKMN}!")
 
 // --- Intro strings (expanded by PrepareStringBattle) -------------------------
 #define TCG_TEXT_INTRO_DRAW_TRAINER          COMPOUND_STRING("{B_PLAYER_NAME} and {B_TRAINER1_NAME}\ndrew 5 cards!\p")

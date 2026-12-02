@@ -83,11 +83,12 @@ Last updated: Phase F.
 | C | Explicit opening Active flow | ✅ Completed | `90b051c3a2` |
 | D | Centralized card→Pokémon HP/status contract + TCG-only faints/prizes | ✅ Completed | `737871a169` |
 | E | Visual replacement audit + icon/palette budget | ✅ Completed | `cc5aacb538` |
-| F | Rules/state/effects audit vs `poketcg`/`poketcg2-en` | ✅ Completed | This commit (hash backfilled at the start of Phase G) |
-| G | Legacy cleanup, battle text audit, warnings, final docs | ⏳ Pending | — |
+| F | Rules/state/effects audit vs `poketcg`/`poketcg2-en` | ✅ Completed | `7c7fe24655` + follow-up `1a4e9528fd` |
+| G | Legacy cleanup, battle text audit, warnings, final docs | ✅ Completed | This commit |
 
-> A Git commit cannot contain its own hash. Phase F's hash is recorded in the
-> Phase G documentation commit, and every later phase follows the same rule.
+> A Git commit cannot contain its own hash. Phase F's follow-up hash
+> (`1a4e9528fd`) is recorded here in the Phase G documentation commit; the
+> Phase G hash is available from `git log`.
 
 ---
 
@@ -352,16 +353,14 @@ fail-closed UI task creation.
 - HAND and DECK share the exact same `TcgCardIcon` atlas, remap path and
   per-sprite static template storage. There is no separate hand-only palette
   pool, so the HAND fix and the DECK fix cannot drift apart.
-- "Move Items" review: the vanilla PC mode preallocates only `MAX_ITEM_ICONS`
-  (3) dedicated item palette slots and fixed tile sheets, then reuses them per
-  moving item. That works because only three held-item icons are visible at
-  once; it cannot scale to a 20-card deck. The mode is unreachable from the TCG
-  PC menu; the remaining dead path is registered as D-25 for Phase G cleanup.
-  The shared atlas is the deterministic replacement.
+- "Move Items" review: the vanilla PC mode preallocated only `MAX_ITEM_ICONS`
+  (3) dedicated item palette slots and fixed tile sheets, then reused them per
+  moving item. It could not scale to a 20-card deck and was unreachable from the
+  TCG PC menu; Phase G removed it entirely (D-25).
 - Card movement/PC audit: box-to-box and deck copies preserve the card ID in
   EXP; Summary from PC/box uses the card projection contract, and hand Summary
   uses `CreateTempMonFromCardId`. No HP/status field is manually carried across
-  storage. Remaining sprite-slot exhaustion risks are registered as D-25/D-26.
+  storage. D-25/D-26 were closed in Phase G.
 
 **Removed**
 - `TcgCardIcon`'s six-slot item palette pool and nearest-palette fallback.
@@ -388,7 +387,7 @@ fail-closed UI task creation.
 - `git diff --check` clean.
 - No full build, per the no-build rule.
 
-### 3.6. Phase F - Rules, state machine, effects and deck validation (this commit)
+### 3.6. Phase F - Rules, state machine, effects and deck validation (`7c7fe24655` + `1a4e9528fd`)
 
 **Goal:** Audit the TCG Pocket rules against `docs/tcg.md`, `poketcg/` and
 `poketcg2-en/`, fix runtime discrepancies, and close the Phase F risk items
@@ -464,12 +463,10 @@ without importing vanilla RPG behavior.
   deletion was removed. Legacy items remain available in their gray pocket.
 - **Double battle scripts (D-14):** re-audited; no `double_battle` macros remain
   under `data/`. The previous "18 scripts" finding is a stale false positive.
-- **Move Items safety (D-25):** its palette/sprite allocations now check failure,
-  free their tags and keep a static template; the dead mode itself is still a
-  Phase G cleanup item.
-- **Mon icon allocation (D-26):** the template lifetime is fixed, but
-  `CreateMonIconSprite()` still uses fatal `CreateSprite()` because many vanilla
-  callers do not handle `MAX_SPRITES`; converting it safely remains Phase G.
+- **Move Items safety (D-25):** palette/sprite allocation was hardened in Phase
+  F and the dead mode was fully removed in Phase G.
+- **Mon icon allocation (D-26):** the template lifetime was fixed in Phase F and
+  the fatal allocation was replaced with a checked path in Phase G.
 - **Trainer/Power audit:** all 48 Trainer cards still have player and opponent
   dispatchers; Supporter 1/turn and Hay Fever are enforced. All 60 Power IDs have
   an implementation. Remaining approximations are recorded below.
@@ -496,6 +493,82 @@ without importing vanilla RPG behavior.
   `pokemon_storage_system.c`, `pokemon_icon.c`,
   `battle_controller_player.c` and `battle_controller_opponent.c`: no errors.
 - `battle_main.c` only emits the known charmap substitute-macro warnings.
+- `git diff --check` clean.
+- No full build, per the no-build rule.
+
+---
+
+### 3.7. Phase G — Battle text, dead code and final docs (this commit)
+
+**Goal:** Remove the remaining dead paths (D-25, D-26), finish the battle-text
+audit, protect task creation in combat/UI flows, and leave one source of truth
+for the final architecture.
+
+**Battle-text audit**
+- Audited `include/tcg_battle_text.h`, `src/battle_message.c`,
+  `src/battle_util.c`, `src/tcg.c`, `src/tcg_trainer_cards.c`,
+  `src/battle_controller_player.c`, `src/battle_controller_opponent.c` and
+  `src/tcg_hand_ui.c`.
+- Removed inline battle literals from damage effects, the Sinkhole message,
+  opponent Potion/Full Heal/Energy Removal results, trainer fallbacks and the
+  action-menu labels. All now use `TCG_TEXT_*`.
+- Coin flips use the shared macros; multi-coin attacks report
+  `Coin flip: N/3 heads!` instead of only the last result.
+- Prizes are no longer silent: pending prizes are queued and displayed at the
+  next player turn as `drew a Prize!`, `drew N Prizes!`, `took all the Prizes!`
+  or the corresponding foe messages.
+- Bench Out displays a dedicated player/opponent message before the outcome is
+  applied.
+- Poison, Burn, Paralysis, Sleep and Confusion print `{Name} is now ...` lines.
+- A failed retreat prints `Unable to Retreat.`; Pokémon Power activation prints
+  `"{Name}'s\n{Power}!"`.
+- Removed macros that had no call site and added the missing Power, prize,
+  coin-count, Burn, Bench Out and menu macros. Every remaining `TCG_TEXT_*`
+  macro is referenced by shipped code.
+- Audited every static message line after stripping format tokens: no line
+  exceeds the two-line battle windows, and no `{B_*}`/`{STR_VAR_*}` placeholder
+  is passed directly to `BattlePutTextOnWindow`.
+
+**D-25 — Move Items removed**
+- Deleted `OPTION_MOVE_ITEMS`, the `OPTION_MOVE_ITEMS` branches, the item-icon
+  sprite/palette/animation section, item-mode tasks, item-only menu/message
+  entries and the `MAX_ITEM_ICONS` state.
+- Preserved `OPTION_SELECT_MON`, custom/default deck selection, card adding and
+  the TCG summary flows. `GiveChosenBagItem()` keeps only the custom-deck card
+  path.
+- The PC menu remains `DEFAULT DECKS`, `CUSTOM DECKS`, `CURRENT DECK`,
+  `SEE YA!`.
+
+**D-26 — checked mon-icon allocation**
+- `CreateMonIconSprite()` and `CreateTaggedMonIcon()` now use
+  `CreateSpriteUnchecked()` and return `MAX_SPRITES` on failure.
+- Palette/sheet failures free their tags before returning.
+- `gSprites` has a reserved slot at `MAX_SPRITES`, so callers that store and
+  index the returned ID cannot write past the array.
+- Callers in storage, hand/battle card icons, bench healthboxes and shared UI
+  were audited; storage party icons now tolerate `NULL` sprite creation instead
+  of dereferencing it.
+
+**Task safety**
+- Checked task creation in player/opponent TCG trainer and turn flows, PC main
+  menu/init/box tasks, party status summaries, send-out animation, EXP update,
+  Oak/Old Man choose-Pokémon and ball bounce.
+- Full task tables now fail closed: pending cards return to hand, PC callbacks
+  exit cleanly, send-out runs immediately, and no code writes through task 0.
+
+**Cleanup**
+- Removed the Spanish `struct TcgDeck` comment from `include/global.h`.
+- Removed the dead Move Items declarations, state, tags, tasks, menu strings and
+  window; no orphaned item-mode symbols remain.
+- `docs/tcg.md` was rewritten to the final architecture. This document records
+  the phase history and closes the risk register.
+
+**Verification**
+- `arm-none-eabi-gcc -fsyntax-only` on every touched module, including
+  `battle_controllers.c`, `battle_controller_oak_old_man.c`,
+  `battle_interface.c`, `pokemon_storage_system.c`, `pokemon_icon.c`,
+  `battle_util.c`, `tcg.c`, both battle controllers and `tcg_hand_ui.c`.
+- Known charmap substitute-macro warnings only in `battle_main.c`.
 - `git diff --check` clean.
 - No full build, per the no-build rule.
 
@@ -613,15 +686,14 @@ Cleanup:
 
 ## 5. Hidden-failure risk register
 
-Every known hidden failure from the initial audit is assigned to a phase. No item
-is allowed to remain unassigned. "F" is the current phase; G is the remaining
-tracked debt. The register currently has 26 entries (`D-1` through `D-26`). This
-includes the explicitly named historical items:
+Every known hidden failure from the initial audit was assigned to a phase and is
+now closed. The register has 26 entries (`D-1` through `D-26`); all are
+completed. Historical highlights:
 `CreateTask()` returning 0, `AllocateMonSpritesGfx()` NULL checks, the
 `AddItemIconSprite()` heap template, the double prize/discard between
 `TcgHandleDirectFaints()` and `HandleFaintedMonActions()`, orphan evolutions in
-`ValidateDeck()`, and the destructive `itemId <= 25` starter cleanup (removed in
-Phase F).
+`ValidateDeck()`, the destructive `itemId <= 25` starter cleanup, the dead Move
+Items mode and the fatal mon-icon allocation.
 
 | ID | Hidden failure / evidence | Impact | Phase | Required resolution |
 |:--|:--|:--|:--|:--|
@@ -629,8 +701,8 @@ Phase F).
 | D-2 | `TcgHandleDirectFaints()` and `HandleFaintedMonActions()` both discard, award prizes and clear energies for the same 0-HP card. | Double prizes/discard, possible instant loss/win. | **D ✅ Completed** | One idempotent `Tcg_ResolveFaints()` used by direct damage and normal faints. Resolution checks species/HP, clears the slot, awards once and queues at most one animation per promoted battler. |
 | D-3 | `HandleFaintedMonActions()` executes `BattleScript_HandleFaintedMon`, which reaches `openpartyscreen BS_FAINTED` for trainer battles. | Vanilla party menu opens during TCG promotion. | **D ✅ Completed** | TCG path uses `BattleScript_TcgFaintedMon`, which jumps directly to the send-out animation; no `openpartyscreen`. |
 | D-4 | Promotion copies the bench mon to slot 0 and swaps energies/stacks, but does not resync `gTcgField.slots[side][0]` and the promoted bench slot. | `TcgField` evolution/action metadata points at the fainted card after promotion. | **D ✅ Completed** | `Tcg_ResolveFaints()` syncs both active and promoted slots through `TcgField_SyncSlotFromMon`. |
-| D-5 | `GetBoxMonData(box, MON_DATA_MAX_HP)` returns 0 because `BoxPokemon` has no max HP field. | Any UI reading a box mon's max HP directly shows 0. | **D ✅ / E ✅** | D centralizes projection; E audits every UI read and forbids direct box max-HP reads. |
-| D-6 | `CreateTask()` returns `0` when the 16-task table is full. TCG calls in `tcg_hand_ui.c`, `battle_controller_player.c` and `battle_controller_opponent.c` use the ID without checking. | Corrupts task 0, softlocks hand/trainer/turn flows. | **E ✅ UI / F ✅ TCG tasks / G vanilla tasks** | HAND checks its task; player/opponent trainer and turn-message tasks validate the returned function and fail back to the action menu. Remaining vanilla-only `CreateTask` calls are Phase G cleanup. |
+| D-5 | `GetBoxMonData(box, MON_DATA_MAX_HP)` returns 0 because `BoxPokemon` has no max HP field. | Any UI reading a box mon's max HP directly shows 0. | **D ✅ / E ✅ Completed** | D centralizes projection; E audits every UI read and forbids direct box max-HP reads. |
+| D-6 | `CreateTask()` returns `0` when the 16-task table is full. TCG and shared battle/UI calls used the ID without checking. | Corrupts task 0, softlocks hand/trainer/turn/PC flows. | **E ✅ / F ✅ / G ✅ Completed** | HAND, TCG trainer/turn flows, PC init/menu/box, party status summaries, send-out animation, EXP update, Oak/Old Man and ball bounce all validate the returned function and fail closed without writing through task 0. |
 | D-7 | `AllocateMonSpritesGfx()` in `reshow_battle_screen.c` does not check either `AllocZeroed` result before dereferencing. | NULL dereference/crash after a fragmented heap when returning from hand/PC. | **E ✅ Completed** | Check both allocations; fail into a safe field-return path instead of dereferencing NULL. |
 | D-8 | `AddItemIconSprite()` allocates a `struct SpriteTemplate` on the heap, stores it in `sprite->template`, then frees it immediately. It also leaks loaded sheet/palette tags when sprite creation fails. | Dangling template pointer and palette/tile leaks in Bag/PC/Summary. | **E ✅ Completed** | Replace the heap template with a static/templated path (or keep it alive until sprite destruction) and free tags on every failure path. |
 | D-9 | `TcgCardIcon` has only six item-palette slots and a nearest-palette fallback that can return palette 0. PC/Bag still use separate item-icon paths. | Wrong item colors, OBJ palette exhaustion, VRAM corruption in 20-card decks. | **E ✅ Completed** | Use the shared quantized atlas for HAND/PC, keep Bag per-visible-slot palettes bounded, and fail closed when no palette slot is available. |
@@ -639,18 +711,18 @@ Phase F).
 | D-12 | `ValidateDeck()` checks size, Basic, quantities and species copies but not orphan evolutions (Stage 1 without its Basic, Stage 2 without its Stage 1). | Invalid decks can be set current and become unplayable. | **F ✅ Completed** | Add evolution-line validation matching `tools/validate_all_decks.py` and keep the runtime/data validators in sync. |
 | D-13 | `EnsureStarterDeckCardsInBag()` deleted every `itemId <= 25` from `POCKET_ITEMS_LEG` on every call. | Destroyed legitimate legacy items and was not idempotent by save version. | **F ✅ Completed** | Removed the destructive ID-range cleanup entirely; legacy items remain in their gray pocket. Starter-card auto-heal is unchanged. |
 | D-14 | The audit claimed 18 map scripts still contained `double_battle` macros. | Stale finding. | **F ✅ Completed (false positive)** | Re-audited: `git grep double_battle -- data` returns 0 map scripts. No script change is required. |
-| D-15 | `docs/tcg.md` still documents the hand as `party_menu.c`, `TAG_PARTY_ITEM_ICON`, `LoadTcgHandIconPalettes` and `WAIT_FOR_INITIAL_MON`. | Documentation contradicts the shipped architecture. | **G** | Rewrite the affected sections after Phase F; keep this living document as the phase tracker until then. |
+| D-15 | `docs/tcg.md` documented the hand as `party_menu.c`, `TAG_PARTY_ITEM_ICON`, `LoadTcgHandIconPalettes` and `WAIT_FOR_INITIAL_MON`. | Documentation contradicted the shipped architecture. | **G ✅ Completed** | `docs/tcg.md` was rewritten around `TcgHand`, `TcgField`, `TcgHandUi`, `TcgCardIcon` and `TcgMon`, with the final battle/prize/text/PC contracts. |
 | D-16 | `TcgBattle_NormalizeFormat()` skips link/recorded battles; TCG link behavior is undefined and can still use vanilla faint/party logic. | Link/recorded TCG battles can diverge from 1v1 TCG rules. | **F ✅ Completed** | Blocked link/recorded battles at CB2_InitBattle; they now return to the field instead of entering the card battle state. |
-| D-17 | `CreateMon(..., level 1, ...)` computes vanilla stats, then `SetMonCardId` writes the card ID into EXP; `GetLevelFromMonExp` interprets that ID as experience. | Box projection can compute a bogus level/stats before the card HP override. | **D ✅ / F ✅** | D normalizes card projection to level 1 and card HP; F audits any remaining level/EXP reads for card mons. |
+| D-17 | `CreateMon(..., level 1, ...)` computes vanilla stats, then `SetMonCardId` writes the card ID into EXP; `GetLevelFromMonExp` interprets that ID as experience. | Box projection can compute a bogus level/stats before the card HP override. | **D ✅ / F ✅ Completed** | D normalizes card projection to level 1 and card HP; F audits any remaining level/EXP reads for card mons. |
 | D-18 | `TcgCardIcon` uses `SPECIES_UNOWN` as a hidden tile donor. If the tile overwrite or palette load fails, the sprite can become visible as Unown. | Visible placeholder art violates the Trainer-card icon rule. | **E ✅ Completed** | Fail closed: destroy the sprite and return `MAX_SPRITES` rather than exposing the donor; add a visual assertion/check. |
-| D-19 | `TcgHandleDirectFaints()` only updates data; callers must refresh battler sprites/healthboxes. Any new caller that forgets leaves stale graphics. | Stale 0-HP Active or old sprite after direct damage. | **D ✅ / E ✅** | D centralizes data resolution; E audited the three direct-faint callers and confirmed they refresh battler/bench graphics. Future callers must follow the same resolver + refresh pattern. |
+| D-19 | `TcgHandleDirectFaints()` only updates data; callers must refresh battler sprites/healthboxes. Any new caller that forgets leaves stale graphics. | Stale 0-HP Active or old sprite after direct damage. | **D ✅ / E ✅ Completed** | D centralizes data resolution; E audited the three direct-faint callers and confirmed they refresh battler/bench graphics. Future callers must follow the same resolver + refresh pattern. |
 | D-20 | `TcgField_PlayBasic()` updates `gPartiesCount` only for the player; opponent party count is maintained elsewhere. | Bench/party counts can drift for the opponent after trainer effects. | **F ✅ Completed** | Audited all writers; initial parties, Revive, faint promotion and field placement keep both counts consistent. No code change required. |
 | D-21 | `TcgHandUi` palette slot tags (`55200+`) and window/palette indices are fixed constants shared with other UI paths. | Tag collisions can corrupt item or mon icon palettes. | **E ✅ Completed** | Reserve a dedicated tag range and assert tag uniqueness at UI open. |
 | D-22 | `TcgHandUi` destroys/recreates graphics around Summary; if `ShowPokemonSummaryScreen` fails or returns without the callback, the hand stays closed. | Softlock after Summary. | **E ✅ Completed** | Add a close/reopen fallback and keep the hand task state explicit. |
 | D-23 | `ValidateDeck()` accepts card ID 0 gaps as long as total count is 20; some callers may write partially filled decks. | A deck can pass with 20 counted cards but invalid zero holes depending on caller. | **F ✅ Completed** | Re-audited: totalCards counts only non-zero slots, so totalCards == DECK_SIZE already implies no holes. Closed as a false positive. |
 | D-24 | `HandleFaintedMonActions()` uses `gBattleMons[...].hp == 0` as its only faint test and has no TCG resolved marker. | Any path that zeroes party data without zeroing `gBattleMons` can replay a faint. | **D ✅ Completed** | The shared resolver is idempotent on party data; `HandleFaintedMonActions` routes TCG battles to it before the vanilla test. |
-| D-25 | Vanilla "Move Items" mode is unreachable from the TCG PC menu but still uses fixed item tile sheets and `MAX_ITEM_ICONS` (3) preallocated item palettes. | If re-enabled, it cannot scale to a 20-card deck. | **F ✅ Safety / G cleanup** | Palette/sprite allocation failures are now checked, the template is stored statically and failures free their tags; Phase G still removes the dead mode. |
-| D-26 | `CreateMonIconSprite()` in `pokemon_icon.c` still calls fatal `CreateSprite()` instead of a checked allocation. | A full sprite table crashes instead of failing closed. | **G** | Convert to checked allocation, return `MAX_SPRITES`, and audit all mon-icon callers (party/PC/hand) to handle failure. |
+| D-25 | Vanilla "Move Items" mode was unreachable from the TCG PC menu but still carried item-icon sheets, `MAX_ITEM_ICONS` (3) palettes and its own tasks. | Dead mode could not scale to a 20-card deck and kept extra allocation/palette paths alive. | **F ✅ Safety / G ✅ Completed** | The mode, its branches, item-icon sprites/palettes/tasks/messages and `MAX_ITEM_ICONS` state were removed. Deck selection, custom deck editing and card adding were preserved. |
+| D-26 | `CreateMonIconSprite()` in `pokemon_icon.c` still called fatal `CreateSprite()` instead of a checked allocation. | A full sprite table crashed instead of failing closed. | **G ✅ Completed** | Converted to `CreateSpriteUnchecked()`, freed tags on load/sprite failure and returned `MAX_SPRITES`; callers were audited and storage party icons tolerate `NULL`. `gSprites[MAX_SPRITES]` is the reserved fail-closed slot. |
 
 ---
 
@@ -667,32 +739,23 @@ Phase F).
    menu.
 6. `TcgHandUi` and the adapted deck view respect the GBA OBJ palette/tile budget.
 7. TCG Pocket rules override vanilla RPG rules whenever they conflict.
-8. `docs/tcg.md` is the final source of truth and is rewritten at the end of the
-   overhaul; this document tracks the work until then.
+8. `docs/tcg.md` is the final architecture source of truth; this document is the
+   phase history and risk register.
 
 ---
 
-## 7. Known documentation drift in `docs/tcg.md`
+## 7. Documentation status
 
-These sections are stale and will be rewritten in Phase G:
+`docs/tcg.md` was rewritten in Phase G and now matches the shipped
+architecture. The previous drift is closed:
 
-- Section 5, "Hand View (`src/party_menu.c`)": the hand no longer uses the party
-  menu. Replace with `TcgHandUi`.
-- Section 8, "Hand Management & Scroll Indicators (`src/party_menu.c`)": the
-  scroll arrows and hand navigation now live in `src/tcg_hand_ui.c`.
-- Section 11, "Hand Icon Palettes": `TAG_PARTY_ITEM_ICON` and
-  `LoadTcgHandIconPalettes` no longer exist. Replace with the shared
-  `TcgCardIcon` item atlas and per-species mon icon palettes.
-- Section 4.3, PC item palette tags: the deck view now uses the shared
-  `TcgCardIcon` atlas; `PALTAG_ITEM_ICON_*` is only retained by the legacy
-  moving-item code path.
-- Section 11, "Initial Active": replace the `WAIT_FOR_INITIAL_MON` description
-  with `TCG_PHASE_CHOOSE_ACTIVE` and `BATTLE_INTRO_STATE_TCG_CHOOSE_ACTIVE`.
-- Section 11, "Deck Summary HP/Status": the `CopyMonToSummaryStruct()` HP/status
-  override no longer exists; card HP now comes from `TcgMon_ProjectBoxMon()`.
-- Section 12.2: the "full build + syntax" verification paragraph predates the
-  no-build rule; Phase C and later record syntax-only verification until the
-  user resumes full builds.
+- Hand flows are documented as `TcgHandUi`, not `party_menu.c`.
+- Icon palettes are documented as the shared `TcgCardIcon` atlas plus
+  per-species mon icon palettes.
+- The opening Active is documented as `TCG_PHASE_CHOOSE_ACTIVE`.
+- Deck summary HP/status is documented through `TcgMon_ProjectBoxMon()`.
+- The PC section reflects the removed Move Items mode.
+- Verification is documented as syntax-only after the no-build rule.
 
 ---
 
@@ -706,3 +769,39 @@ These sections are stale and will be rewritten in Phase G:
 | D | Syntax-only on the new contract and all modified files; known charmap warnings only in `battle_main.c`; `git diff --check` clean; no full build. |
 | E | Syntax-only on the icon/atlas and UI hardening files; known charmap warnings only in `battle_main.c`; `git diff --check` clean; no full build. |
 | F | Syntax-only on rules/deck/trainer/link files; known charmap warnings only in `battle_main.c`; `git diff --check` clean; no full build. |
+| G | Syntax-only on every touched module, including text, storage, icons, controllers and shared battle UI; known charmap warnings only in `battle_main.c`; `git diff --check` clean; no full build. |
+
+---
+
+## 9. Final project summary
+
+The overhaul is complete. TCG Pocket is implemented as a two-battler singles
+rules layer on top of the FireRed engine:
+
+- **State ownership is explicit.** `TcgHand` owns the hand, `TcgField` owns card
+  identity/evolution stacks, `TcgMon` owns card ↔ Pokémon projection and
+  `TcgBattleState` owns turns, Energy, prizes, pending effects and phases.
+- **The opening is a real phase.** `TCG_PHASE_CHOOSE_ACTIVE` drives the opening
+  Basic through `TcgHandUi`; no party-menu side effect or restore fallback is
+  involved.
+- **Faints are TCG-only.** One idempotent resolver awards prizes, discards the
+  evolution stack, clears Energy and promotes from the Bench. The faint script
+  never opens the vanilla party screen.
+- **Rules match the TCG Pocket model.** Flat card damage, Active-only weakness,
+  one Energy per turn, one retreat per turn, evolution timing, Special
+  Conditions, no deck-out loss and asymmetric prize targets are all enforced.
+- **Visuals use the shared budget.** `TcgCardIcon` shares one quantized item
+  palette; mon icons keep species palettes; all sprite/task/palette failures
+  fail closed.
+- **Text is centralized and audited.** Coin flips, multi-coin counts, Energy,
+  prizes, Bench Out, statuses, retreat lock, Trainer results and Power
+  activation all have explicit `TCG_TEXT_*` messages.
+- **Dead legacy is gone.** The Move Items mode was removed, starter migration no
+  longer destroys items, link/recorded battles fail closed and obsolete RPG
+  ability/item data is cleared from card projections.
+- **Documentation is current.** `docs/tcg.md` is the architecture reference;
+  this document is the phase/risk history.
+
+Remaining approximations are limited to Trainer presentation/targeting details
+listed in Phase F and do not affect the core battle contract. The repository is
+ready for a full ROM build and the emulator smoke test.

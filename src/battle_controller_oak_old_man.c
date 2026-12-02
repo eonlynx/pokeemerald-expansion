@@ -842,13 +842,22 @@ static void OakOldManHandleChoosePokemon(enum BattlerId battler)
 {
     s32 i;
 
+    for (i = 0; i < 3; ++i)
+        gBattlePartyCurrentOrder[i] = gBattleResources->bufferA[battler][4 + i];
+
     gBattleControllerData[battler] = CreateTask(TaskDummy, 0xFF);
+    if (gBattleControllerData[battler] >= NUM_TASKS
+     || gTasks[gBattleControllerData[battler]].func != TaskDummy)
+    {
+        BtlController_EmitChosenMonReturnValue(battler, B_COMM_TO_ENGINE,
+            gBattlerPartyIndexes[battler] + 1, gBattlePartyCurrentOrder);
+        BtlController_Complete(battler);
+        return;
+    }
     gTasks[gBattleControllerData[battler]].data[0] = gBattleResources->bufferA[battler][1];
     *(&gBattleStruct->battlerPreventingSwitchout) = gBattleResources->bufferA[battler][8];
     *(&gBattleStruct->prevSelectedPartySlot) = gBattleResources->bufferA[battler][2];
     *(&gBattleStruct->abilityPreventingSwitchout) = (gBattleResources->bufferA[battler][3] & 0xFF) | (gBattleResources->bufferA[battler][7] << 8);
-    for (i = 0; i < 3; ++i)
-        gBattlePartyCurrentOrder[i] = gBattleResources->bufferA[battler][4 + i];
     BeginNormalPaletteFade(PALETTES_ALL, 0, 0, 0x10, RGB_BLACK);
     gBattlerControllerFuncs[battler] = OpenPartyMenuToChooseMon;
     gBattlerInMenuId = battler;
@@ -879,7 +888,8 @@ static void OakOldManHandleIntroTrainerBallThrow(enum BattlerId battler)
     }
     else
     {
-        if (gBattleSpritesDataPtr->healthBoxesData[battler].partyStatusSummaryShown)
+        if (gBattleSpritesDataPtr->healthBoxesData[battler].partyStatusSummaryShown
+         && gBattlerStatusSummaryTaskId[battler] < NUM_TASKS)
             gTasks[gBattlerStatusSummaryTaskId[battler]].func = Task_HidePartyStatusSummary;
         OakOldManBufferExecCompleted(battler);
     }
@@ -899,6 +909,8 @@ static void OakOldManHandleDrawPartyStatusSummary(enum BattlerId battler)
                                                                                       (struct HpAndStatus *)&gBattleResources->bufferA[battler][4],
                                                                                       gBattleResources->bufferA[battler][1],
                                                                                       gBattleResources->bufferA[battler][2]);
+        if (gBattlerStatusSummaryTaskId[battler] >= NUM_TASKS)
+            gBattleSpritesDataPtr->healthBoxesData[battler].partyStatusSummaryShown = FALSE;
         OakOldManBufferExecCompleted(battler);
     }
 }

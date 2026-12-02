@@ -223,6 +223,10 @@ struct TcgBattleState {
     u8 pendingSwitchDamageSide;
     u8 pendingSwitchDamageSlot;
     u8 pendingSwitchDamageAmount;
+    u8 pendingPlayerPrizes;      // Prizes won since the last player turn message
+    u8 pendingOpponentPrizes;    // Prizes won by the foe since the last player turn
+    u8 pendingPlayerAllPrizes;   // Player reached the prize target
+    u8 pendingOpponentAllPrizes; // Opponent reached the prize target
     u8 pcStorageMode;
     u8 selectedFieldSide;
     u8 selectedFieldSlot;

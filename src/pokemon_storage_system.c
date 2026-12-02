@@ -75,7 +75,6 @@ enum {
 #endif
     OPTION_EXIT,
     OPTIONS_COUNT,
-    OPTION_MOVE_ITEMS,
     OPTION_SELECT_MON
 };
 
@@ -105,14 +104,6 @@ enum {
     MSG_WORRIED,
     MSG_SURPRISE,
     MSG_PLEASE_REMOVE_MAIL,
-    MSG_IS_SELECTED2,
-    MSG_GIVE_TO_MON,
-    MSG_PLACED_IN_BAG,
-    MSG_BAG_FULL,
-    MSG_PUT_IN_BAG,
-    MSG_ITEM_IS_HELD,
-    MSG_CHANGED_TO_ITEM,
-    MSG_CANT_STORE_MAIL,
     MSG_DECK_SET_CURRENT,
     MSG_DECK_INVALID,
     MSG_DECK_FULL,
@@ -129,7 +120,6 @@ enum {
     MSG_VAR_RELEASE_MON_1,
     MSG_VAR_RELEASE_MON_2, // Unused
     MSG_VAR_RELEASE_MON_3,
-    MSG_VAR_ITEM_NAME,
 };
 
 // IDs for menu selection items. See SetMenuText, HandleMenuInput, etc
@@ -146,12 +136,6 @@ enum {
     MENU_JUMP,
     MENU_WALLPAPER,
     MENU_NAME,
-    MENU_TAKE,
-    MENU_GIVE,
-    MENU_GIVE_2,
-    MENU_SWITCH,
-    MENU_BAG,
-    MENU_INFO,
     MENU_SCENERY_1,
     MENU_SCENERY_2,
     MENU_SCENERY_3,
@@ -199,9 +183,6 @@ enum {
     INPUT_MOVE_MON,
     INPUT_SHIFT_MON,
     INPUT_PLACE_MON,
-    INPUT_TAKE_ITEM,
-    INPUT_GIVE_ITEM,
-    INPUT_SWITCH_ITEMS,
     INPUT_PRESSED_B,
     INPUT_MULTIMOVE_START,
     INPUT_MULTIMOVE_CHANGE_SELECTION,
@@ -232,7 +213,6 @@ enum {
     CURSOR_AREA_BOX_TITLE,
     CURSOR_AREA_BUTTONS, // Party Pokémon and Close Box
 };
-#define CURSOR_AREA_IN_HAND CURSOR_AREA_BOX_TITLE // Alt name for cursor area used by Move Items
 
 enum {
     CURSOR_ANIM_BOUNCE,
@@ -257,18 +237,6 @@ enum {
     PALTAG_MARKING_COMBO,
     PALTAG_BOX_TITLE,
     PALTAG_MISC_2,
-    PALTAG_ITEM_ICON_0,
-    PALTAG_ITEM_ICON_1, // Used implicitly in CreateItemIconSprites
-    PALTAG_ITEM_ICON_2, // Used implicitly in CreateItemIconSprites
-    PALTAG_ITEM_ICON_3,
-    PALTAG_ITEM_ICON_4,
-    PALTAG_ITEM_ICON_5,
-    PALTAG_ITEM_ICON_6,
-    PALTAG_ITEM_ICON_7,
-    PALTAG_ITEM_ICON_8,
-    PALTAG_ITEM_ICON_9,
-    PALTAG_ITEM_ICON_10,
-    PALTAG_ITEM_ICON_11,
     PALTAG_MARKING_MENU,
 };
 
@@ -282,9 +250,6 @@ enum {
     GFXTAG_BOX_TITLE_ALT,
     GFXTAG_WAVEFORM,
     GFXTAG_ARROW,
-    GFXTAG_ITEM_ICON_0,
-    GFXTAG_ITEM_ICON_1, // Used implicitly in CreateItemIconSprites
-    GFXTAG_ITEM_ICON_2, // Used implicitly in CreateItemIconSprites
     GFXTAG_CHOOSE_BOX_MENU,
     GFXTAG_CHOOSE_BOX_MENU_SIDES, // Used implicitly in LoadChooseBoxMenuGfx
     GFXTAG_12, // Unused
@@ -299,36 +264,6 @@ enum {
 // The maximum number of Pokémon icons that can appear on-screen.
 // By default the limit is 40 (though in practice only 37 can be).
 #define MAX_MON_ICONS max(IN_BOX_COUNT + PARTY_SIZE + 1, 40)
-
-// The maximum number of item icons that can appear on-screen while
-// moving held items. 1 in the cursor, and 2 more while switching
-// between 2 Pokémon with held items
-#define MAX_ITEM_ICONS 3
-
-static EWRAM_DATA struct SpriteTemplate sStorageItemIconTemplates[MAX_ITEM_ICONS];
-
-// IDs for the item icons affine anims
-enum {
-    ITEM_ANIM_NONE,
-    ITEM_ANIM_APPEAR,
-    ITEM_ANIM_DISAPPEAR,
-    ITEM_ANIM_PICK_UP,
-    ITEM_ANIM_PUT_DOWN,
-    ITEM_ANIM_PUT_AWAY,
-    ITEM_ANIM_LARGE,
-};
-
-// IDs for the item icon sprite callbacks
-enum {
-    ITEM_CB_WAIT_ANIM,
-    ITEM_CB_TO_HAND,
-    ITEM_CB_TO_MON,
-    ITEM_CB_SWAP_TO_HAND,
-    ITEM_CB_SWAP_TO_MON,
-    ITEM_CB_UNUSED_1,
-    ITEM_CB_UNUSED_2,
-    ITEM_CB_HIDE_PARTY,
-};
 
 enum {
     RELEASE_ANIM_RELEASE,
@@ -379,7 +314,6 @@ enum {
 enum {
     WIN_DISPLAY_INFO,
     WIN_MESSAGE,
-    WIN_ITEM_DESC,
 };
 
 struct Wallpaper
@@ -411,16 +345,6 @@ struct ChooseBoxMenu
     u16 paletteTag;
     u8 curBox;
     u8 subpriority;
-};
-
-struct ItemIcon
-{
-    struct Sprite *sprite;
-    u8 *tiles;
-    u16 palIndex;
-    u8 area;
-    u8 pos;
-    bool8 active;
 };
 
 struct PokemonStorageSystemData
@@ -546,22 +470,15 @@ struct PokemonStorageSystemData
     u8 messageText[40];
     u8 boxTitleText[40];
     u8 releaseMonName[POKEMON_NAME_LENGTH + 1];
-    u8 itemName[20];
     u8 inBoxMovingMode;
     u16 multiMoveWindowId;
-    struct ItemIcon itemIcons[MAX_ITEM_ICONS];
-    enum Item movingItemId;
-    u16 itemInfoWindowOffset;
     u16 displayMonPalOffset;
     u16 *displayMonTilePtr;
     struct Sprite *displayMonSprite;
     u8 ALIGNED(4) tileBuffer[MON_PIC_SIZE * MAX_MON_PIC_FRAMES];
-    u8 ALIGNED(4) itemIconBuffer[0x800];
     u8 wallpaperBgTilemapBuffer[0x1000];
     u8 displayMenuTilemapBuffer[0x800];
 };
-
-static u32 sItemIconGfxBuffer[98];
 
 EWRAM_DATA static u8 sPreviousBoxOption = 0;
 EWRAM_DATA static struct ChooseBoxMenu *sChooseBoxMenu = NULL;
@@ -571,7 +488,6 @@ EWRAM_DATA static u8 sCurrentBoxOption = 0;
 EWRAM_DATA static u8 sDepositBoxId = 0;
 EWRAM_DATA static u8 sWhichToReshow = 0;
 EWRAM_DATA static u8 sLastUsedBox = 0;
-EWRAM_DATA static enum Item sMovingItemId = ITEM_NONE;
 EWRAM_DATA static struct Pokemon sSavedMovingMon = {0};
 EWRAM_DATA static s8 sCursorArea = 0;
 EWRAM_DATA static s8 sCursorPosition = 0;
@@ -594,16 +510,10 @@ static void Task_OnCloseBoxPressed(u8);
 static void Task_HidePartyPokemon(u8);
 static void Task_DepositMenu(u8);
 static void Task_MoveMon(u8);
-static void Task_GiveMovingItemToMon(u8);
-static void Task_SwitchSelectedItem(u8);
-static void Task_TakeItemForMoving(u8);
 static void Task_WithdrawMon(u8);
 static void Task_ShiftMon(u8);
 static void Task_ShowPartyPokemon(u8);
-static void Task_ShowItemInfo(u8);
 static void Task_GiveItemFromBag(u8);
-static void Task_ItemToBag(u8);
-static void Task_TakeItemForMoving(u8);
 static void Task_ShowMarkMenu(u8);
 static void Task_ShowMonSummary(u8);
 static void Task_ReleaseMon(u8);
@@ -612,7 +522,6 @@ static void Task_PokeStorageMain(u8);
 static void Task_JumpBox(u8);
 static void Task_HandleWallpapers(u8);
 static void Task_NameBox(u8);
-static void Task_PrintCantStoreMail(u8);
 static void Task_HandleMovingMonFromParty(u8);
 
 // Input handlers
@@ -623,7 +532,6 @@ static u8 HandleInput(void);
 static void AddBoxOptionsMenu(void);
 static u8 SetSelectionMenuTexts(void);
 static bool8 SetMenuTexts_Mon(void);
-static bool8 SetMenuTexts_Item(void);
 
 // Choose box menu
 static void ChooseBoxMenu_CreateSprites(u8);
@@ -719,49 +627,11 @@ static void MultiMove_SelectRow(u8, u8, u8);
 static void MultiMove_SelectColumn(u8, u8, u8);
 static void MultiMove_DeselectColumn(u8, u8, u8);
 
-// Move Items mode
-static bool32 IsItemIconAtPosition(u8, u8);
-static u8 GetNewItemIconIdx(void);
-static void SetItemIconPosition(u8, u8, u8);
-static void LoadItemIconGfx(u8 id, const u32 *itemTiles, const u16 *itemPal);
-static void SetItemIconAffineAnim(u8, u8);
-static void SetItemIconActive(u8, bool8);
-static u8 GetItemIconIdxByPosition(u8, u8);
-static void CreateItemIconSprites(void);
-static void TryLoadItemIconAtPos(u8, u8);
-static void TryHideItemIconAtPos(u8, u8);
-static void TakeItemFromMon(u8, u8);
-static void InitItemIconInCursor(enum Item);
-static void SwapItemsWithMon(u8, u8);
-static void GiveItemToMon(u8, u8);
-static void MoveItemFromMonToBag(u8, u8);
-static void MoveItemFromCursorToBag(void);
-static void MoveHeldItemWithPartyMenu(void);
-static bool8 IsItemIconAnimActive(void);
-static bool8 IsMovingItem(void);
-static const u8 *GetMovingItemName(void);
-static enum Item GetMovingItemId(void);
-static void PrintItemDescription(void);
-static void InitItemInfoWindow(void);
-static bool8 UpdateItemInfoWindowSlideIn(void);
-static bool8 UpdateItemInfoWindowSlideOut(void);
-static void DrawItemInfoWindow(u32);
-static void SetItemIconCallback(u8, u8, u8, u8);
-static void SpriteCB_ItemIcon_SetPosToCursor(struct Sprite *);
-static void SpriteCB_ItemIcon_WaitAnim(struct Sprite *);
-static void SpriteCB_ItemIcon_ToHand(struct Sprite *);
-static void SpriteCB_ItemIcon_ToMon(struct Sprite *);
-static void SpriteCB_ItemIcon_SwapToHand(struct Sprite *);
-static void SpriteCB_ItemIcon_HideParty(struct Sprite *);
-static void SpriteCB_ItemIcon_SwapToMon(struct Sprite *);
-
 // Cursor
 static void CreateCursorSprites(void);
 static void ToggleCursorAutoAction(void);
 static u8 GetCursorPosition(void);
 static void StartCursorAnim(u8);
-static void TryHideItemAtCursor(void);
-static void TryShowItemAtCursor(void);
 static void InitCursor(void);
 static void InitCursorOnReopen(void);
 static void GetCursorCoordsByPos(u8, u8, u16 *, u16 *);
@@ -838,7 +708,6 @@ static void LoadWaveformSpritePalette(void);
 static void InitPokeStorageBg0(void);
 static void SetScrollingBackground(void);
 static void UpdateBoxToSendMons(void);
-static void InitCursorItemIcon(void);
 static void InitPalettesAndSprites(void);
 static void RefreshDisplayMonData(void);
 static void CreateDisplayMonSprite(void);
@@ -879,7 +748,6 @@ static void TilemapUtil_Draw(u8);
 
 // Form changing
 void SetMonFormPSS(struct BoxPokemon *boxMon, enum FormChanges method);
-void SetMonFormPSS_ItemHold(struct BoxPokemon *boxMon);
 void UpdateSpeciesSpritePSS(struct BoxPokemon *boxmon);
 
 static const u8 gText_JustOnePkmn[] = _("There is just one POKéMON with you.");
@@ -967,7 +835,6 @@ static const u16 sPkmnData_Tilemap[]         = INCBIN_U16("graphics/pokemon_stor
 static const u16 sInterface_Pal[]            = INCGFX_U16("graphics/pokemon_storage/interface.pal", ".gbapal");
 static const u16 sPkmnDataGray_Pal[]         = INCGFX_U16("graphics/pokemon_storage/pkmn_data_gray.pal", ".gbapal");
 static const u16 sScrollingBg_Pal[]          = INCGFX_U16("graphics/pokemon_storage/scrolling_bg.pal", ".gbapal");
-static const u16 sScrollingBgMoveItems_Pal[] = INCGFX_U16("graphics/pokemon_storage/scrolling_bg_move_items.pal", ".gbapal");
 static const u16 sCloseBoxButton_Tilemap[]   = INCBIN_U16("graphics/pokemon_storage/close_box_button.bin");
 static const u16 sPartySlotFilled_Tilemap[]  = INCBIN_U16("graphics/pokemon_storage/party_slot_filled.bin");
 static const u16 sPartySlotEmpty_Tilemap[]   = INCBIN_U16("graphics/pokemon_storage/party_slot_empty.bin");
@@ -994,15 +861,6 @@ static const struct WindowTemplate sWindowTemplates[] =
         .tilemapTop = 17,
         .width = 18,
         .height = 2,
-        .paletteNum = 15,
-        .baseBlock = 0x14,
-    },
-    [WIN_ITEM_DESC] = {
-        .bg = 0,
-        .tilemapLeft = 0,
-        .tilemapTop = 13,
-        .width = 21,
-        .height = 7,
         .paletteNum = 15,
         .baseBlock = 0x14,
     },
@@ -1095,14 +953,6 @@ static const struct StorageMessage sMessages[] =
     [MSG_WORRIED]                = {COMPOUND_STRING("Was it worried about you?"),  MSG_VAR_NONE},
     [MSG_SURPRISE]               = {COMPOUND_STRING("… … … … !"),                  MSG_VAR_NONE},
     [MSG_PLEASE_REMOVE_MAIL]     = {COMPOUND_STRING("Please remove the MAIL."),    MSG_VAR_NONE},
-    [MSG_IS_SELECTED2]           = {gText_PkmnIsSelected,                          MSG_VAR_ITEM_NAME},
-    [MSG_GIVE_TO_MON]            = {COMPOUND_STRING("GIVE to a POKéMON?"),         MSG_VAR_NONE},
-    [MSG_PLACED_IN_BAG]          = {COMPOUND_STRING("Placed item in the BAG."),    MSG_VAR_ITEM_NAME},
-    [MSG_BAG_FULL]               = {COMPOUND_STRING("The BAG is full."),           MSG_VAR_NONE},
-    [MSG_PUT_IN_BAG]             = {COMPOUND_STRING("Put this item in the BAG?"),  MSG_VAR_NONE},
-    [MSG_ITEM_IS_HELD]           = {COMPOUND_STRING("{DYNAMIC 0} is now held."),   MSG_VAR_ITEM_NAME},
-    [MSG_CHANGED_TO_ITEM]        = {COMPOUND_STRING("Changed to {DYNAMIC 0}."),    MSG_VAR_ITEM_NAME},
-    [MSG_CANT_STORE_MAIL]        = {COMPOUND_STRING("MAIL can't be stored!"),      MSG_VAR_NONE},
     [MSG_DECK_SET_CURRENT]       = {COMPOUND_STRING("Set as CURRENT DECK!"),       MSG_VAR_NONE},
     [MSG_DECK_INVALID]           = {COMPOUND_STRING("Need 20 owned cards & Basic!"), MSG_VAR_NONE},
     [MSG_DECK_FULL]              = {COMPOUND_STRING("This DECK has 20 cards!"),    MSG_VAR_NONE},
@@ -1656,6 +1506,10 @@ static void Task_PCMainMenu(u8 taskId)
 void ShowPokemonStorageSystemPC(void)
 {
     u8 taskId = CreateTask(Task_PCMainMenu, 80);
+
+    if (taskId >= NUM_TASKS || gTasks[taskId].func != Task_PCMainMenu)
+        return;
+
     gTasks[taskId].tState = 0;
     gTasks[taskId].tSelectedOption = 0;
     LockPlayerFieldControls();
@@ -1668,6 +1522,12 @@ static void FieldTask_ReturnToPcMenu(void)
 
     SetVBlankCallback(NULL);
     taskId = CreateTask(Task_PCMainMenu, 80);
+    if (taskId >= NUM_TASKS || gTasks[taskId].func != Task_PCMainMenu)
+    {
+        SetVBlankCallback(vblankCb);
+        FadeInFromBlack();
+        return;
+    }
     gTasks[taskId].tState = 0;
     gTasks[taskId].tSelectedOption = sPreviousBoxOption;
     Task_PCMainMenu(taskId);
@@ -2044,9 +1904,28 @@ static void EnterPokeStorage(u8 boxOption)
     {
         sStorage->boxOption = boxOption;
         sStorage->isReopening = FALSE;
-        sMovingItemId = ITEM_NONE;
         sStorage->state = 0;
         sStorage->taskId = CreateTask(Task_InitPokeStorage, 3);
+        if (sStorage->taskId >= NUM_TASKS || gTasks[sStorage->taskId].func != Task_InitPokeStorage)
+        {
+            Free(sStorage);
+            sStorage = NULL;
+            if (sPokeStorageExitCallback != NULL)
+            {
+                MainCallback cb = sPokeStorageExitCallback;
+                sPokeStorageExitCallback = NULL;
+                SetMainCallback2(cb);
+            }
+            else if (boxOption == OPTION_SELECT_MON)
+            {
+                SetMainCallback2(CB2_ReturnToFieldContinueScript);
+            }
+            else
+            {
+                SetMainCallback2(CB2_ExitPokeStorage);
+            }
+            return;
+        }
         sLastUsedBox = StorageGetCurrentBox();
         SetMainCallback2(CB2_PokeStorage);
     }
@@ -2069,6 +1948,16 @@ static void CB2_ReturnToPokeStorage(void)
         sStorage->isReopening = TRUE;
         sStorage->state = 0;
         sStorage->taskId = CreateTask(Task_InitPokeStorage, 3);
+        if (sStorage->taskId >= NUM_TASKS || gTasks[sStorage->taskId].func != Task_InitPokeStorage)
+        {
+            Free(sStorage);
+            sStorage = NULL;
+            if (sCurrentBoxOption == OPTION_SELECT_MON)
+                SetMainCallback2(CB2_ReturnToFieldContinueScript);
+            else
+                SetMainCallback2(CB2_ExitPokeStorage);
+            return;
+        }
         SetMainCallback2(CB2_PokeStorage);
     }
 }
@@ -2199,16 +2088,7 @@ static void Task_InitPokeStorage(u8 taskId)
     case 9:
         if (IsInitBoxActive())
             return;
-
-        if (sStorage->boxOption != OPTION_MOVE_ITEMS)
-        {
-            // Marking menu is omitted in TCG Pocket
-        }
-        else
-        {
-            CreateItemIconSprites();
-            InitCursorItemIcon();
-        }
+        // The marking menu is omitted in TCG Pocket.
         break;
     case 10:
         SetMonIconTransparency();
@@ -2260,17 +2140,10 @@ static void Task_ReshowPokeStorage(u8 taskId)
         {
             if (sWhichToReshow == SCREEN_CHANGE_ITEM_FROM_BAG - 1 && gSpecialVar_ItemId != ITEM_NONE)
             {
-                if (gTcgBattleState.pcStorageMode == TCG_PC_MODE_CUSTOM_DECKS)
-                {
-                    if (gSpecialVar_Result == TRUE)
-                        PrintMessage(MSG_CARD_ADDED);
-                    else
-                        PrintMessage(MSG_CARD_LIMIT);
-                }
+                if (gSpecialVar_Result == TRUE)
+                    PrintMessage(MSG_CARD_ADDED);
                 else
-                {
-                    PrintMessage(MSG_ITEM_IS_HELD);
-                }
+                    PrintMessage(MSG_CARD_LIMIT);
                 sStorage->state++;
             }
             else
@@ -2305,8 +2178,6 @@ enum {
     MSTATE_MULTIMOVE_RUN,
     MSTATE_MULTIMOVE_RUN_CANCEL,
     MSTATE_MULTIMOVE_RUN_MOVED,
-    MSTATE_SCROLL_BOX_ITEM,
-    MSTATE_WAIT_ITEM_ANIM,
 };
 
 static void Task_PokeStorageMain(u8 taskId)
@@ -2332,10 +2203,6 @@ static void Task_PokeStorageMain(u8 taskId)
                 else
                     SetPokeStorageTask(Task_HidePartyPokemon);
             }
-            else if (sStorage->boxOption == OPTION_MOVE_ITEMS)
-            {
-                SetPokeStorageTask(Task_HidePartyPokemon);
-            }
             break;
         case INPUT_CLOSE_BOX:
             SetPokeStorageTask(Task_OnCloseBoxPressed);
@@ -2355,32 +2222,16 @@ static void Task_PokeStorageMain(u8 taskId)
             sStorage->newCurrBoxId = StorageGetCurrentBox() + 1;
             if (sStorage->newCurrBoxId >= TOTAL_BOXES_COUNT)
                 sStorage->newCurrBoxId = 0;
-            if (sStorage->boxOption != OPTION_MOVE_ITEMS)
-            {
-                SetUpScrollToBox(sStorage->newCurrBoxId);
-                sStorage->state = MSTATE_SCROLL_BOX;
-            }
-            else
-            {
-                TryHideItemAtCursor();
-                sStorage->state = MSTATE_SCROLL_BOX_ITEM;
-            }
+            SetUpScrollToBox(sStorage->newCurrBoxId);
+            sStorage->state = MSTATE_SCROLL_BOX;
             break;
         case INPUT_SCROLL_LEFT:
             PlaySE(SE_SELECT);
             sStorage->newCurrBoxId = StorageGetCurrentBox() - 1;
             if (sStorage->newCurrBoxId < 0)
                 sStorage->newCurrBoxId = TOTAL_BOXES_COUNT - 1;
-            if (sStorage->boxOption != OPTION_MOVE_ITEMS)
-            {
-                SetUpScrollToBox(sStorage->newCurrBoxId);
-                sStorage->state = MSTATE_SCROLL_BOX;
-            }
-            else
-            {
-                TryHideItemAtCursor();
-                sStorage->state = MSTATE_SCROLL_BOX_ITEM;
-            }
+            SetUpScrollToBox(sStorage->newCurrBoxId);
+            sStorage->state = MSTATE_SCROLL_BOX;
             break;
         case INPUT_DEPOSIT:
             if (!IsRemovingLastPartyMon())
@@ -2429,18 +2280,6 @@ static void Task_PokeStorageMain(u8 taskId)
         case INPUT_PLACE_MON:
             PlaySE(SE_SELECT);
             SetPokeStorageTask(Task_PlaceMon);
-            break;
-        case INPUT_TAKE_ITEM:
-            PlaySE(SE_SELECT);
-            SetPokeStorageTask(Task_TakeItemForMoving);
-            break;
-        case INPUT_GIVE_ITEM:
-            PlaySE(SE_SELECT);
-            SetPokeStorageTask(Task_GiveMovingItemToMon);
-            break;
-        case INPUT_SWITCH_ITEMS:
-            PlaySE(SE_SELECT);
-            SetPokeStorageTask(Task_SwitchSelectedItem);
             break;
         case INPUT_MULTIMOVE_START:
             PlaySE(SE_SELECT);
@@ -2500,15 +2339,7 @@ static void Task_PokeStorageMain(u8 taskId)
                 StartDisplayMonMosaicEffect();
             }
 
-            if (sStorage->boxOption == OPTION_MOVE_ITEMS)
-            {
-                TryShowItemAtCursor();
-                sStorage->state = MSTATE_WAIT_ITEM_ANIM;
-            }
-            else
-            {
-                sStorage->state = MSTATE_HANDLE_INPUT;
-            }
+            sStorage->state = MSTATE_HANDLE_INPUT;
         }
         break;
     case MSTATE_WAIT_MSG:
@@ -2554,17 +2385,6 @@ static void Task_PokeStorageMain(u8 taskId)
                 StartDisplayMonMosaicEffect();
             sStorage->state = MSTATE_HANDLE_INPUT;
         }
-        break;
-    case MSTATE_SCROLL_BOX_ITEM:
-        if (!IsItemIconAnimActive())
-        {
-            SetUpScrollToBox(sStorage->newCurrBoxId);
-            sStorage->state = MSTATE_SCROLL_BOX;
-        }
-        break;
-    case MSTATE_WAIT_ITEM_ANIM:
-        if (!IsItemIconAnimActive())
-            sStorage->state = MSTATE_HANDLE_INPUT;
         break;
     }
 }
@@ -2648,13 +2468,7 @@ static void Task_OnSelectedMon(u8 taskId)
         if (!IsDisplayMosaicActive())
         {
             PlaySE(SE_SELECT);
-            if (sStorage->boxOption != OPTION_MOVE_ITEMS)
-                PrintMessage(MSG_IS_SELECTED);
-            else if (IsMovingItem() || sStorage->displayMonItemId != ITEM_NONE)
-                PrintMessage(MSG_IS_SELECTED2);
-            else
-                PrintMessage(MSG_GIVE_TO_MON);
-
+            PrintMessage(MSG_IS_SELECTED);
             AddMenu();
             sStorage->state = 1;
         }
@@ -2751,28 +2565,6 @@ static void Task_OnSelectedMon(u8 taskId)
         case MENU_MARK:
             PlaySE(SE_SELECT);
             SetPokeStorageTask(Task_ShowMarkMenu);
-            break;
-        case MENU_TAKE:
-            PlaySE(SE_SELECT);
-            SetPokeStorageTask(Task_TakeItemForMoving);
-            break;
-        case MENU_GIVE:
-            PlaySE(SE_SELECT);
-            SetPokeStorageTask(Task_GiveMovingItemToMon);
-            break;
-        case MENU_BAG:
-            SetPokeStorageTask(Task_ItemToBag);
-            break;
-        case MENU_SWITCH:
-            PlaySE(SE_SELECT);
-            SetPokeStorageTask(Task_SwitchSelectedItem);
-            break;
-        case MENU_GIVE_2:
-            PlaySE(SE_SELECT);
-            SetPokeStorageTask(Task_GiveItemFromBag);
-            break;
-        case MENU_INFO:
-            SetPokeStorageTask(Task_ShowItemInfo);
             break;
         case MENU_SET_CURRENT:
             if (TrySetCurrentDeckFromBox(StorageGetCurrentBox()))
@@ -3190,273 +2982,6 @@ static void Task_ShowMarkMenu(u8 taskId)
     }
 }
 
-static void Task_TakeItemForMoving(u8 taskId)
-{
-    switch (sStorage->state)
-    {
-    case 0:
-        if (!ItemIsMail(sStorage->displayMonItemId))
-        {
-            ClearBottomWindow();
-            sStorage->state++;
-        }
-        else
-        {
-            SetPokeStorageTask(Task_PrintCantStoreMail);
-        }
-        break;
-    case 1:
-        StartCursorAnim(CURSOR_ANIM_OPEN);
-        TakeItemFromMon(sInPartyMenu ? CURSOR_AREA_IN_PARTY : CURSOR_AREA_IN_BOX, GetCursorPosition());
-        sStorage->state++;
-        sJustOpenedBag = FALSE;
-        break;
-    case 2:
-        if (!IsItemIconAnimActive())
-        {
-            StartCursorAnim(CURSOR_ANIM_FIST);
-            ClearBottomWindow();
-            RefreshDisplayMon();
-            PrintDisplayMonInfo();
-            sStorage->state++;
-        }
-        break;
-    case 3:
-        if (!IsDma3ManagerBusyWithBgCopy())
-            SetPokeStorageTask(Task_PokeStorageMain);
-        break;
-    }
-}
-
-static void Task_GiveMovingItemToMon(u8 taskId)
-{
-    switch (sStorage->state)
-    {
-    case 0:
-        ClearBottomWindow();
-        sStorage->state++;
-        break;
-    case 1:
-        StartCursorAnim(CURSOR_ANIM_OPEN);
-        GiveItemToMon(sInPartyMenu ? CURSOR_AREA_IN_PARTY : CURSOR_AREA_IN_BOX, GetCursorPosition());
-        sStorage->state++;
-        break;
-    case 2:
-        if (!IsItemIconAnimActive())
-        {
-            StartCursorAnim(CURSOR_ANIM_BOUNCE);
-            RefreshDisplayMon();
-            PrintDisplayMonInfo();
-            PrintMessage(MSG_ITEM_IS_HELD);
-            sStorage->state++;
-        }
-        break;
-    case 3:
-        if (JOY_NEW(A_BUTTON | B_BUTTON | DPAD_ANY))
-        {
-            ClearBottomWindow();
-            sStorage->state++;
-        }
-        break;
-    case 4:
-        if (!IsDma3ManagerBusyWithBgCopy())
-            SetPokeStorageTask(Task_PokeStorageMain);
-        break;
-    }
-}
-
-static void Task_ItemToBag(u8 taskId)
-{
-    switch (sStorage->state)
-    {
-    case 0:
-        if (!AddBagItem(sStorage->displayMonItemId, 1))
-        {
-            PlaySE(SE_FAILURE);
-            PrintMessage(MSG_BAG_FULL);
-            sStorage->state = 3;
-        }
-        else
-        {
-            PlaySE(SE_SELECT);
-            MoveItemFromMonToBag(sInPartyMenu ? CURSOR_AREA_IN_PARTY : CURSOR_AREA_IN_BOX, GetCursorPosition());
-            sStorage->state = 1;
-        }
-        break;
-    case 1:
-        if (!IsItemIconAnimActive())
-        {
-            PrintMessage(MSG_PLACED_IN_BAG);
-            sStorage->state = 2;
-        }
-        break;
-    case 2:
-        if (JOY_NEW(A_BUTTON | B_BUTTON | DPAD_ANY))
-        {
-            ClearBottomWindow();
-            RefreshDisplayMon();
-            PrintDisplayMonInfo();
-            sStorage->state = 4;
-        }
-        break;
-    case 4:
-        if (!IsDma3ManagerBusyWithBgCopy())
-            SetPokeStorageTask(Task_PokeStorageMain);
-        break;
-    case 3:
-        if (JOY_NEW(A_BUTTON | B_BUTTON | DPAD_ANY))
-        {
-            ClearBottomWindow();
-            SetPokeStorageTask(Task_PokeStorageMain);
-        }
-        break;
-    }
-}
-
-static void Task_SwitchSelectedItem(u8 taskId)
-{
-    switch (sStorage->state)
-    {
-    case 0:
-        if (!ItemIsMail(sStorage->displayMonItemId))
-        {
-            ClearBottomWindow();
-            sStorage->state++;
-        }
-        else
-        {
-            SetPokeStorageTask(Task_PrintCantStoreMail);
-        }
-        break;
-    case 1:
-        StartCursorAnim(CURSOR_ANIM_OPEN);
-        SwapItemsWithMon(sInPartyMenu ? CURSOR_AREA_IN_PARTY : CURSOR_AREA_IN_BOX, GetCursorPosition());
-        sStorage->state++;
-        break;
-    case 2:
-        if (!IsItemIconAnimActive())
-        {
-            StartCursorAnim(CURSOR_ANIM_FIST);
-            RefreshDisplayMon();
-            PrintDisplayMonInfo();
-            PrintMessage(MSG_CHANGED_TO_ITEM);
-            sStorage->state++;
-        }
-        break;
-    case 3:
-        if (JOY_NEW(A_BUTTON | B_BUTTON | DPAD_ANY))
-        {
-            ClearBottomWindow();
-            sStorage->state++;
-        }
-        break;
-    case 4:
-        if (!IsDma3ManagerBusyWithBgCopy())
-            SetPokeStorageTask(Task_PokeStorageMain);
-        break;
-    }
-}
-
-static void Task_ShowItemInfo(u8 taskId)
-{
-    switch (sStorage->state)
-    {
-    case 0:
-        ClearBottomWindow();
-        sStorage->state++;
-        break;
-    case 1:
-        if (!IsDma3ManagerBusyWithBgCopy())
-        {
-            PlaySE(SE_WIN_OPEN);
-            PrintItemDescription();
-            InitItemInfoWindow();
-            sStorage->state++;
-        }
-        break;
-    case 2:
-        if (!UpdateItemInfoWindowSlideIn())
-            sStorage->state++;
-        break;
-    case 3:
-        if (!IsDma3ManagerBusyWithBgCopy())
-            sStorage->state++;
-        break;
-    case 4:
-        if (JOY_NEW(A_BUTTON | B_BUTTON | DPAD_ANY))
-        {
-            PlaySE(SE_WIN_OPEN);
-            sStorage->state++;
-        }
-        break;
-    case 5:
-        if (!UpdateItemInfoWindowSlideOut())
-            sStorage->state++;
-        break;
-    case 6:
-        if (!IsDma3ManagerBusyWithBgCopy())
-            SetPokeStorageTask(Task_PokeStorageMain);
-        break;
-    }
-}
-
-static void Task_CloseBoxWhileHoldingItem(u8 taskId)
-{
-    switch (sStorage->state)
-    {
-    case 0:
-        PlaySE(SE_SELECT);
-        PrintMessage(MSG_PUT_IN_BAG);
-        ShowYesNoWindow(0);
-        sStorage->state = 1;
-        break;
-    case 1:
-        switch (Menu_ProcessInputNoWrapClearOnChoose())
-        {
-        case MENU_B_PRESSED:
-        case 1: // No
-            ClearBottomWindow();
-            SetPokeStorageTask(Task_PokeStorageMain);
-            break;
-        case 0:// Yes
-            if (AddBagItem(sStorage->movingItemId, 1) == TRUE)
-            {
-                ClearBottomWindow();
-                sStorage->state = 3;
-            }
-            else
-            {
-                PrintMessage(MSG_BAG_FULL);
-                sStorage->state = 2;
-            }
-            break;
-        }
-        break;
-    case 2:
-        if (JOY_NEW(A_BUTTON | B_BUTTON | DPAD_ANY))
-        {
-            ClearBottomWindow();
-            sStorage->state = 5;
-        }
-        break;
-    case 3:
-        MoveItemFromCursorToBag();
-        sStorage->state = 4;
-        break;
-    case 4:
-        if (!IsItemIconAnimActive())
-        {
-            StartCursorAnim(CURSOR_ANIM_BOUNCE);
-            SetPokeStorageTask(Task_PokeStorageMain);
-        }
-        break;
-    case 5:
-        if (!IsDma3ManagerBusyWithBgCopy())
-            SetPokeStorageTask(Task_PokeStorageMain);
-        break;
-    }
-}
-
 static void Task_HandleMovingMonFromParty(u8 taskId)
 {
     switch (sStorage->state)
@@ -3472,32 +2997,6 @@ static void Task_HandleMovingMonFromParty(u8 taskId)
             UpdatePartySlotColors();
             SetPokeStorageTask(Task_PokeStorageMain);
         }
-        break;
-    }
-}
-
-static void Task_PrintCantStoreMail(u8 taskId)
-{
-    switch (sStorage->state)
-    {
-    case 0:
-        PrintMessage(MSG_CANT_STORE_MAIL);
-        sStorage->state++;
-        break;
-    case 1:
-        if (!IsDma3ManagerBusyWithBgCopy())
-            sStorage->state++;
-        break;
-    case 2:
-        if (JOY_NEW(A_BUTTON | B_BUTTON | DPAD_ANY))
-        {
-            ClearBottomWindow();
-            sStorage->state++;
-        }
-        break;
-    case 3:
-        if (!IsDma3ManagerBusyWithBgCopy())
-            SetPokeStorageTask(Task_PokeStorageMain);
         break;
     }
 }
@@ -3795,10 +3294,6 @@ static void Task_OnCloseBoxPressed(u8 taskId)
             PrintMessage(MSG_HOLDING_POKE);
             sStorage->state = 1;
         }
-        else if (IsMovingItem())
-        {
-            SetPokeStorageTask(Task_CloseBoxWhileHoldingItem);
-        }
         else
         {
             PlaySE(SE_SELECT);
@@ -3888,10 +3383,6 @@ static void Task_OnBPressed(u8 taskId)
                 SetPokeStorageTask(Task_PokeStorageMain);
             }
         }
-        else if (IsMovingItem())
-        {
-            SetPokeStorageTask(Task_CloseBoxWhileHoldingItem);
-        }
         else
         {
             PlaySE(SE_SELECT);
@@ -3964,11 +3455,6 @@ static void Task_ChangeScreen(u8 taskId)
     u8 mode, monIndex, maxMonIndex;
     u8 screenChangeType = sStorage->screenChangeType;
 
-    if (sStorage->boxOption == OPTION_MOVE_ITEMS && IsMovingItem() == TRUE)
-        sMovingItemId = GetMovingItemId();
-    else
-        sMovingItemId = ITEM_NONE;
-
     switch (screenChangeType)
     {
     case SCREEN_CHANGE_EXIT_BOX:
@@ -4009,37 +3495,21 @@ static void GiveChosenBagItem(void)
 {
     enum Item itemId = gSpecialVar_ItemId;
 
-    if (itemId != ITEM_NONE)
+    if (itemId == ITEM_NONE || gTcgBattleState.pcStorageMode != TCG_PC_MODE_CUSTOM_DECKS)
     {
-        if (gTcgBattleState.pcStorageMode == TCG_PC_MODE_CUSTOM_DECKS)
-        {
-            u8 boxId = StorageGetCurrentBox();
-            if (TryAddCardToCustomDeckBox(boxId, itemId))
-            {
-                SaveBoxesToCustomDecks();
-                gSpecialVar_Result = TRUE;
-            }
-            else
-            {
-                gSpecialVar_Result = FALSE;
-            }
-            return;
-        }
+        gSpecialVar_Result = FALSE;
+        return;
+    }
 
-        u8 pos = GetCursorPosition();
-        if (sInPartyMenu)
-        {
-            struct Pokemon *mon = &gParties[B_TRAINER_PLAYER][pos];
-            SetMonData(&gParties[B_TRAINER_PLAYER][pos], MON_DATA_HELD_ITEM, &itemId);
-            SetMonFormPSS_ItemHold(&mon->box);
-        }
-        else
-        {
-            SetCurrentBoxMonData(pos, MON_DATA_HELD_ITEM, &itemId);
-            SetMonFormPSS_ItemHold(&gPokemonStoragePtr->boxes[StorageGetCurrentBox()][pos]);
-        }
-
-        RemoveBagItem(itemId, 1);
+    u8 boxId = StorageGetCurrentBox();
+    if (TryAddCardToCustomDeckBox(boxId, itemId))
+    {
+        SaveBoxesToCustomDecks();
+        gSpecialVar_Result = TRUE;
+    }
+    else
+    {
+        gSpecialVar_Result = FALSE;
     }
 }
 
@@ -4107,10 +3577,7 @@ static void InitPalettesAndSprites(void)
     LoadPalette(sInterface_Pal, BG_PLTT_ID(0), sizeof(sInterface_Pal));
     LoadPalette(sPkmnDataGray_Pal, BG_PLTT_ID(2), sizeof(sPkmnDataGray_Pal));
     LoadPalette(sTextWindows_Pal, BG_PLTT_ID(15), sizeof(sTextWindows_Pal));
-    if (sStorage->boxOption != OPTION_MOVE_ITEMS)
-        LoadPalette(sScrollingBg_Pal, BG_PLTT_ID(3), sizeof(sScrollingBg_Pal));
-    else
-        LoadPalette(sScrollingBgMoveItems_Pal, BG_PLTT_ID(3), sizeof(sScrollingBgMoveItems_Pal));
+    LoadPalette(sScrollingBg_Pal, BG_PLTT_ID(3), sizeof(sScrollingBg_Pal));
 
     SetGpuReg(REG_OFFSET_BG1CNT, BGCNT_PRIORITY(1) | BGCNT_CHARBASE(1) | BGCNT_16COLOR | BGCNT_SCREENBASE(30));
     CreateDisplayMonSprite();
@@ -4267,20 +3734,10 @@ static void LoadDisplayMonGfx(enum Species species, u32 pid, bool32 isEgg)
 static void PrintDisplayMonInfo(void)
 {
     FillWindowPixelBuffer(WIN_DISPLAY_INFO, PIXEL_FILL(1));
-    if (sStorage->boxOption != OPTION_MOVE_ITEMS)
-    {
-        AddTextPrinterParameterized(WIN_DISPLAY_INFO, GetFontIdToFit(sStorage->displayMonNameText, FONT_NORMAL, 0, WindowWidthPx(WIN_DISPLAY_INFO) - 6), sStorage->displayMonNameText, 6, 0, TEXT_SKIP_DRAW, NULL);
-        AddTextPrinterParameterized(WIN_DISPLAY_INFO, GetFontIdToFit(sStorage->displayMonNameText, FONT_SHORT, 0, WindowWidthPx(WIN_DISPLAY_INFO) - 12), sStorage->displayMonSpeciesName, 6, 15, TEXT_SKIP_DRAW, NULL);
-        AddTextPrinterParameterized(WIN_DISPLAY_INFO, FONT_SHORT, sStorage->displayMonGenderLvlText, 10, 29, TEXT_SKIP_DRAW, NULL);
-        AddTextPrinterParameterized(WIN_DISPLAY_INFO, GetFontIdToFit(sStorage->displayMonItemName, FONT_SMALL, 0, WindowWidthPx(WIN_DISPLAY_INFO) - 6), sStorage->displayMonItemName, 6, 43, TEXT_SKIP_DRAW, NULL);
-    }
-    else
-    {
-        AddTextPrinterParameterized(WIN_DISPLAY_INFO, GetFontIdToFit(sStorage->displayMonItemName, FONT_SMALL, 0, WindowWidthPx(WIN_DISPLAY_INFO) - 6), sStorage->displayMonItemName, 6, 0, TEXT_SKIP_DRAW, NULL);
-        AddTextPrinterParameterized(WIN_DISPLAY_INFO, GetFontIdToFit(sStorage->displayMonNameText, FONT_NORMAL, 0, WindowWidthPx(WIN_DISPLAY_INFO) - 6), sStorage->displayMonNameText, 6, 13, TEXT_SKIP_DRAW, NULL);
-        AddTextPrinterParameterized(WIN_DISPLAY_INFO, GetFontIdToFit(sStorage->displayMonSpeciesName, FONT_SHORT, 0, WindowWidthPx(WIN_DISPLAY_INFO) - 12), sStorage->displayMonSpeciesName, 6, 28, TEXT_SKIP_DRAW, NULL);
-        AddTextPrinterParameterized(WIN_DISPLAY_INFO, FONT_SHORT, sStorage->displayMonGenderLvlText, 10, 42, TEXT_SKIP_DRAW, NULL);
-    }
+    AddTextPrinterParameterized(WIN_DISPLAY_INFO, GetFontIdToFit(sStorage->displayMonNameText, FONT_NORMAL, 0, WindowWidthPx(WIN_DISPLAY_INFO) - 6), sStorage->displayMonNameText, 6, 0, TEXT_SKIP_DRAW, NULL);
+    AddTextPrinterParameterized(WIN_DISPLAY_INFO, GetFontIdToFit(sStorage->displayMonNameText, FONT_SHORT, 0, WindowWidthPx(WIN_DISPLAY_INFO) - 12), sStorage->displayMonSpeciesName, 6, 15, TEXT_SKIP_DRAW, NULL);
+    AddTextPrinterParameterized(WIN_DISPLAY_INFO, FONT_SHORT, sStorage->displayMonGenderLvlText, 10, 29, TEXT_SKIP_DRAW, NULL);
+    AddTextPrinterParameterized(WIN_DISPLAY_INFO, GetFontIdToFit(sStorage->displayMonItemName, FONT_SMALL, 0, WindowWidthPx(WIN_DISPLAY_INFO) - 6), sStorage->displayMonItemName, 6, 43, TEXT_SKIP_DRAW, NULL);
 
     CopyWindowToVram(WIN_DISPLAY_INFO, COPYWIN_GFX);
     if (sStorage->markingComboSprite != NULL)
@@ -4382,8 +3839,6 @@ static void SetUpHidePartyMenu(void)
 {
     sStorage->partyMenuY = 22;
     sStorage->partyMenuMoveTimer = 0;
-    if (sStorage->boxOption == OPTION_MOVE_ITEMS)
-        MoveHeldItemWithPartyMenu();
 }
 
 static bool8 HidePartyMenu(void)
@@ -4553,8 +4008,6 @@ static void InitPokeStorageBg0(void)
 
 static void PrintMessage(u8 id)
 {
-    u8 *txtPtr;
-
     DynamicPlaceholderTextUtil_Reset();
     switch (sMessages[id].format)
     {
@@ -4569,18 +4022,6 @@ static void PrintMessage(u8 id)
     case MSG_VAR_RELEASE_MON_2:
     case MSG_VAR_RELEASE_MON_3:
         DynamicPlaceholderTextUtil_SetPlaceholderPtr(0, sStorage->releaseMonName);
-        break;
-    case MSG_VAR_ITEM_NAME:
-        if (IsMovingItem())
-            txtPtr = StringCopy(sStorage->itemName, GetMovingItemName());
-        else
-            txtPtr = StringCopy(sStorage->itemName, sStorage->displayMonItemName);
-
-        while (*(txtPtr - 1) == CHAR_SPACE)
-            txtPtr--;
-
-        *txtPtr = EOS;
-        DynamicPlaceholderTextUtil_SetPlaceholderPtr(0, sStorage->itemName);
         break;
     }
 
@@ -4655,24 +4096,6 @@ static UNUSED u8 GetCurrentBoxOption(void)
     return sCurrentBoxOption;
 }
 
-static void InitCursorItemIcon(void)
-{
-    if (!IsCursorOnBoxTitle())
-    {
-        if (sInPartyMenu)
-            TryLoadItemIconAtPos(CURSOR_AREA_IN_PARTY, GetCursorPosition());
-        else
-            TryLoadItemIconAtPos(CURSOR_AREA_IN_BOX, GetCursorPosition());
-    }
-
-    if (sMovingItemId != ITEM_NONE)
-    {
-        InitItemIconInCursor(sMovingItemId);
-        StartCursorAnim(CURSOR_ANIM_FIST);
-    }
-}
-
-
 //------------------------------------------------------------------------------
 //  SECTION: Pokémon sprites
 //
@@ -4731,7 +4154,8 @@ static void CreateMovingMonIcon(void)
     bool32 isEgg = GetMonData(&sStorage->movingMon, MON_DATA_IS_EGG);
 
     sStorage->movingMonSprite = CreateMonIconSprite(species, personality, 0, 0, priority, 7, isEgg);
-    sStorage->movingMonSprite->callback = SpriteCB_HeldMon;
+    if (sStorage->movingMonSprite != NULL)
+        sStorage->movingMonSprite->callback = SpriteCB_HeldMon;
 }
 
 static bool32 ShouldBoxmonSpriteBeTransparent(u32 boxId, u32 boxPosition)
@@ -4766,9 +4190,6 @@ static bool32 ShouldBoxmonSpriteBeTransparent(u32 boxId, u32 boxPosition)
         }
     }
 
-    if (sStorage->boxOption == OPTION_MOVE_ITEMS
-     && GetBoxMonDataAt(boxId, boxPosition, MON_DATA_HELD_ITEM) == ITEM_NONE)
-        return TRUE;
     if (sStorage->boxOption == OPTION_SELECT_MON
      && IsBoxMonExcluded(GetBoxedMonPtr(boxId, boxPosition)))
         return TRUE;
@@ -5114,34 +4535,30 @@ static void  CreatePartyMonSprite(u8 partyPosition, bool8 visible)
 
     struct Sprite *partySprite = sStorage->partySprites[partyPosition];
 
+    if (partySprite == NULL)
+        return;
+
     if (!visible)
     {
         partySprite->y -= DISPLAY_HEIGHT;
         partySprite->invisible = TRUE;
     }
 
-    if (sStorage->boxOption == OPTION_MOVE_ITEMS)
-    {
-        if (partySprite != NULL && GetMonData(partyPokemon, MON_DATA_HELD_ITEM) == ITEM_NONE)
-            partySprite->oam.objMode = ST_OAM_OBJ_BLEND;
-    }
-
     if (sStorage->boxOption == OPTION_SELECT_MON)
     {
-        if (partySprite != NULL && IsBoxMonExcluded(&(partyPokemon->box)))
+        if (IsBoxMonExcluded(&(partyPokemon->box)))
             partySprite->oam.objMode = ST_OAM_OBJ_BLEND;
     }
 }
 
 static void CreatePartyMonsSprites(bool8 visible)
 {
-    u16 i, count;
+    u16 i;
     enum Species species = GetMonData(&gParties[B_TRAINER_PLAYER][0], MON_DATA_SPECIES);
     bool32 isEgg = GetMonData(&gParties[B_TRAINER_PLAYER][0], MON_DATA_IS_EGG);
     u32 personality = GetMonData(&gParties[B_TRAINER_PLAYER][0], MON_DATA_PERSONALITY);
 
     sStorage->partySprites[0] = CreateMonIconSprite(species, personality, 104, 64, 1, 12, isEgg);
-    count = 1;
     for (i = 1; i < PARTY_SIZE; i++)
     {
         species = GetMonData(&gParties[B_TRAINER_PLAYER][i], MON_DATA_SPECIES);
@@ -5150,7 +4567,6 @@ static void CreatePartyMonsSprites(bool8 visible)
         {
             personality = GetMonData(&gParties[B_TRAINER_PLAYER][i], MON_DATA_PERSONALITY);
             sStorage->partySprites[i] = CreateMonIconSprite(species, personality, 152,  8 * (3 * (i - 1)) + 16, 1, 12, isEgg);
-            count++;
         }
         else
         {
@@ -5160,19 +4576,13 @@ static void CreatePartyMonsSprites(bool8 visible)
 
     if (!visible)
     {
-        for (i = 0; i < count; i++)
-        {
-            sStorage->partySprites[i]->y -= DISPLAY_HEIGHT;
-            sStorage->partySprites[i]->invisible = TRUE;
-        }
-    }
-
-    if (sStorage->boxOption == OPTION_MOVE_ITEMS)
-    {
         for (i = 0; i < PARTY_SIZE; i++)
         {
-            if (sStorage->partySprites[i] != NULL && GetMonData(&gParties[B_TRAINER_PLAYER][i], MON_DATA_HELD_ITEM) == ITEM_NONE)
-                sStorage->partySprites[i]->oam.objMode = ST_OAM_OBJ_BLEND;
+            if (sStorage->partySprites[i] != NULL)
+            {
+                sStorage->partySprites[i]->y -= DISPLAY_HEIGHT;
+                sStorage->partySprites[i]->invisible = TRUE;
+            }
         }
     }
 
@@ -5635,6 +5045,11 @@ static void DestroyBoxMonIcon(struct Sprite *sprite)
 static void CreateInitBoxTask(u8 boxId)
 {
     u8 taskId = CreateTask(Task_InitBox, 2);
+
+    // The task table is full. Skip the box intro animation instead of
+    // corrupting task 0; the PC remains usable.
+    if (taskId >= NUM_TASKS || gTasks[taskId].func != Task_InitBox)
+        return;
 
     gTasks[taskId].tBoxId = boxId;
 }
@@ -6316,10 +5731,7 @@ static bool8 UpdateCursorPos(void)
 
     if (sStorage->cursorMoveSteps == 0)
     {
-        if (sStorage->boxOption != OPTION_MOVE_ITEMS)
-            return FALSE;
-        else
-            return IsItemIconAnimActive();
+        return FALSE;
     }
     else if (--sStorage->cursorMoveSteps != 0)
     {
@@ -6433,29 +5845,8 @@ static void SetCursorPosition(u8 newCursorArea, u8 newCursorPosition)
 {
     InitNewCursorPos(newCursorArea, newCursorPosition);
     InitCursorMove();
-    if (sStorage->boxOption != OPTION_MOVE_ITEMS)
-    {
-        if (sStorage->inBoxMovingMode == MOVE_MODE_NORMAL && !sIsMonBeingMoved)
-            StartSpriteAnim(sStorage->cursorSprite, CURSOR_ANIM_STILL);
-    }
-    else
-    {
-        if (!IsMovingItem())
-            StartSpriteAnim(sStorage->cursorSprite, CURSOR_ANIM_STILL);
-    }
-
-    if (sStorage->boxOption == OPTION_MOVE_ITEMS)
-    {
-        if (sCursorArea == CURSOR_AREA_IN_BOX)
-            TryHideItemIconAtPos(CURSOR_AREA_IN_BOX, sCursorPosition);
-        else if (sCursorArea == CURSOR_AREA_IN_PARTY)
-            TryHideItemIconAtPos(CURSOR_AREA_IN_PARTY, sCursorPosition);
-
-        if (newCursorArea == CURSOR_AREA_IN_BOX)
-            TryLoadItemIconAtPos(newCursorArea, newCursorPosition);
-        else if (newCursorArea == CURSOR_AREA_IN_PARTY)
-            TryLoadItemIconAtPos(newCursorArea, newCursorPosition);
-    }
+    if (sStorage->inBoxMovingMode == MOVE_MODE_NORMAL && !sIsMonBeingMoved)
+        StartSpriteAnim(sStorage->cursorSprite, CURSOR_ANIM_STILL);
 
     if (newCursorArea == CURSOR_AREA_IN_PARTY && sCursorArea != CURSOR_AREA_IN_PARTY)
     {
@@ -6492,16 +5883,8 @@ static void DoCursorNewPosUpdate(void)
 {
     sCursorArea = sStorage->newCursorArea;
     sCursorPosition = sStorage->newCursorPosition;
-    if (sStorage->boxOption != OPTION_MOVE_ITEMS)
-    {
-        if (sStorage->inBoxMovingMode == MOVE_MODE_NORMAL && !sIsMonBeingMoved)
-            StartSpriteAnim(sStorage->cursorSprite, CURSOR_ANIM_BOUNCE);
-    }
-    else
-    {
-        if (!IsMovingItem())
-            StartSpriteAnim(sStorage->cursorSprite, CURSOR_ANIM_BOUNCE);
-    }
+    if (sStorage->inBoxMovingMode == MOVE_MODE_NORMAL && !sIsMonBeingMoved)
+        StartSpriteAnim(sStorage->cursorSprite, CURSOR_ANIM_BOUNCE);
 
     TryRefreshDisplayMon();
     switch (sCursorArea)
@@ -7357,13 +6740,6 @@ void SetMonFormPSS(struct BoxPokemon *boxMon, enum FormChanges method)
         sRefreshDisplayMonGfx = TRUE;
 }
 
-void SetMonFormPSS_ItemHold(struct BoxPokemon *boxMon)
-{
-    if (TryBoxMonFormChange(boxMon, FORM_CHANGE_ITEM_HOLD))
-        sRefreshDisplayMonGfx = TRUE;
-    UpdateSpeciesSpritePSS(boxMon);
-}
-
 static void SetDisplayMonData(void *pokemon, u8 mode)
 {
     u8 *txtPtr;
@@ -7658,12 +7034,6 @@ static u8 InBoxInput_Normal(void)
                     return INPUT_SHIFT_MON;
                 case MENU_PLACE:
                     return INPUT_PLACE_MON;
-                case MENU_TAKE:
-                    return INPUT_TAKE_ITEM;
-                case MENU_GIVE:
-                    return INPUT_GIVE_ITEM;
-                case MENU_SWITCH:
-                    return INPUT_SWITCH_ITEMS;
                 case MENU_SELECT:
                     return INPUT_SELECT_MON;
                 }
@@ -7943,12 +7313,6 @@ static u8 HandleInput_InParty(void)
                     return INPUT_SHIFT_MON;
                 case MENU_PLACE:
                     return INPUT_PLACE_MON;
-                case MENU_TAKE:
-                    return INPUT_TAKE_ITEM;
-                case MENU_GIVE:
-                    return INPUT_GIVE_ITEM;
-                case MENU_SWITCH:
-                    return INPUT_SWITCH_ITEMS;
                 case MENU_SELECT:
                     return INPUT_SELECT_MON;
                 }
@@ -8182,10 +7546,7 @@ static void AddBoxOptionsMenu(void)
 static u8 SetSelectionMenuTexts(void)
 {
     InitMenu();
-    if (sStorage->boxOption != OPTION_MOVE_ITEMS)
-        return SetMenuTexts_Mon();
-    else
-        return SetMenuTexts_Item();
+    return SetMenuTexts_Mon();
 }
 
 static bool8 SetMenuTexts_Mon(void)
@@ -8278,7 +7639,6 @@ static bool8 SetMenuTexts_Mon(void)
         else
             return FALSE;
         break;
-    case OPTION_MOVE_ITEMS:
     default:
         return FALSE;
     }
@@ -8298,53 +7658,6 @@ static bool8 SetMenuTexts_Mon(void)
     SetMenuText(MENU_CANCEL);
     return TRUE;
 }
-
-static bool8 SetMenuTexts_Item(void)
-{
-    if (sStorage->displayMonSpecies == SPECIES_EGG)
-        return FALSE;
-
-    if (!IsMovingItem())
-    {
-        if (sStorage->displayMonItemId == ITEM_NONE)
-        {
-            if (sStorage->displayMonSpecies == SPECIES_NONE)
-                return FALSE;
-
-            SetMenuText(MENU_GIVE_2);
-        }
-        else
-        {
-            if (!ItemIsMail(sStorage->displayMonItemId))
-            {
-                SetMenuText(MENU_TAKE);
-                SetMenuText(MENU_BAG);
-            }
-            SetMenuText(MENU_INFO);
-        }
-    }
-    else
-    {
-        if (sStorage->displayMonItemId == ITEM_NONE)
-        {
-            if (sStorage->displayMonSpecies == SPECIES_NONE)
-                return FALSE;
-
-            SetMenuText(MENU_GIVE);
-        }
-        else
-        {
-            if (ItemIsMail(sStorage->displayMonItemId) == TRUE)
-                return FALSE;
-
-            SetMenuText(MENU_SWITCH);
-        }
-    }
-
-    SetMenuText(MENU_CANCEL);
-    return TRUE;
-}
-
 
 //------------------------------------------------------------------------------
 //  SECTION: Cursor
@@ -8524,19 +7837,6 @@ static void SetCursorPriorityTo1(void)
     sStorage->cursorSprite->oam.priority = 1;
 }
 
-static void TryHideItemAtCursor(void)
-{
-    if (sCursorArea == CURSOR_AREA_IN_BOX)
-        TryHideItemIconAtPos(CURSOR_AREA_IN_BOX, sCursorPosition);
-}
-
-static void TryShowItemAtCursor(void)
-{
-    if (sCursorArea == CURSOR_AREA_IN_BOX)
-        TryLoadItemIconAtPos(CURSOR_AREA_IN_BOX, sCursorPosition);
-}
-
-
 //------------------------------------------------------------------------------
 //  SECTION: Menu
 //
@@ -8554,8 +7854,6 @@ static void InitMenu(void)
     sStorage->menuWindow.baseBlock = 92;
 }
 
-static const u8 gPCText_Give[] = _("GIVE");
-
 static const u8 *const sMenuTexts[] =
 {
     [MENU_CANCEL]     = COMPOUND_STRING("CANCEL"),
@@ -8570,12 +7868,6 @@ static const u8 *const sMenuTexts[] =
     [MENU_JUMP]       = COMPOUND_STRING("JUMP"),
     [MENU_WALLPAPER]  = COMPOUND_STRING("WALLPAPER"),
     [MENU_NAME]       = COMPOUND_STRING("NAME"),
-    [MENU_TAKE]       = COMPOUND_STRING("TAKE"),
-    [MENU_GIVE]       = gPCText_Give,
-    [MENU_GIVE_2]     = gPCText_Give,
-    [MENU_SWITCH]     = COMPOUND_STRING("SWITCH"),
-    [MENU_BAG]        = COMPOUND_STRING("BAG"),
-    [MENU_INFO]       = COMPOUND_STRING("INFO"),
     [MENU_SCENERY_1]  = COMPOUND_STRING("SCENERY 1"),
     [MENU_SCENERY_2]  = COMPOUND_STRING("SCENERY 2"),
     [MENU_SCENERY_3]  = COMPOUND_STRING("SCENERY 3"),
@@ -9255,779 +8547,6 @@ static bool8 MultiMove_CanPlaceSelection(void)
     }
     return TRUE;
 }
-
-
-//------------------------------------------------------------------------------
-//  SECTION: Item mode
-//
-//  The functions below handle the Move Items mode
-//------------------------------------------------------------------------------
-
-
-static const u32 sItemInfoFrame_Gfx[] = INCGFX_U32("graphics/pokemon_storage/item_info_frame.png", ".4bpp");
-
-static const struct OamData sOamData_ItemIcon =
-{
-    .y = 0,
-    .affineMode = ST_OAM_AFFINE_NORMAL,
-    .objMode = ST_OAM_OBJ_NORMAL,
-    .mosaic = FALSE,
-    .bpp = ST_OAM_4BPP,
-    .shape = SPRITE_SHAPE(32x32),
-    .x = 0,
-    .matrixNum = 0,
-    .size = SPRITE_SIZE(32x32),
-    .tileNum = 0,
-    .priority = 1,
-    .paletteNum = 0,
-    .affineParam = 0
-};
-
-static const union AffineAnimCmd sAffineAnim_ItemIcon_Small[] =
-{
-    AFFINEANIMCMD_FRAME(128, 128, 0, 0),
-    AFFINEANIMCMD_END
-};
-
-static const union AffineAnimCmd sAffineAnim_ItemIcon_Appear[] =
-{
-    AFFINEANIMCMD_FRAME(88, 88, 0, 0),
-    AFFINEANIMCMD_FRAME(5, 5, 0, 8),
-    AFFINEANIMCMD_END
-};
-
-static const union AffineAnimCmd sAffineAnim_ItemIcon_Disappear[] =
-{
-    AFFINEANIMCMD_FRAME(128, 128, 0, 0),
-    AFFINEANIMCMD_FRAME(-5, -5, 0, 8),
-    AFFINEANIMCMD_END
-};
-
-static const union AffineAnimCmd sAffineAnim_ItemIcon_PickUp[] =
-{
-    AFFINEANIMCMD_FRAME(128, 128, 0, 0),
-    AFFINEANIMCMD_FRAME(10, 10, 0, 12),
-    AFFINEANIMCMD_FRAME(256, 256, 0, 0),
-    AFFINEANIMCMD_END
-};
-
-static const union AffineAnimCmd sAffineAnim_ItemIcon_PutDown[] =
-{
-    AFFINEANIMCMD_FRAME(256, 256, 0, 0),
-    AFFINEANIMCMD_FRAME(-10, -10, 0, 12),
-    AFFINEANIMCMD_FRAME(128, 128, 0, 0),
-    AFFINEANIMCMD_END
-};
-
-static const union AffineAnimCmd sAffineAnim_ItemIcon_PutAway[] =
-{
-    AFFINEANIMCMD_FRAME(256, 256, 0, 0),
-    AFFINEANIMCMD_FRAME(-5, -5, 0, 16),
-    AFFINEANIMCMD_END
-};
-
-static const union AffineAnimCmd sAffineAnim_ItemIcon_Large[] =
-{
-    AFFINEANIMCMD_FRAME(256, 256, 0, 0),
-    AFFINEANIMCMD_END
-};
-
-static const union AffineAnimCmd *const sAffineAnims_ItemIcon[] =
-{
-    [ITEM_ANIM_NONE] = sAffineAnim_ItemIcon_Small,
-    [ITEM_ANIM_APPEAR] = sAffineAnim_ItemIcon_Appear,
-    [ITEM_ANIM_DISAPPEAR] = sAffineAnim_ItemIcon_Disappear,
-    [ITEM_ANIM_PICK_UP] = sAffineAnim_ItemIcon_PickUp,
-    [ITEM_ANIM_PUT_DOWN] = sAffineAnim_ItemIcon_PutDown,
-    [ITEM_ANIM_PUT_AWAY] = sAffineAnim_ItemIcon_PutAway,
-    [ITEM_ANIM_LARGE] = sAffineAnim_ItemIcon_Large
-};
-
-static const struct SpriteTemplate sSpriteTemplate_ItemIcon =
-{
-    .tileTag = GFXTAG_ITEM_ICON_0,
-    .paletteTag = PALTAG_ITEM_ICON_0,
-    .oam = &sOamData_ItemIcon,
-    .affineAnims = sAffineAnims_ItemIcon,
-};
-
-static void CreateItemIconSprites(void)
-{
-    s32 i;
-    u8 spriteId;
-    struct CompressedSpriteSheet spriteSheet;
-    struct SpriteTemplate spriteTemplate;
-
-    if (sStorage->boxOption == OPTION_MOVE_ITEMS)
-    {
-        spriteSheet.data = sItemIconGfxBuffer;
-        spriteSheet.size = 0x200;
-        spriteTemplate = sSpriteTemplate_ItemIcon;
-
-        for (i = 0; i < MAX_ITEM_ICONS; i++)
-        {
-            u8 palSlot;
-
-            spriteSheet.tag = GFXTAG_ITEM_ICON_0 + i;
-            LoadCompressedSpriteSheet(&spriteSheet);
-            sStorage->itemIcons[i].tiles = GetSpriteTileStartByTag(spriteSheet.tag) * TILE_SIZE_4BPP + (void *)(OBJ_VRAM0);
-            palSlot = AllocSpritePalette(PALTAG_ITEM_ICON_0 + i);
-            if (palSlot == 0xFF)
-            {
-                sStorage->itemIcons[i].sprite = NULL;
-                sStorage->itemIcons[i].active = FALSE;
-                continue;
-            }
-            sStorage->itemIcons[i].palIndex = OBJ_PLTT_ID(palSlot);
-            spriteTemplate.tileTag = GFXTAG_ITEM_ICON_0 + i;
-            spriteTemplate.paletteTag = PALTAG_ITEM_ICON_0 + i;
-            spriteId = CreateSpriteUnchecked(&spriteTemplate, 0, 0, 11);
-            if (spriteId == MAX_SPRITES)
-            {
-                FreeSpriteTilesByTag(GFXTAG_ITEM_ICON_0 + i);
-                FreeSpritePaletteByTag(PALTAG_ITEM_ICON_0 + i);
-                sStorage->itemIcons[i].sprite = NULL;
-                sStorage->itemIcons[i].active = FALSE;
-                continue;
-            }
-            sStorageItemIconTemplates[i] = spriteTemplate;
-            gSprites[spriteId].template = &sStorageItemIconTemplates[i];
-            sStorage->itemIcons[i].sprite = &gSprites[spriteId];
-            sStorage->itemIcons[i].sprite->invisible = TRUE;
-            sStorage->itemIcons[i].active = FALSE;
-        }
-    }
-    sStorage->movingItemId = ITEM_NONE;
-}
-
-static void TryLoadItemIconAtPos(u8 cursorArea, u8 cursorPos)
-{
-    enum Item heldItem;
-
-    if (sStorage->boxOption != OPTION_MOVE_ITEMS)
-        return;
-
-    // If we've already loaded the item here, stop
-    if (IsItemIconAtPosition(cursorArea, cursorPos))
-        return;
-
-    switch (cursorArea)
-    {
-    case CURSOR_AREA_IN_BOX:
-        if (!GetCurrentBoxMonData(cursorPos, MON_DATA_SANITY_HAS_SPECIES))
-            return;
-        heldItem = GetCurrentBoxMonData(cursorPos, MON_DATA_HELD_ITEM);
-        break;
-    case CURSOR_AREA_IN_PARTY:
-        if (cursorPos >= PARTY_SIZE || !GetMonData(&gParties[B_TRAINER_PLAYER][cursorPos], MON_DATA_SANITY_HAS_SPECIES))
-            return;
-        heldItem = GetMonData(&gParties[B_TRAINER_PLAYER][cursorPos], MON_DATA_HELD_ITEM);
-        break;
-    default:
-        return;
-    }
-
-    if (heldItem != ITEM_NONE)
-    {
-        const u32 *tiles = GetItemIconPic(heldItem);
-        const u16 *pal = GetItemIconPalette(heldItem);
-        u8 id = GetNewItemIconIdx();
-
-        SetItemIconPosition(id, cursorArea, cursorPos);
-        LoadItemIconGfx(id, tiles, pal);
-        SetItemIconAffineAnim(id, ITEM_ANIM_APPEAR);
-        SetItemIconActive(id, TRUE);
-    }
-}
-
-static void TryHideItemIconAtPos(u8 cursorArea, u8 cursorPos)
-{
-    u8 id;
-
-    if (sStorage->boxOption != OPTION_MOVE_ITEMS)
-        return;
-
-    id = GetItemIconIdxByPosition(cursorArea, cursorPos);
-    SetItemIconAffineAnim(id, ITEM_ANIM_DISAPPEAR);
-    SetItemIconCallback(id, ITEM_CB_WAIT_ANIM, cursorArea, cursorPos);
-}
-
-static void TakeItemFromMon(u8 cursorArea, u8 cursorPos)
-{
-    u8 id;
-    enum Item itemId;
-
-    if (sStorage->boxOption != OPTION_MOVE_ITEMS)
-        return;
-
-    id = GetItemIconIdxByPosition(cursorArea, cursorPos);
-    itemId = ITEM_NONE;
-    SetItemIconAffineAnim(id, ITEM_ANIM_PICK_UP);
-    SetItemIconCallback(id, ITEM_CB_TO_HAND, cursorArea, cursorPos);
-    SetItemIconPosition(id, CURSOR_AREA_IN_HAND, 0);
-    if (cursorArea == CURSOR_AREA_IN_BOX)
-    {
-        SetCurrentBoxMonData(cursorPos, MON_DATA_HELD_ITEM, &itemId);
-        SetBoxMonIconObjMode(cursorPos, ST_OAM_OBJ_BLEND);
-        SetMonFormPSS_ItemHold(&gPokemonStoragePtr->boxes[StorageGetCurrentBox()][cursorPos]);
-    }
-    else
-    {
-        struct Pokemon *mon = &gParties[B_TRAINER_PLAYER][cursorPos];
-        SetMonData(&gParties[B_TRAINER_PLAYER][cursorPos], MON_DATA_HELD_ITEM, &itemId);
-        SetPartyMonIconObjMode(cursorPos, ST_OAM_OBJ_BLEND);
-        SetMonFormPSS_ItemHold(&mon->box);
-    }
-
-    sStorage->movingItemId = sStorage->displayMonItemId;
-}
-
-static void InitItemIconInCursor(enum Item itemId)
-{
-    const u32 *tiles = GetItemIconPic(itemId);
-    const u16 *pal = GetItemIconPalette(itemId);
-    u8 id = GetNewItemIconIdx();
-    LoadItemIconGfx(id, tiles, pal);
-    SetItemIconAffineAnim(id, ITEM_ANIM_LARGE);
-    SetItemIconCallback(id, ITEM_CB_TO_HAND, CURSOR_AREA_IN_BOX, 0);
-    SetItemIconPosition(id, CURSOR_AREA_IN_HAND, 0);
-    SetItemIconActive(id, TRUE);
-    sStorage->movingItemId = itemId;
-}
-
-static void SwapItemsWithMon(u8 cursorArea, u8 cursorPos)
-{
-    u8 id;
-    enum Item itemId;
-
-    if (sStorage->boxOption != OPTION_MOVE_ITEMS)
-        return;
-
-    id = GetItemIconIdxByPosition(cursorArea, cursorPos);
-    SetItemIconAffineAnim(id, ITEM_ANIM_PICK_UP);
-    SetItemIconCallback(id, ITEM_CB_SWAP_TO_HAND, CURSOR_AREA_IN_HAND, 0);
-    if (cursorArea == CURSOR_AREA_IN_BOX)
-    {
-        itemId = GetCurrentBoxMonData(cursorPos, MON_DATA_HELD_ITEM);
-        SetCurrentBoxMonData(cursorPos, MON_DATA_HELD_ITEM, &sStorage->movingItemId);
-        sStorage->movingItemId = itemId;
-        SetMonFormPSS_ItemHold(&gPokemonStoragePtr->boxes[StorageGetCurrentBox()][cursorPos]);
-    }
-    else
-    {
-        struct Pokemon *mon = &gParties[B_TRAINER_PLAYER][cursorPos];
-        itemId = GetMonData(&gParties[B_TRAINER_PLAYER][cursorPos], MON_DATA_HELD_ITEM);
-        SetMonData(&gParties[B_TRAINER_PLAYER][cursorPos], MON_DATA_HELD_ITEM, &sStorage->movingItemId);
-        sStorage->movingItemId = itemId;
-        SetMonFormPSS_ItemHold(&mon->box);
-    }
-
-    id = GetItemIconIdxByPosition(CURSOR_AREA_IN_HAND, 0);
-    SetItemIconAffineAnim(id, ITEM_ANIM_PUT_DOWN);
-    SetItemIconCallback(id, ITEM_CB_SWAP_TO_MON, cursorArea, cursorPos);
-}
-
-static void GiveItemToMon(u8 cursorArea, u8 cursorPos)
-{
-    u8 id;
-
-    if (sStorage->boxOption != OPTION_MOVE_ITEMS)
-        return;
-
-    id = GetItemIconIdxByPosition(CURSOR_AREA_IN_HAND, 0);
-    SetItemIconAffineAnim(id, ITEM_ANIM_PUT_DOWN);
-    SetItemIconCallback(id, ITEM_CB_TO_MON, cursorArea, cursorPos);
-    if (cursorArea == CURSOR_AREA_IN_BOX)
-    {
-        SetCurrentBoxMonData(cursorPos, MON_DATA_HELD_ITEM, &sStorage->movingItemId);
-        SetBoxMonIconObjMode(cursorPos, ST_OAM_OBJ_NORMAL);
-        SetMonFormPSS_ItemHold(&gPokemonStoragePtr->boxes[StorageGetCurrentBox()][cursorPos]);
-    }
-    else
-    {
-        struct Pokemon *mon = &gParties[B_TRAINER_PLAYER][cursorPos];
-        SetMonData(&gParties[B_TRAINER_PLAYER][cursorPos], MON_DATA_HELD_ITEM, &sStorage->movingItemId);
-        SetPartyMonIconObjMode(cursorPos, ST_OAM_OBJ_NORMAL);
-        SetMonFormPSS_ItemHold(&mon->box);
-    }
-}
-
-static void MoveItemFromMonToBag(u8 cursorArea, u8 cursorPos)
-{
-    u8 id;
-    enum Item itemId;
-
-    if (sStorage->boxOption != OPTION_MOVE_ITEMS)
-        return;
-
-    itemId = ITEM_NONE;
-    id = GetItemIconIdxByPosition(cursorArea, cursorPos);
-    SetItemIconAffineAnim(id, ITEM_ANIM_DISAPPEAR);
-    SetItemIconCallback(id, ITEM_CB_WAIT_ANIM, cursorArea, cursorPos);
-    if (cursorArea == CURSOR_AREA_IN_BOX)
-    {
-        SetCurrentBoxMonData(cursorPos, MON_DATA_HELD_ITEM, &itemId);
-        SetBoxMonIconObjMode(cursorPos, ST_OAM_OBJ_BLEND);
-        SetMonFormPSS_ItemHold(&gPokemonStoragePtr->boxes[StorageGetCurrentBox()][cursorPos]);
-    }
-    else
-    {
-        struct Pokemon *mon = &gParties[B_TRAINER_PLAYER][cursorPos];
-        SetMonData(&gParties[B_TRAINER_PLAYER][cursorPos], MON_DATA_HELD_ITEM, &itemId);
-        SetPartyMonIconObjMode(cursorPos, ST_OAM_OBJ_BLEND);
-        SetMonFormPSS_ItemHold(&mon->box);
-    }
-}
-
-static void MoveItemFromCursorToBag(void)
-{
-    if (sStorage->boxOption == OPTION_MOVE_ITEMS)
-    {
-        u8 id = GetItemIconIdxByPosition(CURSOR_AREA_IN_HAND, 0);
-        SetItemIconAffineAnim(id, ITEM_ANIM_PUT_AWAY);
-        SetItemIconCallback(id, ITEM_CB_WAIT_ANIM, CURSOR_AREA_IN_HAND, 0);
-    }
-}
-
-// The party menu is being closed, if the cursor is on
-// a Pokémon that has a held item make sure it slides
-// up along with the closing menu.
-static void MoveHeldItemWithPartyMenu(void)
-{
-    s32 i;
-
-    if (sStorage->boxOption != OPTION_MOVE_ITEMS)
-        return;
-
-    for (i = 0; i < MAX_ITEM_ICONS; i++)
-    {
-        if (sStorage->itemIcons[i].active
-         && sStorage->itemIcons[i].area == CURSOR_AREA_IN_PARTY)
-            SetItemIconCallback(i, ITEM_CB_HIDE_PARTY, CURSOR_AREA_IN_HAND, 0);
-    }
-}
-
-static bool8 IsItemIconAnimActive(void)
-{
-    s32 i;
-
-    for (i = 0; i < MAX_ITEM_ICONS; i++)
-    {
-        if (sStorage->itemIcons[i].active)
-        {
-            if (!sStorage->itemIcons[i].sprite->affineAnimEnded
-              && sStorage->itemIcons[i].sprite->affineAnimBeginning)
-                return TRUE;
-            if (sStorage->itemIcons[i].sprite->callback != SpriteCallbackDummy
-             && sStorage->itemIcons[i].sprite->callback != SpriteCB_ItemIcon_SetPosToCursor)
-                return TRUE;
-        }
-    }
-    return FALSE;
-}
-
-static bool8 IsMovingItem(void)
-{
-    s32 i;
-
-    if (sStorage->boxOption == OPTION_MOVE_ITEMS)
-    {
-        for (i = 0; i < MAX_ITEM_ICONS; i++)
-        {
-            if (sStorage->itemIcons[i].active
-             && sStorage->itemIcons[i].area == CURSOR_AREA_IN_HAND)
-                return TRUE;
-        }
-    }
-    return FALSE;
-}
-
-static const u8 *GetMovingItemName(void)
-{
-    return GetItemName(sStorage->movingItemId);
-}
-
-static enum Item GetMovingItemId(void)
-{
-    return sStorage->movingItemId;
-}
-
-static u8 GetNewItemIconIdx(void)
-{
-    u8 i;
-
-    for (i = 0; i < MAX_ITEM_ICONS; i++)
-    {
-        if (!sStorage->itemIcons[i].active)
-        {
-            sStorage->itemIcons[i].active = TRUE;
-            return i;
-        }
-    }
-    return MAX_ITEM_ICONS;
-}
-
-static bool32 IsItemIconAtPosition(u8 cursorArea, u8 cursorPos)
-{
-    s32 i;
-
-    for (i = 0; i < MAX_ITEM_ICONS; i++)
-    {
-        if (sStorage->itemIcons[i].active
-         && sStorage->itemIcons[i].area == cursorArea
-         && sStorage->itemIcons[i].pos == cursorPos)
-            return TRUE;
-    }
-    return FALSE;
-}
-
-static u8 GetItemIconIdxByPosition(u8 cursorArea, u8 cursorPos)
-{
-    u8 i;
-
-    for (i = 0; i < MAX_ITEM_ICONS; i++)
-    {
-        if (sStorage->itemIcons[i].active
-         && sStorage->itemIcons[i].area == cursorArea
-         && sStorage->itemIcons[i].pos == cursorPos)
-            return i;
-    }
-    return MAX_ITEM_ICONS;
-}
-
-static u8 GetItemIconIdxBySprite(struct Sprite *sprite)
-{
-    u8 i;
-
-    for (i = 0; i < MAX_ITEM_ICONS; i++)
-    {
-        if (sStorage->itemIcons[i].active
-         && sStorage->itemIcons[i].sprite == sprite)
-            return i;
-    }
-    return MAX_ITEM_ICONS;
-}
-
-static void SetItemIconPosition(u8 id, u8 cursorArea, u8 cursorPos)
-{
-    u8 x, y;
-
-    if (id >= MAX_ITEM_ICONS)
-        return;
-
-    switch (cursorArea)
-    {
-    case CURSOR_AREA_IN_BOX:
-        x = cursorPos % IN_BOX_COLUMNS;
-        y = cursorPos / IN_BOX_COLUMNS;
-        sStorage->itemIcons[id].sprite->x = (24 * x) + 112;
-        sStorage->itemIcons[id].sprite->y = (24 * y) + 56;
-        sStorage->itemIcons[id].sprite->oam.priority = 2;
-        break;
-    case CURSOR_AREA_IN_PARTY:
-        if (cursorPos == 0)
-        {
-            sStorage->itemIcons[id].sprite->x = 116;
-            sStorage->itemIcons[id].sprite->y = 76;
-        }
-        else
-        {
-            sStorage->itemIcons[id].sprite->x = 164;
-            sStorage->itemIcons[id].sprite->y = 24 * (cursorPos - 1) + 28;
-        }
-        sStorage->itemIcons[id].sprite->oam.priority = 1;
-        break;
-    }
-
-    sStorage->itemIcons[id].area = cursorArea;
-    sStorage->itemIcons[id].pos = cursorPos;
-}
-
-static void LoadItemIconGfx(u8 id, const u32 *itemTiles, const u16 *itemPal)
-{
-    s32 i;
-
-    if (id >= MAX_ITEM_ICONS)
-        return;
-
-    CpuFastFill(0, sStorage->itemIconBuffer, 0x200);
-    DecompressDataWithHeaderWram(itemTiles, sStorage->tileBuffer);
-    for (i = 0; i < 3; i++)
-        CpuFastCopy(&sStorage->tileBuffer[i * 0x60], &sStorage->itemIconBuffer[i * 0x80], 0x60);
-
-    CpuFastCopy(sStorage->itemIconBuffer, sStorage->itemIcons[id].tiles, 0x200);
-    LoadPalette(itemPal, sStorage->itemIcons[id].palIndex, PLTT_SIZE_4BPP);
-}
-
-static void SetItemIconAffineAnim(u8 id, u8 animNum)
-{
-    if (id >= MAX_ITEM_ICONS)
-        return;
-
-    StartSpriteAffineAnim(sStorage->itemIcons[id].sprite, animNum);
-}
-
-#define sItemIconId data[0]
-#define sState      data[0]
-#define sCursorArea data[6]
-#define sCursorPos  data[7]
-
-static void SetItemIconCallback(u8 id, u8 callbackId, u8 cursorArea, u8 cursorPos)
-{
-    if (id >= MAX_ITEM_ICONS)
-        return;
-
-    switch (callbackId)
-    {
-    case ITEM_CB_WAIT_ANIM:
-        sStorage->itemIcons[id].sprite->sItemIconId = id;
-        sStorage->itemIcons[id].sprite->callback = SpriteCB_ItemIcon_WaitAnim;
-        break;
-    case ITEM_CB_TO_HAND:
-        sStorage->itemIcons[id].sprite->sState = 0;
-        sStorage->itemIcons[id].sprite->callback = SpriteCB_ItemIcon_ToHand;
-        break;
-    case ITEM_CB_TO_MON:
-        sStorage->itemIcons[id].sprite->sState = 0;
-        sStorage->itemIcons[id].sprite->sCursorArea = cursorArea;
-        sStorage->itemIcons[id].sprite->sCursorPos = cursorPos;
-        sStorage->itemIcons[id].sprite->callback = SpriteCB_ItemIcon_ToMon;
-        break;
-    case ITEM_CB_SWAP_TO_HAND:
-        sStorage->itemIcons[id].sprite->sState = 0;
-        sStorage->itemIcons[id].sprite->callback = SpriteCB_ItemIcon_SwapToHand;
-        sStorage->itemIcons[id].sprite->sCursorArea = cursorArea;
-        sStorage->itemIcons[id].sprite->sCursorPos = cursorPos;
-        break;
-    case ITEM_CB_SWAP_TO_MON:
-        sStorage->itemIcons[id].sprite->sState = 0;
-        sStorage->itemIcons[id].sprite->sCursorArea = cursorArea;
-        sStorage->itemIcons[id].sprite->sCursorPos = cursorPos;
-        sStorage->itemIcons[id].sprite->callback = SpriteCB_ItemIcon_SwapToMon;
-        break;
-    case ITEM_CB_HIDE_PARTY:
-        // If cursor is on a Pokémon with a held item and
-        // the player closes the party menu, have the held
-        // item follow the Pokémon as the menu slides out
-        sStorage->itemIcons[id].sprite->callback = SpriteCB_ItemIcon_HideParty;
-        break;
-    }
-}
-
-static void SetItemIconActive(u8 id, bool8 active)
-{
-    if (id >= MAX_ITEM_ICONS)
-        return;
-
-    sStorage->itemIcons[id].active = active;
-    sStorage->itemIcons[id].sprite->invisible = (active == FALSE);
-}
-
-static void PrintItemDescription(void)
-{
-    const u8 *description;
-
-    if (IsMovingItem())
-        description = GetItemDescription(sStorage->movingItemId);
-    else
-        description = GetItemDescription(sStorage->displayMonItemId);
-
-    FillWindowPixelBuffer(WIN_ITEM_DESC, PIXEL_FILL(1));
-    AddTextPrinterParameterized5(WIN_ITEM_DESC, FONT_NORMAL, description, 4, 0, 0, NULL, 0, 1);
-}
-
-static void InitItemInfoWindow(void)
-{
-    sStorage->itemInfoWindowOffset = 21;
-    LoadBgTiles(0, sItemInfoFrame_Gfx, 0x80, 0x13A);
-    DrawItemInfoWindow(0);
-}
-
-static bool8 UpdateItemInfoWindowSlideIn(void)
-{
-    s32 i, pos;
-
-    if (sStorage->itemInfoWindowOffset == 0)
-        return FALSE;
-
-    sStorage->itemInfoWindowOffset--;
-    pos = 21 - sStorage->itemInfoWindowOffset;
-    for (i = 0; i < pos; i++)
-        WriteSequenceToBgTilemapBuffer(0, GetBgAttribute(0, BG_ATTR_BASETILE) + 0x14 + sStorage->itemInfoWindowOffset + i, i, 13, 1, 7, 15, 21);
-
-    DrawItemInfoWindow(pos);
-    return (sStorage->itemInfoWindowOffset != 0);
-}
-
-static bool8 UpdateItemInfoWindowSlideOut(void)
-{
-    s32 i, pos;
-
-    if (sStorage->itemInfoWindowOffset == 22)
-        return FALSE;
-
-    if (sStorage->itemInfoWindowOffset == 0)
-        FillBgTilemapBufferRect(0, 0, 21, 12, 1, 9, 17);
-
-    sStorage->itemInfoWindowOffset++;
-    pos = 21 - sStorage->itemInfoWindowOffset;
-    for (i = 0; i < pos; i++)
-    {
-        WriteSequenceToBgTilemapBuffer(0, GetBgAttribute(0, BG_ATTR_BASETILE) + 0x14 + sStorage->itemInfoWindowOffset + i, i, 13, 1, 7, 15, 21);
-    }
-
-    if (pos >= 0)
-        DrawItemInfoWindow(pos);
-
-    FillBgTilemapBufferRect(0, 0, pos + 1, 12, 1, 9, 17);
-    ScheduleBgCopyTilemapToVram(0);
-    return TRUE;
-}
-
-static void DrawItemInfoWindow(u32 x)
-{
-    if (x != 0)
-    {
-        FillBgTilemapBufferRect(0, 0x13A, 0, 0xC, x, 1, 15);
-        FillBgTilemapBufferRect(0, 0x93A, 0, 0x14, x, 1, 15);
-    }
-    FillBgTilemapBufferRect(0, 0x13B, x, 0xD, 1, 7, 15);
-    FillBgTilemapBufferRect(0, 0x13C, x, 0xC, 1, 1, 15);
-    FillBgTilemapBufferRect(0, 0x13D, x, 0x14, 1, 1, 15);
-    ScheduleBgCopyTilemapToVram(0);
-}
-
-static void SpriteCB_ItemIcon_WaitAnim(struct Sprite *sprite)
-{
-    if (sprite->affineAnimEnded)
-    {
-        SetItemIconActive(sprite->sItemIconId, FALSE);
-        sprite->callback = SpriteCallbackDummy;
-    }
-}
-
-static void SpriteCB_ItemIcon_ToHand(struct Sprite *sprite)
-{
-    switch (sprite->sState)
-    {
-    case 0:
-        sprite->data[1] = sprite->x << 4;
-        sprite->data[2] = sprite->y << 4;
-        sprite->data[3] = 10;
-        sprite->data[4] = 21;
-        sprite->data[5] = 0;
-        sprite->sState++;
-    case 1:
-        sprite->data[1] -= sprite->data[3];
-        sprite->data[2] -= sprite->data[4];
-        sprite->x = sprite->data[1] >> 4;
-        sprite->y = sprite->data[2] >> 4;
-        if (++sprite->data[5] > 11)
-            sprite->callback = SpriteCB_ItemIcon_SetPosToCursor;
-        break;
-    }
-}
-
-static void SpriteCB_ItemIcon_SetPosToCursor(struct Sprite *sprite)
-{
-    sprite->x = sStorage->cursorSprite->x + 4;
-    sprite->y = sStorage->cursorSprite->y + sStorage->cursorSprite->y2 + 8;
-    sprite->oam.priority = sStorage->cursorSprite->oam.priority;
-}
-
-static void SpriteCB_ItemIcon_ToMon(struct Sprite *sprite)
-{
-    switch (sprite->sState)
-    {
-    case 0:
-        sprite->data[1] = sprite->x << 4;
-        sprite->data[2] = sprite->y << 4;
-        sprite->data[3] = 10;
-        sprite->data[4] = 21;
-        sprite->data[5] = 0;
-        sprite->sState++;
-    case 1:
-        sprite->data[1] += sprite->data[3];
-        sprite->data[2] += sprite->data[4];
-        sprite->x = sprite->data[1] >> 4;
-        sprite->y = sprite->data[2] >> 4;
-        if (++sprite->data[5] > 11)
-        {
-            SetItemIconPosition(GetItemIconIdxBySprite(sprite), sprite->sCursorArea, sprite->sCursorPos);
-            sprite->callback = SpriteCallbackDummy;
-        }
-        break;
-    }
-}
-
-static void SpriteCB_ItemIcon_SwapToHand(struct Sprite *sprite)
-{
-    switch (sprite->sState)
-    {
-    case 0:
-        sprite->data[1] = sprite->x << 4;
-        sprite->data[2] = sprite->y << 4;
-        sprite->data[3] = 10;
-        sprite->data[4] = 21;
-        sprite->data[5] = 0;
-        sprite->sState++;
-    case 1:
-        sprite->data[1] -= sprite->data[3];
-        sprite->data[2] -= sprite->data[4];
-        sprite->x = sprite->data[1] >> 4;
-        sprite->y = sprite->data[2] >> 4;
-        sprite->x2 = gSineTable[sprite->data[5] * 8] >> 4;
-        if (++sprite->data[5] > 11)
-        {
-            SetItemIconPosition(GetItemIconIdxBySprite(sprite), sprite->sCursorArea, sprite->sCursorPos);
-            sprite->x2 = 0;
-            sprite->callback = SpriteCB_ItemIcon_SetPosToCursor;
-        }
-        break;
-    }
-}
-
-static void SpriteCB_ItemIcon_SwapToMon(struct Sprite *sprite)
-{
-    switch (sprite->sState)
-    {
-    case 0:
-        sprite->data[1] = sprite->x << 4;
-        sprite->data[2] = sprite->y << 4;
-        sprite->data[3] = 10;
-        sprite->data[4] = 21;
-        sprite->data[5] = 0;
-        sprite->sState++;
-    case 1:
-        sprite->data[1] += sprite->data[3];
-        sprite->data[2] += sprite->data[4];
-        sprite->x = sprite->data[1] >> 4;
-        sprite->y = sprite->data[2] >> 4;
-        sprite->x2 = -(gSineTable[sprite->data[5] * 8] >> 4);
-        if (++sprite->data[5] > 11)
-        {
-            SetItemIconPosition(GetItemIconIdxBySprite(sprite), sprite->sCursorArea, sprite->sCursorPos);
-            sprite->callback = SpriteCallbackDummy;
-            sprite->x2 = 0;
-        }
-        break;
-    }
-}
-
-static void SpriteCB_ItemIcon_HideParty(struct Sprite *sprite)
-{
-    sprite->y -= 8;
-    if (sprite->y + sprite->y2 < -16)
-    {
-        sprite->callback = SpriteCallbackDummy;
-        SetItemIconActive(GetItemIconIdxBySprite(sprite), FALSE);
-    }
-}
-
-#undef sState
-#undef sItemIconId
-#undef sCursorArea
-#undef sCursorPos
 
 
 //------------------------------------------------------------------------------

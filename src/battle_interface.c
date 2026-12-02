@@ -1771,6 +1771,9 @@ u8 CreatePartyStatusSummarySprites(enum BattlerId battler, struct HpAndStatus *p
     }
 
     taskId = CreateTask(TaskDummy, 5);
+    if (taskId >= NUM_TASKS || gTasks[taskId].func != TaskDummy)
+        return NUM_TASKS;
+
     gTasks[taskId].tBattler = battler;
     gTasks[taskId].tSummaryBarSpriteId = summaryBarSpriteId;
 
@@ -3518,6 +3521,8 @@ void SwapBallToDisplay(bool32 sameBall)
 {
     u8 taskId;
     taskId = CreateTask(Task_BounceBall, 10);
+    if (taskId >= NUM_TASKS || gTasks[taskId].func != Task_BounceBall)
+        return;
     gTasks[taskId].sSameBall = sameBall;
 }
 

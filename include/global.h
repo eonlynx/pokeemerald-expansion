@@ -1086,7 +1086,7 @@ struct ExternalEventFlags
 struct TcgDeck {
     u8 name[16];
     u8 wallpaper;
-    u16 cards[DECK_SIZE]; // Array de cardIds (0 = hueco vacío)
+    u16 cards[DECK_SIZE]; // Card IDs; 0 marks an empty slot
 };
 
 struct Bag
