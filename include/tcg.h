@@ -220,6 +220,8 @@ struct TcgBattleState {
     u8 defenderBonus[MAX_BATTLERS_COUNT];
     u16 pendingTrainerCard;
     u8 pendingTrainerTarget;
+    u16 pendingPlacedCard;
+    u8 pendingPlacedSlot;
     u8 pendingSwitchDamageSide;
     u8 pendingSwitchDamageSlot;
     u8 pendingSwitchDamageAmount;

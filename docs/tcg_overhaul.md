@@ -1061,6 +1061,30 @@ a synchronous owner.
    usability, Evolution/Bench, prize and intro/reshow regression cases so the
    fixes above stay fixed.
 
+#### Phase 7 deliverable (planned): exhaustive comparison table
+
+At the end of Phase 7, `docs/tcg_overhaul.md` (and the corresponding section of
+`docs/tcg.md`) must include an exhaustive comparison table between
+`poketcg`/`poketcg2-en` and this project. Every row has five columns:
+
+1. **Aspect / mechanic** - turn steps, draw/Energy, Evolution, retreat,
+   between-turn checkup, move effects, Pok�mon Powers, the 48 Trainer Cards,
+   Trainer AI, deck/prize rules, UI/view flow, save/PC state, icons/palettes,
+   text ownership, intro/reshow, etc.
+2. **`poketcg` / `poketcg2-en` behaviour** - the exact reference behaviour,
+   including the source file or routine used as evidence.
+3. **This project's behaviour** - the current implementation, not the intended
+   roadmap.
+4. **Expected change?** - `Yes` when the difference follows Pokémon TCG Pocket
+   rules or the design/UI specifications in our `.md` files; `No` when it is an
+   unwanted limitation or deviation.
+5. **Correction priority** - for `No` rows only: **Critical**, **High**,
+   **Medium** or **Low**, with a short reason.
+
+The table must be generated from the Phase 6 parity matrix, not written from
+memory, and every `No` row must either be fixed before Phase 7 closes or be
+listed as an explicit, documented follow-up.
+
 ### 10.4 Phase 1 closure
 
 Status: **completed**. Full ROM builds remain disabled for this round;
@@ -1136,3 +1160,51 @@ Verification: syntax-only passed for all touched files; `git diff --check`
 clean. Emulator verification remains pending for this phase.
 
 Commit: `a3357b543c`.
+
+### 10.6 Phase 3 closure
+
+Status: **completed**. Full ROM builds remain disabled for this round;
+verification is `-fsyntax-only` plus `git diff --check`.
+
+Implemented:
+
+- New `src/tcg_bench_ui.c` / `include/tcg_bench_ui.h` (`TcgBenchUi`) replaces
+  the old `CreateTcgBenchHealthboxPair()`/`FillSpriteRectColor()` double
+  healthbox. Each side has three slots, each with a segmented panel frame, a
+  normal 32x32 `TcgCardIcon` (the same icon path used by HAND and DECK) and the
+  current HP at the bottom-right of the icon. No scaling and no right-edge
+  clipping.
+- The selector is the same arrow as the battle action menu: its two BG tiles
+  and palette are copied to an OBJ arrow sprite, so the cursor looks identical
+  to the PLAY/HAND cursor.
+- `gHealthboxSpriteIds[2/3]` are now always `MAX_SPRITES`; bench data is owned
+  exclusively by `TcgBenchUi`. Show/hide of the panel follows the active
+  healthbox, including the Pok� Ball reveal and faints.
+- HAND -> SEND OUT for a Basic with an Active already in play opens a
+  BENCH 1 / BENCH 2 / BENCH 3 / CANCEL menu. A confirms, B cancels, an occupied
+  slot fails without consuming the card, and a successful placement plays the
+  send-out sound, removes the card from the hand and sets a pending placement
+  message.
+- `CompleteWhenUsedHand()` queues
+  `"{Player} placed\n{Card}\non Bench {N}!"` through `TcgMessage` before the
+  action menu is rebuilt.
+- PLAY selection now walks Active -> Bench 1 -> Bench 2 -> Bench 3 including
+  empty slots. Left/right switches sides without skipping the current slot.
+  Pressing A on an empty/fainted Bench slot plays `SE_FAILURE` and shows
+  `That Bench slot is empty!` through `TcgMessage`, without opening the action
+  submenu or softlocking.
+- The main action menu is 13 tiles wide, its second column starts at
+  `{CLEAR_TO 40}` and its cursor uses a 5-tile column offset. This keeps the
+  final `N` of `END TURN` inside the window. `B_WIN_ACTION_PROMPT` was moved to
+  base block `0x01d0` to make room.
+- Bench placement metadata (`pendingPlacedCard`, `pendingPlacedSlot`) was added
+  to `TcgBattleState`.
+
+Files: `tcg_bench_ui.c`, `tcg_bench_ui.h`, `battle_interface.c`,
+`battle_controller_player.c`, `party_menu.c`, `data/party_menu.h`,
+`battle_bg.c`, `tcg.h`, `tcg_battle_text.h`.
+
+Verification: syntax-only passed for all touched files; `git diff --check`
+clean. Emulator verification remains pending for this phase.
+
+Commit: `TBD`.

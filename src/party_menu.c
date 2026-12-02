@@ -3,6 +3,7 @@
 #include "tcg_hand.h"
 #include "tcg_field.h"
 #include "tcg_card_icons.h"
+#include "tcg_battle_text.h"
 #include "item_icon.h"
 #include "malloc.h"
 #include "battle.h"
@@ -116,6 +117,10 @@ enum {
     MENU_CATALOG_MOWER,
     MENU_CHANGE_FORM,
     MENU_CHANGE_ABILITY,
+    MENU_TCG_BENCH1,
+    MENU_TCG_BENCH2,
+    MENU_TCG_BENCH3,
+    MENU_TCG_BENCH_CANCEL,
     MENU_FIELD_MOVES
 };
 
@@ -496,6 +501,11 @@ static void CursorCb_Read(u8);
 static void CursorCb_TakeMail(u8);
 static void CursorCb_Cancel2(u8);
 static void CursorCb_SendMon(u8);
+static void CursorCb_TcgBench1(u8);
+static void CursorCb_TcgBench2(u8);
+static void CursorCb_TcgBench3(u8);
+static void CursorCb_TcgBenchCancel(u8);
+static void Task_TcgBenchSlotMenu(u8 taskId);
 static void CursorCb_Enter(u8);
 static void CursorCb_NoEntry(u8);
 static void CursorCb_Store(u8);
@@ -4233,6 +4243,32 @@ static void CursorCb_SendMon(u8 taskId)
             return;
         }
 
+        // A Basic played while an Active is already in play must choose one of
+        // the three Bench sections explicitly instead of taking the first gap.
+        if (gTcgBattleState.activeMonPlaced && info->cardType == CARD_TYPE_POKEMON_BASIC)
+        {
+            if (TcgField_FindBenchSlot(B_SIDE_PLAYER) == 0xFF)
+            {
+                PartyMenuRemoveWindow(&sPartyMenuInternal->windowId[1]);
+                DisplayPartyMenuMessage(TCG_TEXT_BENCH_FULL, TRUE);
+                gTasks[taskId].func = Task_ReturnToChooseMonAfterText;
+                return;
+            }
+
+            sPartyMenuInternal->numActions = 4;
+            sPartyMenuInternal->actions[0] = MENU_TCG_BENCH1;
+            sPartyMenuInternal->actions[1] = MENU_TCG_BENCH2;
+            sPartyMenuInternal->actions[2] = MENU_TCG_BENCH3;
+            sPartyMenuInternal->actions[3] = MENU_TCG_BENCH_CANCEL;
+
+            PartyMenuRemoveWindow(&sPartyMenuInternal->windowId[1]);
+            DisplaySelectionWindow(SELECTWINDOW_ACTIONS);
+            DisplayPartyMenuMessage(COMPOUND_STRING("Choose a Bench slot."), TRUE);
+            gTasks[taskId].data[0] = 0xFF;
+            gTasks[taskId].func = Task_TcgBenchSlotMenu;
+            return;
+        }
+
         // TcgField operates on gParties, so the real field must be back in place
         // while the card is played. The hand projection is restored on failure.
         RestoreTcgFieldPartyForHandAction();
@@ -4296,6 +4332,74 @@ static void CursorCb_SendMon(u8 taskId)
         DisplayPartyMenuMessage(gStringVar4, TRUE);
         gTasks[taskId].func = Task_ReturnToChooseMonAfterText;
     }
+}
+
+static void TcgHandPlaceBasicOnBench(u8 taskId, u8 slot)
+{
+    u8 handIndex = gTcgHand.scroll + gPartyMenu.slotId;
+    u16 cardId;
+
+    if (handIndex >= gTcgHand.count || gPartyMenu.slotId >= PARTY_SIZE)
+    {
+        PartyMenuRemoveWindow(&sPartyMenuInternal->windowId[0]);
+        PartyMenuRemoveWindow(&sPartyMenuInternal->windowId[1]);
+        DisplayPartyMenuMessage(COMPOUND_STRING("Cannot select that card!"), TRUE);
+        gTasks[taskId].func = Task_ReturnToChooseMonAfterText;
+        return;
+    }
+
+    cardId = TcgHand_GetCard(handIndex);
+    RestoreTcgFieldPartyForHandAction();
+
+    if (!TcgField_PlayBasic(B_SIDE_PLAYER, cardId, slot))
+    {
+        SyncTcgHandToPartyMenu();
+        PartyMenuRemoveWindow(&sPartyMenuInternal->windowId[0]);
+        PartyMenuRemoveWindow(&sPartyMenuInternal->windowId[1]);
+        PlaySE(SE_FAILURE);
+        DisplayPartyMenuMessage(COMPOUND_STRING("That Bench slot is full!"), TRUE);
+        gTasks[taskId].func = Task_ReturnToChooseMonAfterText;
+        return;
+    }
+
+    TcgHand_RemoveAt(handIndex);
+    UpdateSavedTcgFieldPartyFromCurrent();
+    gTcgBattleState.pendingPlacedCard = cardId;
+    gTcgBattleState.pendingPlacedSlot = slot;
+    PlaySE(SE_BALL_THROW);
+
+    gSelectedMonPartyId = PARTY_SIZE;
+    gPartyMenuUseExitCallback = FALSE;
+    Task_ClosePartyMenu(taskId);
+}
+
+static void CursorCb_TcgBench1(u8 taskId)
+{
+    TcgHandPlaceBasicOnBench(taskId, 1);
+}
+
+static void CursorCb_TcgBench2(u8 taskId)
+{
+    TcgHandPlaceBasicOnBench(taskId, 2);
+}
+
+static void CursorCb_TcgBench3(u8 taskId)
+{
+    TcgHandPlaceBasicOnBench(taskId, 3);
+}
+
+static void CursorCb_TcgBenchCancel(u8 taskId)
+{
+    DeactivateTextPrinterOnWindow(WIN_MSG);
+    ClearStdWindowAndFrameToTransparent(WIN_MSG, FALSE);
+    ClearWindowTilemap(WIN_MSG);
+    CursorCb_Cancel1(taskId);
+}
+
+static void Task_TcgBenchSlotMenu(u8 taskId)
+{
+    if (IsPartyMenuTextPrinterActive() != TRUE)
+        Task_HandleSelectionMenuInput(taskId);
 }
 
 static void CursorCb_Enter(u8 taskId)

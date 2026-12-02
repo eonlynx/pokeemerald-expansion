@@ -4,6 +4,7 @@
 #include "tcg_field.h"
 #include "tcg_turn.h"
 #include "tcg_message.h"
+#include "tcg_bench_ui.h"
 #include "tcg_battle_text.h"
 #include "pokemon_storage_system.h"
 #include "battle.h"
@@ -289,6 +290,31 @@ static void OpenDeckStorageFromBattle(enum BattlerId battler)
     gBattlerControllerFuncs[battler] = Task_OpenDeckStorageAfterFade;
 }
 
+static void Tcg_ShowPendingPlacementMessage(void)
+{
+    u16 cardId = gTcgBattleState.pendingPlacedCard;
+    u8 slot = gTcgBattleState.pendingPlacedSlot;
+    const struct TcgCardInfo *info;
+    u8 line[96];
+    u8 *ptr;
+
+    if (cardId == 0)
+        return;
+
+    info = GetTcgCardInfo(cardId);
+    ptr = StringCopy(line, gSaveBlock2Ptr->playerName);
+    ptr = StringCopy(ptr, COMPOUND_STRING(" placed\n"));
+    ptr = StringCopy(ptr, info ? info->name : COMPOUND_STRING("a card"));
+    ptr = StringCopy(ptr, COMPOUND_STRING("\non Bench "));
+    ptr = ConvertIntToDecimalStringN(ptr, slot, STR_CONV_MODE_LEFT_ALIGN, 1);
+    *ptr++ = CHAR_EXCL_MARK;
+    *ptr = EOS;
+
+    TcgMessage_Queue(B_WIN_MSG, line, 90);
+    gTcgBattleState.pendingPlacedCard = 0;
+    gTcgBattleState.pendingPlacedSlot = 0;
+}
+
 static void CompleteWhenUsedHand(enum BattlerId battler)
 {
     if (gMain.callback2 == BattleMainCB2 && !gPaletteFade.active)
@@ -313,6 +339,13 @@ static void CompleteWhenUsedHand(enum BattlerId battler)
             return;
         }
 
+        if (gTcgBattleState.pendingPlacedCard != 0)
+        {
+            // Drop the hidden battle-screen printer left by the hand view
+            // before queuing the placement message.
+            TcgMessage_Reset();
+            Tcg_ShowPendingPlacementMessage();
+        }
         PlayerHandleChooseAction(battler);
     }
 }
@@ -393,6 +426,9 @@ static void OpenTcgHandFromBattle(enum BattlerId battler)
 void CB2_SetUpReshowBattleScreenAfterMenu2(void);
 
 static EWRAM_DATA u8 sTrainerTargetSlot = 0;
+// The TCG main menu uses a slightly narrower second column so END TURN fits
+// inside the action window. Submenus keep the vanilla 7-tile spacing.
+static EWRAM_DATA bool8 sTcgMainActionMenu = FALSE;
 
 static bool8 Tcg_TrainerNeedsTarget(u16 cardId)
 {
@@ -527,6 +563,8 @@ static void Task_TcgTrainerTargetSelection(u8 taskId)
     if (TcgMessage_IsBusy())
         return;
 
+    TcgBenchUi_SetSelection(targetSide, sTrainerTargetSlot);
+
     if (++data[1] >= 16)
     {
         data[1] = 0;
@@ -548,6 +586,7 @@ static void Task_TcgTrainerTargetSelection(u8 taskId)
         Tcg_SetBattlerSpriteInvisible(targetBattler, FALSE);
         Tcg_ReturnPendingCardToHand();
         TcgTurn_SetBusy(FALSE);
+        TcgBenchUi_HideSelection();
         UpdateTcgBenchHealthboxes();
         PlayerHandleChooseAction(battler);
         DestroyTask(taskId);
@@ -577,6 +616,7 @@ static void Task_TcgTrainerTargetSelection(u8 taskId)
         gTcgBattleState.selectedFieldSlot = sTrainerTargetSlot;
         gTcgBattleState.fieldTargetBlinkState = 0;
         Tcg_SetBattlerSpriteInvisible(targetBattler, FALSE);
+        TcgBenchUi_SetSelection(targetSide, sTrainerTargetSlot);
         UpdateTcgBenchHealthboxes();
         PlaySE(SE_SELECT);
     }
@@ -586,6 +626,7 @@ static void Task_TcgTrainerTargetSelection(u8 taskId)
         PlaySE(SE_SELECT);
         gTcgBattleState.fieldTargetBlinkState = 0;
         Tcg_SetBattlerSpriteInvisible(targetBattler, FALSE);
+        TcgBenchUi_HideSelection();
         gTcgBattleState.pendingTrainerTarget = sTrainerTargetSlot;
 
         u8 newTask = CreateTask(Task_TcgTrainerActivate, 1);
@@ -1053,7 +1094,7 @@ static void Task_HandlePokemonActionSubMenu(enum BattlerId battler)
         PlaySE(SE_SELECT);
         ActionSelectionDestroyCursorAt(gActionSelectionCursor[battler]);
         TcgMessage_Show(B_WIN_ACTION_PROMPT, TCG_TEXT_SELECT_PKMN);
-        TcgMessage_Show(B_WIN_ACTION_MENU, gText_BattleMenu);
+        TcgMessage_Show(B_WIN_ACTION_MENU, TCG_TEXT_ACTION_MENU_MAIN);
         gBattlerControllerFuncs[battler] = Task_HandleFieldSelection;
     }
     else if (JOY_NEW(A_BUTTON))
@@ -1075,6 +1116,7 @@ static void Task_HandlePokemonActionSubMenu(enum BattlerId battler)
             }
             PlaySE(SE_SELECT);
             ActionSelectionDestroyCursorAt(gActionSelectionCursor[battler]);
+            TcgBenchUi_HideSelection();
             BtlController_EmitTwoReturnValues(battler, B_COMM_TO_ENGINE, B_ACTION_USE_MOVE, 0);
             BtlController_Complete(battler);
             return;
@@ -1132,12 +1174,14 @@ static void Task_HandlePokemonActionSubMenu(enum BattlerId battler)
         case 2: // SUMMARY
             PlaySE(SE_SELECT);
             ActionSelectionDestroyCursorAt(gActionSelectionCursor[battler]);
+            TcgBenchUi_HideSelection();
             OpenSummaryFromBattle(battler);
             return;
 
         case 3: // DONE
             PlaySE(SE_SELECT);
             ActionSelectionDestroyCursorAt(gActionSelectionCursor[battler]);
+            TcgBenchUi_HideSelection();
             PlayerHandleChooseAction(battler);
             return;
         }
@@ -1170,6 +1214,7 @@ static void InitPokemonActionSubMenu(enum BattlerId battler)
         gActionSelectionCursor[battler] = 2;
     }
 
+    sTcgMainActionMenu = FALSE;
     ActionSelectionCreateCursorAt(gActionSelectionCursor[battler], 0);
     gBattlerControllerFuncs[battler] = Task_HandlePokemonActionSubMenu;
 }
@@ -1185,6 +1230,8 @@ static void Tcg_SetBattlerSpriteInvisible(enum BattlerId battler, bool8 invisibl
 static void Task_HandleFieldSelection(enum BattlerId battler)
 {
     static u8 sBlinkTimer = 0;
+    u8 side = gTcgBattleState.selectedFieldSide;
+    u8 slot = gTcgBattleState.selectedFieldSlot;
 
     if (TcgMessage_IsBusy())
         return;
@@ -1193,14 +1240,10 @@ static void Task_HandleFieldSelection(enum BattlerId battler)
     {
         sBlinkTimer = 0;
         gTcgBattleState.fieldTargetBlinkState ^= 1;
-        if (gTcgBattleState.selectedFieldSlot == 0)
+        if (slot == 0)
         {
-            u8 bId = (gTcgBattleState.selectedFieldSide == B_SIDE_PLAYER) ? B_BATTLER_0 : B_BATTLER_1;
+            u8 bId = (side == B_SIDE_PLAYER) ? B_BATTLER_0 : B_BATTLER_1;
             Tcg_SetBattlerSpriteInvisible(bId, gTcgBattleState.fieldTargetBlinkState);
-        }
-        else
-        {
-            UpdateTcgBenchHealthboxes();
         }
     }
 
@@ -1210,6 +1253,7 @@ static void Task_HandleFieldSelection(enum BattlerId battler)
         gTcgBattleState.fieldTargetBlinkState = 0;
         Tcg_SetBattlerSpriteInvisible(B_BATTLER_0, FALSE);
         Tcg_SetBattlerSpriteInvisible(B_BATTLER_1, FALSE);
+        TcgBenchUi_HideSelection();
         UpdateTcgBenchHealthboxes();
         PlayerHandleChooseAction(battler);
         return;
@@ -1217,90 +1261,57 @@ static void Task_HandleFieldSelection(enum BattlerId battler)
 
     if (JOY_NEW(DPAD_LEFT | DPAD_RIGHT))
     {
-        u8 newSide = gTcgBattleState.selectedFieldSide ^ 1;
-        gTcgBattleState.selectedFieldSide = newSide;
-        enum BattleTrainer trainer = (newSide == B_SIDE_PLAYER) ? B_TRAINER_PLAYER : B_TRAINER_OPPONENT_A;
-        if (gTcgBattleState.selectedFieldSlot > 0)
-        {
-            if (GetMonData(&gParties[trainer][gTcgBattleState.selectedFieldSlot], MON_DATA_SPECIES) == SPECIES_NONE
-             || GetMonData(&gParties[trainer][gTcgBattleState.selectedFieldSlot], MON_DATA_HP) == 0)
-            {
-                gTcgBattleState.selectedFieldSlot = 0;
-            }
-        }
+        side = gTcgBattleState.selectedFieldSide ^ 1;
+        gTcgBattleState.selectedFieldSide = side;
+        slot = gTcgBattleState.selectedFieldSlot;
         Tcg_SetBattlerSpriteInvisible(B_BATTLER_0, FALSE);
         Tcg_SetBattlerSpriteInvisible(B_BATTLER_1, FALSE);
         sBlinkTimer = 0;
         gTcgBattleState.fieldTargetBlinkState = 0;
         UpdateTcgBenchHealthboxes();
+        TcgBenchUi_SetSelection(side, slot);
         PlaySE(SE_SELECT);
     }
     else if (JOY_NEW(DPAD_DOWN))
     {
-        u8 side = gTcgBattleState.selectedFieldSide;
-        enum BattleTrainer trainer = (side == B_SIDE_PLAYER) ? B_TRAINER_PLAYER : B_TRAINER_OPPONENT_A;
-        u8 curr = gTcgBattleState.selectedFieldSlot;
-        u8 next = curr;
-        for (u8 step = 1; step <= 3; step++)
-        {
-            u8 candidate = (curr + step) % 4;
-            if (candidate == 0)
-            {
-                next = 0;
-                break;
-            }
-            else if (GetMonData(&gParties[trainer][candidate], MON_DATA_SPECIES) != SPECIES_NONE
-                  && GetMonData(&gParties[trainer][candidate], MON_DATA_HP) > 0)
-            {
-                next = candidate;
-                break;
-            }
-        }
-        if (next != curr)
-        {
-            gTcgBattleState.selectedFieldSlot = next;
-            Tcg_SetBattlerSpriteInvisible(B_BATTLER_0, FALSE);
-            Tcg_SetBattlerSpriteInvisible(B_BATTLER_1, FALSE);
-            sBlinkTimer = 0;
-            gTcgBattleState.fieldTargetBlinkState = 0;
-            UpdateTcgBenchHealthboxes();
-            PlaySE(SE_SELECT);
-        }
+        slot = (gTcgBattleState.selectedFieldSlot + 1) & 3;
+        gTcgBattleState.selectedFieldSlot = slot;
+        Tcg_SetBattlerSpriteInvisible(B_BATTLER_0, FALSE);
+        Tcg_SetBattlerSpriteInvisible(B_BATTLER_1, FALSE);
+        sBlinkTimer = 0;
+        gTcgBattleState.fieldTargetBlinkState = 0;
+        UpdateTcgBenchHealthboxes();
+        TcgBenchUi_SetSelection(side, slot);
+        PlaySE(SE_SELECT);
     }
     else if (JOY_NEW(DPAD_UP))
     {
-        u8 side = gTcgBattleState.selectedFieldSide;
-        enum BattleTrainer trainer = (side == B_SIDE_PLAYER) ? B_TRAINER_PLAYER : B_TRAINER_OPPONENT_A;
-        u8 curr = gTcgBattleState.selectedFieldSlot;
-        u8 prev = curr;
-        for (u8 step = 1; step <= 3; step++)
-        {
-            u8 candidate = (curr + 4 - step) % 4;
-            if (candidate == 0)
-            {
-                prev = 0;
-                break;
-            }
-            else if (GetMonData(&gParties[trainer][candidate], MON_DATA_SPECIES) != SPECIES_NONE
-                  && GetMonData(&gParties[trainer][candidate], MON_DATA_HP) > 0)
-            {
-                prev = candidate;
-                break;
-            }
-        }
-        if (prev != curr)
-        {
-            gTcgBattleState.selectedFieldSlot = prev;
-            Tcg_SetBattlerSpriteInvisible(B_BATTLER_0, FALSE);
-            Tcg_SetBattlerSpriteInvisible(B_BATTLER_1, FALSE);
-            sBlinkTimer = 0;
-            gTcgBattleState.fieldTargetBlinkState = 0;
-            UpdateTcgBenchHealthboxes();
-            PlaySE(SE_SELECT);
-        }
+        slot = (gTcgBattleState.selectedFieldSlot + 3) & 3;
+        gTcgBattleState.selectedFieldSlot = slot;
+        Tcg_SetBattlerSpriteInvisible(B_BATTLER_0, FALSE);
+        Tcg_SetBattlerSpriteInvisible(B_BATTLER_1, FALSE);
+        sBlinkTimer = 0;
+        gTcgBattleState.fieldTargetBlinkState = 0;
+        UpdateTcgBenchHealthboxes();
+        TcgBenchUi_SetSelection(side, slot);
+        PlaySE(SE_SELECT);
     }
     else if (JOY_NEW(A_BUTTON))
     {
+        if (slot > 0)
+        {
+            enum BattleTrainer trainer = (side == B_SIDE_PLAYER) ? B_TRAINER_PLAYER : B_TRAINER_OPPONENT_A;
+            struct Pokemon *mon = &gParties[trainer][slot];
+
+            if (GetMonData(mon, MON_DATA_SPECIES) == SPECIES_NONE
+             || GetMonData(mon, MON_DATA_HP) == 0)
+            {
+                PlaySE(SE_FAILURE);
+                TcgMessage_Show(B_WIN_ACTION_PROMPT, TCG_TEXT_BENCH_EMPTY);
+                return;
+            }
+        }
+
         PlaySE(SE_SELECT);
         gTcgBattleState.fieldTargetBlinkState = 0;
         Tcg_SetBattlerSpriteInvisible(B_BATTLER_0, FALSE);
@@ -1325,9 +1336,10 @@ static void InitFieldSelection(enum BattlerId battler)
     gTcgBattleState.selectedFieldSide = B_SIDE_PLAYER;
     gTcgBattleState.selectedFieldSlot = 0;
     gTcgBattleState.fieldTargetBlinkState = 0;
+    TcgBenchUi_HideSelection();
 
     TcgMessage_Show(B_WIN_ACTION_PROMPT, TCG_TEXT_SELECT_PKMN);
-    TcgMessage_Show(B_WIN_ACTION_MENU, gText_BattleMenu);
+    TcgMessage_Show(B_WIN_ACTION_MENU, TCG_TEXT_ACTION_MENU_MAIN);
     gBattlerControllerFuncs[battler] = Task_HandleFieldSelection;
 }
 
@@ -3303,13 +3315,20 @@ void MoveSelectionDestroyCursorAt(u8 cursorPosition)
     CopyBgTilemapBufferToVram(0);
 }
 
+static u8 TcgActionCursorX(u8 cursorPosition)
+{
+    if (sTcgMainActionMenu && (gBattleTypeFlags & BATTLE_TYPE_TCG))
+        return 5 * (cursorPosition & 1) + 16;
+    return 7 * (cursorPosition & 1) + 16;
+}
+
 void ActionSelectionCreateCursorAt(u8 cursorPosition, u8 baseTileNum)
 {
     u16 src[2];
     src[0] = 1;
     src[1] = 2;
 
-    CopyToBgTilemapBufferRect_ChangePalette(0, src, 7 * (cursorPosition & 1) + 16, 35 + (cursorPosition & 2), 1, 2, 0x11);
+    CopyToBgTilemapBufferRect_ChangePalette(0, src, TcgActionCursorX(cursorPosition), 35 + (cursorPosition & 2), 1, 2, 0x11);
     CopyBgTilemapBufferToVram(0);
 }
 
@@ -3319,7 +3338,7 @@ void ActionSelectionDestroyCursorAt(u8 cursorPosition)
     src[0] = 0x1016;
     src[1] = 0x1016;
 
-    CopyToBgTilemapBufferRect_ChangePalette(0, src, 7 * (cursorPosition & 1) + 16, 35 + (cursorPosition & 2), 1, 2, 0x11);
+    CopyToBgTilemapBufferRect_ChangePalette(0, src, TcgActionCursorX(cursorPosition), 35 + (cursorPosition & 2), 1, 2, 0x11);
     CopyBgTilemapBufferToVram(0);
 }
 
@@ -3685,7 +3704,9 @@ static void PlayerHandleChooseAction(enum BattlerId battler)
 
     gBattlerControllerFuncs[battler] = HandleChooseActionAfterDma3;
     BattleTv_ClearExplosionFaintCause();
-    TcgMessage_Show(B_WIN_ACTION_MENU, gText_BattleMenu);
+    TcgBenchUi_HideSelection();
+    sTcgMainActionMenu = TRUE;
+    TcgMessage_Show(B_WIN_ACTION_MENU, TCG_TEXT_ACTION_MENU_MAIN);
 
     for (i = 0; i < 4; i++)
         ActionSelectionDestroyCursorAt(i);

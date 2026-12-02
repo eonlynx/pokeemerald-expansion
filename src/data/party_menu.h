@@ -821,6 +821,10 @@ struct
     [MENU_CATALOG_MOWER]   = {COMPOUND_STRING("Lawn mower"),      CursorCb_CatalogMower},
     [MENU_CHANGE_FORM]     = {COMPOUND_STRING("Change form"),     CursorCb_ChangeForm},
     [MENU_CHANGE_ABILITY]  = {COMPOUND_STRING("Change Ability"),  CursorCb_ChangeAbility},
+    [MENU_TCG_BENCH1]      = {COMPOUND_STRING("BENCH 1"),         CursorCb_TcgBench1},
+    [MENU_TCG_BENCH2]      = {COMPOUND_STRING("BENCH 2"),         CursorCb_TcgBench2},
+    [MENU_TCG_BENCH3]      = {COMPOUND_STRING("BENCH 3"),         CursorCb_TcgBench3},
+    [MENU_TCG_BENCH_CANCEL] = {gText_Cancel2,                     CursorCb_TcgBenchCancel},
 };
 
 static const u8 sPartyMenuAction_SummarySwitchCancel[] = {MENU_SUMMARY, MENU_SWITCH, MENU_CANCEL1};
