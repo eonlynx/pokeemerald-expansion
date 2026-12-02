@@ -4,6 +4,8 @@
 #include "tcg_hand.h"
 #include "tcg_field.h"
 #include "tcg_hand_ui.h"
+#include "tcg_turn.h"
+#include "tcg_message.h"
 #include "tcg_battle_text.h"
 #include "item.h"
 #include "pokemon.h"
@@ -420,6 +422,8 @@ static bool8 sPartyIsBackedUp = FALSE;
 
 void RestorePlayerPartyAfterBattle(void)
 {
+    TcgTurn_Reset();
+    TcgMessage_Reset();
     ResetTcgPartyMenuState();
 
     if (sPartyIsBackedUp)
@@ -709,6 +713,8 @@ void InitTcgBattleState(void)
     memset(&gTcgBattleState, 0, sizeof(gTcgBattleState));
     gTcgBattleState.phase = TCG_PHASE_INTRO;
     TcgHandUi_CloseFromBattle();
+    TcgTurn_Reset();
+    TcgMessage_Reset();
     ResetTcgPartyMenuState();
     TcgHand_Reset();
     TcgField_Reset();
@@ -1333,7 +1339,7 @@ static void TcgDiscardFaintedSlot(u8 side, u8 slot, struct Pokemon *party)
     ptr = StringCopy(line, nickname);
     ptr = StringCopy(ptr, TCG_TEXT_KNOCKED_OUT);
     *ptr = EOS;
-    BattlePutTextOnWindow(line, B_WIN_MSG);
+    TcgMessage_Show(B_WIN_MSG, line);
 
     // Discard the whole evolution stack, not only the top card.
     u8 depth = gTcgBattleState.fieldCardDepth[side][slot];
@@ -1429,8 +1435,8 @@ static bool8 TcgResolveFaintSlot(u8 side, u8 slot, bool8 queueAnimation)
     else
     {
         // No Benched Pokémon: this is the TCG Pocket "Bench Out" loss.
-        BattlePutTextOnWindow((side == B_SIDE_PLAYER)
-            ? TCG_TEXT_PLAYER_BENCH_OUT : TCG_TEXT_OPPONENT_BENCH_OUT, B_WIN_MSG);
+        TcgMessage_Show(B_WIN_MSG, (side == B_SIDE_PLAYER)
+            ? TCG_TEXT_PLAYER_BENCH_OUT : TCG_TEXT_OPPONENT_BENCH_OUT);
         gBattleOutcome |= (side == B_SIDE_PLAYER) ? B_OUTCOME_LOST : B_OUTCOME_WON;
         if (activeBattler < gBattlersCount)
         {
@@ -1568,7 +1574,7 @@ void TcgApplyPendingSwitchDamage(void)
             gBattleMons[battler].hp = hp;
     }
 
-    BattlePutTextOnWindow(TCG_TEXT_SINKHOLE, B_WIN_MSG);
+    TcgMessage_Show(B_WIN_MSG, TCG_TEXT_SINKHOLE);
     Tcg_ResolveFaints(TRUE);
 }
 
@@ -2263,12 +2269,12 @@ static void Tcg_ShowBattlerText(enum BattlerId battler, const u8 *suffix)
     ptr = StringCopy(line, nickname);
     ptr = StringCopy(ptr, suffix);
     *ptr = EOS;
-    BattlePutTextOnWindow(line, B_WIN_MSG);
+    TcgMessage_Show(B_WIN_MSG, line);
 }
 
 void RunPokemonCheckup(void)
 {
-    BattlePutTextOnWindow(TCG_TEXT_BETWEEN_TURNS, B_WIN_MSG);
+    TcgMessage_Show(B_WIN_MSG, TCG_TEXT_BETWEEN_TURNS);
 
     for (u8 battler = 0; battler < gBattlersCount; battler++)
     {
@@ -2318,10 +2324,6 @@ void RunPokemonCheckup(void)
     gTcgBattleState.supporterUsedBySide[B_SIDE_PLAYER] = 0;
     gTcgBattleState.supporterUsedBySide[B_SIDE_OPPONENT] = 0;
     gTcgBattleState.retreatedThisTurn = 0;
-    gTcgBattleState.energyAttachedSide = 0xFF;
-    gTcgBattleState.energyAvailable[B_SIDE_PLAYER] = FALSE;
-    gTcgBattleState.energyAvailable[B_SIDE_OPPONENT] = FALSE;
-    gTcgBattleState.turnStarted = FALSE;
 }
 
 bool8 CanMonEvolveThisTurn(u8 partyIndex)

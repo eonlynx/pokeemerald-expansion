@@ -43,6 +43,8 @@
 #include "test_runner.h"
 #include "test/battle.h"
 #include "tcg.h"
+#include "tcg_turn.h"
+#include "tcg_message.h"
 #include "tcg_battle_text.h"
 #include "data/tcg_trainer_anims.h"
 
@@ -431,6 +433,7 @@ static void OpponentHandleTrainerSlideBack(enum BattlerId battler)
 
 static void OpponentSkipTcgTurn(enum BattlerId battler)
 {
+    TcgTurn_SetBusy(FALSE);
     BtlController_EmitTwoReturnValues(battler, B_COMM_TO_ENGINE, B_ACTION_NOTHING_FAINTED, 0);
     BtlController_Complete(battler);
 }
@@ -587,6 +590,8 @@ static void Tcg_BuildOpponentTrainerResultMessage(u16 cardId, u8 *line)
     *ptr = EOS;
 }
 
+static void TcgOpponent_ContinueTurn(enum BattlerId battler);
+
 static void Task_OpponentTrainerCard(u8 taskId)
 {
     s16 *data = gTasks[taskId].data;
@@ -603,28 +608,24 @@ static void Task_OpponentTrainerCard(u8 taskId)
             ptr = StringCopy(ptr, info ? info->name : TCG_TEXT_A_CARD);
             *ptr++ = CHAR_EXCL_MARK;
             *ptr = EOS;
-            BattlePutTextOnWindow(line, B_WIN_MSG);
+            TcgMessage_Queue(B_WIN_MSG, line, 90);
             BattlePutTextOnWindow(COMPOUND_STRING(""), B_WIN_ACTION_PROMPT);
             BattlePutTextOnWindow(COMPOUND_STRING(""), B_WIN_ACTION_MENU);
-            data[1] = 0;
             data[0]++;
         }
         break;
     case 1:
-        if (++data[1] > 60)
-        {
-            data[1] = 0;
-            gBattlerControllerFuncs[0] = Tcg_PlayerBufferRunCommand;
-            BtlController_EmitBattleAnimation(0, B_COMM_TO_CONTROLLER, sTcgTrainerAnimations[cardId], 0);
-            MarkBattlerForControllerExec(0);
-            data[4] = 0;
-            data[0] = 5;
-        }
+        if (TcgMessage_IsBusy())
+            return;
+        gBattlerControllerFuncs[0] = Tcg_PlayerBufferRunCommand;
+        BtlController_EmitBattleAnimation(0, B_COMM_TO_CONTROLLER, sTcgTrainerAnimations[cardId], 0);
+        MarkBattlerForControllerExec(0);
+        data[4] = 0;
+        data[0] = 5;
         break;
     case 5:
         if (!IsBattlerMarkedForControllerExec(0) || ++data[4] > 180)
         {
-            data[1] = 0;
             data[0] = 2;
         }
         break;
@@ -653,61 +654,58 @@ static void Task_OpponentTrainerCard(u8 taskId)
                 PlaySE(SE_FAILURE);
                 StringCopy(line, TCG_TEXT_NO_EFFECT);
             }
-            BattlePutTextOnWindow(line, B_WIN_MSG);
-            data[1] = 0;
+            TcgMessage_Queue(B_WIN_MSG, line, 90);
             data[0]++;
         }
         break;
     case 3:
-        if (++data[1] > 60)
+        if (TcgMessage_IsBusy())
+            return;
+        if (gBattleOutcome != 0)
         {
-            if (gBattleOutcome != 0)
-            {
-                BtlController_EmitTwoReturnValues(battler, B_COMM_TO_ENGINE, B_ACTION_NOTHING_FAINTED, 0);
-                BtlController_Complete(battler);
-            }
-            else if (cardId == CARD_COMPUTER_ERROR)
-            {
-                // Computer Error ends the turn without an attack.
-                OpponentSkipTcgTurn(battler);
-            }
-            else
-            {
-                OpponentHandleChooseAction(battler);
-            }
-            DestroyTask(taskId);
+            TcgTurn_SetBusy(FALSE);
+            BtlController_EmitTwoReturnValues(battler, B_COMM_TO_ENGINE, B_ACTION_NOTHING_FAINTED, 0);
+            BtlController_Complete(battler);
         }
+        else if (cardId == CARD_COMPUTER_ERROR)
+        {
+            // Computer Error ends the turn without an attack.
+            OpponentSkipTcgTurn(battler);
+        }
+        else
+        {
+            TcgOpponent_ContinueTurn(battler);
+        }
+        DestroyTask(taskId);
         break;
     }
 }
 
-static void OpponentHandleChooseAction(enum BattlerId battler)
+static bool32 TcgOpponent_CanAttack(void)
 {
-    if (gTcgBattleState.currentTurnSide != B_SIDE_OPPONENT)
-    {
-        OpponentSkipTcgTurn(battler);
-        return;
-    }
-
-    BeginTcgTurn(B_SIDE_OPPONENT);
-
-    // Only the side going first cannot attack on the first turn of the game.
-    // It may still play Item/Supporter cards.
     bool8 canAttack = GetTcgBestAffordableMove(B_SIDE_OPPONENT, 0, NULL) != 0xFF;
+
     if (gBattleTurnCounter == 0 && !gTcgBattleState.firstTurnFirstPlayer)
         canAttack = FALSE;
+    return canAttack;
+}
 
+static void TcgOpponent_ContinueTurn(enum BattlerId battler)
+{
+    bool8 canAttack = TcgOpponent_CanAttack();
     s8 trainerIndex = FindOpponentTrainerCard();
 
     if (trainerIndex >= 0 && (!canAttack || (Random() & 1) == 0))
     {
         u16 cardId = gTcgBattleState.opponentHand[trainerIndex];
+        u8 task;
+
         for (u8 i = trainerIndex; i + 1 < gTcgBattleState.opponentHandCount; i++)
             gTcgBattleState.opponentHand[i] = gTcgBattleState.opponentHand[i + 1];
         gTcgBattleState.opponentHand[--gTcgBattleState.opponentHandCount] = 0;
 
         gBattlerControllerFuncs[battler] = BattleControllerDummy;
-        u8 task = CreateTask(Task_OpponentTrainerCard, 1);
+        task = CreateTask(Task_OpponentTrainerCard, 1);
         if (task >= NUM_TASKS || !gTasks[task].isActive || gTasks[task].func != Task_OpponentTrainerCard)
         {
             if (gTcgBattleState.opponentHandCount < 10)
@@ -728,8 +726,62 @@ static void OpponentHandleChooseAction(enum BattlerId battler)
         return;
     }
 
+    TcgTurn_SetBusy(FALSE);
     BtlController_EmitTwoReturnValues(battler, B_COMM_TO_ENGINE, B_ACTION_USE_MOVE, 0);
     BtlController_Complete(battler);
+}
+
+static void Task_TcgOpponentTurn(u8 taskId)
+{
+    s16 *data = gTasks[taskId].data;
+    enum BattlerId battler = data[0];
+
+    switch (data[1])
+    {
+    case 0:
+        if (TcgMessage_IsBusy())
+            return;
+        TcgTurn_Begin(B_SIDE_OPPONENT);
+        data[1] = 1;
+        break;
+    case 1:
+        if (TcgMessage_IsBusy())
+            return;
+        TcgOpponent_ContinueTurn(battler);
+        DestroyTask(taskId);
+        break;
+    }
+}
+
+static void OpponentHandleChooseAction(enum BattlerId battler)
+{
+    u8 task;
+
+    if (!TcgTurn_IsActiveSide(B_SIDE_OPPONENT))
+    {
+        OpponentSkipTcgTurn(battler);
+        return;
+    }
+
+    if (TcgTurn_IsBusy())
+    {
+        gBattlerControllerFuncs[battler] = OpponentHandleChooseAction;
+        return;
+    }
+
+    TcgTurn_SetBusy(TRUE);
+    TcgTurn_ShowBanner(B_SIDE_OPPONENT);
+    gBattlerControllerFuncs[battler] = BattleControllerDummy;
+    task = CreateTask(Task_TcgOpponentTurn, 1);
+    if (task >= NUM_TASKS || !gTasks[task].isActive || gTasks[task].func != Task_TcgOpponentTurn)
+    {
+        TcgMessage_Reset();
+        TcgTurn_SetBusy(FALSE);
+        OpponentSkipTcgTurn(battler);
+        return;
+    }
+    gTasks[task].data[0] = battler;
+    gTasks[task].data[1] = 0;
 }
 
 static void OpponentHandleChooseMove(enum BattlerId battler)

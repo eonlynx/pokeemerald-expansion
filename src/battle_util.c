@@ -30,6 +30,7 @@
 #include "test_runner.h"
 #include "tcg.h"
 #include "tcg_mon.h"
+#include "tcg_message.h"
 #include "tcg_battle_text.h"
 #include "trig.h"
 #include "trainer_slide.h"
@@ -96,7 +97,7 @@ static void Tcg_ShowStatusMessage(enum BattlerId battler, const u8 *suffix)
     ptr = StringCopy(line, nickname);
     ptr = StringCopy(ptr, suffix);
     *ptr = EOS;
-    BattlePutTextOnWindow(line, B_WIN_MSG);
+    TcgMessage_Show(B_WIN_MSG, line);
 }
 
 enum BattlerId GetBattlerAtPosition(enum BattlerPosition position)
@@ -641,7 +642,7 @@ void HandleAction_Switch(void)
         retreatPtr = StringCopy(retreatLine, retreatNickname);
         retreatPtr = StringCopy(retreatPtr, TCG_TEXT_RETREATED);
         *retreatPtr = EOS;
-        BattlePutTextOnWindow(retreatLine, B_WIN_MSG);
+        TcgMessage_Show(B_WIN_MSG, retreatLine);
 
         // Dark Dugtrio's Sinkhole: after the switch resolves, flip a coin and
         // deal 20 damage to the Pokémon that retreated on tails.
@@ -7922,7 +7923,7 @@ s32 ApplyModifiersAfterDmgRoll(struct DamageContext *ctx, s32 dmg)
             ptr = ConvertIntToDecimalStringN(ptr, heads, STR_CONV_MODE_LEFT_ALIGN, 1);
             ptr = StringCopy(ptr, TCG_TEXT_COIN_MULTI_SUFFIX);
             *ptr = EOS;
-            BattlePutTextOnWindow(line, B_WIN_ACTION_PROMPT);
+            TcgMessage_Show(B_WIN_ACTION_PROMPT, line);
             dmg = baseHit * heads;
         }
         break;

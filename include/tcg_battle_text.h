@@ -149,6 +149,10 @@
 #define TCG_TEXT_OPPONENT_BENCH_OUT         COMPOUND_STRING("The foe has no\nBenched {PKMN}!")
 
 // --- Intro strings (expanded by PrepareStringBattle) -------------------------
+#define TCG_TEXT_TURN_PLAYER_SUFFIX          COMPOUND_STRING("'s turn!")
+#define TCG_TEXT_TURN_OPPONENT               COMPOUND_STRING("The foe's turn!")
+#define TCG_TEXT_NO_ENERGY_AVAILABLE         COMPOUND_STRING("No Energy is available\nthis turn!")
+
 #define TCG_TEXT_INTRO_DRAW_TRAINER          COMPOUND_STRING("{B_PLAYER_NAME} and {B_TRAINER1_NAME}\ndrew 5 cards!\p")
 #define TCG_TEXT_INTRO_DRAW_WILD             COMPOUND_STRING("{B_PLAYER_NAME} drew 5 cards!\p")
 #define TCG_TEXT_INTRO_FIRST_PLAYER          COMPOUND_STRING("Coin flip: HEADS!\n{B_PLAYER_NAME} takes the 1st turn!\p")

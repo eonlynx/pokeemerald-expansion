@@ -33,6 +33,7 @@
 #include "international_string_util.h"
 #include "item.h"
 #include "tcg.h"
+#include "tcg_turn.h"
 #include "tcg_mon.h"
 #include "link.h"
 #include "link_rfu.h"
@@ -3893,6 +3894,21 @@ static void HandleTurnActionSelectionState(void)
     {
         enum BattlerId battler = gAiLogicData->reverseBattlerLogicOrder ? GetPartnerBattler(battlerIndex) : battlerIndex;
         enum BattlerPosition position = GetBattlerPosition(battler);
+
+        // TCG has one active side per engine round. The inactive side must
+        // pass without its controller being invoked; otherwise the player's
+        // menu and the opponent's asynchronous Trainer sequence can run at the
+        // same time.
+        if ((gBattleTypeFlags & BATTLE_TYPE_TCG)
+         && (gBattleCommunication[battler] == STATE_TURN_START_RECORD
+          || gBattleCommunication[battler] == STATE_BEFORE_ACTION_CHOSEN)
+         && !TcgTurn_IsActiveSide(GetBattlerSide(battler)))
+        {
+            gChosenActionByBattler[battler] = B_ACTION_NOTHING_FAINTED;
+            gBattleCommunication[battler] = STATE_WAIT_ACTION_CONFIRMED;
+            continue;
+        }
+
         switch (gBattleCommunication[battler])
         {
         case STATE_TURN_START_RECORD: // Recorded battle related action on start of every turn.

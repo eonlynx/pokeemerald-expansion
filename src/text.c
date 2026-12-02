@@ -367,6 +367,21 @@ void DeactivateAllTextPrinters(void)
     FreeFinishedTextPrinters();
 }
 
+void DeactivateTextPrinterOnWindow(u32 windowId)
+{
+    struct TextPrinter *currentPrinter = sFirstTextPrinter;
+
+    while (currentPrinter != NULL)
+    {
+        if (currentPrinter->printerTemplate.type == WINDOW_TEXT_PRINTER
+         && currentPrinter->printerTemplate.windowId == windowId)
+            currentPrinter->isInUse = FALSE;
+        currentPrinter = currentPrinter->nextPrinter;
+    }
+
+    FreeFinishedTextPrinters();
+}
+
 bool16 AddTextPrinterParameterized(u8 windowId, u8 fontId, const u8 *str, u8 x, u8 y, u8 speed, TextPrinterCallback callback)
 {
     struct TextPrinterTemplate printerTemplate;

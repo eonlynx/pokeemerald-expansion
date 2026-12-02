@@ -935,3 +935,108 @@ show the printed card number where Level used to be, display `ITEM`/`SUPPORTER`
 in the HP area for Trainer cards, and resolve Trainer item art through the
 shared `TcgCardIcon` atlas. `TcgHand`, `TcgField` and `TcgBattleState` remain the
 state owners.
+
+---
+
+## 10. Phase I refactor: turn, messages and Energy
+
+### 10.1 Emulator findings and root-cause audit
+
+The emulator pass exposed five coupled failure groups. They are not independent
+UI bugs: most of them come from the battle engine and the TCG layer owning the
+same turn at the same time, and from asynchronous text being scheduled without
+a synchronous owner.
+
+| Group | Observed failure | Root cause |
+|:--|:--|:--|
+| Turn/action concurrency | The opponent plays Professor Oak/Potion while the player is still choosing or sending out; some Trainer cards deadlock the duel. | `OpponentHandleChooseAction()` executes Trainer cards through `Task_OpponentTrainerCard()` during action selection. `HandleTurnActionSelectionState()` polls both battlers, so the player controller can still open a menu while the opponent task is running. There is no TCG turn lock. |
+| Battle text | Colored/garbled letters, text painted over old text and advanced too quickly. | `BattlePutTextOnWindow()` starts an asynchronous printer and keeps a pointer to the source. TCG tasks use stack buffers (`u8 line[...]`) and advance on frame counters instead of waiting for the printer/input. There is no per-window cancel/clear/palette owner. |
+| Energy | The first `ENERGY` choice reports "Energy was already attached this turn!". | `turnStarted`, `energyAttachedSide`, `energyAvailable` and `lastAttachedEnergyType` are reset in several places (`BeginTcgTurn`, `HandleEndTurnOrder`, `RunPokemonCheckup`, controller paths). Special turn endings can leave stale state and the active side can be polled with the previous side's Energy context. |
+| Intro/fade | The opening hand opens twice (hand, black, hand). The player's Pokémon is already visible before the Poké Ball throw. | The intro fade, party-menu fade and reshow each manipulate the palette fade. The reshow path creates a player monster sprite as soon as the menu closes, and `StartSendOutAnim()` removes it later, after it has been visible. |
+| Bench/PLAY | The bench healthbox is clipped; placing a Basic chooses slot 1 automatically with no message/sound/icon; `PLAY` ignores bench slots. | The bench is a pair of reused healthbox sprites with fixed 64-pixel halves and a manually filled 98-pixel rectangle. Placement uses `TcgField_FindBenchSlot()` with no slot-selection UI, and `Task_HandleFieldSelection()` only walks the two Active slots and skips empty bench slots. |
+| Trainer rules | Full Heal does nothing and stays in hand; PlusPower cannot choose a target; some effects leave the field dirty. | Targeting is duplicated between `battle_controller_player.c` and `tcg_trainer_cards.c`. `Tcg_FindFirstTrainerTarget()` returns `0xFF` on an unusable card and the caller silently returns the card to hand. There is no single `canUse`/`consume` contract, and some animation mappings do not restore the battle background/palettes. |
+| Summary/PC/HAND | Item-icon noise in DECK; stale Ability text; invisible Summary sprites in battle; white Trainer info panel; clipped SUPPORTER. | `CopyItemIconPicTo4x4Buffer()` writes 24x24 pixels into a 32x32 buffer without clearing the 0x200-byte destination. The Summary screen does not cancel old printers or redraw the Ability/Memo panels on every card switch. Battle Summary reuses `gMonSpritesGfxPtr` instead of freeing battle sprite gfx. The Trainer info branch paints the Ability window with a different background. `SUPPORTER` is drawn in the 24-pixel HP rectangle. |
+
+### 10.2 Reference findings (`poketcg` / `poketcg2-en`)
+
+- `poketcg2-en/src/engine/duel/effect_functions2.asm`
+  - `Potion_PlayerSelection`: Potion selects any damaged Pokémon in the
+    player's Play Area and no-ops cleanly when there is no damage.
+  - `SuperPotion_DamageEnergyCheck`: Super Potion requires both damage and an
+    attached Energy card; it discards one Energy when used.
+  - `FullHeal_StatusCheck`: Full Heal only checks the Active/Arena card and is
+    unusable when that card has no Special Condition.
+  - `PlusPowerEffect`: PlusPower attaches to `PLAY_AREA_ARENA` only. It is not a
+    free target-selection card. The project card text also says "Active
+    Pokémon's attack...".
+  - `Switch`, `Scoop Up`, `Mr. Fuji`, `Gust of Wind`, `Energy Removal`,
+    `Super Energy Removal` and `Devolution Spray` use the Play Area selection
+    screen for their own side or the opponent side as appropriate.
+- `poketcg2-en/src/engine/duel/effect_commands.asm` separates initial usability
+  checks (`EFFECTCMDTYPE_INITIAL_EFFECT_1/2`) from
+  `EFFECTCMDTYPE_REQUIRE_SELECTION`. The project needs the same split: a
+  `canUse` gate must run before the card leaves the hand.
+- FRLG's `HandleTurnActionSelectionState()` asks every battler for an action in
+  the same engine round. TCG therefore needs an explicit branch that auto-passes
+  the inactive side without invoking its controller.
+- `BattlePutTextOnWindow()` stores `currentChar` in the printer template; text
+  must outlive the call. A central message owner is required.
+- `CopyItemIconPicTo4x4Buffer()` copies three 0x60 strips into a 0x200 buffer,
+  leaving the rightmost 8 pixels of each row untouched unless the caller clears
+  the destination.
+
+### 10.3 Six-phase correction plan
+
+1. **Phase 1 - turn sequencing, message queue and Energy.** Add `TcgTurn` and
+   `TcgMessage`, auto-pass the inactive side in action selection, move opponent
+   Trainer execution into a blocking turn sequence, show turn banners, unify
+   Energy reset/generation/attachment.
+2. **Phase 2 - intro and Poké Ball.** One fade owner, phase-aware reshow, trainer
+   backsprite/empty field until the Ball opens, no duplicate hand open.
+3. **Phase 3 - bench, placement and PLAY.** Dedicated three-slot bench panel
+   with icons/HP/frame/selector; choose Bench 1/2/3 with message/sound; include
+   empty bench slots in PLAY with an error sound; fix action-menu clipping.
+4. **Phase 4 - 48 Trainer Cards.** Single rules table with target mode,
+   usability, effect, animation and consume policy, audited against
+   `poketcg`/`poketcg2-en` and adapted to the TCG Pocket rules in this project.
+5. **Phase 5 - Summary, PC and HAND.** Zero the item-icon buffer, fix Ability
+   clearing/printers, free battle sprite gfx before battle Summary, restore the
+   standard Trainer info background, move/clip SUPPORTER.
+6. **Phase 6 - documentation and regression.** Update `docs/tcg.md`, close the
+   phase log, run syntax-only checks and `git diff --check`, and record the
+   manual smoke-test matrix.
+
+### 10.4 Phase 1 closure
+
+Status: **completed**. Full ROM builds remain disabled for this round;
+verification is `-fsyntax-only` plus `git diff --check`.
+
+Implemented:
+
+- `src/tcg_turn.c` / `include/tcg_turn.h`: active side, busy lock, banner,
+  `TcgTurn_Begin`, `TcgTurn_End`, Energy reset and side toggle.
+- `src/tcg_message.c` / `include/tcg_message.h`: persistent per-window copy,
+  per-window printer cancellation, FRLG message palettes, sequential queue,
+  trailing page-wait stripping, A/timer advance and input cooldown.
+- `HandleTurnActionSelectionState` now auto-passes the inactive TCG side before
+  invoking its controller.
+- Opponent Trainer cards and the opponent action decision moved out of
+  `OpponentHandleChooseAction` into `Task_TcgOpponentTurn` /
+  `TcgOpponent_ContinueTurn`, protected by `TcgTurn_SetBusy`.
+- Player and opponent turn banners are emitted through `TcgMessage`.
+- `RunPokemonCheckup` no longer owns Energy/turn reset state; `TcgTurn_End`
+  owns it after checkup.
+- `BattlePutTextOnWindow` now acts as the low-level printer, while all TCG
+  dynamic battle messages go through `TcgMessage` (queue for played/results,
+  direct cancelled printer for prompts/errors).
+- Unusable Trainer targets now produce `This card cannot be used right now!`
+  instead of silently returning the card.
+
+Files: `battle_main.c`, `battle_end_turn.c`, `battle_controller_player.c`,
+`battle_controller_opponent.c`, `battle_util.c`, `tcg.c`, `tcg_field.c`,
+`text.c`, `battle_message.c`, plus the new turn/message modules.
+
+Verification: syntax-only passed for all touched files; `git diff --check`
+clean. Emulator verification remains pending for this phase.
+
+Commit: `68725ef2d3`.

@@ -14,6 +14,7 @@
 #include "constants/items.h"
 #include "constants/moves.h"
 #include "tcg.h"
+#include "tcg_turn.h"
 
 static enum BattlerId GetBattlerSideForMessage(enum BattleSide side)
 {
@@ -44,10 +45,7 @@ static bool32 HandleEndTurnOrder(enum BattlerId battler)
     RunPokemonCheckup();
 
     // TCG Pocket: the sides alternate turns. Each engine round is one side's turn.
-    gTcgBattleState.currentTurnSide ^= 1;
-    gTcgBattleState.turnStarted = FALSE;
-    gTcgBattleState.energyAvailable[B_SIDE_PLAYER] = FALSE;
-    gTcgBattleState.energyAvailable[B_SIDE_OPPONENT] = FALSE;
+    TcgTurn_End();
 
     for (enum BattlerId i = 0; i < gBattlersCount; i++)
         gBattlerByTurnOrder[i] = i;

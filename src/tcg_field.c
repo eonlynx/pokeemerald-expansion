@@ -1,6 +1,7 @@
 #include "global.h"
 #include "tcg.h"
 #include "tcg_field.h"
+#include "tcg_message.h"
 #include "battle.h"
 #include "battle_message.h"
 #include "pokemon.h"
@@ -140,9 +141,9 @@ bool8 TcgField_PlayBasic(u8 side, u16 cardId, u8 slot)
             gTcgBattleState.activeMonPlaced = TRUE;
         gPartiesCount[B_TRAINER_PLAYER] = TcgField_GetCount(side);
 
-        BattlePutTextOnWindow((slot == 0)
+        TcgMessage_Show(B_WIN_MSG, (slot == 0)
             ? TCG_TEXT_PLACED_ARENA_GENERIC
-            : TCG_TEXT_PLACED_GENERIC, B_WIN_MSG);
+            : TCG_TEXT_PLACED_GENERIC);
     }
 
     return TRUE;
@@ -227,7 +228,7 @@ bool8 TcgField_Evolve(u8 side, u8 slot, u16 cardId)
         ptr = StringCopy(ptr, info->name);
         *ptr++ = CHAR_EXCL_MARK;
         *ptr = EOS;
-        BattlePutTextOnWindow(line, B_WIN_MSG);
+        TcgMessage_Show(B_WIN_MSG, line);
     }
     return TRUE;
 }
