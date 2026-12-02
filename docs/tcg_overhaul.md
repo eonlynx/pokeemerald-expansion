@@ -1882,29 +1882,33 @@ closed build and found several stale claims and real effect mismatches.
 
 #### A. Icon audit (48 Trainer cards)
 
-Every Trainer now maps to a distinct, semantically chosen vanilla item icon.
-The icon set remains unique across the 48 Trainers (and across the two special
-Pokémon cards that use item icons).
+Every Trainer maps to a distinct icon from the free TCG item pockets. The icon
+set remains unique across the 48 Trainers and the two special Pokémon cards
+that use item icons, and it never overlaps an active FireRed Poké Ball, Key
+Item or legacy-item icon.
 
-Changed mappings:
+Final icon audit (Phase 9B): every Trainer icon now lives in an unused
+`POCKET_TCG_ITEMS` / `POCKET_TCG_SUPPORTERS` slot. No Trainer uses an active
+FireRed Poké Ball, Key Item or legacy Item pocket icon.
 
-| Card | Previous icon | New icon | Reason |
+| Card | Final icon | Pocket | Selection reason |
 |:--|:--|:--|:--|
-| Imakuni? | Focus Band | Teachy TV | Media/performer identity |
-| Professor Oak | Linking Cord | Poké Ball | Starter/Pokédex professor association |
-| Challenge! | Choice Band | Black Belt | Trainer challenge/fight |
-| Imposter Prof Oak | Odd Incense | Silph Scope | Disguise/reveal |
-| Sleep! | Flame Orb | Awakening | Sleep association |
-| Computer Error | Red Card | Card Key | Computer/access error |
-| Item Finder | Scope Lens | Dowsing Machine | Item detection |
-| Pokémon Trader | Cleanse Tag | Linking Cord | Trade/link |
-| Pokédex | Deep Sea Tooth | Town Map | Map/reference device |
-| Pokémon Breeder | Soothe Bell | Rare Candy | Direct evolution |
-| The Boss's Way | King's Rock | Dark Memory | Dark Evolution |
-| Master Receiver | Deep Sea Scale | Master Ball | Master Ball search |
-| Maintenance | Leftovers | Repeat Ball | Shuffle/reuse |
-| Nightly Garbage Run | Moomoo Milk | Relic Vase | Discard/relic |
-| The Rocket's Trap | Iron Ball | Net Ball | Trap/net |
+| Imakuni? | Focus Band | TCG Supporter | Performer headband |
+| Professor Oak | Cleanse Tag | TCG Supporter | Professor token |
+| Challenge! | Choice Band | TCG Item | Challenge/choice |
+| Imposter Prof Oak | Odd Incense | TCG Supporter | Disguise |
+| Sleep! | Moomoo Milk | TCG Item | Sleep aid |
+| Computer Error | Red Card | TCG Supporter | Error card |
+| Item Finder | Scope Lens | TCG Item | Detection lens |
+| Pokémon Trader | Linking Cord | TCG Supporter | Trade/link |
+| Pokédex | Deep Sea Tooth | TCG Item | Scan/reference |
+| Pokémon Breeder | Soothe Bell | TCG Item | Care/breeding |
+| The Boss's Way | King's Rock | TCG Item | Boss/king |
+| Master Receiver | Deep Sea Scale | TCG Item | Rare master item |
+| Maintenance | Leftovers | TCG Item | Reuse |
+| Nightly Garbage Run | Flame Orb | TCG Item | Incineration/relic |
+| The Rocket's Trap | Iron Ball | TCG Item | Trap weight |
+| All other 33 Trainers | unchanged TCG-pocket icons | TCG pockets | Already free and unique |
 
 The generator metadata (`tools/generate_tcg_data.py`) and the generated
 `src/data/tcg_cards.h` were updated together.
@@ -1997,3 +2001,69 @@ Real effect fixes:
     warnings in `pokemon_storage_system.c` remain.
 
 Commit: `d4319dd140`.
+
+### 10.13 Phase 9B closure — active-pocket icons and animation audit
+
+Status: **completed**.
+
+#### A. Active FireRed pockets vs free TCG pockets
+
+The active vanilla pockets are `POCKET_POKE_BALLS`, `POCKET_KEY_ITEMS`,
+`POCKET_ITEMS_LEG` (`POCKET_ITEMS`), `POCKET_BERRIES` and `POCKET_TM_HM`.
+`POCKET_TCG_ITEMS` and `POCKET_TCG_SUPPORTERS` are the free icon slots used by
+the TCG layer.
+
+The Phase 9A icon pass had moved several cards onto active Poké Balls, Key Items
+or legacy item pockets. Phase 9B replaced every one of those collisions:
+
+| Card | Active icon used in 9A | Final free icon | Final pocket |
+|:--|:--|:--|:--|
+| Imakuni? | Teachy TV (Key) | Focus Band | TCG Supporter |
+| Professor Oak | Poké Ball (Poké Ball) | Cleanse Tag | TCG Supporter |
+| Challenge! | Black Belt (Items) | Choice Band | TCG Item |
+| Imposter Prof Oak | Silph Scope (Key) | Odd Incense | TCG Supporter |
+| Sleep! | Awakening (Items) | Moomoo Milk | TCG Item |
+| Computer Error | Card Key (Key) | Red Card | TCG Supporter |
+| Item Finder | Dowsing Machine (Key) | Scope Lens | TCG Item |
+| Pokédex | Town Map (Key) | Deep Sea Tooth | TCG Item |
+| Pokémon Breeder | Rare Candy (Items) | Soothe Bell | TCG Item |
+| The Boss's Way | Dark Memory (Items) | King's Rock | TCG Item |
+| Master Receiver | Master Ball (Poké Ball) | Deep Sea Scale | TCG Item |
+| Maintenance | Repeat Ball (Poké Ball) | Leftovers | TCG Item |
+| Nightly Garbage Run | Relic Vase (Items) | Flame Orb | TCG Item |
+| The Rocket's Trap | Net Ball (Poké Ball) | Iron Ball | TCG Item |
+
+After this pass, **all 48 Trainer icons live in TCG pockets**, all 48 are
+unique, and no Trainer icon collides with an active FireRed Poké Ball, Key Item
+or legacy item. `tools/audit_tcg_data.py` now rejects any Trainer icon whose
+pocket is not `POCKET_TCG_ITEMS` or `POCKET_TCG_SUPPORTERS`.
+
+#### B. Animation audit
+
+- **Trainer cards:** all 48 use one of the eight safe general-animation
+  families (`ANIM_HEAL`, `ANIM_STAT`, `ANIM_ITEM`, `ANIM_RESTORE`,
+  `ANIM_SWITCH`, `ANIM_KNOCK`, `ANIM_PROTECT`, `ANIM_HIT`). The generic
+  animation table has no weather/terrain/form entries, so a Trainer animation
+  cannot set a weather state. The documented exception remains: icons are
+  1:1 unique, animations are grouped by effect category.
+- **Pokémon Powers:** passive Powers use `TcgSideHasPowerOnField`/damage and
+  retreat hooks only; they do not launch standalone animations. Manual and
+  on-play Powers use the same `TcgMessage`/field-refresh path and therefore
+  cannot leave a trainer animation BG behind.
+- **Moves:** every `moveId` referenced by a card was checked against
+  `moves_info.h`. The 394 attacks resolve through TCG card effects, including
+  the former weather/room animation IDs (`MOVE_SUNNY_DAY`, `MOVE_RAIN_DANCE`,
+  `MOVE_TRICK_ROOM`, `MOVE_WONDER_ROOM`, `MOVE_MAGIC_ROOM`, `MOVE_TELEPORT`,
+  `MOVE_FLY`, `MOVE_DIG`, `MOVE_DIVE`), whose vanilla effects are overridden
+  by the TCG effect data. No card relies on a vanilla weather/room effect;
+  battle animation cleanup still runs through the normal battle animation
+  controller.
+
+#### C. Verification
+
+- `python tools/validate_all_decks.py`: PASS.
+- `python tools/audit_tcg_data.py`: PASS, including the new active-pocket icon
+  guard.
+- Full build and final numbers are recorded in `docs/tcg.md` section 8.
+
+Commit: `TBD`.

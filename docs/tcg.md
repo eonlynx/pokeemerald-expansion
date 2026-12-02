@@ -363,10 +363,10 @@ overworld callback takes over.
 
 - `TcgCardIcon` uses one shared 15-color item palette and remaps each 24×24
   item icon into it.
-- The 48 Trainer cards use 48 distinct `equivItemId` icons, audited for
-  uniqueness and for semantic fit (for example Item Finder uses Dowsing
-  Machine, Pokédex uses Town Map, Pokémon Breeder uses Rare Candy, Master
-  Receiver uses Master Ball).
+- The 48 Trainer cards use 48 distinct `equivItemId` icons, all from the free
+  `POCKET_TCG_ITEMS` / `POCKET_TCG_SUPPORTERS` pockets. No Trainer uses an
+  active FireRed Poké Ball, Key Item or legacy Item pocket icon, so the TCG
+  card presentation never duplicates the real bag icons.
 - **Animation exception:** icons are 1:1 unique, but Trainer animations are
   grouped into the eight safe general-animation families (heal, stat, item,
   restore, switch, knock, protect, hit). Weather/terrain/form animations are
@@ -438,9 +438,10 @@ remain as `No` with Low/Medium priority.
 
 The last audit corrected these concrete content issues:
 
-- Trainer icons now use 48 distinct, semantically chosen `equivItemId` values
-  (Dowsing Machine for Item Finder, Town Map for Pokédex, Rare Candy for
-  Pokémon Breeder, Master Ball for Master Receiver, etc.).
+- Trainer icons now use 48 distinct values, all from the free
+  `POCKET_TCG_ITEMS`/`POCKET_TCG_SUPPORTERS` pockets. No Trainer icon may be an
+  active FireRed Poké Ball, Key Item or legacy Item pocket icon. `audit_tcg_data.py`
+  enforces this pocket restriction and the 1:1 uniqueness rule.
 - Trainer animations are explicitly grouped by the eight safe general-animation
   families. This is the documented exception to icon/animation uniqueness;
   weather/terrain/form animations remain banned.

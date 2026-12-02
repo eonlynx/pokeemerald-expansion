@@ -25,6 +25,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 from tcg_species_fallback import FALLBACK, STAGE_TO_CARD_TYPE
 
 CARDS = ROOT / "src/data/tcg_cards.h"
+ITEMS = ROOT / "src/data/items.h"
 MOVES = ROOT / "src/data/moves_info.h"
 TRAINERS = ROOT / "src/data/trainers_frlg.h"
 VARIANTS = ROOT / "src/data/trainer_variant_decks.h"
@@ -96,6 +97,16 @@ def parse_cards():
     return cards
 
 
+def parse_item_pockets():
+    text = ITEMS.read_text(encoding="utf-8")
+    pockets = {}
+    for m in re.finditer(r"\[(ITEM_[A-Z0-9_]+)\] =\s*\{(.*?)\n    \},", text, re.S):
+        pocket = re.search(r"\.pocket = (POCKET_[A-Z_]+)", m.group(2))
+        if pocket:
+            pockets[m.group(1)] = pocket.group(1)
+    return pockets
+
+
 def parse_moves():
     text = MOVES.read_text(encoding="utf-8")
     moves = {}
@@ -140,7 +151,7 @@ def parse_decks():
     return decks, trainer_map
 
 
-def check_cards(cards):
+def check_cards(cards, item_pockets):
     if len(cards) != 463:
         error(f"Expected 463 cards, found {len(cards)}")
     by_set = defaultdict(list)
@@ -172,6 +183,9 @@ def check_cards(cards):
             continue
         if item in trainer_items:
             error(f"Trainer {cid} reuses icon {item} from Trainer {trainer_items[item]}")
+        pocket = item_pockets.get(item)
+        if pocket not in (None, "POCKET_TCG_ITEMS", "POCKET_TCG_SUPPORTERS"):
+            error(f"Trainer {cid} uses active FireRed pocket icon {item} ({pocket})")
         trainer_items[item] = cid
     if trainer_count != 48:
         error(f"Expected 48 Trainer cards, found {trainer_count}")
@@ -316,11 +330,12 @@ def check_trainer_decks(cards, trainers, decks, trainer_map):
 
 def main():
     cards = parse_cards()
+    item_pockets = parse_item_pockets()
     moves = parse_moves()
     trainers = parse_trainers()
     decks, trainer_map = parse_decks()
 
-    check_cards(cards)
+    check_cards(cards, item_pockets)
     check_moves(cards, moves)
     check_species_coverage(cards, trainers)
     check_surrogates(cards)

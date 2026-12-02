@@ -29,11 +29,11 @@ TRAINER_CARD_META = {
         'Discard 1 Energy\nto heal 40 HP\nfrom your Pokémon.'
     ),
     'ImakuniCard': (
-        'Imakuni?', 'ITEM_TEACHY_TV', 'CARD_TYPE_TRAINER_SUPPORTER',
+        'Imakuni?', 'ITEM_FOCUS_BAND', 'CARD_TYPE_TRAINER_SUPPORTER',
         'Confuses your own\nActive Pokémon.\nPlay with care!'
     ),
     'ProfessorOak': (
-        'Professor Oak', 'ITEM_POKE_BALL', 'CARD_TYPE_TRAINER_SUPPORTER',
+        'Professor Oak', 'ITEM_CLEANSE_TAG', 'CARD_TYPE_TRAINER_SUPPORTER',
         'Discard your hand\nand draw up to 5\ncards from deck.'
     ),
     'FossilExcavation': (
@@ -65,11 +65,11 @@ TRAINER_CARD_META = {
         'Devolve 1 evolved\nPokémon and cure\nits conditions.'
     ),
     'ItemFinder': (
-        'Item Finder', 'ITEM_DOWSING_MACHINE', 'CARD_TYPE_TRAINER_ITEM',
+        'Item Finder', 'ITEM_SCOPE_LENS', 'CARD_TYPE_TRAINER_ITEM',
         'Discard 2 cards\nto recover 1 Item\nfrom discard.'
     ),
     'Challenge': (
-        'Challenge!', 'ITEM_BLACK_BELT', 'CARD_TYPE_TRAINER_ITEM',
+        'Challenge!', 'ITEM_CHOICE_BAND', 'CARD_TYPE_TRAINER_ITEM',
         'Ask foe to accept.\nIf declined, draw\n2 cards.'
     ),
     'MoonStone': (
@@ -97,15 +97,15 @@ TRAINER_CARD_META = {
         'Discard 1 card.\nFoe shuffles hand\nand draws 4.'
     ),
     'ImposterProfessorOak': (
-        'Imposter Prof Oak', 'ITEM_SILPH_SCOPE', 'CARD_TYPE_TRAINER_SUPPORTER',
+        'Imposter Prof Oak', 'ITEM_ODD_INCENSE', 'CARD_TYPE_TRAINER_SUPPORTER',
         'Foe shuffles hand\ninto deck and\ndraws 5.'
     ),
     'Sleep': (
-        'Sleep!', 'ITEM_AWAKENING', 'CARD_TYPE_TRAINER_ITEM',
+        'Sleep!', 'ITEM_MOOMOO_MILK', 'CARD_TYPE_TRAINER_ITEM',
         'Flip a coin.\nIf heads, foe is\nnow Asleep.'
     ),
     'ComputerError': (
-        'Computer Error', 'ITEM_CARD_KEY', 'CARD_TYPE_TRAINER_SUPPORTER',
+        'Computer Error', 'ITEM_RED_CARD', 'CARD_TYPE_TRAINER_SUPPORTER',
         'Both players draw\n5 cards; turn\nends after.'
     ),
     'ComputerSearch': (
@@ -145,7 +145,7 @@ TRAINER_CARD_META = {
         'Put 1 Evolution\ncard from discard\non top of deck.'
     ),
     'Pokedex': (
-        'Pokédex', 'ITEM_TOWN_MAP', 'CARD_TYPE_TRAINER_ITEM',
+        'Pokédex', 'ITEM_DEEP_SEA_TOOTH', 'CARD_TYPE_TRAINER_ITEM',
         'Look at top 5\ncards of deck and\nrearrange them.'
     ),
     'PokemonCenter': (
@@ -153,7 +153,7 @@ TRAINER_CARD_META = {
         'Heal all HP from\nyour Pokémon and\ndiscard Energy.'
     ),
     'PokemonBreeder': (
-        'Pokémon Breeder', 'ITEM_RARE_CANDY', 'CARD_TYPE_TRAINER_SUPPORTER',
+        'Pokémon Breeder', 'ITEM_SOOTHE_BELL', 'CARD_TYPE_TRAINER_SUPPORTER',
         'Evolve a Basic\nPokémon directly\nto Stage 2.'
     ),
     'PokemonFlute': (
@@ -161,7 +161,7 @@ TRAINER_CARD_META = {
         'Put 1 Basic from\nfoe discard onto\nfoe\'s Bench.'
     ),
     'TheBosssWay': (
-        'The Boss\'s Way', 'ITEM_DARK_MEMORY', 'CARD_TYPE_TRAINER_ITEM',
+        'The Boss\'s Way', 'ITEM_KINGS_ROCK', 'CARD_TYPE_TRAINER_ITEM',
         'Search deck for\n1 Dark Evolution\ncard to hand.'
     ),
     'GoopGasAttack': (
@@ -181,7 +181,7 @@ TRAINER_CARD_META = {
         'Search your deck\nfor 1 Evolution\nPokémon card.'
     ),
     'MasterBall': (
-        'Master Receiver', 'ITEM_MASTER_BALL', 'CARD_TYPE_TRAINER_ITEM',
+        'Master Receiver', 'ITEM_DEEP_SEA_SCALE', 'CARD_TYPE_TRAINER_ITEM',
         'Look at top 7\ndeck cards; take\n1 Pokémon found.'
     ),
     'Lass': (
@@ -189,7 +189,7 @@ TRAINER_CARD_META = {
         'Both players\nshuffle Trainer\ncards into deck.'
     ),
     'Maintenance': (
-        'Maintenance', 'ITEM_REPEAT_BALL', 'CARD_TYPE_TRAINER_ITEM',
+        'Maintenance', 'ITEM_LEFTOVERS', 'CARD_TYPE_TRAINER_ITEM',
         'Shuffle 2 cards\nfrom hand to deck\nand draw 1 card.'
     ),
     'Pokeball': (
@@ -197,7 +197,7 @@ TRAINER_CARD_META = {
         'Flip a coin.\nIf heads, draw 1\nBasic from deck.'
     ),
     'NightlyGarbageRun': (
-        'Nightly Garbage Run', 'ITEM_RELIC_VASE', 'CARD_TYPE_TRAINER_ITEM',
+        'Nightly Garbage Run', 'ITEM_FLAME_ORB', 'CARD_TYPE_TRAINER_ITEM',
         'Shuffle up to 3\ndiscarded Pokémon\ninto your deck.'
     ),
     'Recycle': (
@@ -213,7 +213,7 @@ TRAINER_CARD_META = {
         'Draw 2 cards from\nyour deck into\nyour hand.'
     ),
     'TheRocketsTrap': (
-        'The Rocket\'s Trap', 'ITEM_NET_BALL', 'CARD_TYPE_TRAINER_ITEM',
+        'The Rocket\'s Trap', 'ITEM_IRON_BALL', 'CARD_TYPE_TRAINER_ITEM',
         'Flip a coin.\nIf heads, shuffle\n3 foe hand cards.'
     ),
     'EnergyRemoval': (
