@@ -606,10 +606,10 @@ void HandleAction_Switch(void)
     {
         u8 retreatCost = GetTcgPlayerRetreatCost();
         if (retreatCost > 0)
-        {
             DiscardEnergyFromSlot(B_SIDE_PLAYER, 0, retreatCost);
-            gTcgBattleState.retreatedThisTurn = TRUE;
-        }
+        // TCG Pocket allows only one retreat per turn, even when the retreat
+        // cost is zero.
+        gTcgBattleState.retreatedThisTurn = TRUE;
 
         // Dark Dugtrio's Sinkhole: after the switch resolves, flip a coin and
         // deal 20 damage to the Pokémon that retreated on tails.

@@ -39,6 +39,7 @@
 #include "main.h"
 #include "malloc.h"
 #include "m4a.h"
+#include "overworld.h"
 #include "palette.h"
 #include "party_menu.h"
 #include "pokeball.h"
@@ -472,6 +473,15 @@ const u8 *const gStatusConditionStringsTable[][2] =
 
 void CB2_InitBattle(void)
 {
+    // TCG Pocket is a single-player 1v1 adaptation. Link and recorded battles
+    // still use the vanilla party/RPG protocol, so entering them from the TCG
+    // UI would corrupt the card state. Fail closed back to the field.
+    if (gBattleTypeFlags & (BATTLE_TYPE_LINK | BATTLE_TYPE_RECORDED_LINK | BATTLE_TYPE_RECORDED))
+    {
+        SetMainCallback2(CB2_ReturnToField);
+        return;
+    }
+
     if (!(gBattleTypeFlags & BATTLE_TYPE_RECORDED))
         MoveSaveBlocks_ResetHeap();
     AllocateBattleResources();

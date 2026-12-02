@@ -198,7 +198,7 @@ bool8 TcgField_Evolve(u8 side, u8 slot, u16 cardId)
     CreateTempMonFromCardId(mon, cardId);
     TcgPushFieldCard(side, slot, cardId);
     newMaxHp = GetMonData(mon, MON_DATA_MAX_HP);
-    newHp = (newMaxHp > damage) ? (newMaxHp - damage) : 10;
+    newHp = (newMaxHp > damage) ? (newMaxHp - damage) : 0;
     SetMonData(mon, MON_DATA_HP, &newHp);
     SetMonData(mon, MON_DATA_STATUS, &zeroStatus);
 
@@ -209,5 +209,7 @@ bool8 TcgField_Evolve(u8 side, u8 slot, u16 cardId)
     }
 
     TcgField_SyncSlotFromMon(side, slot);
+    if (newHp == 0)
+        Tcg_ResolveFaints(FALSE);
     return TRUE;
 }

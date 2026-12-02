@@ -63,16 +63,23 @@ static void DrawCardsToPlayerHand(u8 count)
     }
 }
 
-static void DrawSpecificCardToPlayerHand(bool8 basicOnly, bool8 pokemonOnly, bool8 trainerOnly)
+static bool8 DrawSpecificCardFromTopToPlayerHand(u8 topCount, bool8 basicOnly, bool8 pokemonOnly, bool8 trainerOnly)
 {
-    for (u32 i = 0; i < gTcgBattleState.playerDeckRemainingCount; i++)
+    u32 searchCount = topCount;
+    u32 i;
+
+    if (searchCount > gTcgBattleState.playerDeckRemainingCount)
+        searchCount = gTcgBattleState.playerDeckRemainingCount;
+
+    for (i = 0; i < searchCount; i++)
     {
         u16 cid = gTcgBattleState.playerDeckRemaining[i];
         const struct TcgCardInfo *info = GetTcgCardInfo(cid);
+        bool8 match = TRUE;
+
         if (!info)
             continue;
 
-        bool8 match = TRUE;
         if (basicOnly && (info->cardType != CARD_TYPE_POKEMON_BASIC || info->species == SPECIES_NONE || cid == CARD_MYSTERIOUS_FOSSIL))
             match = FALSE;
         if (pokemonOnly && info->species == SPECIES_NONE)
@@ -87,10 +94,56 @@ static void DrawSpecificCardToPlayerHand(bool8 basicOnly, bool8 pokemonOnly, boo
             gTcgBattleState.playerDeckRemaining[gTcgBattleState.playerDeckRemainingCount - 1] = 0;
             gTcgBattleState.playerDeckRemainingCount--;
             TcgHand_AddCard(cid);
-            return;
+            return TRUE;
         }
     }
-    DrawCardsToPlayerHand(1);
+    return FALSE;
+}
+
+static void DrawSpecificCardToPlayerHand(bool8 basicOnly, bool8 pokemonOnly, bool8 trainerOnly)
+{
+    if (!DrawSpecificCardFromTopToPlayerHand(DECK_SIZE, basicOnly, pokemonOnly, trainerOnly))
+        DrawCardsToPlayerHand(1);
+}
+
+static void ShufflePlayerDeckRemaining(void);
+
+static bool8 TradePokemonCardWithDeck(void)
+{
+    for (u32 i = 0; i < TcgHand_GetCount(); i++)
+    {
+        u16 handCard = TcgHand_GetCard(i);
+        const struct TcgCardInfo *handInfo = GetTcgCardInfo(handCard);
+
+        if (handInfo == NULL || handInfo->species == SPECIES_NONE)
+            continue;
+
+        TcgHand_RemoveAt(i);
+        if (!DrawSpecificCardFromTopToPlayerHand(DECK_SIZE, FALSE, TRUE, FALSE))
+        {
+            TcgHand_AddCard(handCard);
+            return FALSE;
+        }
+
+        // The traded card goes into the deck, then the deck is shuffled.
+        if (gTcgBattleState.playerDeckRemainingCount < DECK_SIZE)
+            gTcgBattleState.playerDeckRemaining[gTcgBattleState.playerDeckRemainingCount++] = handCard;
+        ShufflePlayerDeckRemaining();
+        return TRUE;
+    }
+
+    return FALSE;
+}
+
+static void ShufflePlayerDeckRemaining(void)
+{
+    for (u32 i = gTcgBattleState.playerDeckRemainingCount; i > 1; i--)
+    {
+        u32 j = Random() % i;
+        u16 tmp = gTcgBattleState.playerDeckRemaining[i - 1];
+        gTcgBattleState.playerDeckRemaining[i - 1] = gTcgBattleState.playerDeckRemaining[j];
+        gTcgBattleState.playerDeckRemaining[j] = tmp;
+    }
 }
 
 static bool8 DrawEvolutionCardToPlayerHand(bool8 colorlessOnly, bool8 pokemonOnly)
@@ -896,10 +949,17 @@ bool8 ExecuteTrainerCardEffect(u16 cardId, u8 battler, u8 targetSlot)
         break;
 
     case CARD_MASTER_BALL:
-    case CARD_POKEMON_TRADER:
-        DrawSpecificCardToPlayerHand(FALSE, TRUE, FALSE);
+        // Look at the top 7 cards, take a Pokémon, then shuffle.
+        DrawSpecificCardFromTopToPlayerHand(7, FALSE, TRUE, FALSE);
+        ShufflePlayerDeckRemaining();
         PlaySE(SE_SELECT);
         success = TRUE;
+        break;
+
+    case CARD_POKEMON_TRADER:
+        success = TradePokemonCardWithDeck();
+        if (success)
+            PlaySE(SE_SELECT);
         break;
 
     case CARD_BILLS_PC:

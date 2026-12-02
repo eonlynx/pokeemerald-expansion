@@ -231,6 +231,63 @@ bool8 ValidateDeck(const struct TcgDeck *deck)
         }
     }
 
+    // Condition 5: Evolution integrity. A Stage 1 needs its Basic pre-evolution
+    // in the deck; a Stage 2 needs a Stage 1 of the required species and that
+    // Stage 1's Basic. This mirrors tools/validate_all_decks.py.
+    for (u32 i = 0; i < DECK_SIZE; i++)
+    {
+        const struct TcgCardInfo *info = GetTcgCardInfo(deck->cards[i]);
+        bool8 hasBasic = FALSE;
+        bool8 hasStage1 = FALSE;
+
+        if (info == NULL)
+            continue;
+
+        if (info->cardType == CARD_TYPE_POKEMON_STAGE1)
+        {
+            for (u32 j = 0; j < DECK_SIZE; j++)
+            {
+                const struct TcgCardInfo *preInfo = GetTcgCardInfo(deck->cards[j]);
+                if (preInfo != NULL
+                 && preInfo->cardType == CARD_TYPE_POKEMON_BASIC
+                 && preInfo->species == info->preEvoSpecies)
+                {
+                    hasBasic = TRUE;
+                    break;
+                }
+            }
+            if (!hasBasic)
+                return FALSE;
+        }
+        else if (info->cardType == CARD_TYPE_POKEMON_STAGE2)
+        {
+            for (u32 j = 0; j < DECK_SIZE; j++)
+            {
+                const struct TcgCardInfo *stage1Info = GetTcgCardInfo(deck->cards[j]);
+                if (stage1Info == NULL
+                 || stage1Info->cardType != CARD_TYPE_POKEMON_STAGE1
+                 || stage1Info->species != info->preEvoSpecies)
+                    continue;
+
+                hasStage1 = TRUE;
+                for (u32 k = 0; k < DECK_SIZE; k++)
+                {
+                    const struct TcgCardInfo *basicInfo = GetTcgCardInfo(deck->cards[k]);
+                    if (basicInfo != NULL
+                     && basicInfo->cardType == CARD_TYPE_POKEMON_BASIC
+                     && basicInfo->species == stage1Info->preEvoSpecies)
+                    {
+                        hasBasic = TRUE;
+                        break;
+                    }
+                }
+                break;
+            }
+            if (!hasStage1 || !hasBasic)
+                return FALSE;
+        }
+    }
+
     return TRUE;
 }
 
@@ -1723,7 +1780,7 @@ static void TcgApplyCardPreservingDamage(struct Pokemon *mon, u16 cardId)
     CreateTempMonFromCardId(mon, cardId);
 
     u16 newMaxHp = GetMonData(mon, MON_DATA_MAX_HP);
-    u16 newHp = (newMaxHp > damage) ? (newMaxHp - damage) : 10;
+    u16 newHp = (newMaxHp > damage) ? (newMaxHp - damage) : 0;
     SetMonData(mon, MON_DATA_HP, &newHp);
     u32 zeroStatus = 0;
     SetMonData(mon, MON_DATA_STATUS, &zeroStatus);

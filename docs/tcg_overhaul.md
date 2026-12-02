@@ -5,7 +5,7 @@ implementation into a stable, explicit, testable engine. It is updated in every
 phase commit. `docs/tcg.md` remains the original technical specification and is
 updated once, at the end of the overhaul, when the architecture is final.
 
-Last updated: Phase E.
+Last updated: Phase F.
 
 ---
 
@@ -82,12 +82,12 @@ Last updated: Phase E.
 | B | Decouple `TcgHand`/`TcgField` from `gParties` | ✅ Completed | `b9d1709073` |
 | C | Explicit opening Active flow | ✅ Completed | `90b051c3a2` |
 | D | Centralized card→Pokémon HP/status contract + TCG-only faints/prizes | ✅ Completed | `737871a169` |
-| E | Visual replacement audit + icon/palette budget | ✅ Completed | This commit (hash backfilled at the start of Phase F) |
-| F | Rules/state/effects audit vs `poketcg`/`poketcg2-en` | ⏳ Pending | — |
+| E | Visual replacement audit + icon/palette budget | ✅ Completed | `cc5aacb538` |
+| F | Rules/state/effects audit vs `poketcg`/`poketcg2-en` | ✅ Completed | This commit (hash backfilled at the start of Phase G) |
 | G | Legacy cleanup, script cleanup, battle text audit, warnings, final docs | ⏳ Pending | — |
 
-> A Git commit cannot contain its own hash. Phase E's hash is recorded in the
-> Phase F documentation commit, and every later phase follows the same rule.
+> A Git commit cannot contain its own hash. Phase F's hash is recorded in the
+> Phase G documentation commit, and every later phase follows the same rule.
 
 ---
 
@@ -303,7 +303,7 @@ direct Trainer/Power damage.
 - `git diff --check` clean.
 - No full build, per the no-build rule.
 
-### 3.5. Phase E - Visual replacement, shared icon atlas and UI hardening (this commit)
+### 3.5. Phase E - Visual replacement, shared icon atlas and UI hardening (`cc5aacb538`)
 
 **Goal:** Remove the remaining TCG view/palette hazards: real item icons in
 HAND/DECK/Bag, a bounded OBJ palette budget, no dangling sprite templates, and
@@ -384,6 +384,95 @@ fail-closed UI task creation.
   `battle_gfx_sfx_util.c`, `reshow_battle_screen.c`, `tcg_hand_ui.c`,
   `battle_main.c`, `battle_controller_player.c` and
   `pokemon_summary_screen.c`: no errors.
+- `battle_main.c` only emits the known charmap substitute-macro warnings.
+- `git diff --check` clean.
+- No full build, per the no-build rule.
+
+### 3.6. Phase F - Rules, state machine, effects and deck validation (this commit)
+
+**Goal:** Audit the TCG Pocket rules against `docs/tcg.md`, `poketcg/` and
+`poketcg2-en/`, fix runtime discrepancies, and close the Phase F risk items
+without importing vanilla RPG behavior.
+
+**Rules confirmed first (from `docs/tcg.md` and the TCG Pocket filter):**
+- 20-card decks, 1 automatic Energy per turn, no Energy cards in the deck.
+- The player going first gets no Energy and cannot attack on turn 1.
+- 3 Bench slots; 3 Prize Points (card-specific values; trainer battles use the
+  documented asymmetric target).
+- No deck-out loss; hand limit 10.
+- Max 2 copies per card and per species; at least 1 real Basic (Fossils and
+  Clefairy Doll do not count).
+- One Supporter per turn.
+- Poison 10, Burn 20 + 50% cure, Sleep 50% wake, Paralysis one turn, Confusion
+  50% attack failure with no recoil; Bench immune to Special Conditions.
+- Evolution one stage at a time, not on either first turn, not on the turn the
+  Basic was played; damage counters stay, Energy stays on the slot, status is
+  cured. Retreat cures status and costs Energy; one retreat per turn.
+
+**Audit findings and corrections**
+- **Deck validation (D-12):** `ValidateDeck()` now enforces evolution integrity:
+  Stage 1 needs a Basic with its `preEvoSpecies`; Stage 2 needs a Stage 1 of its
+  `preEvoSpecies` and that Stage 1's Basic. This mirrors
+  `tools/validate_all_decks.py`.
+- **D-23 (zero holes):** re-audited; the existing `totalCards == DECK_SIZE`
+  check already rejects zero gaps because it counts only non-zero slots. No code
+  change was needed; the risk is closed as a false positive.
+- **Retreat limit:** `HandleAction_Switch()` now sets `retreatedThisTurn = TRUE`
+  even when the retreat cost is zero. Previously a zero-cost retreat could be
+  repeated in the same turn.
+- **Evolution KO:** `TcgField_Evolve()` now sets HP to 0 when accumulated damage
+  is greater than or equal to the new card's max HP, instead of leaving an
+  artificial 10 HP. It immediately runs `Tcg_ResolveFaints(FALSE)` so the KO,
+  prizes and Bench promotion resolve before the hand UI closes.
+- **Devolution KO:** `TcgApplyCardPreservingDamage()` uses the same 0-HP clamp;
+  the existing direct-faint resolver handles the resulting KO.
+- **Master Ball:** now looks only at the top 7 cards, takes a Pokémon and
+  shuffles the remaining deck. It no longer searches the entire deck.
+- **Pokémon Trader:** now actually trades: it removes a Pokémon card from the
+  hand, searches the deck for a Pokémon, puts the hand card into the deck and
+  shuffles. If there is no Pokémon in hand or deck, the card is returned.
+- **Link/recorded TCG (D-16):** `CB2_InitBattle()` now fails closed back to the
+  field for `BATTLE_TYPE_LINK`, `BATTLE_TYPE_RECORDED_LINK` and
+  `BATTLE_TYPE_RECORDED`. These protocols still use the vanilla party/RPG
+  format and must not enter the card battle state.
+- **Level/EXP reads (D-17):** audited. Card mons keep `MON_DATA_LEVEL == 1`;
+  `CalculateMonStatsCont()` already returns early for card mons, so the card ID
+  stored in EXP cannot be interpreted as experience. Other `GetLevelFromMonExp`
+  users are vanilla-only paths.
+- **Party counts (D-20):** auditioned `gPartiesCount` writers. Initial trainer
+  parties, Revive/Max Revive, faint promotion and field placement keep the
+  player/opponent counts consistent; no change was required.
+- **Turn/Energy:** confirmed the first-turn Energy suppression condition,
+  first-player attack lock, one attach per turn, automatic opponent attach,
+  opening-hand Basic guarantee and no deck-out behavior.
+- **Status/Checkup:** confirmed Poison 10, Burn 20 + cure coin, Sleep 50% wake
+  (TCG sleep bypasses vanilla sleep counters), Paralysis full attack/retreat
+  block for one turn, Confusion 50% failure without recoil, and Bench immunity.
+- **Damage:** confirmed TCG damage uses the card's flat damage and returns
+  before vanilla type/stat/ability/item modifiers; weakness is flat +20 only on
+  the Active, and Bench damage is unmodified.
+- **Trainer/Power audit:** all 48 Trainer cards still have player and opponent
+  dispatchers; Supporter 1/turn and Hay Fever are enforced. All 60 Power IDs have
+  an implementation. Remaining approximations are recorded below.
+
+**Remaining known approximations (kept explicit)**
+- Pokémon Trader now performs a real hand/deck trade and shuffle, but selects
+  the first Pokémon in hand automatically instead of opening a hand picker.
+- Pokédex still draws instead of reordering the top 5.
+- Challenge still draws 2 instead of the optional Bench-fill mode.
+- Computer Error keeps the simplified simultaneous draw presentation.
+- A Trainer card whose effect resolves with no effect is currently returned to
+  hand instead of being discarded. Blocked/cancelled plays correctly stay in
+  hand; this conservative behavior avoids accidental card loss but is not a
+  perfect discard-on-resolution rule.
+- Some Power targets are auto-selected; Puppet Master remains player-side only.
+- Trainer animations are generic battle animations chosen for visual fit.
+- The 2-copy limit follows the documented per-card/per-species rule, which is
+  slightly stricter than a raw per-card-name interpretation.
+
+**Verification**
+- `arm-none-eabi-gcc -fsyntax-only` on `tcg.c`, `tcg_field.c`,
+  `tcg_trainer_cards.c`, `battle_util.c` and `battle_main.c`: no errors.
 - `battle_main.c` only emits the known charmap substitute-macro warnings.
 - `git diff --check` clean.
 - No full build, per the no-build rule.
@@ -528,18 +617,18 @@ debts, not forgotten work. The register currently has 26 entries (`D-1` through
 | D-9 | `TcgCardIcon` has only six item-palette slots and a nearest-palette fallback that can return palette 0. PC/Bag still use separate item-icon paths. | Wrong item colors, OBJ palette exhaustion, VRAM corruption in 20-card decks. | **E ✅ Completed** | Use the shared quantized atlas for HAND/PC, keep Bag per-visible-slot palettes bounded, and fail closed when no palette slot is available. |
 | D-10 | `TcgHandUi_OpenInternal` ignores `CreateTask` failure; `TcgHandUi_OpenSummary` destroys the task and can fail to recreate it on return. | Hand UI never runs or cannot reopen after Summary. | **E ✅ Completed** | Checked task creation with a recoverable close path and a deterministic Summary return. |
 | D-11 | Start Menu has no `HAND` entry; `MENU_ACTION_POKEMON` calls `ShowDeckStorageSystem` and is already labeled "DECK". | No TCG spec requires a Start Menu hand; label and destination already agree. | **E ✅ Completed** | Entry-point audit confirmed Battle/opening HAND use `TcgHandUi`, Start Menu DECK opens the adapted PC deck view, and no vanilla party view is used as HAND/DECK. |
-| D-12 | `ValidateDeck()` checks size, Basic, quantities and species copies but not orphan evolutions (Stage 1 without its Basic, Stage 2 without its Stage 1). | Invalid decks can be set current and become unplayable. | **F** | Add evolution-line validation matching `tools/validate_all_decks.py` and keep the runtime/data validators in sync. |
+| D-12 | `ValidateDeck()` checks size, Basic, quantities and species copies but not orphan evolutions (Stage 1 without its Basic, Stage 2 without its Stage 1). | Invalid decks can be set current and become unplayable. | **F ✅ Completed** | Add evolution-line validation matching `tools/validate_all_decks.py` and keep the runtime/data validators in sync. |
 | D-13 | `EnsureStarterDeckCardsInBag()` deletes every `itemId <= 25` from `POCKET_ITEMS_LEG` on every call. | Destroys legitimate legacy items and is not idempotent by save version. | **G** | Gate the migration behind a one-time save flag and delete only known obsolete starter entries, never a raw ID range. |
 | D-14 | 18 map scripts still contain `double_battle` macros. | Scripts request doubles before `TcgBattle_NormalizeFormat()` neutralizes them. | **G** | Remove/replace the macros and add a data check that no TCG map script requests doubles. |
 | D-15 | `docs/tcg.md` still documents the hand as `party_menu.c`, `TAG_PARTY_ITEM_ICON`, `LoadTcgHandIconPalettes` and `WAIT_FOR_INITIAL_MON`. | Documentation contradicts the shipped architecture. | **G** | Rewrite the affected sections after Phase F; keep this living document as the phase tracker until then. |
-| D-16 | `TcgBattle_NormalizeFormat()` skips link/recorded battles; TCG link behavior is undefined and can still use vanilla faint/party logic. | Link/recorded TCG battles can diverge from 1v1 TCG rules. | **F** | Decide and document link support; either normalize a dedicated TCG link path or reject TCG link battles explicitly. |
-| D-17 | `CreateMon(..., level 1, ...)` computes vanilla stats, then `SetMonCardId` writes the card ID into EXP; `GetLevelFromMonExp` interprets that ID as experience. | Box projection can compute a bogus level/stats before the card HP override. | **D ✅ / F** | D normalizes card projection to level 1 and card HP; F audits any remaining level/EXP reads for card mons. |
+| D-16 | `TcgBattle_NormalizeFormat()` skips link/recorded battles; TCG link behavior is undefined and can still use vanilla faint/party logic. | Link/recorded TCG battles can diverge from 1v1 TCG rules. | **F ✅ Completed** | Blocked link/recorded battles at CB2_InitBattle; they now return to the field instead of entering the card battle state. |
+| D-17 | `CreateMon(..., level 1, ...)` computes vanilla stats, then `SetMonCardId` writes the card ID into EXP; `GetLevelFromMonExp` interprets that ID as experience. | Box projection can compute a bogus level/stats before the card HP override. | **D ✅ / F ✅** | D normalizes card projection to level 1 and card HP; F audits any remaining level/EXP reads for card mons. |
 | D-18 | `TcgCardIcon` uses `SPECIES_UNOWN` as a hidden tile donor. If the tile overwrite or palette load fails, the sprite can become visible as Unown. | Visible placeholder art violates the Trainer-card icon rule. | **E ✅ Completed** | Fail closed: destroy the sprite and return `MAX_SPRITES` rather than exposing the donor; add a visual assertion/check. |
 | D-19 | `TcgHandleDirectFaints()` only updates data; callers must refresh battler sprites/healthboxes. Any new caller that forgets leaves stale graphics. | Stale 0-HP Active or old sprite after direct damage. | **D ✅ / E ✅** | D centralizes data resolution; E audited the three direct-faint callers and confirmed they refresh battler/bench graphics. Future callers must follow the same resolver + refresh pattern. |
-| D-20 | `TcgField_PlayBasic()` updates `gPartiesCount` only for the player; opponent party count is maintained elsewhere. | Bench/party counts can drift for the opponent after trainer effects. | **F** | Audit every `gPartiesCount` writer and make field slot counts derive from `TcgField_GetCount()` for both sides. |
+| D-20 | `TcgField_PlayBasic()` updates `gPartiesCount` only for the player; opponent party count is maintained elsewhere. | Bench/party counts can drift for the opponent after trainer effects. | **F ✅ Completed** | Audited all writers; initial parties, Revive, faint promotion and field placement keep both counts consistent. No code change required. |
 | D-21 | `TcgHandUi` palette slot tags (`55200+`) and window/palette indices are fixed constants shared with other UI paths. | Tag collisions can corrupt item or mon icon palettes. | **E ✅ Completed** | Reserve a dedicated tag range and assert tag uniqueness at UI open. |
 | D-22 | `TcgHandUi` destroys/recreates graphics around Summary; if `ShowPokemonSummaryScreen` fails or returns without the callback, the hand stays closed. | Softlock after Summary. | **E ✅ Completed** | Add a close/reopen fallback and keep the hand task state explicit. |
-| D-23 | `ValidateDeck()` accepts card ID 0 gaps as long as total count is 20; some callers may write partially filled decks. | A deck can pass with 20 counted cards but invalid zero holes depending on caller. | **F** | Validate every slot 0..19 is non-zero and belongs to an owned card; keep the script validator as the reference. |
+| D-23 | `ValidateDeck()` accepts card ID 0 gaps as long as total count is 20; some callers may write partially filled decks. | A deck can pass with 20 counted cards but invalid zero holes depending on caller. | **F ✅ Completed** | Re-audited: totalCards counts only non-zero slots, so totalCards == DECK_SIZE already implies no holes. Closed as a false positive. |
 | D-24 | `HandleFaintedMonActions()` uses `gBattleMons[...].hp == 0` as its only faint test and has no TCG resolved marker. | Any path that zeroes party data without zeroing `gBattleMons` can replay a faint. | **D ✅ Completed** | The shared resolver is idempotent on party data; `HandleFaintedMonActions` routes TCG battles to it before the vanilla test. |
 | D-25 | Vanilla "Move Items" mode is unreachable from the TCG PC menu but still uses fixed item tile sheets, `MAX_ITEM_ICONS` (3) preallocated item palettes and fatal `CreateSprite`. | If re-enabled, it has unchecked palette/sprite allocation paths; it also cannot scale to a 20-card deck. | **G** | Remove the dead mode or route its item icons through the shared `TcgCardIcon` atlas; never leave an unchecked `AllocSpritePalette`/`CreateSprite` path reachable. |
 | D-26 | `CreateMonIconSprite()` in `pokemon_icon.c` still calls fatal `CreateSprite()` instead of a checked allocation. | A full sprite table crashes instead of failing closed. | **G** | Convert to checked allocation, return `MAX_SPRITES`, and audit all mon-icon callers (party/PC/hand) to handle failure. |
@@ -597,3 +686,4 @@ These sections are stale and will be rewritten in Phase G:
 | C | Syntax-only on all modified files; known charmap warnings only in `battle_main.c`; `git diff --check` clean; no full build. |
 | D | Syntax-only on the new contract and all modified files; known charmap warnings only in `battle_main.c`; `git diff --check` clean; no full build. |
 | E | Syntax-only on the icon/atlas and UI hardening files; known charmap warnings only in `battle_main.c`; `git diff --check` clean; no full build. |
+| F | Syntax-only on rules/deck/trainer/link files; known charmap warnings only in `battle_main.c`; `git diff --check` clean; no full build. |
