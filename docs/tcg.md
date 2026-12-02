@@ -237,9 +237,14 @@ macros instead of inline literals.
 - Prizes use singular, multi-prize and “all prizes” variants for both sides.
 - Bench Out has separate player and opponent messages.
 - Poison, Burn, Paralysis, Sleep and Confusion each print
-  `"{Name} is now ..."`.
-- A failed retreat prints `Unable to Retreat.`
-- Trainer play/result and Power activation use card and Power names.
+  `"{Name} is now ..."`; checkup also prints sleep wake/still asleep,
+  paralysis cure, `Between Turns.` and Knock Out.
+- A failed retreat prints `Unable to Retreat.` or `No Pokémon on the Bench.`;
+  a successful retreat prints `"{Name} retreated to the Bench."`
+- Evolution prints `Evolved into {Card}!`; playing a Basic prints the
+  Bench/Arena placement message.
+- Trainer play/result and Power activation use card and Power names; search
+  cards report that the deck is shuffled.
 - Energy generation, manual attachment and opponent attachment are separate
   messages.
 - All macro lines stay within the two-line battle windows (≤ 26 characters per
@@ -317,10 +322,21 @@ been removed. Deck selection, custom deck editing and card adding remain:
 The following behaviours are deliberately approximated and documented rather
 than silently changed:
 
-- Pokédex draws 1 card instead of reordering the top 3.
-- Challenge draws 2 cards.
-- Computer Error draws 5 for both sides (presentation approximation).
+- Pokédex reorders the top five automatically (Basics, then Evolutions, then
+  Trainers) instead of opening a manual five-card ordering UI. It never draws.
+- Challenge keeps the AI-declines path and draws 2; the accepted-Bench-fill
+  branch is not implemented.
+- Computer Error draws a fixed 5 for both sides and ends the turn. The
+  reference “up to 5” per-player choice UI is not implemented.
+- Imposter Professor Oak draws 5, following the TCG Pocket contract rather than
+  GB2's 7.
+- Recycle and Pokémon Recall put the selected discard card on top of the deck.
+- Digger alternates coin flips until a tail and damages that side's Active.
+- The Boss's Way searches only Evolution cards with “Dark” in the name.
+- Master Ball looks at the top 7 for both sides.
 - A Trainer whose effect has no legal target returns to the hand.
+- Manual selection for Recycle, Recall, Item Finder, Master Ball, Pokémon
+  Trader and similar cards is automatic (first legal card).
 - Opponent Powers and Puppet Master use automatic target selection.
 - Trainer animations use the shared generic animation table.
 
@@ -357,3 +373,36 @@ than silently changed:
 - PC task creation must fail closed; never write through task 0.
 - Link and recorded-link battles are unsupported and must fail closed in
   `CB2_InitBattle()`.
+
+---
+
+## 10. Emulator smoke-test checklist
+
+1. Boot, open START → `DECK`, browse default/custom decks; `MOVE ITEMS` must
+   not exist.
+2. Enter a wild and a trainer battle: 5-card intro, first-turn coin flip,
+   opening Basic through `TcgHandUi`, send-out.
+3. Attach Energy to Active and Bench; attack without attaching and verify the
+   auto-attach; verify the once-per-turn restriction.
+4. Play target and non-target Trainers from HAND; B cancels and returns the
+   card; verify play/result messages.
+5. Activate a manual Pokémon Power once; verify passive/toxic/Goop Gas blocks
+   and the `{Name}'s {Power}!` message.
+6. Checkup: Poison 10, Burn 20 + cure flip, Sleep wake/still asleep, Paralysis
+   cure, Confusion 50% fail, `Between Turns.` and Knock Out messages.
+7. Evolution: no first-turn/same-turn evolution, one per turn, damage
+   preservation, status cure, `Evolved into ...` message.
+8. Retreat: one per turn, zero-cost retreat consumes the turn, cost paid on
+   confirmation, `retreated to the Bench` or `Unable to Retreat`/`No Pokémon on
+   the Bench`.
+9. Faints: prize notices for 1/2/all prizes, shiny 2, Clefairy Doll 0, Bench
+   Out, no vanilla party screen.
+10. Phase H cards: Recycle and Recall put the card on top of the deck;
+    Imposter Oak draws 5; Computer Error draws 5 and ends the turn; Digger
+    alternates flips; The Boss's Way finds only Dark Evolutions; Master Ball
+    uses top 7 for both sides; Rocket's Sneak Attack/Trap affect the opposing
+    hand; Pokédex reorders without drawing.
+11. Hand/Summary/PC: 10-card hand with 6 visible and scroll, Summary return,
+    custom deck add/validation failure.
+12. Icons: Trainer icons, mon icons, bench healthboxes, no Unown placeholder or
+    palette flicker; link/recorded battle rejection if reachable.

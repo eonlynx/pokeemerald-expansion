@@ -2,8 +2,12 @@
 #include "tcg.h"
 #include "tcg_field.h"
 #include "battle.h"
+#include "battle_message.h"
 #include "pokemon.h"
+#include "string_util.h"
+#include "tcg_battle_text.h"
 #include "constants/battle.h"
+#include "constants/characters.h"
 #include "constants/species.h"
 
 EWRAM_DATA struct TcgField gTcgField = {0};
@@ -135,6 +139,10 @@ bool8 TcgField_PlayBasic(u8 side, u16 cardId, u8 slot)
         if (slot == 0)
             gTcgBattleState.activeMonPlaced = TRUE;
         gPartiesCount[B_TRAINER_PLAYER] = TcgField_GetCount(side);
+
+        BattlePutTextOnWindow((slot == 0)
+            ? TCG_TEXT_PLACED_ARENA_GENERIC
+            : TCG_TEXT_PLACED_GENERIC, B_WIN_MSG);
     }
 
     return TRUE;
@@ -211,5 +219,15 @@ bool8 TcgField_Evolve(u8 side, u8 slot, u16 cardId)
     TcgField_SyncSlotFromMon(side, slot);
     if (newHp == 0)
         Tcg_ResolveFaints(FALSE);
+
+    if (side == B_SIDE_PLAYER)
+    {
+        u8 line[40];
+        u8 *ptr = StringCopy(line, TCG_TEXT_EVOLVED_INTO_PREFIX);
+        ptr = StringCopy(ptr, info->name);
+        *ptr++ = CHAR_EXCL_MARK;
+        *ptr = EOS;
+        BattlePutTextOnWindow(line, B_WIN_MSG);
+    }
     return TRUE;
 }

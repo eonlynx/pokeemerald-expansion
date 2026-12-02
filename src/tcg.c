@@ -34,6 +34,8 @@
 
 EWRAM_DATA struct TcgBattleState gTcgBattleState = {0};
 
+static void Tcg_ShowBattlerText(enum BattlerId battler, const u8 *suffix);
+
 const struct TcgCardInfo *GetTcgCardInfo(u16 cardId)
 {
     if (cardId == 0 || cardId > gTcgCardCount)
@@ -1317,6 +1319,17 @@ static void TcgDiscardFaintedSlot(u8 side, u8 slot, struct Pokemon *party)
     u16 cardId = GetMonCardId(&party[slot]);
     const struct TcgCardInfo *info = GetTcgCardInfo(cardId);
     u8 points = (cardId == CARD_CLEFAIRY_DOLL) ? 0 : ((info != NULL && info->isRareShiny) ? 2 : 1);
+    u8 nickname[POKEMON_NAME_LENGTH + 1];
+    u8 line[40];
+    u8 *ptr;
+
+    GetMonData(&party[slot], MON_DATA_NICKNAME, nickname);
+    StringGet_Nickname(nickname);
+    nickname[8] = EOS;
+    ptr = StringCopy(line, nickname);
+    ptr = StringCopy(ptr, TCG_TEXT_KNOCKED_OUT);
+    *ptr = EOS;
+    BattlePutTextOnWindow(line, B_WIN_MSG);
 
     // Discard the whole evolution stack, not only the top card.
     u8 depth = gTcgBattleState.fieldCardDepth[side][slot];
@@ -2255,8 +2268,26 @@ bool8 ExecutePokemonPower(u16 cardId, u8 slot, u8 battler)
     }
 }
 
+static void Tcg_ShowBattlerText(enum BattlerId battler, const u8 *suffix)
+{
+    u8 nickname[POKEMON_NAME_LENGTH + 1];
+    u8 line[40];
+    u8 *ptr;
+
+    GetMonData(GetBattlerMon(battler), MON_DATA_NICKNAME, nickname);
+    StringGet_Nickname(nickname);
+    nickname[8] = EOS;
+
+    ptr = StringCopy(line, nickname);
+    ptr = StringCopy(ptr, suffix);
+    *ptr = EOS;
+    BattlePutTextOnWindow(line, B_WIN_MSG);
+}
+
 void RunPokemonCheckup(void)
 {
+    BattlePutTextOnWindow(TCG_TEXT_BETWEEN_TURNS, B_WIN_MSG);
+
     for (u8 battler = 0; battler < gBattlersCount; battler++)
     {
         if (!IsBattlerAlive(battler))
@@ -2269,7 +2300,14 @@ void RunPokemonCheckup(void)
         if (gBattleMons[battler].status1 & STATUS1_SLEEP)
         {
             if (Random() & 1)
+            {
                 gBattleMons[battler].status1 &= ~STATUS1_SLEEP;
+                Tcg_ShowBattlerText(battler, TCG_TEXT_CURED_SLEEP);
+            }
+            else
+            {
+                Tcg_ShowBattlerText(battler, TCG_TEXT_STILL_ASLEEP);
+            }
         }
 
         // 4. Paralyzed: lasts through the owner's next turn, then cures at the end of that turn.
@@ -2277,6 +2315,7 @@ void RunPokemonCheckup(void)
          && GetBattlerSide(battler) == gTcgBattleState.currentTurnSide)
         {
             gBattleMons[battler].status1 &= ~STATUS1_PARALYSIS;
+            Tcg_ShowBattlerText(battler, TCG_TEXT_CURED_PARALYSIS);
         }
 
         SetMonData(GetBattlerMon(battler), MON_DATA_HP, &gBattleMons[battler].hp);

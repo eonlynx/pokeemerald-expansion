@@ -473,17 +473,39 @@ static void Tcg_BuildOpponentTrainerResultMessage(u16 cardId, u8 *line)
     case CARD_BILLS_TELEPORTER:
     case CARD_CHALLENGE:
     case CARD_HERE_COMES_TEAM_ROCKET:
-    case CARD_COMPUTER_ERROR:
         ptr = StringCopy(ptr, TCG_TEXT_OPPONENT_DREW_CARDS);
+        break;
+    case CARD_COMPUTER_ERROR:
+        ptr = StringCopy(ptr, TCG_TEXT_COMPUTER_ERROR_RESULT);
+        break;
+    case CARD_IMPOSTER_PROF_OAK:
+        ptr = StringCopy(ptr, TCG_TEXT_OPPONENT_IMPOSTER_OAK_RESULT);
+        break;
+    case CARD_IMPOSTER_OAK_REVENGE:
+        ptr = StringCopy(ptr, TCG_TEXT_OPPONENT_IMPOSTER_REVENGE_RESULT);
+        break;
+    case CARD_LASS:
+        ptr = StringCopy(ptr, TCG_TEXT_LASS_RESULT);
+        break;
+    case CARD_ROCKET_SNEAK_ATTACK:
+        ptr = StringCopy(ptr, TCG_TEXT_OPPONENT_ROCKET_SNEAK_RESULT);
+        break;
+    case CARD_THE_ROCKETS_TRAP:
+        ptr = StringCopy(ptr, TCG_TEXT_ROCKETS_TRAP_RESULT);
         break;
     case CARD_GAMBLER:
         ptr = StringCopy(ptr, TCG_TEXT_OPPONENT_SHUFFLED_HAND);
         break;
     case CARD_POKEDEX:
-        ptr = StringCopy(ptr, TCG_TEXT_OPPONENT_DREW_ONE);
+        ptr = StringCopy(ptr, TCG_TEXT_POKEDEX_RESULT);
+        break;
+    case CARD_RECYCLE:
+        ptr = StringCopy(ptr, TCG_TEXT_OPPONENT_RECYCLE_RESULT);
+        break;
+    case CARD_POKEMON_RETRANSFER:
+        ptr = StringCopy(ptr, TCG_TEXT_OPPONENT_RECALL_RESULT);
         break;
     case CARD_ITEM_FINDER:
-    case CARD_RECYCLE:
         ptr = StringCopy(ptr, TCG_TEXT_OPPONENT_RECOVERED_CARD);
         break;
     case CARD_MASTER_BALL:
@@ -493,9 +515,8 @@ static void Tcg_BuildOpponentTrainerResultMessage(u16 cardId, u8 *line)
     case CARD_THE_BOSSS_WAY:
     case CARD_COMPUTER_SEARCH:
     case CARD_FOSSIL_EXCAVATION:
-    case CARD_POKEMON_RETRANSFER:
     case CARD_NIGHTLY_GARBAGE_RUN:
-        ptr = StringCopy(ptr, TCG_TEXT_OPPONENT_SEARCHED);
+        ptr = StringCopy(ptr, TCG_TEXT_OPPONENT_SHUFFLES_DECK);
         break;
     case CARD_POTION:
     case CARD_SUPER_POTION:
@@ -644,6 +665,11 @@ static void Task_OpponentTrainerCard(u8 taskId)
             {
                 BtlController_EmitTwoReturnValues(battler, B_COMM_TO_ENGINE, B_ACTION_NOTHING_FAINTED, 0);
                 BtlController_Complete(battler);
+            }
+            else if (cardId == CARD_COMPUTER_ERROR)
+            {
+                // Computer Error ends the turn without an attack.
+                OpponentSkipTcgTurn(battler);
             }
             else
             {

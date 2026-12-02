@@ -632,6 +632,17 @@ void HandleAction_Switch(void)
         // cost is zero.
         gTcgBattleState.retreatedThisTurn = TRUE;
 
+        u8 retreatNickname[POKEMON_NAME_LENGTH + 1];
+        u8 retreatLine[40];
+        u8 *retreatPtr;
+        GetMonData(GetBattlerMon(gBattlerAttacker), MON_DATA_NICKNAME, retreatNickname);
+        StringGet_Nickname(retreatNickname);
+        retreatNickname[8] = EOS;
+        retreatPtr = StringCopy(retreatLine, retreatNickname);
+        retreatPtr = StringCopy(retreatPtr, TCG_TEXT_RETREATED);
+        *retreatPtr = EOS;
+        BattlePutTextOnWindow(retreatLine, B_WIN_MSG);
+
         // Dark Dugtrio's Sinkhole: after the switch resolves, flip a coin and
         // deal 20 damage to the Pokémon that retreated on tails.
         if (TcgSideActiveHasPower(B_SIDE_OPPONENT, 29))

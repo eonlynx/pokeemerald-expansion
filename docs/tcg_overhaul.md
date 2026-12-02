@@ -84,11 +84,12 @@ Last updated: Phase F.
 | D | Centralized card→Pokémon HP/status contract + TCG-only faints/prizes | ✅ Completed | `737871a169` |
 | E | Visual replacement audit + icon/palette budget | ✅ Completed | `cc5aacb538` |
 | F | Rules/state/effects audit vs `poketcg`/`poketcg2-en` | ✅ Completed | `7c7fe24655` + follow-up `1a4e9528fd` |
-| G | Legacy cleanup, battle text audit, warnings, final docs | ✅ Completed | This commit |
+| G | Legacy cleanup, battle text audit, warnings, final docs | ✅ Completed | `f215400573` |
+| H | Direct parity audit against `poketcg/` and `poketcg2-en/` | ✅ Completed | This commit |
 
 > A Git commit cannot contain its own hash. Phase F's follow-up hash
-> (`1a4e9528fd`) is recorded here in the Phase G documentation commit; the
-> Phase G hash is available from `git log`.
+> (`1a4e9528fd`) and Phase G's hash (`f215400573`) are recorded here; the
+> Phase H hash is available from `git log`.
 
 ---
 
@@ -574,6 +575,102 @@ for the final architecture.
 
 ---
 
+### 3.8. Phase H — Reference parity against `poketcg/` and `poketcg2-en/`
+
+**Goal:** Inspect the local decompilations directly, compare their duel text and
+effect code with our implementation, and fix real gaps without importing GB2
+rules that conflict with TCG Pocket.
+
+**Reference sources inspected**
+- `poketcg/src/text/text1.asm`: duel labels such as `UnableToRetreatText`,
+  `DrewNPrizesText`, `Poison`, `BetweenTurns`, `RetreatedToTheBench`,
+  `PokemonEvolvedIntoPokemon`, `PlacedOnTheBench`, `PlacedInTheArena`,
+  `ShufflesTheDeck`.
+- `poketcg2-en/src/text/text1.asm`: the expanded GB2 English text set,
+  including `ReceivedXDamageDueToPoisonText`, `IsStillAsleepText`,
+  `DrewXPrizesText`, `ChooseEnergyCardToRemoveText`, `MasterBall`, `Recycle`,
+  `PokemonRecall`, `Pokedex`, `ComputerError` and `Digger` descriptions.
+- `poketcg2-en/src/engine/duel/effect_commands.asm` and
+  `effect_functions2.asm`: Trainer effect dispatch and implementations.
+- `poketcg2-en/src/engine/duel/effect_functions1.asm`: status, poison,
+  paralysis, sleep and attack secondary-effect helpers.
+- `poketcg2-en/src/data/cards1.asm` / `cards2.asm`: card records, effect
+  command labels and descriptions.
+- `poketcg/src/engine/duel/core.asm`: `MainDuelLoop`, `HandleTurn`,
+  `CheckAbleToRetreat`, `DuelMenu_Retreat`, `DuelMenu_Done`,
+  `HandleBetweenTurnsEvents`.
+
+**Real findings and fixes**
+- **Recycle (D-27):** Reference `Recycle_AddToHandEffect` moves the chosen card
+  to the hand and immediately returns it to the top of the deck. Our code added
+  it to the hand. Fixed: the card now goes on top of the deck; the result text
+  was updated and the tail case fails closed.
+- **Pokémon Recall / Retransfer (D-28):** Reference
+  `PokemonRecall_AddToHandEffect` puts an Evolution card from the discard pile
+  on top of the deck. Our code added it to the hand. Fixed for both sides.
+- **Imposter Professor Oak:** Reference GB2 draws 7, but this project is TCG
+  Pocket; the project contract is **5 cards**. Kept at 5 (not 7), with the card
+  description and result text corrected from the old 4.
+- **Computer Error (D-29):** Reference `ComputerError_DrawEffect` ends the turn
+  after both draws. Our implementation continued to the attack menu. Fixed:
+  both player and opponent flows now emit `B_ACTION_NOTHING_FAINTED` after the
+  effect, ending the turn without attacking. The fixed draw remains 5 per the
+  TCG Pocket contract (the reference's “up to 5” choice UI is not available).
+- **Digger (D-30):** Reference alternates coin flips until a tail, damaging that
+  duelist's Active. Our code resolved one flip. Fixed with
+  `TcgResolveDigger()` and a corrected result message.
+- **Pokédex (D-31):** Reference `Pokedex_OrderDeckCardsEffect` reorders the top
+  five cards without drawing. Our code drew one card. Fixed to a
+  card-advantage-neutral automatic reorder (Basics first, then Evolutions, then
+  Trainers). A manual five-card ordering UI is not part of the current battle
+  window set and is recorded as the remaining approximation.
+- **The Boss's Way (D-32):** Reference searches only for an Evolution card with
+  “Dark” in its name. Our search accepted any Evolution. Fixed with a name
+  filter for both sides.
+- **Master Ball:** The player already used the top 7; the opponent searched the
+  whole deck. Fixed the opponent to the same top-7 rule and shuffle.
+- **Rocket's Sneak Attack / Rocket's Trap (D-33):** The player and opponent
+  branches moved the wrong side's hand cards. Fixed: Sneak Attack removes a
+  Trainer card from the opposing hand; Rocket's Trap moves three cards from the
+  opposing hand.
+- **Sleep / Bill's Teleporter / Poké Receiver (D-34):** Tail results still
+  reported success and showed false result text. These now fail closed to
+  “no effect” and return the pending card.
+- **Item Finder:** No recovered Trainer in the discard now fails closed instead
+  of drawing a replacement Trainer from the deck.
+- **Damage preservation (D-35):** `ApplyCardToSlotPreservingDamage()` clamped a
+  lethal damage transfer to 10 HP. It now clamps to 0 and lets the direct-faint
+  resolver handle the KO.
+- **Battle text parity:** Added `Between Turns.`, sleep wake/still asleep,
+  paralysis cure, Knock Out, retreat-to-Bench, evolved-into, placed-on-Bench /
+  in-Arena, shuffle-deck, Recycle/Recall, Computer Error, Imposter Oak,
+  Rocket's Sneak/Trap and no-Bench messages.
+- **Reference sequences confirmed:** start-of-turn draw, once-per-turn Energy,
+  retreat checks (`CheckAbleToRetreat`), end-turn status/checkup ordering,
+  prize draw messages, and the distinction between “no effect” and a resolved
+  effect.
+
+**Remaining approximations (documented, not silent)**
+- Pokédex auto-orders instead of opening a five-card manual ordering UI.
+- Computer Error draws a fixed 5 for both sides instead of offering “up to 5”
+  to each player; the turn-end rule is now correct.
+- Challenge keeps the AI-declines path (draw 2); the accepted-Bench-fill branch
+  is not implemented.
+- Manual card selection for Recycle, Recall, Item Finder, Master Ball, Pokémon
+  Trader and similar cards remains automatic (first legal card).
+- GB2-only prize-face-up effects (Here Comes Team Rocket) are adapted to the
+  TCG Pocket prize-point model as a draw-2 effect.
+- Trainer animations remain the shared generic table.
+
+**Verification**
+- `arm-none-eabi-gcc -fsyntax-only` on `tcg.c`, `tcg_field.c`,
+  `tcg_trainer_cards.c`, `battle_util.c`, both battle controllers and the
+  touched data header.
+- `git diff --check` clean.
+- No full build, per the no-build rule.
+
+---
+
 ## 4. Mandatory directives and phase mapping
 
 ### Directive 1 — Living project documentation
@@ -687,8 +784,9 @@ Cleanup:
 ## 5. Hidden-failure risk register
 
 Every known hidden failure from the initial audit was assigned to a phase and is
-now closed. The register has 26 entries (`D-1` through `D-26`); all are
-completed. Historical highlights:
+now closed. The register has 35 entries (`D-1` through `D-35`); all are
+completed. Phase H added `D-27` through `D-35` from the direct GB2 reference
+inspection. Historical highlights:
 `CreateTask()` returning 0, `AllocateMonSpritesGfx()` NULL checks, the
 `AddItemIconSprite()` heap template, the double prize/discard between
 `TcgHandleDirectFaints()` and `HandleFaintedMonActions()`, orphan evolutions in
@@ -723,6 +821,15 @@ Items mode and the fatal mon-icon allocation.
 | D-24 | `HandleFaintedMonActions()` uses `gBattleMons[...].hp == 0` as its only faint test and has no TCG resolved marker. | Any path that zeroes party data without zeroing `gBattleMons` can replay a faint. | **D ✅ Completed** | The shared resolver is idempotent on party data; `HandleFaintedMonActions` routes TCG battles to it before the vanilla test. |
 | D-25 | Vanilla "Move Items" mode was unreachable from the TCG PC menu but still carried item-icon sheets, `MAX_ITEM_ICONS` (3) palettes and its own tasks. | Dead mode could not scale to a 20-card deck and kept extra allocation/palette paths alive. | **F ✅ Safety / G ✅ Completed** | The mode, its branches, item-icon sprites/palettes/tasks/messages and `MAX_ITEM_ICONS` state were removed. Deck selection, custom deck editing and card adding were preserved. |
 | D-26 | `CreateMonIconSprite()` in `pokemon_icon.c` still called fatal `CreateSprite()` instead of a checked allocation. | A full sprite table crashed instead of failing closed. | **G ✅ Completed** | Converted to `CreateSpriteUnchecked()`, freed tags on load/sprite failure and returned `MAX_SPRITES`; callers were audited and storage party icons tolerate `NULL`. `gSprites[MAX_SPRITES]` is the reserved fail-closed slot. |
+| D-27 | GB2 `Recycle` returns the chosen discard card to the top of the deck; our code added it to the hand. | Wrong card advantage and wrong result text. | **H ✅ Completed** | `Recycle` now puts the card on top of the deck and fails closed on tails. |
+| D-28 | GB2 `Pokémon Recall` puts an Evolution card from the discard pile on top of the deck; our code added it to the hand. | Wrong card advantage. | **H ✅ Completed** | Both sides now put the Evolution card on top of the deck. |
+| D-29 | GB2 `Computer Error` ends the turn after the draws; our implementation returned to the attack menu. | Extra attack after a turn-ending Trainer. | **H ✅ Completed** | Both controllers now emit `B_ACTION_NOTHING_FAINTED` after the result; fixed draws remain 5 per TCG Pocket. |
+| D-30 | GB2 `Digger` alternates coin flips until a tail; our code resolved a single flip. | Wrong damage distribution. | **H ✅ Completed** | `TcgResolveDigger()` alternates flips and damages the side that gets tails. |
+| D-31 | GB2 `Pokédex` reorders the top five cards without drawing; our code drew one. | Wrong card advantage. | **H ✅ Completed** | Automatic card-advantage-neutral reorder; manual five-card ordering UI remains a documented approximation. |
+| D-32 | GB2 `The Boss's Way` searches only Dark Evolution cards; our search accepted any Evolution. | Wrong search pool. | **H ✅ Completed** | Name filter added for both sides. |
+| D-33 | Rocket's Sneak Attack / Rocket's Trap moved the wrong side's hand cards. | Could shuffle the user's own hand or target the wrong side. | **H ✅ Completed** | Sneak Attack removes a Trainer from the opposing hand; Rocket's Trap moves three opposing hand cards. |
+| D-34 | Sleep, Bill's Teleporter and Poké Receiver reported success on tails. | False result text and false state. | **H ✅ Completed** | Tails now fail closed and return the pending card. |
+| D-35 | `ApplyCardToSlotPreservingDamage()` clamped lethal transferred damage to 10 HP. | Evolution/devolution KO could leave a 10-HP Pokémon alive. | **H ✅ Completed** | Damage now clamps to 0 and the direct-faint resolver handles the KO. |
 
 ---
 
@@ -770,6 +877,7 @@ architecture. The previous drift is closed:
 | E | Syntax-only on the icon/atlas and UI hardening files; known charmap warnings only in `battle_main.c`; `git diff --check` clean; no full build. |
 | F | Syntax-only on rules/deck/trainer/link files; known charmap warnings only in `battle_main.c`; `git diff --check` clean; no full build. |
 | G | Syntax-only on every touched module, including text, storage, icons, controllers and shared battle UI; known charmap warnings only in `battle_main.c`; `git diff --check` clean; no full build. |
+| H | Direct reference audit; syntax-only on `tcg.c`, `tcg_field.c`, `tcg_trainer_cards.c`, `battle_util.c`, both battle controllers; `git diff --check` clean; no full build. |
 
 ---
 
@@ -801,7 +909,13 @@ rules layer on top of the FireRed engine:
   ability/item data is cleared from card projections.
 - **Documentation is current.** `docs/tcg.md` is the architecture reference;
   this document is the phase/risk history.
+- **Phase H closed the reference gap.** Direct inspection of `poketcg/` and
+  `poketcg2-en/` corrected Recycle, Pokémon Recall, Computer Error, Digger,
+  Pokédex, The Boss's Way, Master Ball, Rocket's Sneak Attack/Rocket's Trap,
+  coin-tail success reporting and lethal damage preservation. GB2-only draw 7
+  was deliberately not imported: Imposter Oak remains at TCG Pocket's 5.
 
-Remaining approximations are limited to Trainer presentation/targeting details
-listed in Phase F and do not affect the core battle contract. The repository is
-ready for a full ROM build and the emulator smoke test.
+Remaining approximations are limited to UI-level manual selection/ordering and
+the documented Trainer presentation choices in Phase H. They do not affect the
+core battle contract. The repository is ready for a full ROM build and the
+emulator smoke test.
