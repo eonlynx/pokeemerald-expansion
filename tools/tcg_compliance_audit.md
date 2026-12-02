@@ -31,7 +31,7 @@ P2 (content completeness and polish):
 | COST/ display | Done | `COST/1G+2C` format; no Type/PP. |
 | Trainer target selection | Done | Potion, Super Potion, Full Heal, Switch, Scoop Up, Super Scoop Up, Mr. Fuji, Gust of Wind, Devolution Spray, Pokémon Breeder. |
 | Immediate trainer resolution | Done | Card closes hand, shows field message + unique animation, resolves, returns to action menu (does not reopen HAND). |
-| Icons 1:1 | Done | 48 Trainer cards use 48 distinct `equivItemId` icons, all from free `POCKET_TCG_ITEMS`/`POCKET_TCG_SUPPORTERS`; no active FireRed Poké Ball, Key Item or legacy item icon is reused. |
+| Icons 1:1 | Done | 48 Trainer cards use 48 distinct `equivItemId` icons. Poké Balls, Key Items and TMs/HMs are forbidden; normal Items are allowed and unified with their card through `AddBagItem()`. |
 | Animation policy | Exception | Only the safe general-animation subset is used. Trainer animations are grouped by category (heal/stat/item/restore/switch/knock/protect/hit); weather/form animations are intentionally banned for battle-state safety. This exception is documented in `docs/tcg.md`. |
 | Battle literals centralised | Done | `include/tcg_battle_text.h`; intro strings in `battle_message.c` use the same macros. |
 | First player no Energy/attack | Done | `GenerateTurnEnergy` and both controllers check `firstTurnFirstPlayer`; second player has a normal first turn. |

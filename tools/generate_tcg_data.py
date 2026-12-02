@@ -69,7 +69,7 @@ TRAINER_CARD_META = {
         'Discard 2 cards\nto recover 1 Item\nfrom discard.'
     ),
     'Challenge': (
-        'Challenge!', 'ITEM_CHOICE_BAND', 'CARD_TYPE_TRAINER_ITEM',
+        'Challenge!', 'ITEM_BLACK_BELT', 'CARD_TYPE_TRAINER_ITEM',
         'Ask foe to accept.\nIf declined, draw\n2 cards.'
     ),
     'MoonStone': (
@@ -101,7 +101,7 @@ TRAINER_CARD_META = {
         'Foe shuffles hand\ninto deck and\ndraws 5.'
     ),
     'Sleep': (
-        'Sleep!', 'ITEM_MOOMOO_MILK', 'CARD_TYPE_TRAINER_ITEM',
+        'Sleep!', 'ITEM_AWAKENING', 'CARD_TYPE_TRAINER_ITEM',
         'Flip a coin.\nIf heads, foe is\nnow Asleep.'
     ),
     'ComputerError': (
@@ -153,7 +153,7 @@ TRAINER_CARD_META = {
         'Heal all HP from\nyour Pokémon and\ndiscard Energy.'
     ),
     'PokemonBreeder': (
-        'Pokémon Breeder', 'ITEM_SOOTHE_BELL', 'CARD_TYPE_TRAINER_SUPPORTER',
+        'Pokémon Breeder', 'ITEM_RARE_CANDY', 'CARD_TYPE_TRAINER_SUPPORTER',
         'Evolve a Basic\nPokémon directly\nto Stage 2.'
     ),
     'PokemonFlute': (
@@ -161,7 +161,7 @@ TRAINER_CARD_META = {
         'Put 1 Basic from\nfoe discard onto\nfoe\'s Bench.'
     ),
     'TheBosssWay': (
-        'The Boss\'s Way', 'ITEM_KINGS_ROCK', 'CARD_TYPE_TRAINER_ITEM',
+        'The Boss\'s Way', 'ITEM_DARK_MEMORY', 'CARD_TYPE_TRAINER_ITEM',
         'Search deck for\n1 Dark Evolution\ncard to hand.'
     ),
     'GoopGasAttack': (
@@ -197,7 +197,7 @@ TRAINER_CARD_META = {
         'Flip a coin.\nIf heads, draw 1\nBasic from deck.'
     ),
     'NightlyGarbageRun': (
-        'Nightly Garbage Run', 'ITEM_FLAME_ORB', 'CARD_TYPE_TRAINER_ITEM',
+        'Nightly Garbage Run', 'ITEM_RELIC_VASE', 'CARD_TYPE_TRAINER_ITEM',
         'Shuffle up to 3\ndiscarded Pokémon\ninto your deck.'
     ),
     'Recycle': (

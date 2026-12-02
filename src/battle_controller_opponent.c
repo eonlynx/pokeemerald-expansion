@@ -1440,14 +1440,16 @@ static void Task_TcgOpponentFieldAction(u8 taskId)
                 }
                 break;
             case OPP_FIELD_POWER:
-                success = ExecutePokemonPower(cardId, slot, battler);
-                if (success)
-                {
-                    TcgHandleDirectFaints();
-                    TcgOpponent_RefreshField();
-                }
+                gBattlerControllerFuncs[0] = Tcg_PlayerBufferRunCommand;
+                BtlController_EmitBattleAnimation(0, B_COMM_TO_CONTROLLER,
+                    TcgPowerAnimation(info ? info->pokemonPowerId : 0), 0);
+                MarkBattlerForControllerExec(0);
+                data[0] = 6;
                 break;
             }
+
+            if (action == OPP_FIELD_POWER)
+                break;
 
             if (success)
             {
@@ -1477,6 +1479,37 @@ static void Task_TcgOpponentFieldAction(u8 taskId)
                     StringCopy(line + StringLength(line), COMPOUND_STRING("!"));
                     break;
                 }
+                TcgMessage_Queue(B_WIN_MSG, line, 60);
+                data[5] = 1;
+                data[0] = 1;
+            }
+            else
+            {
+                data[5] = 0;
+                data[0] = 2;
+            }
+        }
+        break;
+    case 6:
+        if (IsBattlerMarkedForControllerExec(0))
+            return;
+        gBattle_BG0_X = 0;
+        gBattle_BG0_Y = 0;
+        LoadBattleTextboxAndBackground();
+        FillAroundBattleWindows();
+        TcgOpponent_RefreshField();
+        {
+            const struct TcgCardInfo *powerInfo = GetTcgCardInfo(cardId);
+            bool8 powerSuccess = ExecutePokemonPower(cardId, slot, battler);
+
+            if (powerSuccess)
+            {
+                TcgHandleDirectFaints();
+                TcgOpponent_RefreshField();
+                StringCopy(line, COMPOUND_STRING("The foe used\n"));
+                if (powerInfo != NULL && powerInfo->powerName != NULL)
+                    StringCopy(line + StringLength(line), powerInfo->powerName);
+                StringCopy(line + StringLength(line), COMPOUND_STRING("!"));
                 TcgMessage_Queue(B_WIN_MSG, line, 60);
                 data[5] = 1;
                 data[0] = 1;

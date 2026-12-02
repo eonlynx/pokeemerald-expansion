@@ -184,8 +184,8 @@ def check_cards(cards, item_pockets):
         if item in trainer_items:
             error(f"Trainer {cid} reuses icon {item} from Trainer {trainer_items[item]}")
         pocket = item_pockets.get(item)
-        if pocket not in (None, "POCKET_TCG_ITEMS", "POCKET_TCG_SUPPORTERS"):
-            error(f"Trainer {cid} uses active FireRed pocket icon {item} ({pocket})")
+        if pocket in ("POCKET_POKE_BALLS", "POCKET_KEY_ITEMS", "POCKET_TM_HM"):
+            error(f"Trainer {cid} uses forbidden FireRed pocket icon {item} ({pocket})")
         trainer_items[item] = cid
     if trainer_count != 48:
         error(f"Expected 48 Trainer cards, found {trainer_count}")

@@ -971,6 +971,60 @@ static bool8 TcgPowerSlotAllowed(u16 powerId, u8 slot)
     return TRUE;
 }
 
+static bool8 TcgPlayer_TryUsePower(enum BattlerId battler, u8 slot);
+static EWRAM_DATA bool8 sTcgPowerAnimationRunning = FALSE;
+
+static void TcgPlayer_RefreshPowerGraphics(void)
+{
+    for (u8 b = 0; b < gBattlersCount; b++)
+    {
+        SyncBattlerStructFromPartyMon(b);
+        if (gBattlerSpriteIds[b] < MAX_SPRITES && gSprites[gBattlerSpriteIds[b]].inUse)
+            BattleLoadMonSpriteGfx(GetBattlerMon(b), b);
+        if (gHealthboxSpriteIds[b] < MAX_SPRITES && gSprites[gHealthboxSpriteIds[b]].inUse)
+            UpdateHealthboxAttribute(gHealthboxSpriteIds[b], GetBattlerMon(b), HEALTHBOX_ALL);
+    }
+    UpdateTcgBenchHealthboxes();
+}
+
+static void Task_TcgPlayerPowerAnimation(u8 taskId)
+{
+    s16 *data = gTasks[taskId].data;
+    enum BattlerId battler = data[1];
+    u8 slot = data[2];
+    u16 cardId = data[3];
+
+    switch (data[0])
+    {
+    case 0:
+        gBattlerControllerFuncs[battler] = Tcg_PlayerBufferRunCommand;
+        BtlController_EmitBattleAnimation(0, B_COMM_TO_CONTROLLER, TcgPowerAnimation(data[4]), 0);
+        MarkBattlerForControllerExec(0);
+        data[0] = 1;
+        break;
+    case 1:
+        if (IsBattlerMarkedForControllerExec(0))
+            return;
+        // Restore the battle presentation after potentially decorative
+        // general animations (weather/form/room variants included).
+        gBattle_BG0_X = 0;
+        gBattle_BG0_Y = 0;
+        LoadBattleTextboxAndBackground();
+        FillAroundBattleWindows();
+        TcgPlayer_RefreshPowerGraphics();
+        data[0] = 2;
+        break;
+    case 2:
+        sTcgPowerAnimationRunning = TRUE;
+        TcgPlayer_TryUsePower(battler, slot);
+        sTcgPowerAnimationRunning = FALSE;
+        if (gBattleOutcome == 0)
+            PlayerHandleChooseAction(battler);
+        DestroyTask(taskId);
+        break;
+    }
+}
+
 static bool8 TcgPlayer_TryUsePower(enum BattlerId battler, u8 slot)
 {
     u16 cardId;
@@ -1007,6 +1061,20 @@ static bool8 TcgPlayer_TryUsePower(enum BattlerId battler, u8 slot)
     {
         PlaySE(SE_FAILURE);
         return FALSE;
+    }
+
+    if (!sTcgPowerAnimationRunning)
+    {
+        u8 task = CreateTask(Task_TcgPlayerPowerAnimation, 1);
+        if (task < NUM_TASKS && gTasks[task].isActive && gTasks[task].func == Task_TcgPlayerPowerAnimation)
+        {
+            gTasks[task].data[0] = 0;
+            gTasks[task].data[1] = battler;
+            gTasks[task].data[2] = slot;
+            gTasks[task].data[3] = cardId;
+            gTasks[task].data[4] = TcgPowerAnimation(info->pokemonPowerId);
+            return TRUE;
+        }
     }
 
     if (!ExecutePokemonPower(cardId, slot, battler))

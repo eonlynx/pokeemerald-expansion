@@ -2038,7 +2038,14 @@ unique, and no Trainer icon collides with an active FireRed Poké Ball, Key Item
 or legacy item. `tools/audit_tcg_data.py` now rejects any Trainer icon whose
 pocket is not `POCKET_TCG_ITEMS` or `POCKET_TCG_SUPPORTERS`.
 
+> Phase 9C supersedes the icon rule above: normal Items and legacy Items are
+> allowed and unified through `AddBagItem()`; only active Poké Balls, Key Items
+> and TMs/HMs remain forbidden. See section 10.14.
+
 #### B. Animation audit
+
+> Phase 9C supersedes this section: each Trainer now has an individual
+> animation and each Pokémon Power has a thematic animation id. See 10.14.
 
 - **Trainer cards:** all 48 use one of the eight safe general-animation
   families (`ANIM_HEAL`, `ANIM_STAT`, `ANIM_ITEM`, `ANIM_RESTORE`,
@@ -2067,3 +2074,83 @@ pocket is not `POCKET_TCG_ITEMS` or `POCKET_TCG_SUPPORTERS`.
 - Full build and final numbers are recorded in `docs/tcg.md` section 8.
 
 Commit: `206dc76bde`.
+
+### 10.14 Phase 9C closure — thematic icons, item unification and individual animations
+
+Status: **completed**. Phase 9B over-corrected by moving every Trainer icon into
+the TCG pockets. The final rule is narrower: **only active Poké Balls, Key
+Items and TMs/HMs are forbidden**; normal Items are allowed and are unified
+with their TCG card.
+
+#### A. Final icon mapping and item unification
+
+Normal items used by a Trainer card are automatically converted by
+`AddBagItem()` through the card `equivItemId`. Shops, scripts and map pickups
+therefore deliver the card, not a duplicate item.
+
+Newly unified normal items:
+
+| Item | Card |
+|:--|:--|
+| Black Belt | Challenge! |
+| Awakening | Sleep! |
+| Rare Candy | Pokémon Breeder |
+| Dark Memory | The Boss's Way |
+| Relic Vase | Nightly Garbage Run |
+
+Final active-pocket corrections:
+
+| Card | Icon | Pocket |
+|:--|:--|:--|
+| Imakuni? | Focus Band | TCG Supporter |
+| Professor Oak | Cleanse Tag | TCG Supporter |
+| Challenge! | Black Belt | Items (unified) |
+| Imposter Prof Oak | Odd Incense | TCG Supporter |
+| Sleep! | Awakening | Items (unified) |
+| Computer Error | Red Card | TCG Supporter |
+| Item Finder | Scope Lens | TCG Item |
+| Pokémon Trader | Linking Cord | TCG Supporter |
+| Pokédex | Deep Sea Tooth | TCG Item |
+| Pokémon Breeder | Rare Candy | Items (unified) |
+| The Boss's Way | Dark Memory | Items (unified) |
+| Master Receiver | Deep Sea Scale | TCG Item |
+| Maintenance | Leftovers | TCG Item |
+| Nightly Garbage Run | Relic Vase | Items (unified) |
+| The Rocket's Trap | Iron Ball | TCG Item |
+
+All other Trainers keep their existing TCG-pocket icons. No Trainer uses a
+Poké Ball, Key Item or TM/HM. `tools/audit_tcg_data.py` validates the 48
+distinct mappings and rejects the three forbidden pockets.
+
+#### B. Individual animations
+
+- **48 Trainer cards:** each has its own general battle animation id in
+  `TcgTrainerRules`. The old 8-family grouping is removed. Animations include
+  heal, item, scan, stat, switch, weather/room and form visuals; after every
+  trainer animation the controller resets BG scroll, reloads the textbox/
+  background, reloads battler graphics/healthboxes and refreshes `TcgBenchUi`.
+- **60 Pokémon Powers:** `TcgPowerAnimation()` assigns a distinct general
+  animation id per power. Manual player and AI powers play it through a battle
+  task before resolving; on-play powers are triggered by the card placement
+  path. The same cleanup runs after the animation.
+- **394 moves:** every move id is a card-owned `moves_info.h` entry. Weather/
+  room-named ids such as `MOVE_SUNNY_DAY`, `MOVE_RAIN_DANCE`,
+  `MOVE_TRICK_ROOM`, `MOVE_WONDER_ROOM`, `MOVE_MAGIC_ROOM`,
+  `MOVE_TELEPORT`, `MOVE_FLY`, `MOVE_DIG` and `MOVE_DIVE` retain their
+  representative animation but their vanilla effect is overridden by the TCG
+  effect, so no weather/room state or softlock is executed.
+
+The exhaustive case-by-case audit lives in
+`docs/tcg_icons_and_animations.md`.
+
+#### C. Verification
+
+- `python tools/validate_all_decks.py`: PASS.
+- `python tools/audit_tcg_data.py`: PASS (48 unique icons, no forbidden pocket).
+- `make firered -j12`: **EXIT 0**.
+  - `pokefirered.gba` = 33,554,432 bytes.
+  - EWRAM: 244,480 B / 256 KiB (93.26%).
+  - IWRAM: 28,440 B / 32 KiB (86.79%).
+  - ROM: 25,233,600 B / 32 MiB (75.20%).
+
+Commit: `TBD`.

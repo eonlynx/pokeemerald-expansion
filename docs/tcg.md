@@ -363,16 +363,21 @@ overworld callback takes over.
 
 - `TcgCardIcon` uses one shared 15-color item palette and remaps each 24×24
   item icon into it.
-- The 48 Trainer cards use 48 distinct `equivItemId` icons, all from the free
-  `POCKET_TCG_ITEMS` / `POCKET_TCG_SUPPORTERS` pockets. No Trainer uses an
-  active FireRed Poké Ball, Key Item or legacy Item pocket icon, so the TCG
-  card presentation never duplicates the real bag icons.
-- **Animation exception:** icons are 1:1 unique, but Trainer animations are
-  grouped into the eight safe general-animation families (heal, stat, item,
-  restore, switch, knock, protect, hit). Weather/terrain/form animations are
-  deliberately banned because they can leave BG/palette/scroll state dirty.
-  This is a documented exception to the icon/animation uniqueness rule, not an
-  unrecorded collision.
+- The 48 Trainer cards use 48 distinct `equivItemId` icons. Poké Balls, Key
+  Items and TMs/HMs remain forbidden because they are live FireRed UI items;
+  normal Items (including legacy Items) are allowed when they are the best
+  thematic match.
+- Normal Items with a card equivalence are unified by `AddBagItem()`: a shop,
+  script or item pickup gives the TCG card instead of a second copy of the
+  item. Phase 9C unifies **Black Belt → Challenge!**, **Awakening → Sleep!**,
+  **Rare Candy → Pokémon Breeder**, **Dark Memory → The Boss's Way** and
+  **Relic Vase → Nightly Garbage Run**. The card atlas itself remains 1:1
+  unique, and `audit_tcg_data.py` rejects any Poké Ball/Key Item/TM icon.
+- **Animation policy:** Trainer cards, Pokémon Powers and move ids each use a
+  representative general/move animation. After a Trainer/Power animation the
+  controller restores BG scroll, textbox/background, battler graphics and
+  healthboxes before resolving the effect. Form/weather/room frames are
+  allowed as visuals precisely because that cleanup is now mandatory.
 - Pokémon icons keep their species palettes.
 - Trainer/Pokémon icon creation is fail-closed: palette, tile and sprite
   allocation failures return `MAX_SPRITES`/`NULL`; callers that store sprite IDs
@@ -438,13 +443,16 @@ remain as `No` with Low/Medium priority.
 
 The last audit corrected these concrete content issues:
 
-- Trainer icons now use 48 distinct values, all from the free
-  `POCKET_TCG_ITEMS`/`POCKET_TCG_SUPPORTERS` pockets. No Trainer icon may be an
-  active FireRed Poké Ball, Key Item or legacy Item pocket icon. `audit_tcg_data.py`
-  enforces this pocket restriction and the 1:1 uniqueness rule.
-- Trainer animations are explicitly grouped by the eight safe general-animation
-  families. This is the documented exception to icon/animation uniqueness;
-  weather/terrain/form animations remain banned.
+- Trainer icons now use 48 distinct values. Poké Balls, Key Items and TMs/HMs
+  are forbidden; normal Items are allowed and are unified with their card by
+  `AddBagItem()` (Black Belt/Challenge!, Awakening/Sleep!, Rare Candy/Pokémon
+  Breeder, Dark Memory/The Boss's Way, Relic Vase/Nightly Garbage Run).
+  `audit_tcg_data.py` enforces the forbidden pockets and 1:1 uniqueness.
+- Every Trainer card has its own general battle animation id. The
+  post-animation path restores BG scroll, textbox/background, battler graphics,
+  healthboxes and `TcgBenchUi`, so weather/form/room visuals cannot leave the
+  field dirty. The full case-by-case table is in
+  `docs/tcg_icons_and_animations.md`.
 - Computer Search now searches for a chosen/first legal card and shuffles;
   Poké Receiver no longer falls back to a random draw; Master Ball fails
   cleanly when its top 7 contain no Pokémon.
@@ -466,7 +474,7 @@ The last audit corrected these concrete content issues:
   `preproc`/`scaninc` tools need global namespace privilege in this
   environment). Final verified build: `EXIT 0`,
   `pokefirered.gba` = 33,554,432 bytes; EWRAM 93.26% (244,480 B / 256 KiB),
-  IWRAM 86.79% (28,440 B / 32 KiB), ROM 75.20% (25,232,928 B / 32 MiB). Only
+  IWRAM 86.79% (28,440 B / 32 KiB), ROM 75.20% (25,233,600 B / 32 MiB). Only
   the standard linker RWX-segment warning and two pre-existing unused-function
   warnings in `pokemon_storage_system.c` remain.
 - Static verification used during the overhaul:

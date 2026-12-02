@@ -14,6 +14,7 @@
 #include "party_menu.h"
 #include "battle_message.h"
 #include "battle_scripts.h"
+#include "constants/battle_anim.h"
 #include "battle_util.h"
 #include "battle_setup.h"
 #include "random.h"
@@ -2014,6 +2015,78 @@ static void TcgApplyCardPreservingDamage(struct Pokemon *mon, u16 cardId)
     SetMonData(mon, MON_DATA_HP, &newHp);
     u32 zeroStatus = 0;
     SetMonData(mon, MON_DATA_STATUS, &zeroStatus);
+}
+
+u8 TcgPowerAnimation(u16 powerId)
+{
+    // Thematic general-animation table. Repeats are intentional only within
+    // the same visual family (heal, damage, search, switch, protection).
+    static const u8 sAnimations[61] = {
+        [1] = B_ANIM_SLIDE_OFFSCREEN,
+        [2] = B_ANIM_SIMPLE_HEAL,
+        [3] = B_ANIM_AQUA_RING_HEAL,
+        [4] = B_ANIM_PROTECTED_ITSELF,
+        [5] = B_ANIM_LEECH_SEED_DRAIN,
+        [6] = B_ANIM_MON_HIT,
+        [7] = B_ANIM_FOG_CONTINUES,
+        [8] = B_ANIM_WISH_HEAL,
+        [9] = B_ANIM_MAGIC_ROOM,
+        [10] = B_ANIM_FORM_CHANGE,
+        [11] = B_ANIM_SEA_OF_FIRE,
+        [12] = B_ANIM_SYRUP_BOMB_SPEED_DROP,
+        [13] = B_ANIM_SALT_CURE_DAMAGE,
+        [14] = B_ANIM_TOTEM_FLARE,
+        [15] = B_ANIM_MEGA_EVOLUTION,
+        [16] = B_ANIM_POKEBLOCK_THROW,
+        [17] = B_ANIM_RAIN_CONTINUES,
+        [18] = B_ANIM_SMOKEBALL_ESCAPE,
+        [19] = B_ANIM_HELD_ITEM_BERRY,
+        [20] = B_ANIM_ULTRA_BURST,
+        [21] = B_ANIM_SILPH_SCOPED,
+        [22] = B_ANIM_PRIMAL_REVERSION,
+        [23] = B_ANIM_ROCK_THROW,
+        [24] = B_ANIM_AFFECTION_HANGED_ON,
+        [25] = B_ANIM_SNOW_CONTINUES,
+        [26] = B_ANIM_ITEM_STEAL,
+        [27] = B_ANIM_ZMOVE_ACTIVATE,
+        [28] = B_ANIM_SUBSTITUTE_APPEAR,
+        [29] = B_ANIM_TURN_TRAP,
+        [30] = B_ANIM_GHOST_GET_OUT,
+        [31] = B_ANIM_STATS_CHANGE,
+        [32] = B_ANIM_SHELL_TRAP_SETUP,
+        [33] = B_ANIM_HANGED_ON,
+        [34] = B_ANIM_FORM_CHANGE_INSTANT,
+        [35] = B_ANIM_STRONG_WINDS,
+        [36] = B_ANIM_ITEM_KNOCKOFF,
+        [37] = B_ANIM_INGRAIN_HEAL,
+        [38] = B_ANIM_SWAP_TO_SUBSTITUTE,
+        [39] = B_ANIM_SNATCH_MOVE,
+        [40] = B_ANIM_ILLUSION_OFF,
+        [41] = B_ANIM_SALT_CURE_DAMAGE,
+        [42] = B_ANIM_ULTRA_BURST,
+        [43] = B_ANIM_SYRUP_BOMB_SPEED_DROP,
+        [44] = B_ANIM_FOG_CONTINUES,
+        [45] = B_ANIM_FORM_CHANGE_DISGUISE,
+        [46] = B_ANIM_PROTECTED_ITSELF,
+        [47] = B_ANIM_HANGED_ON,
+        [48] = B_ANIM_SEA_OF_FIRE,
+        [49] = B_ANIM_PROTECTED_ITSELF,
+        [50] = B_ANIM_HELD_ITEM_EFFECT,
+        [51] = B_ANIM_PROTECTED_ITSELF,
+        [52] = B_ANIM_INGRAIN_HEAL,
+        [53] = B_ANIM_TAILWIND,
+        [54] = B_ANIM_PROTECTED_ITSELF,
+        [55] = B_ANIM_PROTECTED_ITSELF,
+        [56] = B_ANIM_FOCUS_PUNCH_SETUP,
+        [57] = B_ANIM_HELD_ITEM_BERRY,
+        [58] = B_ANIM_ITEM_KNOCKOFF,
+        [59] = B_ANIM_SLIDE_OFFSCREEN,
+        [60] = B_ANIM_SUBSTITUTE_APPEAR,
+    };
+
+    if (powerId == 0 || powerId > 60)
+        return B_ANIM_STATS_CHANGE;
+    return sAnimations[powerId];
 }
 
 bool8 TcgPowerIsManuallyActivatable(u16 powerId)
