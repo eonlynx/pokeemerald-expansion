@@ -21,6 +21,8 @@ struct MonIconSpriteTemplate
 static u8 CreateMonIconSprite(struct MonIconSpriteTemplate *, s16, s16, u8);
 static void FreeAndDestroyMonIconSprite_(struct Sprite *sprite);
 
+EWRAM_DATA static struct SpriteTemplate sMonIconSpriteTemplates[MAX_SPRITES];
+
 const struct SpritePalette gMonIconPaletteTable[] =
 {
     { gMonIconPalettes[0], POKE_ICON_BASE_PAL_TAG + 0 },
@@ -172,6 +174,8 @@ u8 CreateMonIconIsEgg(enum Species species, void (*callback)(struct Sprite *), s
 #endif
 
     spriteId = CreateMonIconSprite(&iconTemplate, x, y, subpriority);
+    if (spriteId >= MAX_SPRITES)
+        return MAX_SPRITES;
 
     UpdateMonIconFrame(&gSprites[spriteId]);
 
@@ -198,6 +202,8 @@ u8 CreateMonIconNoPersonalityIsEgg(enum Species species, void (*callback)(struct
 
     iconTemplate.image = GetMonIconTilesIsEgg(species, 0, isEgg);
     spriteId = CreateMonIconSprite(&iconTemplate, x, y, subpriority);
+    if (spriteId >= MAX_SPRITES)
+        return MAX_SPRITES;
 
     UpdateMonIconFrame(&gSprites[spriteId]);
 
@@ -228,6 +234,10 @@ u8 CreateTaggedMonIcon(u32 tileTag, u32 paletteTag, enum Species species)
     };
 
     u8 spriteId = CreateSprite(&spriteTemplate, 0, 0, 0);
+    if (spriteId >= MAX_SPRITES)
+        return MAX_SPRITES;
+    sMonIconSpriteTemplates[spriteId] = spriteTemplate;
+    gSprites[spriteId].template = &sMonIconSpriteTemplates[spriteId];
     gSprites[spriteId].animPaused = TRUE;
     gSprites[spriteId].animBeginning = FALSE;
     UpdateMonIconFrame(&gSprites[spriteId]);
@@ -444,8 +454,6 @@ u8 UpdateMonIconFrame(struct Sprite *sprite)
     return result;
 }
 
-EWRAM_DATA static struct SpriteTemplate sMonIconSpriteTemplates[MAX_SPRITES];
-
 static u8 CreateMonIconSprite(struct MonIconSpriteTemplate *iconTemplate, s16 x, s16 y, u8 subpriority)
 {
     u8 spriteId;
@@ -464,6 +472,8 @@ static u8 CreateMonIconSprite(struct MonIconSpriteTemplate *iconTemplate, s16 x,
     };
 
     spriteId = CreateSprite(&spriteTemplate, x, y, subpriority);
+    if (spriteId >= MAX_SPRITES)
+        return MAX_SPRITES;
     sMonIconSpriteTemplates[spriteId] = spriteTemplate;
     sMonIconSpriteTemplates[spriteId].images = (const struct SpriteFrameImage *)iconTemplate->image;
     gSprites[spriteId].template = &sMonIconSpriteTemplates[spriteId];

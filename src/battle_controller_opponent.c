@@ -676,6 +676,13 @@ static void OpponentHandleChooseAction(enum BattlerId battler)
 
         gBattlerControllerFuncs[battler] = BattleControllerDummy;
         u8 task = CreateTask(Task_OpponentTrainerCard, 1);
+        if (task >= NUM_TASKS || !gTasks[task].isActive || gTasks[task].func != Task_OpponentTrainerCard)
+        {
+            if (gTcgBattleState.opponentHandCount < 10)
+                gTcgBattleState.opponentHand[gTcgBattleState.opponentHandCount++] = cardId;
+            OpponentSkipTcgTurn(battler);
+            return;
+        }
         gTasks[task].data[0] = 0;
         gTasks[task].data[1] = 0;
         gTasks[task].data[2] = battler;

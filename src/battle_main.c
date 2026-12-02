@@ -33,6 +33,7 @@
 #include "international_string_util.h"
 #include "item.h"
 #include "tcg.h"
+#include "tcg_mon.h"
 #include "link.h"
 #include "link_rfu.h"
 #include "load_save.h"
@@ -3163,6 +3164,11 @@ static void DoBattleIntro(void)
                 gBattleMons[battler].types[1] = GetSpeciesType(gBattleMons[battler].species, 1);
                 gBattleMons[battler].types[2] = TYPE_MYSTERY;
                 gBattleMons[battler].ability = GetAbilityBySpecies(gBattleMons[battler].species, gBattleMons[battler].abilityNum);
+                if (TcgMon_IsCardMon(GetBattlerMon(battler)))
+                {
+                    gBattleMons[battler].ability = ABILITY_NONE;
+                    gBattleMons[battler].item = ITEM_NONE;
+                }
                 gBattleStruct->battlerState[battler].hpOnSwitchout = gBattleMons[battler].hp;
                 memset(&gBattleMons[battler].volatiles, 0, sizeof(struct Volatiles));
                 for (i = 0; i < NUM_BATTLE_STATS; i++)
@@ -3446,6 +3452,11 @@ static void DoBattleIntro(void)
         gBattleMons[battler].types[1] = GetSpeciesType(gBattleMons[battler].species, 1);
         gBattleMons[battler].types[2] = TYPE_MYSTERY;
         gBattleMons[battler].ability = GetAbilityBySpecies(gBattleMons[battler].species, gBattleMons[battler].abilityNum);
+        if (TcgMon_IsCardMon(GetBattlerMon(battler)))
+        {
+            gBattleMons[battler].ability = ABILITY_NONE;
+            gBattleMons[battler].item = ITEM_NONE;
+        }
         gBattleStruct->battlerState[battler].hpOnSwitchout = gBattleMons[battler].hp;
 
         // The Active is now part of the field. Normal turn processing owns the

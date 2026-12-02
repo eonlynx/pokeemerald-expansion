@@ -641,23 +641,6 @@ bool8 TryAddCardToCustomDeckBox(u8 boxId, u16 cardId)
 
 void EnsureStarterDeckCardsInBag(void)
 {
-    struct BagPocket *legPocket = &gBagPockets[POCKET_ITEMS_LEG];
-    bool8 cleaned = FALSE;
-    for (u32 i = 0; i < legPocket->capacity; i++)
-    {
-        struct ItemSlot slot = BagPocket_GetSlotData(legPocket, i);
-        if (slot.itemId > ITEM_NONE && slot.itemId <= 25)
-        {
-            struct ItemSlot emptySlot = { .itemId = ITEM_NONE, .quantity = 0 };
-            BagPocket_SetSlotData(legPocket, i, emptySlot);
-            cleaned = TRUE;
-        }
-    }
-    if (cleaned)
-    {
-        CompactItemsInBagPocket(POCKET_ITEMS_LEG);
-    }
-
     // Auto-heal legacy saves that used the old, incorrect starter-deck mapping.
     // New saves are created with the correct mapping in GiveStarterDeck.
 
@@ -2474,6 +2457,11 @@ void SyncBattlerStructFromPartyMon(u8 battler)
     gBattleMons[battler].types[1] = GetSpeciesType(species, 1);
     gBattleMons[battler].types[2] = TYPE_MYSTERY;
     gBattleMons[battler].ability = GetAbilityBySpecies(species, gBattleMons[battler].abilityNum);
+    if (TcgMon_IsCardMon(mon))
+    {
+        gBattleMons[battler].ability = ABILITY_NONE;
+        gBattleMons[battler].item = ITEM_NONE;
+    }
     if (species != SPECIES_NONE && gBattleMons[battler].hp > 0)
         gAbsentBattlerFlags &= ~(1u << battler);
 }

@@ -3279,6 +3279,11 @@ static void Cmd_switchindataupdate(void)
     gBattleMons[battler].types[1] = GetSpeciesType(gBattleMons[battler].species, 1);
     gBattleMons[battler].types[2] = TYPE_MYSTERY;
     gBattleMons[battler].ability = GetAbilityBySpecies(gBattleMons[battler].species, gBattleMons[battler].abilityNum);
+    if (GetTcgCardInfo(GetMonCardId(GetBattlerMon(battler))) != NULL)
+    {
+        gBattleMons[battler].ability = ABILITY_NONE;
+        gBattleMons[battler].item = ITEM_NONE;
+    }
     #if TESTING
     if (gTestRunnerEnabled)
     {

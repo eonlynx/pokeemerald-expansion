@@ -305,6 +305,8 @@ enum {
 // between 2 Pokémon with held items
 #define MAX_ITEM_ICONS 3
 
+static EWRAM_DATA struct SpriteTemplate sStorageItemIconTemplates[MAX_ITEM_ICONS];
+
 // IDs for the item icons affine anims
 enum {
     ITEM_ANIM_NONE,
@@ -9364,14 +9366,32 @@ static void CreateItemIconSprites(void)
 
         for (i = 0; i < MAX_ITEM_ICONS; i++)
         {
+            u8 palSlot;
+
             spriteSheet.tag = GFXTAG_ITEM_ICON_0 + i;
             LoadCompressedSpriteSheet(&spriteSheet);
             sStorage->itemIcons[i].tiles = GetSpriteTileStartByTag(spriteSheet.tag) * TILE_SIZE_4BPP + (void *)(OBJ_VRAM0);
-            sStorage->itemIcons[i].palIndex = AllocSpritePalette(PALTAG_ITEM_ICON_0 + i);
-            sStorage->itemIcons[i].palIndex = OBJ_PLTT_ID(sStorage->itemIcons[i].palIndex);
+            palSlot = AllocSpritePalette(PALTAG_ITEM_ICON_0 + i);
+            if (palSlot == 0xFF)
+            {
+                sStorage->itemIcons[i].sprite = NULL;
+                sStorage->itemIcons[i].active = FALSE;
+                continue;
+            }
+            sStorage->itemIcons[i].palIndex = OBJ_PLTT_ID(palSlot);
             spriteTemplate.tileTag = GFXTAG_ITEM_ICON_0 + i;
             spriteTemplate.paletteTag = PALTAG_ITEM_ICON_0 + i;
-            spriteId = CreateSprite(&spriteTemplate, 0, 0, 11);
+            spriteId = CreateSpriteUnchecked(&spriteTemplate, 0, 0, 11);
+            if (spriteId == MAX_SPRITES)
+            {
+                FreeSpriteTilesByTag(GFXTAG_ITEM_ICON_0 + i);
+                FreeSpritePaletteByTag(PALTAG_ITEM_ICON_0 + i);
+                sStorage->itemIcons[i].sprite = NULL;
+                sStorage->itemIcons[i].active = FALSE;
+                continue;
+            }
+            sStorageItemIconTemplates[i] = spriteTemplate;
+            gSprites[spriteId].template = &sStorageItemIconTemplates[i];
             sStorage->itemIcons[i].sprite = &gSprites[spriteId];
             sStorage->itemIcons[i].sprite->invisible = TRUE;
             sStorage->itemIcons[i].active = FALSE;

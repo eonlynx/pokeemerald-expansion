@@ -570,6 +570,14 @@ static void Task_TcgTrainerTargetSelection(u8 taskId)
         gTcgBattleState.pendingTrainerTarget = sTrainerTargetSlot;
 
         u8 newTask = CreateTask(Task_TcgTrainerActivate, 1);
+        if (newTask >= NUM_TASKS || !gTasks[newTask].isActive || gTasks[newTask].func != Task_TcgTrainerActivate)
+        {
+            Tcg_ReturnPendingCardToHand();
+            gBattlerControllerFuncs[battler] = PlayerBufferRunCommand;
+            PlayerHandleChooseAction(battler);
+            DestroyTask(taskId);
+            return;
+        }
         gTasks[newTask].data[0] = 0;
         gTasks[newTask].data[1] = 0;
         gTasks[newTask].data[2] = battler;
@@ -857,6 +865,13 @@ static void Tcg_StartTrainerCardFlow(enum BattlerId battler)
         gBattlerControllerFuncs[battler] = BattleControllerDummy;
 
         u8 task = CreateTask(Task_TcgTrainerTargetSelection, 1);
+        if (task >= NUM_TASKS || !gTasks[task].isActive || gTasks[task].func != Task_TcgTrainerTargetSelection)
+        {
+            Tcg_ReturnPendingCardToHand();
+            gBattlerControllerFuncs[battler] = PlayerBufferRunCommand;
+            PlayerHandleChooseAction(battler);
+            return;
+        }
         gTasks[task].data[0] = battler;
         gTasks[task].data[1] = 0;
 
@@ -874,6 +889,13 @@ static void Tcg_StartTrainerCardFlow(enum BattlerId battler)
         gTcgBattleState.pendingTrainerTarget = 0;
         gBattlerControllerFuncs[battler] = BattleControllerDummy;
         u8 task = CreateTask(Task_TcgTrainerActivate, 1);
+        if (task >= NUM_TASKS || !gTasks[task].isActive || gTasks[task].func != Task_TcgTrainerActivate)
+        {
+            Tcg_ReturnPendingCardToHand();
+            gBattlerControllerFuncs[battler] = PlayerBufferRunCommand;
+            PlayerHandleChooseAction(battler);
+            return;
+        }
         gTasks[task].data[0] = 0;
         gTasks[task].data[1] = 0;
         gTasks[task].data[2] = battler;
@@ -3470,12 +3492,17 @@ static void PlayerHandleChooseAction(enum BattlerId battler)
     BeginTcgTurn(B_SIDE_PLAYER);
     if (turnJustStarted)
     {
-        gBattlerControllerFuncs[battler] = BattleControllerDummy;
         u8 task = CreateTask(Task_TcgTurnStartMessage, 1);
-        gTasks[task].data[0] = 0;
-        gTasks[task].data[1] = 0;
-        gTasks[task].data[2] = battler;
-        return;
+        if (task < NUM_TASKS && gTasks[task].isActive && gTasks[task].func == Task_TcgTurnStartMessage)
+        {
+            gBattlerControllerFuncs[battler] = BattleControllerDummy;
+            gTasks[task].data[0] = 0;
+            gTasks[task].data[1] = 0;
+            gTasks[task].data[2] = battler;
+            return;
+        }
+        // Task table exhausted: skip the optional start message and show the
+        // action menu instead of hijacking task 0.
     }
 
     gBattlerControllerFuncs[battler] = HandleChooseActionAfterDma3;

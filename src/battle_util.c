@@ -29,6 +29,7 @@
 #include "task.h"
 #include "test_runner.h"
 #include "tcg.h"
+#include "tcg_mon.h"
 #include "trig.h"
 #include "trainer_slide.h"
 #include "window.h"
@@ -9837,7 +9838,10 @@ void CopyMonLevelAndBaseStatsToBattleMon(enum BattlerId battler, struct Pokemon 
 
 void CopyMonAbilityAndTypesToBattleMon(enum BattlerId battler, struct Pokemon *mon)
 {
-    gBattleMons[battler].ability = GetMonAbility(mon);
+    if (TcgMon_IsCardMon(mon))
+        gBattleMons[battler].ability = ABILITY_NONE;
+    else
+        gBattleMons[battler].ability = GetMonAbility(mon);
     #if TESTING
     if (gTestRunnerEnabled)
     {

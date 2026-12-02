@@ -3418,6 +3418,13 @@ void PokemonToBattleMon(struct Pokemon *src, struct BattlePokemon *dst)
     dst->isShiny = IsMonShiny(src);
     dst->affectionHearts = GetMonAffectionHearts(src);
     dst->ability = GetAbilityBySpecies(dst->species, dst->abilityNum);
+    if (TcgMon_IsCardMon(src))
+    {
+        // TCG cards have no RPG abilities or held-item effects. Pokémon Powers
+        // are handled explicitly through the card metadata.
+        dst->ability = ABILITY_NONE;
+        dst->item = ITEM_NONE;
+    }
     GetMonData(src, MON_DATA_NICKNAME, nickname);
     StringCopy_Nickname(dst->nickname, nickname);
     GetMonData(src, MON_DATA_OT_NAME, dst->otName);
