@@ -1039,4 +1039,4 @@ Files: `battle_main.c`, `battle_end_turn.c`, `battle_controller_player.c`,
 Verification: syntax-only passed for all touched files; `git diff --check`
 clean. Emulator verification remains pending for this phase.
 
-Commit: `68725ef2d3`.
+Commit: `f3970f13d4`.
