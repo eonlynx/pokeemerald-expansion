@@ -164,6 +164,14 @@ enum TcgPcStorageMode {
     TCG_PC_MODE_CUSTOM_DECKS,
 };
 
+// Explicit TCG battle lifecycle. The opening Active choice is its own phase so
+// the intro never depends on a party-menu side effect or a restore fallback.
+enum TcgBattlePhase {
+    TCG_PHASE_INTRO = 0,      // Intro text and send-out animations
+    TCG_PHASE_CHOOSE_ACTIVE,  // Waiting for the opening Basic from TcgHandUi
+    TCG_PHASE_BATTLE,         // Normal turn loop
+};
+
 struct TcgBattleState {
     u8 playerPrizePoints;
     u8 opponentPrizePoints;
@@ -181,9 +189,9 @@ struct TcgBattleState {
     u8 retreatedThisTurn:1;
     u8 firstTurnFirstPlayer:1;
     u8 activeMonPlaced:1;
+    u8 phase;                       // enum TcgBattlePhase
     u8 currentTurnSide;             // B_SIDE_PLAYER or B_SIDE_OPPONENT
     u8 turnStarted;                 // Set once per side turn (draw + energy already done)
-    u16 initialActiveCardId;        // Card chosen from the opening hand (0 if none)
     u8 energyAttachedSide;          // Side that attached its turn energy, 0xFF if none
     u8 energyAvailable[NUM_BATTLE_SIDES]; // Generated but not attached yet
     u8 supporterUsedBySide[NUM_BATTLE_SIDES];
@@ -268,7 +276,6 @@ void DiscardEnergyFromSlot(u8 side, u8 slot, u8 count);
 void SwapSlotEnergies(u8 side, u8 slotA, u8 slotB);
 void RecordDiscardedCard(u8 side, u16 cardId);
 void TcgHandleDirectFaints(void);
-bool8 TcgRestoreInitialActive(void);
 void TcgApplyPendingSwitchDamage(void);
 s8 GetTcgPuppetMasterHypnoSlot(u8 side);
 const struct TcgCardInfo *GetTcgEffectiveBattleCard(u8 battler);

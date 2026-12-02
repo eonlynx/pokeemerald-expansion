@@ -3387,7 +3387,7 @@ static void DoBattleIntro(void)
         {
             battler = GetBattlerAtPosition(B_POSITION_PLAYER_LEFT);
             PrepareStringBattle(STRINGID_TCG_CHOOSE_INITIAL, battler);
-            gBattleStruct->eventState.battleIntro = BATTLE_INTRO_STATE_WAIT_FOR_TCG_CHOOSE_INITIAL_TEXT;
+            gBattleStruct->eventState.battleIntro = BATTLE_INTRO_STATE_TCG_CHOOSE_ACTIVE;
             break;
         }
 
@@ -3411,30 +3411,23 @@ static void DoBattleIntro(void)
         }
         gBattleStruct->eventState.battleIntro++;
         break;
-    case BATTLE_INTRO_STATE_WAIT_FOR_TCG_CHOOSE_INITIAL_TEXT:
+    case BATTLE_INTRO_STATE_TCG_CHOOSE_ACTIVE:
         battler = GetBattlerAtPosition(B_POSITION_PLAYER_LEFT);
-        if (!IsBattlerMarkedForControllerExec(battler))
+
+        // Phase INTRO means the choose message is still printing. Do not let
+        // the hand UI replace the battle screen until the message is done.
+        if (gTcgBattleState.phase == TCG_PHASE_INTRO)
         {
-            // Open the hand directly. Emitting CONTROLLER_CHOOSEPOKEMON here
-            // makes the engine treat the opening as an ordinary party
-            // send-out, which can ask for a second Pokémon (faint/switch
-            // logic) and swallow the send-out animation.
+            if (IsBattlerMarkedForControllerExec(battler))
+                break;
             PlayerOpenInitialActiveHand(battler);
-            gBattleStruct->eventState.battleIntro = BATTLE_INTRO_STATE_WAIT_FOR_INITIAL_MON;
-        }
-        break;
-    case BATTLE_INTRO_STATE_WAIT_FOR_INITIAL_MON:
-        battler = GetBattlerAtPosition(B_POSITION_PLAYER_LEFT);
-        if (!gTcgBattleState.activeMonPlaced)
-        {
-            // The opening hand cannot be cancelled. This is only a safety net
-            // so the intro can never get permanently stuck.
-            if (gMain.callback2 == BattleMainCB2 && !gPaletteFade.active)
-                TcgRestoreInitialActive();
             break;
         }
 
-        // Wait for the hand to close and the battle screen to be rebuilt.
+        if (!gTcgBattleState.activeMonPlaced)
+            break;
+
+        // Wait for TcgHandUi to close and the battle screen to be rebuilt.
         if (gMain.callback2 != BattleMainCB2 || gPaletteFade.active)
             break;
 
@@ -3444,6 +3437,11 @@ static void DoBattleIntro(void)
         gBattleMons[battler].types[2] = TYPE_MYSTERY;
         gBattleMons[battler].ability = GetAbilityBySpecies(gBattleMons[battler].species, gBattleMons[battler].abilityNum);
         gBattleStruct->battlerState[battler].hpOnSwitchout = gBattleMons[battler].hp;
+
+        // The Active is now part of the field. Normal turn processing owns the
+        // battle from here on; the next intro state prints the send-out text
+        // and then emits the Poké Ball animation.
+        gTcgBattleState.phase = TCG_PHASE_BATTLE;
         gBattleStruct->eventState.battleIntro = BATTLE_INTRO_STATE_PRINT_PLAYER_SEND_OUT_TEXT;
         break;
     case BATTLE_INTRO_STATE_WAIT_FOR_PLAYER_SEND_OUT_TEXT:

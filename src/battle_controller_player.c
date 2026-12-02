@@ -316,7 +316,7 @@ static void CompleteWhenUsedHand(enum BattlerId battler)
     }
 }
 
-static void Task_OpenHandPartyMenuAfterFade(enum BattlerId battler)
+static void Task_OpenTcgHandAfterFade(enum BattlerId battler)
 {
     if (!gPaletteFade.active)
     {
@@ -325,7 +325,7 @@ static void Task_OpenHandPartyMenuAfterFade(enum BattlerId battler)
         CloseMainBattleScreen();
         // Free the battle mon graphics while the hand UI is open.
         FreeMonSpritesGfx();
-        TcgHandUi_Open(TCG_HAND_UI_PLAY);
+        TcgHandUi_Open(TCG_HAND_PLAY);
     }
 }
 
@@ -351,22 +351,28 @@ static void Task_OpenInitialHandAfterFade(enum BattlerId battler)
         gBattlerControllerFuncs[battler] = CompleteInitialActiveSelection;
         CloseMainBattleScreen();
         FreeMonSpritesGfx();
-        TcgHandUi_Open(TCG_HAND_UI_CHOOSE_ACTIVE);
+        TcgHandUi_Open(TCG_HAND_CHOOSE_ACTIVE);
     }
 }
 
 void PlayerOpenInitialActiveHand(enum BattlerId battler)
 {
+    assertf(gTcgBattleState.phase == TCG_PHASE_INTRO && !gTcgBattleState.activeMonPlaced,
+            "opening Active hand opened outside TCG_PHASE_INTRO");
+    if (gTcgBattleState.phase != TCG_PHASE_INTRO || gTcgBattleState.activeMonPlaced)
+        return;
+
+    gTcgBattleState.phase = TCG_PHASE_CHOOSE_ACTIVE;
     gBattlerInMenuId = battler;
     BeginNormalPaletteFade(PALETTES_ALL, 0, 0, 0x10, RGB_BLACK);
     gBattlerControllerFuncs[battler] = Task_OpenInitialHandAfterFade;
 }
 
-static void OpenHandPartyMenuFromBattle(enum BattlerId battler)
+static void OpenTcgHandFromBattle(enum BattlerId battler)
 {
     gBattlerInMenuId = battler;
     BeginNormalPaletteFade(PALETTES_ALL, 0, 0, 0x10, RGB_BLACK);
-    gBattlerControllerFuncs[battler] = Task_OpenHandPartyMenuAfterFade;
+    gBattlerControllerFuncs[battler] = Task_OpenTcgHandAfterFade;
 }
 
 void CB2_SetUpReshowBattleScreenAfterMenu2(void);
@@ -1348,7 +1354,7 @@ static void HandleInputChooseAction(enum BattlerId battler)
             OpenDeckStorageFromBattle(battler);
             return;
         case 2: // Bottom left - HAND
-            OpenHandPartyMenuFromBattle(battler);
+            OpenTcgHandFromBattle(battler);
             return;
         case 3: // Bottom right - END TURN
             if (GetMonData(&gParties[B_TRAINER_PLAYER][0], MON_DATA_SPECIES) == SPECIES_NONE || gBattleMons[battler].hp == 0)
@@ -3445,27 +3451,17 @@ static void PlayerHandleChooseAction(enum BattlerId battler)
 {
     s32 i;
 
+    // The opening Active is placed by BATTLE_INTRO_STATE_TCG_CHOOSE_ACTIVE.
+    // Reaching the action menu during that phase is a flow error.
+    assertf(gTcgBattleState.phase != TCG_PHASE_CHOOSE_ACTIVE,
+            "TCG action menu reached during the opening Active choice");
+
     // TCG Pocket alternates turns. The inactive side simply passes.
     if (gTcgBattleState.currentTurnSide != B_SIDE_PLAYER)
     {
         BtlController_EmitTwoReturnValues(battler, B_COMM_TO_ENGINE, B_ACTION_NOTHING_FAINTED, 0);
         BtlController_Complete(battler);
         return;
-    }
-
-    // The first Active Pokémon is chosen from the opening hand. This must happen
-    // after the battle intro has finished; opening the party menu during the
-    // intro rebuilds the battle screen while it is still being constructed.
-    if (!gTcgBattleState.activeMonPlaced)
-    {
-        // If the opening-hand choice was already made, restore it instead of
-        // opening the hand a second time. This also guarantees the normal
-        // Poké Ball send-out animation runs.
-        if (!TcgRestoreInitialActive())
-        {
-            OpenHandPartyMenuFromBattle(battler);
-            return;
-        }
     }
 
     // Show the Energy Zone / opponent attachment as their own messages before

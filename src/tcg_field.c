@@ -1,7 +1,6 @@
 #include "global.h"
 #include "tcg.h"
 #include "tcg_field.h"
-#include "tcg_hand.h"
 #include "battle.h"
 #include "pokemon.h"
 #include "constants/battle.h"
@@ -134,10 +133,7 @@ bool8 TcgField_PlayBasic(u8 side, u16 cardId, u8 slot)
         MarkMonPlaced(slot);
         fieldSlot->turnPlaced = gTcgBattleState.turnMonPlaced[slot];
         if (slot == 0)
-        {
             gTcgBattleState.activeMonPlaced = TRUE;
-            gTcgBattleState.initialActiveCardId = cardId;
-        }
         gPartiesCount[B_TRAINER_PLAYER] = TcgField_GetCount(side);
     }
 
@@ -213,63 +209,5 @@ bool8 TcgField_Evolve(u8 side, u8 slot, u16 cardId)
     }
 
     TcgField_SyncSlotFromMon(side, slot);
-    return TRUE;
-}
-
-bool8 TcgField_PlayFromHand(u8 handIndex, u8 *outSlot, bool8 *outEvolved)
-{
-    u16 cardId = TcgHand_GetCard(handIndex);
-    const struct TcgCardInfo *info = GetTcgCardInfo(cardId);
-    u8 slot = 0xFF;
-    bool8 evolved = FALSE;
-
-    if (info == NULL)
-        return FALSE;
-    if (outEvolved != NULL)
-        *outEvolved = FALSE;
-
-    if (info->cardType == CARD_TYPE_POKEMON_BASIC
-     || cardId == CARD_MYSTERIOUS_FOSSIL || cardId == CARD_CLEFAIRY_DOLL)
-    {
-        if (!gTcgBattleState.activeMonPlaced)
-        {
-            if (cardId == CARD_MYSTERIOUS_FOSSIL || cardId == CARD_CLEFAIRY_DOLL)
-                return FALSE;
-            slot = 0;
-        }
-        else
-        {
-            slot = TcgField_FindBenchSlot(B_SIDE_PLAYER);
-        }
-    }
-    else if (info->cardType == CARD_TYPE_POKEMON_STAGE1 || info->cardType == CARD_TYPE_POKEMON_STAGE2)
-    {
-        slot = TcgField_FindEvolveSlot(B_SIDE_PLAYER, info);
-        evolved = TRUE;
-    }
-    else
-    {
-        return FALSE;
-    }
-
-    if (slot == 0xFF)
-        return FALSE;
-
-    if (evolved)
-    {
-        if (!TcgField_Evolve(B_SIDE_PLAYER, slot, cardId))
-            return FALSE;
-    }
-    else
-    {
-        if (!TcgField_PlayBasic(B_SIDE_PLAYER, cardId, slot))
-            return FALSE;
-    }
-
-    TcgHand_RemoveAt(handIndex);
-    if (outSlot != NULL)
-        *outSlot = slot;
-    if (outEvolved != NULL)
-        *outEvolved = evolved;
     return TRUE;
 }

@@ -5,8 +5,8 @@
 
 enum TcgHandUiMode
 {
-    TCG_HAND_UI_PLAY,
-    TCG_HAND_UI_CHOOSE_ACTIVE,
+    TCG_HAND_PLAY,
+    TCG_HAND_CHOOSE_ACTIVE,
 };
 
 void TcgHandUi_Open(enum TcgHandUiMode mode);

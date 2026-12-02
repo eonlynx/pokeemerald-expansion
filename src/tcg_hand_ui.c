@@ -332,7 +332,7 @@ static void TcgHandUi_BuildActions(void)
     if (info->cardType == CARD_TYPE_TRAINER_ITEM || info->cardType == CARD_TYPE_TRAINER_SUPPORTER)
     {
         // Trainer cards cannot be used before the opening Active is placed.
-        if (sHandUi.mode != TCG_HAND_UI_CHOOSE_ACTIVE || gTcgBattleState.activeMonPlaced)
+        if (sHandUi.mode != TCG_HAND_CHOOSE_ACTIVE || gTcgBattleState.activeMonPlaced)
             TcgHandUi_AddAction(TCGHAND_ACT_USE);
     }
     else if (!gTcgBattleState.activeMonPlaced)
@@ -489,7 +489,7 @@ static void Task_TcgHandUi(u8 taskId)
             TcgHandUi_DrawList();
             TcgHandUi_SetMessage(COMPOUND_STRING("A: SELECT  B: BACK"));
         }
-        else if (sHandUi.mode == TCG_HAND_UI_CHOOSE_ACTIVE && !gTcgBattleState.activeMonPlaced)
+        else if (sHandUi.mode == TCG_HAND_CHOOSE_ACTIVE && !gTcgBattleState.activeMonPlaced)
         {
             PlaySE(SE_FAILURE);
         }

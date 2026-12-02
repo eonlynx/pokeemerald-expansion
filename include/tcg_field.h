@@ -38,6 +38,5 @@ bool8 TcgField_PlayBasic(u8 side, u16 cardId, u8 slot);
 bool8 TcgField_CanEvolve(u8 side, u8 slot, const struct TcgCardInfo *info);
 u8 TcgField_FindEvolveSlot(u8 side, const struct TcgCardInfo *info);
 bool8 TcgField_Evolve(u8 side, u8 slot, u16 cardId);
-bool8 TcgField_PlayFromHand(u8 handIndex, u8 *outSlot, bool8 *outEvolved);
 
 #endif // GUARD_TCG_FIELD_H

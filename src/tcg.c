@@ -731,6 +731,7 @@ void TcgBattle_NormalizeFormat(void)
 void InitTcgBattleState(void)
 {
     memset(&gTcgBattleState, 0, sizeof(gTcgBattleState));
+    gTcgBattleState.phase = TCG_PHASE_INTRO;
     TcgHandUi_CloseFromBattle();
     TcgHand_Reset();
     TcgField_Reset();
@@ -1446,20 +1447,6 @@ void TcgHandleDirectFaints(void)
         gBattleOutcome |= B_OUTCOME_WON;
     if (gTcgBattleState.opponentPrizePoints >= gTcgBattleState.opponentPrizeTarget)
         gBattleOutcome |= B_OUTCOME_LOST;
-}
-
-bool8 TcgRestoreInitialActive(void)
-{
-    if (gTcgBattleState.activeMonPlaced || gTcgBattleState.initialActiveCardId == 0)
-        return FALSE;
-
-    u16 cardId = gTcgBattleState.initialActiveCardId;
-    const struct TcgCardInfo *info = GetTcgCardInfo(cardId);
-    if (info == NULL || info->cardType != CARD_TYPE_POKEMON_BASIC
-     || cardId == CARD_MYSTERIOUS_FOSSIL || cardId == CARD_CLEFAIRY_DOLL)
-        return FALSE;
-
-    return TcgField_PlayBasic(B_SIDE_PLAYER, cardId, 0);
 }
 
 void TcgApplyPendingSwitchDamage(void)
