@@ -1871,3 +1871,5 @@ No `High` or `Critical` rows remain.
   - ROM: 25,232,000 B / 32 MiB (75.20%).
   - Only the standard linker RWX-segment warning remains.
 - Final smoke-test checklist is in `docs/tcg.md` section 10.
+
+Commit: `ff258a3516`.
