@@ -622,8 +622,10 @@ static void EnsureTcgBenchHealthboxSheet(bool8 isPlayer)
     u16 tag = isPlayer ? TAG_HEALTHBOX_PLAYER2_TILE : TAG_HEALTHBOX_OPPONENT2_TILE;
     struct CompressedSpriteSheet sheet;
 
-    if (GetSpriteTileStartByTag(tag) != TAG_NONE)
-        return;
+    // Reload unconditionally: a stale [1] tag from the singles gfx loader can
+    // point at tiles that were later reused by healthbars/other sprites, which
+    // is exactly how HP-bar fragments ended up inside the bench frame.
+    FreeSpriteTilesByTag(tag);
 
     sheet.data = isPlayer ? gHealthboxDoublesPlayerGfx : gHealthboxDoublesOpponentGfx;
     sheet.size = 0x800;
