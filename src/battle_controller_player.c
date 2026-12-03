@@ -1614,6 +1614,13 @@ static void HandleInputChooseAction(enum BattlerId battler)
             TcgBenchUi_HideActionCursor();
             ActionSelectionDestroyCursorAt(gActionSelectionCursor[battler]);
             TcgBenchUi_HideSelection();
+            {
+                u8 line[64];
+                u8 *ptr = StringCopy(line, gSaveBlock2Ptr->playerName);
+                ptr = StringCopy(ptr, COMPOUND_STRING(" ended\nthe turn!"));
+                *ptr = EOS;
+                TcgMessage_Show(B_WIN_MSG, line);
+            }
             if (gTcgBattleState.energyAvailable[B_SIDE_PLAYER])
             {
                 AttachTurnEnergyToSlot(B_SIDE_PLAYER, 0);
