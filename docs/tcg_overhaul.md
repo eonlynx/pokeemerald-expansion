@@ -3566,3 +3566,418 @@ Verificación:
 
 Con esto queda cerrado el Bloque 2 de E2 y el roadmap heredado D/E/F. El árbol
 `tcg` se compromete en un commit atómico con código + documentación.
+
+---
+
+## 14. Auditoría 2026-12-03 (post-`ec32ba30ac`): 10 puntos de campo, reglas y feedback
+
+### 14.1 Método y regla de trabajo
+
+Auditoría estática sobre `ec32ba30ac`, sin ejecutar `make firered` ni emulador.
+Se revisaron las rutas primarias y sus casos hermanos:
+
+- todos los cambios directos de Active (`Switch`, `Gust of Wind`, `Vine Pull`,
+  `Step In`, `Cowardice`, `Scoop Up` del Active, retirada del jugador y del
+  rival, promoción por KO y `EFFECT_TCG_FORCE_SWITCH`);
+- todos los `Random() & 1` / `Random() % 2` de `tcg.c`,
+  `tcg_trainer_cards.c`, `battle_util.c`, `battle_move_resolution.c` y
+  `battle_script_commands.c`;
+- todos los caminos de energía (adjuntar manual, IA y Powers que mueven o
+  crean energía);
+- todos los menús y submenús con opciones grises (`FIGHT`, `POWER`, `ENERGY`,
+  `Retreat`) y sus ramas de pulsación.
+
+Regla: **no se modifica C hasta que este plan sea aprobado**. Durante las fases
+solo se permite `-fsyntax-only` y `git diff --check`; el build completo queda
+reservado para la autorización final.
+
+### 14.2 Hallazgos transversales
+
+1. **Propiedad del sprite/paleta en switches.** `TcgForceSwitchSide()` hace el
+   swap de datos y llama a `TcgField_CompleteSwitch()` →
+   `TcgBattlerVisual_Refresh()` → `TcgRecreateBattlerSprite()`. Esa función
+   destruye el sprite viejo antes de garantizar que el nuevo `CreateSprite()`
+   tenga éxito, asigna `oam.paletteNum = battler` y no tiene reintento ni frame
+   de asentamiento. Si la animación anterior aún conserva un slot de paleta/OAM
+   o si `CreateSprite()` falla, el nuevo Pokémon queda con la paleta equivocada
+   o directamente invisible.
+2. **Orden de mensajes.** Varios efectos de Trainer/Power ejecutan el efecto
+   antes de imprimir el mensaje de activación o de resultado. Un mensaje de
+   moneda emitido dentro del efecto puede adelantarse al `"{Nombre}'s
+   {Power}!"`, y los triggers on-play pueden adelantarse al mensaje de
+   colocación/evolución. Hay que separar "resultado de moneda" de "efecto" y
+   vaciar la cola en el orden correcto.
+3. **Disponibilidad duplicada.** El gris de los movimientos se calcula en
+   `MoveSelectionDisplayMoveNames()` con `TcgPlayer_AttackUsable()` /
+   `TcgPlayer_PowerUsableAtSlot()`, mientras las ramas de pulsación vuelven a
+   comprobar las condiciones por su cuenta. Eso permite grises silenciosos y
+   mensajes incoherentes (por ejemplo, `Retreat` sin energía y sin Banca).
+4. **Promoción por KO síncrona.** `TcgResolveFaintSlot()` elige el primer
+   hueco vivo de Banca y promociona dentro del mismo resolver. El motor ya
+   ofrece un punto de espera por frame: `Tcg_HandleFaintedMonActions()` es
+   llamada repetidamente desde `HandleAction_TryFinish()` y desde el inicio de
+   turno, por lo que es el lugar correcto para insertar un selector sin romper
+   el script de combate.
+5. **Limpieza de animaciones.** Los trainers usan
+   `TcgStartTableAnimation()` y esperan con `TcgTableAnimationActive()`. No
+   existe una espera explícita de un frame tras `blendoff`/limpieza de sprites
+   antes de reconstruir el battler. Tampoco hay un refresco único posterior a
+   la animación que recargue paletas y sprites de todos los battlers.
+
+### 14.3 Punto por punto
+
+#### P1. `Gust of Wind`: sprite nuevo invisible y paleta corrupta
+
+**Ruta actual:** `CARD_GUST_OF_WIND` → `TcgForceSwitchSide(B_SIDE_OPPONENT,
+slot)` → `SwapSlotEnergies()` → `TcgField_SyncAllFromParty()` →
+`TcgField_CompleteSwitch()` → `TcgBattlerVisual_Refresh(TCG_VISUAL_SWITCH)` →
+`TcgRecreateBattlerSprite()`.
+
+**Causas raíz confirmadas en código:**
+
+- `TcgRecreateBattlerSprite()` destruye el OAM anterior y limpia su matriz
+  antes de crear el nuevo. Si `CreateSprite()` devuelve `MAX_SPRITES`, el
+  battler queda sin sprite y no hay fallback.
+- El sprite nuevo se crea con `oam.paletteNum = battler` mientras
+  `BattleLoadMonSpriteGfx()` carga la paleta en `OBJ_PLTT_ID(battler)`. Una
+  animación de Trainer/Power todavía puede poseer ese slot de paleta o sus
+  sprites; al liberarse al final de la animación, el Pokémon nuevo puede quedar
+  apuntando a una paleta liberada (se ve mal y luego "desaparece").
+- `Task_TcgTrainerActivate()` (y su equivalente del rival) ejecuta el efecto
+  justo después de `!TcgTableAnimationActive()` y luego recorre todos los
+  battlers llamando `BattleLoadMonSpriteGfx()`. No hay frame de asentamiento ni
+  comprobación de que el sprite recién recreado siga siendo el activo.
+- `TcgField_CompleteSwitch()` solo refresca; no reproduce una animación de
+  salida/entrada propia ni espera a que termine la animación anterior.
+
+**Casos hermanos:** `CARD_SWITCH`, `CARD_GUST_OF_WIND`, `Cowardice`
+(`TcgReturnSlotToHand` del Active), `Step In`, `Vine Pull` (retirada propia y
+del rival), `Scoop Up`/`Super Scoop Up` del Active, retirada del rival.
+`EFFECT_TCG_FORCE_SWITCH` en `battle_util.c` es un caso latente: hace su propio
+swap de party/energía/stack sin `SwapSlotEnergies()` ni
+`TcgField_CompleteSwitch()`; si alguna carta empieza a usarlo, repetirá el bug.
+
+**Plan:** centralizar la sustitución visual en un helper con:
+1. creación del sprite nuevo **antes** de destruir el viejo, con fallback si
+   `CreateSprite()` falla;
+2. recarga de paleta después de crear el sprite y comprobación de
+   `paletteNum`/`inUse`;
+3. espera de un frame tras el final de la animación y refresco único de
+   sprite/paleta/healthbox;
+4. uso del helper también en `EFFECT_TCG_FORCE_SWITCH` y en la promoción por
+   KO.
+
+#### P2. Send-out diferido del rival sin deslizamiento del Entrenador
+
+**Ruta actual:** `TcgOpponent_BeginActiveReveal()` oculta el sprite del
+Entrenador (`invisible = TRUE`) y llama directamente a `StartSendOutAnim()`.
+El camino normal de intro usa `BtlController_HandleIntroTrainerBallThrow()` con
+`gBattleStruct->trainerSlideSpriteIds[battler]`, que desliza el sprite del
+Entrenador y lanza la Poké Ball.
+
+**Causa raíz:** el send-out diferido no reutiliza el handler de intro; sólo
+oculta el Entrenador y arranca la animación de la Ball. Por eso desaparece de
+golpe.
+
+**Plan:** en `TcgOpponent_BeginActiveReveal()`:
+- si `trainerSlideSpriteIds[battler]` existe, hacerlo visible y llamar a
+  `BtlController_HandleIntroTrainerBallThrow()` con el mismo callback de
+  healthbox que el intro;
+- si el sprite no existe, mantener el fallback actual;
+- conservar `Task_TcgOpponentTurn` esperando `introAnimActive`/`ballAnimActive`
+  y marcar `opponentActiveRevealed` al terminar.
+
+#### P3. Promoción manual del jugador tras un KO
+
+**Ruta actual:** `TcgResolveFaintSlot(side, 0, ...)` busca el primer hueco vivo
+de Banca (`promote`) y lo mueve a `party[0]` inmediatamente. El rival y el
+jugador usan el mismo camino.
+
+**Causa raíz:** no existe estado de promoción pendiente ni selector; la
+elección se hardcodea al primer hueco.
+
+**Plan:**
+- extraer `TcgPromoteBenchToActive(side, benchSlot)` con el swap de party,
+  energías, card stack, flags de turno y sincronización de `gBattleMons`;
+- en `TcgResolveFaintSlot`, si el lado es el jugador, el slot es 0 y hay al
+  menos una Banca viva, marcar `pendingPromotion` y **no** promover;
+- `Tcg_HandleFaintedMonActions()` atiende el estado pendiente por frame:
+  abre el selector visual de campo limitado a la Banca 1..3, espera la
+  confirmación (sin B), promueve con el helper y continúa con
+  `BattleScript_TcgFaintedMon`;
+- el rival conserva la promoción automática al primer hueco vivo;
+- si no hay Banca, se mantiene la derrota por Bench Out;
+- los caminos de daño directo (Trainer/Power) esperan `pendingPromotion` antes
+  de continuar su task y refrescan sprites/healthboxes al terminar.
+
+#### P4. Confirmación `Yes / No` al pulsar `END TURN`
+
+**Ruta actual:** `HandleInputChooseAction()` case 3 emite
+`B_ACTION_NOTHING_FAINTED` inmediatamente. No consulta energía, Powers ni
+ataques disponibles.
+
+**Causa raíz:** no existe un helper de "acciones útiles pendientes" ni un
+diálogo custom; el único Yes/No disponible (`PlayerHandleYesNoBox`) está atado
+a un comando del motor y a `bufferB`, no al menú TCG.
+
+**Plan:**
+- `TcgPlayer_HasUsefulActions(battler)`: energía generada sin adjuntar,
+  cualquier Power manual usable (`TcgPlayer_PowerUsableAtSlot`), cualquier
+  ataque usable (`TcgPlayer_AttackUsable`) y, opcionalmente, retirada;
+- si hay acciones, mostrar un prompt corto (`"Actions still available.\nEnd
+  the turn?"`) y un Yes/No custom con `B_WIN_YESNO`, cursores y tarea propia;
+- `Yes` ejecuta el END TURN actual; `No`/`B` limpia el prompt y vuelve al menú
+  sin emitir nada al motor;
+- el prompt solo se muestra cuando `TcgMessage_IsBusy()` es falso.
+
+#### P5. Animación de energía según su tipo
+
+**Ruta actual:** `AttachTurnEnergyToSlot()` sólo modifica contadores. Los
+Powers que adjuntan energía (`Energy Trans` → Grass, `Gather Fire` → Fire,
+`Firegiver` → Fire, `Rain Dance` → Water) incrementan los contadores
+directamente. No hay animación ni refresco visual.
+
+**Causa raíz:** la energía se trata como estado puro; no existe un punto único
+de "energía adjuntada" que dispare una animación temática.
+
+**Plan:**
+- añadir un helper visual `TcgEnergy_PlayAttachAnimation(side, slot, type)` con
+  un mapa de animaciones seguras por tipo (Grass, Fire, Water, Lightning,
+  Psychic, Fighting, Darkness, Metal, Dragon, Colorless);
+- engancharlo en `AttachTurnEnergyToSlot()` para el camino manual/IA y en cada
+  Power que cree o mueva energía;
+- anclar la animación al battler visible del lado (Activo 0/1) y refrescar
+  sprite/paleta/healthbox al terminar;
+- reutilizar la cola de animaciones existente y su watchdog para no bloquear
+  la UI.
+
+Candidatos iniciales (a validar en implementación, todos de la tabla general):
+
+| Tipo | Animación candidata |
+|:--|:--|
+| Grass | `B_ANIM_INGRAIN_HEAL` |
+| Fire | `B_ANIM_TOTEM_FLARE` / `B_ANIM_SEA_OF_FIRE` |
+| Water | `B_ANIM_AQUA_RING_HEAL` / `B_ANIM_RAIN_CONTINUES` |
+| Lightning | `B_ANIM_ZMOVE_ACTIVATE` |
+| Psychic | `B_ANIM_TRICK_ROOM` / `B_ANIM_MAGIC_ROOM` |
+| Fighting | `B_ANIM_FOCUS_PUNCH_SETUP` |
+| Darkness | `B_ANIM_ILLUSION_OFF` / `B_ANIM_SWAMP` |
+| Metal | `B_ANIM_SHELL_TRAP_SETUP` |
+| Dragon | `B_ANIM_MEGA_EVOLUTION` / `B_ANIM_PRIMAL_REVERSION` |
+| Colorless | `B_ANIM_STATS_CHANGE` |
+
+#### P6. `"It's super effective!"` con Debilidad `+20`
+
+**Ruta actual:** `ApplyModifiersAfterDmgRoll()` suma `+20` cuando
+`infoAtk->energyType == infoDef->weaknessType`, pero
+`CalcTypeEffectivenessMultiplier()` devuelve siempre `UQ_4_12(1.0)` para TCG.
+Por eso `moveResultFlags` nunca recibe `MOVE_RESULT_SUPER_EFFECTIVE` y no se
+imprime el mensaje clásico.
+
+**Causa raíz:** la Debilidad TCG es un bono plano, no un multiplicador de tipo
+RPG; el pipeline de mensajes de efectividad de vanilla nunca se entera.
+
+**Plan:**
+- marcar un flag por objetivo (`weaknessMessagePending`) solo cuando el bono
+  `+20` se aplica de verdad y `!ctx->aiCalc`;
+- consumirlo una sola vez después del hit/daño, antes de los mensajes de fin de
+  movimiento, mostrando `TCG_TEXT_SUPER_EFFECTIVE`;
+- no marcarlo por PlusPower, Dark Wave, Focus Band ni otros bonus;
+- limpiar el flag al inicio de cada ataque para no arrastrarlo entre turnos.
+
+#### P7. Resultado de moneda antes de `"It had no effect!"`
+
+**Ruta actual y estado:**
+
+| Archivo / sitio | Efecto | ¿Imprime moneda? |
+|:--|:--|:--|
+| `tcg_trainer_cards.c` `TcgResolveDigger` | Digger (varios flips) | No |
+| `tcg_trainer_cards.c` Bill's Teleporter rival/jugador | flip de 4 cartas | No |
+| `tcg_trainer_cards.c` Gambler rival/jugador | 8 vs 1 carta | No |
+| `tcg_trainer_cards.c` Poké Receiver rival/jugador | básico en cruz | No |
+| `tcg_trainer_cards.c` Recycle rival/jugador | carta del descarte | No |
+| `tcg_trainer_cards.c` Super Scoop Up rival/jugador | devolver Banca | No |
+| `tcg_trainer_cards.c` Sleep rival/jugador | dormir | No |
+| `tcg_trainer_cards.c` The Rocket's Trap rival/jugador | descartar 3 | No |
+| `tcg.c` Final Beam on-play | 20 al Activo | No (solo daño final) |
+| `tcg.c` Power of Darkness on-play | daño repartido | No |
+| `tcg.c` Pollen Stench | confusión | No |
+| `tcg.c` Heal | curar 10 | No |
+| `tcg.c` Poison Mist | veneno | No |
+| `tcg.c` Prehistoric Dream | +10 fósiles | No |
+| `tcg.c` Fossil Guidance | recuperar fósil | No |
+| `tcg.c` Quickfreeze | parálisis | No |
+| `tcg.c` Magnet | buscar Magnemite | No |
+| `tcg.c` Fossilize | devolver evoluciones | No |
+| `tcg.c` Long-Distance Hypnosis | dormir | No |
+| `tcg.c` Helping Hand | curar estado | No |
+| `tcg.c` checkup de sueño | despertar | Solo "cured"/"still asleep" |
+| `battle_move_resolution.c` `CancelerConfused` | confusión | No |
+| `battle_util.c` Blind, coin damage, self-damage, multi-coin, status | varios | Sí |
+
+**Causa raíz:** no hay un helper único de coin flip; cada efecto usa
+`Random()` directamente y la mayoría no tiene mensaje. Además, en Powers el
+mensaje de activación se imprime después de ejecutar el efecto, así que un
+mensaje de moneda emitido dentro del efecto saldría antes del `"{Nombre}'s
+{Power}!"`.
+
+**Plan:**
+- helper `TcgFlipCoin()` que devuelve Heads/Tails y registra el resultado en un
+  buffer/estado pendiente;
+- helper `TcgAnnouncePendingCoinFlip()` que imprime
+  `TCG_TEXT_COIN_HEADS`/`TAILS` en el punto exacto del flujo (después del
+  mensaje de carta/Power y antes del resultado o de `"It had no effect!"`);
+- migrar todos los sitios de la tabla, incluidos los triggers on-play y el
+  checkup de sueño;
+- asegurar que Digger imprime cada flip de su secuencia, no solo el último;
+- mover el mensaje de activación de Power antes de `ExecutePokemonPower()` para
+  que la cola quede `Power → Coin → Resultado`.
+
+#### P8. `ENERGY` en gris cuando no hay energía disponible
+
+**Ruta actual:** `InitPokemonActionSubMenu()` imprime una constante única
+(`TCG_TEXT_ACTION_MENU_ACTIVE` / `_BENCH`) sin mirar
+`energyAvailable[B_SIDE_PLAYER]` ni `energyAttachedSide`.
+
+**Causa raíz:** el texto del submenú es estático y no existe una variante gris
+por disponibilidad.
+
+**Plan:**
+- helper `TcgPlayer_CanAttachEnergyNow()` (`energyAvailable[player] &&
+  energyAttachedSide != player`);
+- dos variantes de texto con `{COLOR 8}{SHADOW 0}ENERGY{COLOR 13}{SHADOW 15}`
+  para Active y Banca;
+- elegir la variante al abrir el submenú y al reconstruirlo tras cada acción;
+- la rama de pulsación ya muestra `TCG_TEXT_ENERGY_ALREADY` /
+  `TCG_TEXT_NO_ENERGY_AVAILABLE`; se conserva y se unifica con el helper.
+
+#### P9. Mensajes al pulsar movimientos grises y prioridad de `Retreat`
+
+**Ruta actual:** en `HandleInputChooseMove()`:
+- Turno 1 sin ataque: muestra `TCG_TEXT_TURN1_NO_ATTACK`;
+- Sueño/Parálisis: `PlaySE(SE_FAILURE)` y `return` sin mensaje;
+- energía insuficiente: `PlaySE(SE_FAILURE)` y `return` sin mensaje;
+- `Retreat`: si no puede retirarse, elige el texto solo por `hasBench`, así que
+  sin energía y sin Banca muestra `"No PKMN on the Bench."`.
+
+El menú de Banca (`TcgBenchMoveMenu_HandleInput`) también emite
+`SE_FAILURE` silencioso al pulsar un movimiento no utilizable.
+
+**Causa raíz:** el gris se calcula aparte y las ramas de error no comparten un
+helper de motivo; `Retreat` prioriza la Banca sobre la energía.
+
+**Plan:**
+- `TCG_TEXT_NOT_ENOUGH_ENERGY` (`"Not enough Energy!"`);
+- `TCG_TEXT_ATTACK_BLOCKED_STATUS` o mensajes de sueño/parálisis;
+- helper de motivo para ataque (`Turno 1`, estado, energía, otro bloqueo) usado
+  tanto por el gris como por la pulsación;
+- en `Retreat`, orden de prioridad: energía insuficiente → estado → ya
+  retirado este turno → Banca vacía → genérico;
+- en Banca, mensaje para ataques no usables (`"Bench Pokémon cannot attack!"`)
+  y para el Power bloqueado, sin `SE_FAILURE` silencioso salvo el cursor vacío.
+
+#### P10. Prioridad de error en `Retreat`
+
+Se resuelve junto con P9. La comprobación actual mezcla
+`!CanPlayerRetreatThisTurn()`, estado y energía, y luego decide el texto solo
+por `hasBench`. El plan separa las causas y fija el orden energía → estado →
+ya retirado → Banca → genérico.
+
+### 14.4 Plan por fases
+
+| Fase | Puntos | Alcance | Verificación |
+|:--|:--|:--|:--|
+| F1 | P1, P2 | Sprite/paleta post-switch y send-out diferido del rival | `-fsyntax-only`, `git diff --check` |
+| F2 | P3 | Promoción manual del jugador y espera en `Tcg_HandleFaintedMonActions` | `-fsyntax-only`, `git diff --check` |
+| F3 | P4, P8, P9, P10 | Confirmación END TURN, ENERGY gris, mensajes de grises y prioridad Retreat | `-fsyntax-only`, `git diff --check` |
+| F4 | P5 | Animación de energía por tipo | `-fsyntax-only`, `git diff --check` |
+| F5 | P6, P7 | Debilidad `+20` y barrido completo de coin flips | `-fsyntax-only`, `git diff --check` |
+| F6 | Cierre | `docs/tcg.md`, checklist mGBA y build final solo con autorización | `audit_tcg_data.py`, `validate_all_decks.py`, build autorizado |
+
+Criterios de aceptación por fase:
+
+- F1: `Switch`, `Gust`, `Step In`, `Vine Pull` y `Cowardice` cambian el Active
+  sin paleta corrupta ni sprite perdido; el rival diferido desliza al Entrenador
+  y lanza la Ball.
+- F2: con 1-3 Pokémon en Banca, el jugador elige el nuevo Activo; el rival sigue
+  eligiendo automáticamente; Bench Out sin Banca se mantiene.
+- F3: `END TURN` pide confirmación solo si quedan energía/Power/ataque; `ENERGY`
+  gris cuando no hay energía; los grises explican el motivo; Retreat prioriza
+  energía sobre Banca.
+- F4: cada tipo de energía produce una animación distinta y vuelve a dejar BG,
+  paletas y sprites limpios.
+- F5: Debilidad `+20` muestra `"It's super effective!"`; ninguna moneda queda
+  silenciosa antes de `"It had no effect!"`.
+
+### 14.5 Riesgos y decisiones pendientes
+
+- **Riesgo de bloqueo del motor:** el selector de promoción debe vivir dentro
+  del poll de `Tcg_HandleFaintedMonActions()` y devolver `TRUE` mientras espera;
+  nunca debe abrir el party menu vanilla.
+- **Riesgo de cola de mensajes:** el helper de moneda no debe imprimir
+  directamente desde triggers on-play; se necesita un estado pendiente y un
+  punto de vaciado por flujo.
+- **Riesgo de paleta:** cualquier animación nueva debe usar la cola TCG y
+  ejecutar el refresco posterior; no se deben cargar paletas de Pokémon durante
+  una animación activa.
+- **Sin build intermedio:** las fases F1-F5 se validan solo con
+  `-fsyntax-only` y `git diff --check`; el build final se ejecuta únicamente
+  cuando el usuario lo autorice.
+- **mGBA:** el agente no ejecuta emulador; cada fase entrega puntos concretos
+  para la pasada manual del usuario.
+
+### 14.6 F1 - implementación y cierre (P1 + P2 + `EFFECT_TCG_FORCE_SWITCH`)
+
+Estado: **COMPLETADA en código y verificación estática**; pendiente la pasada
+visual mGBA del usuario.
+
+Cambios:
+
+- **`tcg_visual.c` - reemplazo visual seguro:** `TcgRecreateBattlerSprite()`
+  ahora crea el sprite nuevo antes de destruir el viejo, lo deja invisible
+  mientras carga la nueva gráfica/paleta y sólo lo publica cuando está listo. Si
+  `CreateSprite()` falla, conserva el sprite anterior visible. Se eliminó el
+  hueco en el que `gBattlerSpriteIds` quedaba en `MAX_SPRITES`.
+- **`tcg_visual.c` - settle diferido:** nuevo `TcgBattlerVisual_Settle(side)` +
+  `Task_TcgVisualSettle`. Tras 2 frames recarga `BattleLoadMonSpriteGfx()`,
+  fuerza `paletteNum = battler`, `invisible = FALSE`, `x2/y2 = 0` y actualiza
+  healthbox. Nunca toca un sprite de Entrenador (`trainerSlideSpriteIds`). Se
+  resetea en `TcgAnim_Reset()`.
+- **Controladores Player/Rival:** `TcgPlayer_RefreshFieldGraphics()` y
+  `TcgOpponent_RefreshField()` ya no recargan gfx inmediatamente después de una
+  animación; sólo normalizan visibilidad y delegan la paleta al settle. Se usan
+  en los tasks de Trainer y Power.
+- **`TcgPlayer_TryUsePower()`:** el éxito directo usa el mismo refresco diferido,
+  cubriendo `Step In`, `Cowardice`, `Vine Pull` y switches causados por Powers.
+- **Send-out diferido del rival:** `TcgOpponent_BeginActiveReveal()` ya no
+  oculta al Entrenador ni llama a `StartSendOutAnim()` directamente. Hace visible
+  `trainerSlideSpriteIds[battler]` y llama a
+  `BtlController_HandleIntroTrainerBallThrow()` con
+  `Intro_TryShinyAnimShowHealthbox`, igual que el intro normal. `Task_TcgOpponentTurn`
+  espera también `animationData->introAnimActive` antes de marcar
+  `opponentActiveRevealed`.
+- **Propiedad de `trainerSlideSpriteIds`:** `SpriteCB_FreePlayerSpriteLoadMonSprite()`
+  y `SpriteCB_FreeOpponentSprite()` limpian el ID a `MAX_SPRITES` al liberar el
+  retrato; el fallback de `BtlController_HandleIntroTrainerBallThrow()` también
+  lo limpia. Así el settle nunca confunde un mon con un retrato viejo.
+- **`EFFECT_TCG_FORCE_SWITCH`:** dejó de duplicar el swap manual y ahora usa
+  `TcgForceSwitchSide()`, con swap atómico de energía/stacks/flags y el mismo
+  cierre visual que Gust/Switch/Step In.
+
+Verificación:
+
+- `-fsyntax-only`: **PASS** en `tcg_visual.c`,
+  `battle_controller_player.c`, `battle_controller_opponent.c`,
+  `battle_controllers.c` y `battle_util.c`.
+- `git diff --check`: **PASS**.
+- `make firered`: **no ejecutado** (disciplina de fase).
+- Checklist manual F1:
+  1. `Gust of Wind` sobre un rival con Banca: el Active viejo no debe quedar con
+     paleta corrupta, el nuevo debe aparecer y **no desaparecer**.
+  2. Repetir con `Switch`, `Step In`, `Vine Pull`, `Cowardice` y `Scoop Up` del
+     Active.
+  3. Forzar la retirada del rival y verificar que el nuevo Active conserva
+     sprite/paleta.
+  4. Setup con el jugador primero: al terminar el Turno 1, el Entrenador rival
+     debe deslizarse y lanzar la Poké Ball, no desaparecer de golpe.
+  5. Verificar que los retratos de Entrenador no se corrompen tras el send-out.

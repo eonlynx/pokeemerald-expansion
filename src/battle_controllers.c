@@ -2917,6 +2917,7 @@ void BtlController_HandleIntroTrainerBallThrow(enum BattlerId battler, u16 tagTr
     // StartSendOutAnim still plays the Poké Ball reveal.
     if (trainerSpriteId >= MAX_SPRITES || !gSprites[trainerSpriteId].inUse)
     {
+        gBattleStruct->trainerSlideSpriteIds[battler] = MAX_SPRITES;
         gBattleResources->bufferA[battler][1] = gBattlerPartyIndexes[battler];
         StartSendOutAnim(battler, FALSE, FALSE, ShouldDoSlideInAnim(battler));
         gBattlerControllerFuncs[battler] = controllerCallback;
@@ -3038,6 +3039,8 @@ static void SpriteCB_FreePlayerSpriteLoadMonSprite(struct Sprite *sprite)
     FreeSpriteOamMatrix(sprite);
     FreeSpritePaletteByTag(GetSpritePaletteTagByPaletteNum(sprite->oam.paletteNum));
     DestroySprite(sprite);
+    if (battler < MAX_BATTLERS_COUNT)
+        gBattleStruct->trainerSlideSpriteIds[battler] = MAX_SPRITES;
 
     // Load mon sprite
     BattleLoadMonSpriteGfx(GetBattlerMon(battler), battler);
@@ -3046,9 +3049,13 @@ static void SpriteCB_FreePlayerSpriteLoadMonSprite(struct Sprite *sprite)
 
 static void SpriteCB_FreeOpponentSprite(struct Sprite *sprite)
 {
+    enum BattlerId battler = sprite->sBattlerId;
+
     FreeTrainerFrontPicPalette(sprite->oam.affineParam);
     FreeSpriteOamMatrix(sprite);
     DestroySprite(sprite);
+    if (battler < MAX_BATTLERS_COUNT)
+        gBattleStruct->trainerSlideSpriteIds[battler] = MAX_SPRITES;
 }
 
 #undef sBattlerId

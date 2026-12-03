@@ -49,6 +49,7 @@
 #include "tcg_message.h"
 #include "tcg_trainer_rules.h"
 #include "tcg_battle_text.h"
+#include "tcg_visual.h"
 #include "battle_bg.h"
 #include "battle_gfx_sfx_util.h"
 
@@ -1048,10 +1049,20 @@ static void TcgOpponent_RefreshField(void)
             continue;
 
         if (gBattlerSpriteIds[b] < MAX_SPRITES && gSprites[gBattlerSpriteIds[b]].inUse)
-            BattleLoadMonSpriteGfx(mon, b);
+        {
+            gSprites[gBattlerSpriteIds[b]].invisible = FALSE;
+            gSprites[gBattlerSpriteIds[b]].x2 = 0;
+            gSprites[gBattlerSpriteIds[b]].y2 = 0;
+            gSprites[gBattlerSpriteIds[b]].oam.paletteNum = b;
+        }
         if (gHealthboxSpriteIds[b] < MAX_SPRITES && gSprites[gHealthboxSpriteIds[b]].inUse)
             UpdateHealthboxAttribute(gHealthboxSpriteIds[b], mon, HEALTHBOX_ALL);
     }
+
+    // Let the animation release its palette tags before reloading battler
+    // palettes. This avoids the Gust of Wind palette/invisible-sprite race.
+    TcgBattlerVisual_Settle(B_SIDE_PLAYER);
+    TcgBattlerVisual_Settle(B_SIDE_OPPONENT);
     UpdateTcgBenchHealthboxes();
 }
 
@@ -1059,16 +1070,21 @@ static void TcgOpponent_BeginActiveReveal(enum BattlerId battler)
 {
     u8 trainerId = gBattleStruct->trainerSlideSpriteIds[battler];
 
-    // Player-first setup keeps the rival trainer on screen until END TURN.
-    // Hide it and let the normal Poké Ball send-out create/reveal the Active.
+    gBattleResources->bufferA[battler][1] = gBattlerPartyIndexes[battler];
+
+    // Reuse the exact intro send-out: slide the rival Trainer, throw the Ball
+    // and let the normal callback create the Active. Hiding the Trainer and
+    // calling StartSendOutAnim directly made it vanish with no slide.
     if (trainerId < MAX_SPRITES && gSprites[trainerId].inUse)
     {
-        gSprites[trainerId].invisible = TRUE;
+        gSprites[trainerId].invisible = FALSE;
         if (gBattlerSpriteIds[battler] == trainerId)
             gBattlerSpriteIds[battler] = MAX_SPRITES;
+        BtlController_HandleIntroTrainerBallThrow(battler, 0, NULL, 0,
+                                                  Intro_TryShinyAnimShowHealthbox);
+        return;
     }
 
-    gBattleResources->bufferA[battler][1] = gBattlerPartyIndexes[battler];
     StartSendOutAnim(battler, FALSE, FALSE, FALSE);
 }
 
@@ -1835,7 +1851,8 @@ static void Task_TcgOpponentTurn(u8 taskId)
         break;
     case 4:
         if (gBattleSpritesDataPtr != NULL
-         && (gBattleSpritesDataPtr->healthBoxesData[battler].ballAnimActive
+         && (gBattleSpritesDataPtr->animationData->introAnimActive
+          || gBattleSpritesDataPtr->healthBoxesData[battler].ballAnimActive
           || (gBattlerSpriteIds[battler] < MAX_SPRITES
            && gSprites[gBattlerSpriteIds[battler]].callback != SpriteCallbackDummy))
          && ++data[6] < 600)

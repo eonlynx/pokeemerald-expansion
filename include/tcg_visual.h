@@ -17,6 +17,11 @@ enum TcgBattlerVisualMode
 // safe cosmetic animation.
 void TcgBattlerVisual_Refresh(u8 side, u8 mode);
 
+// Deferred palette/sprite settle. Call after a Trainer/Power animation or a
+// direct Active change so the new battler palette is reloaded once the old
+// animation has released its palette tags.
+void TcgBattlerVisual_Settle(u8 side);
+
 // One-at-a-time animation queue. It never launches an animation while another
 // script is active or while the battle animation call depth is non-zero.
 bool32 TcgAnim_Request(enum BattlerId battler, u16 animId);

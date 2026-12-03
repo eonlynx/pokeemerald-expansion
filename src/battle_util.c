@@ -8038,33 +8038,18 @@ s32 ApplyModifiersAfterDmgRoll(struct DamageContext *ctx, s32 dmg)
     case EFFECT_TCG_FORCE_SWITCH:
         {
             u8 defSide = GetBattlerSide(ctx->battlerDef);
-            struct Pokemon *targetParty = gParties[(defSide == B_SIDE_PLAYER) ? B_TRAINER_PLAYER : B_TRAINER_OPPONENT_A];
+
             for (u32 b = 1; b < MAX_FIELD_POKEMON; b++)
             {
-                if (GetMonData(&targetParty[b], MON_DATA_SPECIES) != SPECIES_NONE && GetMonData(&targetParty[b], MON_DATA_HP) > 0)
+                struct Pokemon *targetParty = gParties[(defSide == B_SIDE_PLAYER)
+                    ? B_TRAINER_PLAYER : B_TRAINER_OPPONENT_A];
+
+                if (GetMonData(&targetParty[b], MON_DATA_SPECIES) != SPECIES_NONE
+                 && GetMonData(&targetParty[b], MON_DATA_HP) > 0)
                 {
-                    u32 zeroStatus = 0;
-                    SetMonData(&targetParty[0], MON_DATA_STATUS, &zeroStatus);
-                    struct Pokemon temp = targetParty[0];
-                    targetParty[0] = targetParty[b];
-                    targetParty[b] = temp;
-                    SwapSlotEnergies(defSide, 0, b);
-
-                    // The card stacks are side state, not part of struct
-                    // Pokemon. Swap them alongside the monsters or the next
-                    // evolution/faint resolves against the wrong card.
-                    for (u8 c = 0; c < 3; c++)
-                    {
-                        u16 tmpCard = gTcgBattleState.fieldCardStack[defSide][0][c];
-                        gTcgBattleState.fieldCardStack[defSide][0][c] = gTcgBattleState.fieldCardStack[defSide][b][c];
-                        gTcgBattleState.fieldCardStack[defSide][b][c] = tmpCard;
-                    }
-                    u8 tmpDepth = gTcgBattleState.fieldCardDepth[defSide][0];
-                    gTcgBattleState.fieldCardDepth[defSide][0] = gTcgBattleState.fieldCardDepth[defSide][b];
-                    gTcgBattleState.fieldCardDepth[defSide][b] = tmpDepth;
-
-                    SyncBattlerStructFromPartyMon(ctx->battlerDef);
-                    TcgField_SyncAllFromParty();
+                    // Use the same atomic swap/visual completion as Gust of
+                    // Wind, Switch, Step In and Vine Pull.
+                    TcgForceSwitchSide(defSide, b);
                     break;
                 }
             }

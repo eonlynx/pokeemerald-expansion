@@ -6,6 +6,7 @@
 #include "tcg_message.h"
 #include "tcg_cursor.h"
 #include "tcg_bench_ui.h"
+#include "tcg_visual.h"
 #include "tcg_trainer_rules.h"
 #include "tcg_battle_text.h"
 #include "pokemon_storage_system.h"
@@ -89,6 +90,7 @@ static void PlayerHandleEndLinkBattle(enum BattlerId battler);
 static void PlayerHandleBattleDebug(enum BattlerId battler);
 
 static void PlayerBufferRunCommand(enum BattlerId battler);
+static void TcgPlayer_RefreshFieldGraphics(void);
 static void MoveSelectionDisplayPPNumber(enum BattlerId battler);
 static void MoveSelectionDisplayPPString(enum BattlerId battler);
 static void MoveSelectionDisplayMoveType(enum BattlerId battler);
@@ -733,16 +735,7 @@ static void Task_TcgTrainerActivate(u8 taskId)
             Tcg_GetSlotNickname(targetSide, target, targetNick);
             bool8 success = TcgTrainerRules_ExecutePlayer(cardId, battler, target);
             TcgHandleDirectFaints();
-
-            for (u8 b = 0; b < gBattlersCount; b++)
-            {
-                SyncBattlerStructFromPartyMon(b);
-                if (gBattlerSpriteIds[b] < MAX_SPRITES && gSprites[gBattlerSpriteIds[b]].inUse)
-                    BattleLoadMonSpriteGfx(GetBattlerMon(b), b);
-                if (gHealthboxSpriteIds[b] < MAX_SPRITES && gSprites[gHealthboxSpriteIds[b]].inUse)
-                    UpdateHealthboxAttribute(gHealthboxSpriteIds[b], GetBattlerMon(b), HEALTHBOX_ALL);
-            }
-            UpdateTcgBenchHealthboxes();
+            TcgPlayer_RefreshFieldGraphics();
             CalculatePlayerPartyCount();
 
             enum BattlerId targetBattler = (targetSide == B_SIDE_PLAYER)
@@ -916,16 +909,25 @@ static bool8 TcgPowerSlotAllowed(u16 powerId, u8 slot)
 static bool8 TcgPlayer_TryUsePower(enum BattlerId battler, u8 slot);
 static EWRAM_DATA bool8 sTcgPowerAnimationRunning = FALSE;
 
-static void TcgPlayer_RefreshPowerGraphics(void)
+static void TcgPlayer_RefreshFieldGraphics(void)
 {
     for (u8 b = 0; b < gBattlersCount; b++)
     {
         SyncBattlerStructFromPartyMon(b);
         if (gBattlerSpriteIds[b] < MAX_SPRITES && gSprites[gBattlerSpriteIds[b]].inUse)
-            BattleLoadMonSpriteGfx(GetBattlerMon(b), b);
+        {
+            gSprites[gBattlerSpriteIds[b]].invisible = FALSE;
+            gSprites[gBattlerSpriteIds[b]].x2 = 0;
+            gSprites[gBattlerSpriteIds[b]].y2 = 0;
+            gSprites[gBattlerSpriteIds[b]].oam.paletteNum = b;
+        }
         if (gHealthboxSpriteIds[b] < MAX_SPRITES && gSprites[gHealthboxSpriteIds[b]].inUse)
             UpdateHealthboxAttribute(gHealthboxSpriteIds[b], GetBattlerMon(b), HEALTHBOX_ALL);
     }
+
+    // Palette reload is deferred until the animation's tags are released.
+    TcgBattlerVisual_Settle(B_SIDE_PLAYER);
+    TcgBattlerVisual_Settle(B_SIDE_OPPONENT);
     UpdateTcgBenchHealthboxes();
 }
 
@@ -951,7 +953,7 @@ static void Task_TcgPlayerPowerAnimation(u8 taskId)
         gBattle_BG0_Y = 0;
         LoadBattleTextboxAndBackground();
         FillAroundBattleWindows();
-        TcgPlayer_RefreshPowerGraphics();
+        TcgPlayer_RefreshFieldGraphics();
         data[0] = 2;
         break;
     case 2:
@@ -1057,15 +1059,7 @@ static bool8 TcgPlayer_TryUsePower(enum BattlerId battler, u8 slot)
         return TRUE;
     }
 
-    for (u8 b = 0; b < gBattlersCount; b++)
-    {
-        SyncBattlerStructFromPartyMon(b);
-        if (gBattlerSpriteIds[b] < MAX_SPRITES && gSprites[gBattlerSpriteIds[b]].inUse)
-            BattleLoadMonSpriteGfx(GetBattlerMon(b), b);
-        if (gHealthboxSpriteIds[b] < MAX_SPRITES && gSprites[gHealthboxSpriteIds[b]].inUse)
-            UpdateHealthboxAttribute(gHealthboxSpriteIds[b], GetBattlerMon(b), HEALTHBOX_ALL);
-    }
-    UpdateTcgBenchHealthboxes();
+    TcgPlayer_RefreshFieldGraphics();
     return TRUE;
 }
 
