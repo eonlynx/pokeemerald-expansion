@@ -3369,29 +3369,57 @@ void MoveSelectionDestroyCursorAt(u8 cursorPosition)
 
 static u8 TcgActionCursorX(u8 cursorPosition)
 {
-    // The TCG main menu uses the old 7-tile column layout again; the transparent
-    // sprite arrow sits immediately left of each column.
+    // The TCG main menu uses the old 7-tile column layout again; the original
+    // BG tile arrow sits immediately left of each column.
     return 7 * (cursorPosition & 1) + 16;
 }
+
+// The original cursor tiles use colour 0 as their background. In the vanilla
+// textbox palette that is white, but the TCG textbox palette maps it to black.
+// Draw the old tile arrow with a private cursor palette instead.
+static const u16 sTcgActionCursorPalette[16] =
+{
+    [0] = RGB(31, 31, 31),
+    [1] = RGB(0, 0, 0),
+    [2] = RGB(0, 0, 0),
+    [3] = RGB(0, 0, 0),
+    [13] = RGB(0, 0, 0),
+    [14] = RGB(31, 31, 31),
+    [15] = RGB(0, 0, 0),
+};
 
 void ActionSelectionCreateCursorAt(u8 cursorPosition, u8 baseTileNum)
 {
     u16 src[2];
+    u8 palette = 0x11;
     src[0] = 1;
     src[1] = 2;
 
-    // Restore the original BG tile cursor arrow.
-    CopyToBgTilemapBufferRect_ChangePalette(0, src, TcgActionCursorX(cursorPosition), 35 + (cursorPosition & 2), 1, 2, 0x11);
+    if (sTcgMainActionMenu && (gBattleTypeFlags & BATTLE_TYPE_TCG))
+    {
+        LoadPalette(sTcgActionCursorPalette, BG_PLTT_ID(6), PLTT_SIZE_4BPP);
+        palette = 6;
+    }
+
+    // Original BG tile cursor arrow, with the white-background TCG palette.
+    CopyToBgTilemapBufferRect_ChangePalette(0, src, TcgActionCursorX(cursorPosition), 35 + (cursorPosition & 2), 1, 2, palette);
     CopyBgTilemapBufferToVram(0);
 }
 
 void ActionSelectionDestroyCursorAt(u8 cursorPosition)
 {
     u16 src[2];
+    u8 palette = 0x11;
     src[0] = 0x1016;
     src[1] = 0x1016;
 
-    CopyToBgTilemapBufferRect_ChangePalette(0, src, TcgActionCursorX(cursorPosition), 35 + (cursorPosition & 2), 1, 2, 0x11);
+    if (sTcgMainActionMenu && (gBattleTypeFlags & BATTLE_TYPE_TCG))
+    {
+        LoadPalette(sTcgActionCursorPalette, BG_PLTT_ID(6), PLTT_SIZE_4BPP);
+        palette = 6;
+    }
+
+    CopyToBgTilemapBufferRect_ChangePalette(0, src, TcgActionCursorX(cursorPosition), 35 + (cursorPosition & 2), 1, 2, palette);
     CopyBgTilemapBufferToVram(0);
 }
 
