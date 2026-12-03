@@ -2170,7 +2170,7 @@ same OAM cell (`slotOrigin + icon offset`), with `x2 = 0`, `y2 = 0`, the same
 `SpriteCallbackDummy`, so no bounce frame can displace a species; there is no
 VRAM pixel scanning or per-species offset. Each HP value is a dedicated 32x16
 OBJ text sprite anchored to the lower-right of its icon
-(`BENCH_HP_OFFSET_X/Y = 22/16`), in front of the icon, with enough canvas margin
+(`BENCH_HP_OFFSET_X/Y = 24/13`), in front of the icon, with enough canvas margin
 to avoid digit clipping. `TcgBenchUi` is now the selection helper, action-menu arrow owner
 and battle-exit cleanup; the healthbox still follows the existing
 show/hide/faint paths.
@@ -2198,7 +2198,7 @@ stride), `286f5618ee` (left-centered origin and raised HP anchor),
 `d4f3b1ae57` (slot origin at the frame edge and HP higher inside the frame),
 `e42a7bdac5` (slots centered right), `24afd93c66` (icons left and HP in the
 top-right corner of each slot), `2a40405aec` (icons further left, HP lower-right
-of each icon).
+of each icon), `250fd2447b` (HP nudged up and right).
 
 `8f8d59a2cc` was verified with `-fsyntax-only`; it does not alter the last
 full-build memory figures.
