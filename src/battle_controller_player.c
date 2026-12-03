@@ -4,6 +4,7 @@
 #include "tcg_field.h"
 #include "tcg_turn.h"
 #include "tcg_message.h"
+#include "tcg_cursor.h"
 #include "tcg_bench_ui.h"
 #include "tcg_trainer_rules.h"
 #include "tcg_battle_text.h"
@@ -3414,20 +3415,22 @@ static void MoveSelectionDisplayMoveDescription(enum BattlerId battler)
 void MoveSelectionCreateCursorAt(u8 cursorPosition, u8 baseTileNum)
 {
     u16 src[2];
+    u8 palette = TcgCursor_GetPalette();
     src[0] = baseTileNum + 1;
     src[1] = baseTileNum + 2;
 
-    CopyToBgTilemapBufferRect_ChangePalette(0, src, 9 * (cursorPosition & 1) + 1, 55 + (cursorPosition & 2), 1, 2, 0x11);
+    CopyToBgTilemapBufferRect_ChangePalette(0, src, 9 * (cursorPosition & 1) + 1, 55 + (cursorPosition & 2), 1, 2, palette);
     CopyBgTilemapBufferToVram(0);
 }
 
 void MoveSelectionDestroyCursorAt(u8 cursorPosition)
 {
     u16 src[2];
+    u8 palette = TcgCursor_GetPalette();
     src[0] = 0x1016;
     src[1] = 0x1016;
 
-    CopyToBgTilemapBufferRect_ChangePalette(0, src, 9 * (cursorPosition & 1) + 1, 55 + (cursorPosition & 2), 1, 2, 0x11);
+    CopyToBgTilemapBufferRect_ChangePalette(0, src, 9 * (cursorPosition & 1) + 1, 55 + (cursorPosition & 2), 1, 2, palette);
     CopyBgTilemapBufferToVram(0);
 }
 
@@ -3438,35 +3441,12 @@ static u8 TcgActionCursorX(u8 cursorPosition)
     return 7 * (cursorPosition & 1) + 16;
 }
 
-// The original cursor tiles use colour 0 as their background. In the vanilla
-// textbox palette that is white, but the TCG textbox palette maps it to black.
-// Draw the old tile arrow with a private cursor palette instead.
-static const u16 sTcgActionCursorPalette[16] =
-{
-    // The original cursor tile uses index 1 as its white background, index 9
-    // as the dark arrow and indices 7/10 for the drop shadow.
-    [0] = RGB(0, 0, 0),
-    [1] = RGB(31, 31, 31),
-    [5] = RGB(31, 31, 31),
-    [7] = RGB(26, 26, 26),
-    [9] = RGB(9, 9, 9),
-    [10] = RGB(16, 16, 16),
-    [14] = RGB(31, 31, 31),
-    [15] = RGB(31, 31, 31),
-};
-
 void ActionSelectionCreateCursorAt(u8 cursorPosition, u8 baseTileNum)
 {
     u16 src[2];
-    u8 palette = 0x11;
+    u8 palette = TcgCursor_GetPalette();
     src[0] = 1;
     src[1] = 2;
-
-    if (gBattleTypeFlags & BATTLE_TYPE_TCG)
-    {
-        LoadPalette(sTcgActionCursorPalette, BG_PLTT_ID(6), PLTT_SIZE_4BPP);
-        palette = 6;
-    }
 
     // Original BG tile cursor arrow, with the white-background TCG palette.
     CopyToBgTilemapBufferRect_ChangePalette(0, src, TcgActionCursorX(cursorPosition), 35 + (cursorPosition & 2), 1, 2, palette);
@@ -3476,15 +3456,9 @@ void ActionSelectionCreateCursorAt(u8 cursorPosition, u8 baseTileNum)
 void ActionSelectionDestroyCursorAt(u8 cursorPosition)
 {
     u16 src[2];
-    u8 palette = 0x11;
+    u8 palette = TcgCursor_GetPalette();
     src[0] = 0x1016;
     src[1] = 0x1016;
-
-    if (gBattleTypeFlags & BATTLE_TYPE_TCG)
-    {
-        LoadPalette(sTcgActionCursorPalette, BG_PLTT_ID(6), PLTT_SIZE_4BPP);
-        palette = 6;
-    }
 
     CopyToBgTilemapBufferRect_ChangePalette(0, src, TcgActionCursorX(cursorPosition), 35 + (cursorPosition & 2), 1, 2, palette);
     CopyBgTilemapBufferToVram(0);
@@ -3869,6 +3843,14 @@ static void PlayerHandleChooseAction(enum BattlerId battler)
     BattleTv_ClearExplosionFaintCause();
     TcgBenchUi_HideSelection();
     sTcgMainActionMenu = TRUE;
+
+    // Put BG0 on the action-menu row before drawing the cursor so the arrow is
+    // never created while the message box scroll is still active.
+    if (!TcgUi_IsSuspended())
+    {
+        gBattle_BG0_X = 0;
+        gBattle_BG0_Y = DISPLAY_HEIGHT;
+    }
     TcgMessage_Show(B_WIN_ACTION_MENU, TCG_TEXT_ACTION_MENU_MAIN);
 
     for (i = 0; i < 4; i++)

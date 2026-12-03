@@ -34,6 +34,7 @@
 #include "string_util.h"
 #include "pokemon_icon.h"
 #include "tcg.h"
+#include "tcg_cursor.h"
 #include "caps.h"
 #include "m4a.h"
 #include "mail.h"
@@ -8623,20 +8624,22 @@ void HandleBattleWindow(u8 xStart, u8 yStart, u8 xEnd, u8 yEnd, u8 flags)
 void BattleCreateYesNoCursorAt(u8 cursorPosition)
 {
     u16 src[2];
+    u8 palette = TcgCursor_GetPalette();
     src[0] = 1;
     src[1] = 2;
 
-    CopyToBgTilemapBufferRect_ChangePalette(0, src, 0x19, 9 + (2 * cursorPosition), 1, 2, 0x11);
+    CopyToBgTilemapBufferRect_ChangePalette(0, src, 0x19, 9 + (2 * cursorPosition), 1, 2, palette);
     CopyBgTilemapBufferToVram(0);
 }
 
 void BattleDestroyYesNoCursorAt(u8 cursorPosition)
 {
     u16 src[2];
+    u8 palette = TcgCursor_GetPalette();
     src[0] = 0x1016;
     src[1] = 0x1016;
 
-    CopyToBgTilemapBufferRect_ChangePalette(0, src, 0x19, 9 + (2 * cursorPosition), 1, 2, 0x11);
+    CopyToBgTilemapBufferRect_ChangePalette(0, src, 0x19, 9 + (2 * cursorPosition), 1, 2, palette);
     CopyBgTilemapBufferToVram(0);
 }
 
@@ -12322,20 +12325,22 @@ void BS_HandleFailedVictoryCatch(void)
 static void BattleCreateCatchOrNotCursorAt(u32 cursorPosition)
 {
     u16 src[2];
+    u8 palette = TcgCursor_GetPalette();
     src[0] = 1;
     src[1] = 2;
 
-    CopyToBgTilemapBufferRect_ChangePalette(0, src, 0x14, 9 + (2 * cursorPosition), 1, 2, 0x11);
+    CopyToBgTilemapBufferRect_ChangePalette(0, src, 0x14, 9 + (2 * cursorPosition), 1, 2, palette);
     CopyBgTilemapBufferToVram(0);
 }
 
 static void BattleDestroyCatchOrNotCursorAt(u32 cursorPosition)
 {
     u16 src[2];
+    u8 palette = TcgCursor_GetPalette();
     src[0] = 0x1016;
     src[1] = 0x1016;
 
-    CopyToBgTilemapBufferRect_ChangePalette(0, src, 0x14, 9 + (2 * cursorPosition), 1, 2, 0x11);
+    CopyToBgTilemapBufferRect_ChangePalette(0, src, 0x14, 9 + (2 * cursorPosition), 1, 2, palette);
     CopyBgTilemapBufferToVram(0);
 }
 

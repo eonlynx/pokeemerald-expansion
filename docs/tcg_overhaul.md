@@ -2405,7 +2405,7 @@ perdidos. No es un bug específico de Oak.
   evolución, retreat, Switch, Gust of Wind, Scoop Up, Cowardice, Step In, Vine
   Pull y promoción por KO.
 
-### 11.4 Plan de 7 fases
+### 11.4 Plan de fases
 
 1. **Fase 1 — Mensajes/scroll/UI.** `TcgUi_ShowMessage()` guarda/restaura
    `gBattle_BG0_X/Y`, resetea scroll antes de `B_WIN_MSG`, migra mensajes
@@ -2420,7 +2420,12 @@ perdidos. No es un bug específico de Oak.
    paleta + healthbox; restaurar banca antes de cualquier query de `TcgField`.
 5. **Fase 5 — Movimientos.** Resolución TCG por carta+slot, sin depender de la
    categoría vanilla; cubrir los 122 slots y sus efectos.
-6. **Fase 6 — Bench opcional.** Asset de frame sin el remate de HP.
+6. **Fase 6 - Bench opcional.** Asset de frame sin el remate de HP.
+6B. **Fase 6B - Limpieza de código no usado / legacy.** Barrer todo el código
+   nuevo y modificado en busca de funciones huérfanas, variables estáticas sin
+   usar, headers obsoletos, declaraciones sin definición y ramas legacy que
+   hayan quedado inactivas tras las refactorizaciones. Eliminarlas limpiamente
+   y dejar cero warnings en los módulos TCG.
 7. **Fase 7 — Validación.** `-fsyntax-only`, `git diff --check`, pruebas mGBA y
    actualización de esta documentación.
 
@@ -2465,5 +2470,40 @@ Verificación de esta fase:
 - `git diff --check`: **PASS**.
 - No se ejecutó `make firered` completo en esta fase, siguiendo la instrucción.
 
-Commit: single Fase 1 + Fase 2 commit on `tcg` (this commit).
-.
+Commit: single Fase 1 + Fase 2 commit on `tcg`.
+
+### 11.6 Cierre Fase 3
+
+Implementado:
+
+- `include/tcg_cursor.h` / `src/tcg_cursor.c`: módulo compartido
+  `TcgCursor_LoadPalette()` / `TcgCursor_GetPalette()`. La paleta privada 6 se
+  carga una sola vez para todos los cursores TCG; fuera de TCG se conserva la
+  paleta vanilla `0x11`.
+- `src/battle_controller_player.c`: `ActionSelectionCreateCursorAt()`,
+  `ActionSelectionDestroyCursorAt()`, `MoveSelectionCreateCursorAt()` y
+  `MoveSelectionDestroyCursorAt()` usan la paleta compartida. Esto elimina el
+  cuadro negro de FIGHT y del switch prompt de movimientos.
+- `src/battle_script_commands.c`: `BattleCreateYesNoCursorAt()`,
+  `BattleDestroyYesNoCursorAt()` y los cursores de captura usan la misma
+  paleta; en TCG ya no queda ningún cursor BG con `0x11`.
+- El cursor del menú principal se dibuja después de fijar BG0 en la fila del
+  menú (`gBattle_BG0_Y = DISPLAY_HEIGHT`), y el de movimientos sigue el mismo
+  orden en `HandleChooseMoveAfterDma3()`.
+- El retorno centralizado de Fase 2 sigue siendo el único dueño del cierre de
+  menús, por lo que ninguna tarea de submenú puede destruir el cursor después
+  de que otro dueño lo haya creado.
+
+Archivos modificados: `docs/tcg_overhaul.md`, `include/tcg_cursor.h`,
+`src/tcg_cursor.c`, `src/battle_controller_player.c`,
+`src/battle_script_commands.c`.
+
+Verificación de esta fase:
+
+- `-fsyntax-only` sobre `tcg_cursor.c`, `battle_controller_player.c` y
+  `battle_script_commands.c`: **PASS** (mismos stubs de IDE por la limitación
+  de `preproc.exe` sin elevación).
+- `git diff --check`: **PASS**.
+- No se ejecutó `make firered` completo.
+
+Commit: single Fase 3 commit on `tcg`.
