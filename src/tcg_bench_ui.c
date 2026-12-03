@@ -32,6 +32,15 @@
 #define TCG_BENCH_OPPONENT_X    112
 #define TCG_BENCH_OPPONENT_Y    0
 
+// The live bench healthbox pair is created lazily during TCG_PHASE_BATTLE.
+// Selection arrows must still land on the correct slots during the opening
+// Active choice, so fall back to the same base anchors used by
+// CreateTcgBenchHealthboxPair() in battle_interface.c.
+#define TCG_BENCH_PLAYER_BASE_X   171
+#define TCG_BENCH_PLAYER_BASE_Y   101
+#define TCG_BENCH_OPPONENT_BASE_X 32
+#define TCG_BENCH_OPPONENT_BASE_Y 44
+
 #define TAG_TCG_BENCH_PANEL_TILE 55230
 #define TAG_TCG_BENCH_PANEL_PAL  55231
 #define TAG_TCG_BENCH_HP_PAL     55232
@@ -575,6 +584,7 @@ static void TcgBenchUi_UpdateArrow(void)
     u8 side = sTcgBenchSelectedSide;
     u8 slot = sTcgBenchSelectedSlot;
     u8 boxId;
+    s16 baseX, baseY;
     struct TcgBenchSlotLayout layout;
 
     if (slot < 1 || slot > TCG_BENCH_SLOTS || side >= NUM_BATTLE_SIDES)
@@ -593,18 +603,27 @@ static void TcgBenchUi_UpdateArrow(void)
     if (sTcgBenchArrowSpriteId >= MAX_SPRITES)
         return;
 
-    // Position the selector from the live bench healthbox and the deterministic
-    // slot layout. The box may be hidden during setup/choice phases, but its
-    // position is still valid, so the field selector can point at an empty
-    // Bench slot before a Pokémon is placed there.
+    // Position the selector from the live bench healthbox when it exists.
+    // During the opening Active choice the pair has not been created yet, so
+    // use the fixed screen anchors to keep the Bench 1..3 arrows visible.
     boxId = gHealthboxSpriteIds[2 + side];
-    if (boxId >= MAX_SPRITES || !gSprites[boxId].inUse)
+    if (boxId < MAX_SPRITES && gSprites[boxId].inUse)
     {
-        gSprites[sTcgBenchArrowSpriteId].invisible = TRUE;
-        return;
+        baseX = gSprites[boxId].x;
+        baseY = gSprites[boxId].y;
+    }
+    else if (side == B_SIDE_PLAYER)
+    {
+        baseX = TCG_BENCH_PLAYER_BASE_X;
+        baseY = TCG_BENCH_PLAYER_BASE_Y;
+    }
+    else
+    {
+        baseX = TCG_BENCH_OPPONENT_BASE_X;
+        baseY = TCG_BENCH_OPPONENT_BASE_Y;
     }
 
-    TcgBenchUi_GetSlotLayout(side, slot, gSprites[boxId].x, gSprites[boxId].y, &layout);
+    TcgBenchUi_GetSlotLayout(side, slot, baseX, baseY, &layout);
     gSprites[sTcgBenchArrowSpriteId].x = layout.iconX - 6;
     gSprites[sTcgBenchArrowSpriteId].y = layout.iconY + 8;
     gSprites[sTcgBenchArrowSpriteId].oam.priority = 0;

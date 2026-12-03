@@ -3331,7 +3331,22 @@ static void DoBattleIntro(void)
     case BATTLE_INTRO_STATE_WAIT_FOR_TCG_FIRST_TURN_TEXT:
         if (!IsBattlerMarkedForControllerExec(GetBattlerAtPosition(B_POSITION_PLAYER_LEFT)))
         {
-            if (gBattleTypeFlags & BATTLE_TYPE_TRAINER)
+            if ((gBattleTypeFlags & BATTLE_TYPE_TCG)
+             && (gBattleTypeFlags & BATTLE_TYPE_TRAINER)
+             && gTcgBattleState.firstTurnFirstPlayer)
+            {
+                // Player-first setup: the rival trainer stays on screen and the
+                // rival Active is only sent out after the player ends Turn 1.
+                gTcgBattleState.opponentActiveRevealed = FALSE;
+                {
+                    enum BattlerId opp = GetBattlerAtPosition(B_POSITION_OPPONENT_LEFT);
+                    if (gHealthboxSpriteIds[opp] < MAX_SPRITES
+                     && gSprites[gHealthboxSpriteIds[opp]].inUse)
+                        SetHealthboxSpriteInvisible(gHealthboxSpriteIds[opp]);
+                }
+                gBattleStruct->eventState.battleIntro = BATTLE_INTRO_STATE_PRINT_PLAYER_SEND_OUT_TEXT;
+            }
+            else if (gBattleTypeFlags & BATTLE_TYPE_TRAINER)
                 gBattleStruct->eventState.battleIntro = BATTLE_INTRO_STATE_TRAINER_SEND_OUT_TEXT;
             else if (B_FAST_INTRO_PKMN_TEXT == TRUE)
                 gBattleStruct->eventState.battleIntro = BATTLE_INTRO_STATE_WAIT_FOR_WILD_BATTLE_TEXT;
@@ -3401,6 +3416,19 @@ static void DoBattleIntro(void)
          && !gTcgBattleState.activeMonPlaced
          && gBattleControllerExecFlags)
             break;
+
+        if (!(gBattleTypeFlags & BATTLE_TYPE_SAFARI)
+         && !gTcgBattleState.activeMonPlaced
+         && (gBattleTypeFlags & BATTLE_TYPE_TCG)
+         && (gBattleTypeFlags & BATTLE_TYPE_TRAINER)
+         && !gTcgBattleState.firstTurnFirstPlayer
+         && !TcgOpponent_OpeningTurnDone())
+        {
+            // Rival-first setup: the rival sends out its Active and plays the
+            // whole Turn 1 before the player is asked for an Active.
+            TcgOpponent_StartOpeningTurn(GetBattlerAtPosition(B_POSITION_OPPONENT_LEFT));
+            break;
+        }
 
         if (!(gBattleTypeFlags & BATTLE_TYPE_SAFARI) && !gTcgBattleState.activeMonPlaced)
         {

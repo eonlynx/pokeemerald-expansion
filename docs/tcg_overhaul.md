@@ -1704,8 +1704,9 @@ comparison matrix used by future maintenance.
 | Energy Zone | Energy cards/attachments from deck | No Energy cards; one generated Energy per turn from deck energy types | Sí (Pocket rule) | - |
 | Energy attachment | Attach to a Pokémon; one per turn | One generated Energy to Active or Bench; player manual, AI scored | Sí | - |
 | First turn | Reference first player can attack | First player cannot attack and gets no Energy; second player is normal | Sí (Pocket rule) | - |
+| Setup order / Turn 1 | Reference sets both Actives before the first turn | Coin flip decides: player-first keeps the rival trainer/Active hidden until the player presses END TURN; rival-first plays its whole Turn 1 before the player chooses an Active | Sí (project flow spec) | - |
 | Opening hand | 7 cards / active setup | 5 cards, guaranteed Basic, player chooses Active through HAND | Sí (Pocket rule) | - |
-| Opening reveal | Reference intro sequence | Single fade, trainer backsprite, Poké Ball reveal, no duplicate hand | Sí (project UI spec) | - |
+| Opening reveal | Reference intro sequence | Trainer backsprite; player-first keeps the rival trainer on screen until END TURN; rival-first reveals and plays Turn 1 before the player's Active choice | Sí (project UI spec) | - |
 | Evolution timing | Cannot evolve on placement turn or first turn; once per turn | Same rules, side-indexed for both players; Prehistoric Power blocks | Sí | - |
 | Evolution stack | Under-card stack | `fieldCardStack`/`fieldCardDepth` preserve the full stack | Sí | - |
 | Evolution damage | Damage counters persist | Damage persists across evolution; status clears | Sí | - |
@@ -2773,6 +2774,9 @@ cualquier uso de `TcgField_CompleteSwitch`, `TcgForceSwitchSide` o
   `ClearSummaryInfoWindow()` y revisión de paletas de marcos.
 - **Fase C - Selección de campo unificada. [COMPLETADA]** SEND OUT, setup Active,
   evolución y Trainer targets sobre el campo con la misma flecha/navegación.
+- **Fase C2 - Setup visual y orden del Turno 1. [COMPLETADA]** Restricción al
+  campo propio, blink del Entrenador, flechas de banca con anclajes fijos y
+  secuencia jugador-primero/rival-primero según la moneda.
 - **Fase D - FIGHT en banca y gris.** Movimientos normales deshabilitados en
   banca, Powers usables, nombres grises sin energía/bloqueo.
 - **Fase E - Setup/Turno 1.** Ocultar rival hasta revelar ambos Actives.
@@ -2887,3 +2891,83 @@ Verificación de esta fase:
   objetivo Trainer con Izquierda/Derecha.
 
 Commit: single Fase C commit on `tcg`.
+
+### 12.5 Fase C2 - Selector de setup y orden real del Turno 1
+
+Implementado:
+
+- `src/battle_controller_player.c`:
+  - Los modos de colocación propia (`TCG_FIELD_ACTION_PLACE_BASIC`,
+    `EVOLVE` y `SETUP_ACTIVE`) interceptan las cuatro direcciones y nunca
+    pueden mover el cursor al Active ni a la Banca rival. Izquierda/Derecha
+    recorre solo el campo propio; Arriba/Abajo no cambia de lado.
+  - En `SETUP_ACTIVE` con el Active todavía vacío, el slot 0 ya no dibuja una
+    flecha sobre una healthbox oculta: alterna la visibilidad del sprite del
+    Entrenador jugador. Si el sprite del Entrenador no existe, cae de vuelta al
+    cursor de acción sobre la healthbox.
+  - Las advertencias y el prompt de setup se imprimen en `B_WIN_MSG` con
+    `gBattle_BG0_X/Y = 0`, de modo que el mensaje no queda fuera de pantalla
+    por el scroll del menú de acción.
+  - `A` sobre Banca 1/2/3 durante el setup muestra “You must place an Active
+    Pokémon first!”; `B` muestra el mismo aviso y mantiene el selector activo.
+- `src/tcg_bench_ui.c`:
+  - `TcgBenchUi_UpdateArrow()` usa el healthbox vivo cuando existe y, si el par
+    de banca todavía no se ha creado (setup), calcula la posición desde los
+    anclajes fijos de pantalla. Las flechas de Banca 1/2/3 se dibujan siempre
+    en su sitio aunque las healthboxes estén ocultas.
+- `src/battle_main.c`:
+  - **Jugador primero:** tras el texto de la moneda se omite el send-out del
+    rival y se va directo a la elección del Active del jugador. El sprite del
+    Entrenador rival permanece visible y su Active queda oculto hasta `END
+    TURN`.
+  - **Rival primero:** después del send-out rival, antes del mensaje “Choose a
+    Basic PKMN...”, se ejecuta el Turno 1 completo del rival. Solo al terminar
+    se abre la elección de Active del jugador.
+  - Se oculta explícitamente la healthbox rival al entrar en el caso
+    jugador-primero.
+- `src/battle_controller_opponent.c`:
+  - `TcgOpponent_StartOpeningTurn()` ejecuta el turno inicial del rival con la
+    fase de batalla activa (para que la Banca y las animaciones sean visibles),
+    muestra el banner, ejecuta la IA y devuelve la fase a `TCG_PHASE_INTRO`
+    cuando termina.
+  - `TcgOpponent_FinishOpeningTurn()` cierra ese turno sin emitir una acción
+    falsa al motor: llama a `TcgTurn_End()`, restaura el controlador y deja la
+    fase lista para la elección del Active del jugador.
+  - En partidas donde empieza el jugador, `Task_TcgOpponentTurn()` realiza el
+    send-out diferido del Active rival al comenzar el primer turno del rival:
+    oculta al Entrenador, lanza el Poké Ball, espera a que termine la animación
+    y muestra healthbox/sombra antes de que la IA actúe.
+  - Los caminos de fin de turno (`OpponentSkipTcgTurn`, `FinishTurn` y los
+    finales de tarea) detectan el turno inicial y no emiten
+    `B_ACTION_NOTHING_FAINTED` fuera de contexto.
+- `src/reshow_battle_screen.c`:
+  - Mientras el Active rival siga oculto, el reshow reconstruye su sprite de
+    Entrenador en lugar del Pokémon y mantiene oculta su healthbox. Así abrir
+    HAND/DECK en el Turno 1 del jugador no revela al rival antes de `END TURN`.
+- `include/tcg.h` / `src/tcg.c`:
+  - `opponentActiveRevealed`, `opponentOpeningTurnActive` y
+    `opponentOpeningTurnDone` forman el estado explícito del setup secuencial.
+
+Flujo resultante:
+
+- **Jugador primero:** moneda → Entrenador rival en pantalla → jugador elige y
+  saca su Active → juega su Turno 1 (sin ataque/energía, regla Pocket) → `END
+  TURN` → send-out del Active rival → turno del rival.
+- **Rival primero:** moneda → send-out rival → Turno 1 completo del rival →
+  mensaje “Choose a Basic PKMN...” → jugador elige y saca su Active → juega su
+  Turno 1 como segundo jugador.
+
+Verificación de esta fase:
+
+- `-fsyntax-only` sobre `battle_main.c`, `battle_controller_player.c`,
+  `battle_controller_opponent.c`, `reshow_battle_screen.c`, `tcg_bench_ui.c` y
+  `tcg.c`: **PASS** con un stub de IDE para `COMPOUND_STRING` y
+  `-fno-short-enums`.
+- `git diff --check`: **PASS**.
+- `make firered -j12`: **EXIT 0**, ROM 25,240,224 B (EWRAM 244,640 B,
+  IWRAM 28,584 B, ROM 75.22%). Solo queda el warning de linker del segmento RWX
+  preexistente.
+- Checklist manual mGBA pendiente: flechas de Banca 1/2/3 en setup, blink del
+  Entrenador, aviso al pulsar `A`/`B` en banca, y las dos secuencias de moneda.
+
+Commit: single Fase C2 commit on `tcg`.

@@ -204,6 +204,9 @@ struct TcgBattleState {
     u8 retreatedThisTurn:1;
     u8 firstTurnFirstPlayer:1;
     u8 activeMonPlaced:1;
+    u8 opponentActiveRevealed:1;     // Rival Active sprite/healthbox already sent out
+    u8 opponentOpeningTurnActive:1;  // Opponent is running the pre-setup Turn 1
+    u8 opponentOpeningTurnDone:1;    // Opponent pre-setup Turn 1 finished
     u8 phase;                       // enum TcgBattlePhase
     u8 pendingFaintAnimMask;        // Battlers awaiting the TCG switch-in script
     u8 currentTurnSide;             // B_SIDE_PLAYER or B_SIDE_OPPONENT
@@ -315,6 +318,8 @@ bool8 Tcg_ResolveFaints(bool8 queueAnimation);
 bool32 Tcg_HandleFaintedMonActions(void);
 void TcgApplyPendingSwitchDamage(void);
 bool8 TcgForceSwitchSide(u8 side, u8 benchSlot);
+void TcgOpponent_StartOpeningTurn(enum BattlerId battler);
+bool32 TcgOpponent_OpeningTurnDone(void);
 bool8 TcgReturnSlotToHand(u8 side, u8 slot);
 void TcgField_CompleteSwitch(u8 side);
 s8 GetTcgPuppetMasterHypnoSlot(u8 side);

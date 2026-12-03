@@ -1,6 +1,7 @@
 #include "global.h"
 #include "reshow_battle_screen.h"
 #include "battle.h"
+#include "battle_setup.h"
 #include "palette.h"
 #include "pokemon.h"
 #include "main.h"
@@ -372,6 +373,29 @@ static void CreateTcgOpeningPlayerTrainerSprite(enum BattlerId battler)
     gBattleStruct->trainerSlideSpriteIds[battler] = spriteId;
 }
 
+static void CreateTcgOpeningOpponentTrainerSprite(enum BattlerId battler)
+{
+    enum BattlerPosition position = GetBattlerPosition(battler);
+    enum TrainerPicID trainerPicId = GetTrainerPicFromId(TRAINER_BATTLE_PARAM.opponentA);
+    u8 spriteId;
+
+    DecompressTrainerFrontPic(trainerPicId, battler);
+    SetMultiuseSpriteTemplateToTrainerFront(trainerPicId, position);
+    spriteId = CreateSprite(&gMultiuseSpriteTemplate, 176, 40, GetBattlerSpriteSubpriority(battler));
+
+    gBattlerSpriteIds[battler] = MAX_SPRITES;
+    gBattleStruct->trainerSlideSpriteIds[battler] = MAX_SPRITES;
+    if (spriteId >= MAX_SPRITES || !gSprites[spriteId].inUse)
+        return;
+
+    gSprites[spriteId].oam.priority = 1;
+    gSprites[spriteId].oam.paletteNum = IndexOfSpritePaletteTag(GetTrainerPicTag(trainerPicId, TRUE));
+    gSprites[spriteId].oam.affineParam = trainerPicId;
+    gSprites[spriteId].callback = SpriteCallbackDummy;
+    gSprites[spriteId].invisible = FALSE;
+    gBattleStruct->trainerSlideSpriteIds[battler] = spriteId;
+}
+
 void CreateBattlerSprite(enum BattlerId battler)
 {
     if (battler < gBattlersCount)
@@ -393,6 +417,16 @@ void CreateBattlerSprite(enum BattlerId battler)
                 return;
             if (gBattleStruct->battlerState[battler].notOnField) // Don't create sprite for a mon that has switched out
                 return;
+
+            if ((gBattleTypeFlags & BATTLE_TYPE_TCG)
+             && !gTcgBattleState.opponentActiveRevealed)
+            {
+                // Player-first setup: rebuild the rival trainer, not the Active
+                // that is still hidden in its Poké Ball.
+                CreateTcgOpeningOpponentTrainerSprite(battler);
+                return;
+            }
+
             if (gBattleScripting.monCaught) // Don't create opponent sprite if it has been caught.
                 return;
             if (gBattleStruct->victoryCatchState == VICTORY_CATCH_FAINTED) // Don't create opponent sprite if it has faux-fainted during a victory catch sequence.
@@ -467,9 +501,12 @@ static void CreateHealthboxSprite(enum BattlerId battler)
     if (battler < gBattlersCount)
     {
         u8 healthboxSpriteId;
-        bool32 tcgOpeningPlayer = (gBattleTypeFlags & BATTLE_TYPE_TCG)
-                                && gTcgBattleState.phase == TCG_PHASE_CHOOSE_ACTIVE
-                                && IsOnPlayerSide(battler);
+        bool32 tcgOpeningPlayerHidden = (gBattleTypeFlags & BATTLE_TYPE_TCG)
+                                      && !gTcgBattleState.activeMonPlaced
+                                      && IsOnPlayerSide(battler);
+        bool32 tcgOpeningOpponentHidden = (gBattleTypeFlags & BATTLE_TYPE_TCG)
+                                        && !gTcgBattleState.opponentActiveRevealed
+                                        && !IsOnPlayerSide(battler);
 
         enum BattlerPosition position = GetBattlerPosition(battler);
         if (gBattleTypeFlags & BATTLE_TYPE_SAFARI && position == B_POSITION_PLAYER_LEFT)
@@ -495,10 +532,11 @@ static void CreateHealthboxSprite(enum BattlerId battler)
         else
             DummyBattleInterfaceFunc(gHealthboxSpriteIds[battler], FALSE);
 
-        if (tcgOpeningPlayer || gBattleStruct->victoryCatchState != VICTORY_CATCH_START)
+        if (tcgOpeningPlayerHidden || tcgOpeningOpponentHidden || gBattleStruct->victoryCatchState != VICTORY_CATCH_START)
         {
             // Hide HP boxes to stop the player from seeing the 1 HP hack and for cinematic purposes.
-            // The opening TCG player healthbox must also stay hidden until the Poké Ball opens.
+            // The opening TCG player healthbox and the still-hidden rival Active
+            // must stay hidden until their Poké Ball opens.
             SetHealthboxSpriteInvisible(healthboxSpriteId);
         }
         else if (!IsOnPlayerSide(battler))

@@ -838,6 +838,11 @@ void InitTcgBattleState(void)
         ZeroMonData(&gParties[B_TRAINER_PLAYER][i]);
     gPartiesCount[B_TRAINER_PLAYER] = 0;
     gTcgBattleState.activeMonPlaced = FALSE;
+    // Until the intro decides otherwise, treat the rival Active as revealed.
+    // Player-first trainer battles hide it until the player ends Turn 1.
+    gTcgBattleState.opponentActiveRevealed = TRUE;
+    gTcgBattleState.opponentOpeningTurnActive = FALSE;
+    gTcgBattleState.opponentOpeningTurnDone = FALSE;
 
     // Coin flip determines who goes first (HEADS = player takes 1st turn)
     gTcgBattleState.firstTurnFirstPlayer = (Random() % 2 == 0);

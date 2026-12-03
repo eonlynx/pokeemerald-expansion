@@ -81,6 +81,9 @@ static void OpponentHandleIntroTrainerBallThrow(enum BattlerId battler);
 static void OpponentHandleDrawPartyStatusSummary(enum BattlerId battler);
 static void OpponentHandleEndLinkBattle(enum BattlerId battler);
 static void OpponentBufferRunCommand(enum BattlerId battler);
+static void TcgOpponent_FinishOpeningTurn(enum BattlerId battler);
+static void Task_TcgOpponentTurn(u8 taskId);
+static void TcgOpponent_RefreshField(void);
 
 static void (*const sOpponentBufferCommands[CONTROLLER_CMDS_COUNT])(enum BattlerId battler) =
 {
@@ -452,8 +455,74 @@ static void OpponentHandleTrainerSlideBack(enum BattlerId battler)
     BtlController_HandleTrainerSlideBack(battler, 35, FALSE);
 }
 
+static void TcgOpponent_FinishOpeningTurn(enum BattlerId battler)
+{
+    if (!gTcgBattleState.opponentOpeningTurnActive)
+        return;
+
+    gTcgBattleState.opponentOpeningTurnActive = FALSE;
+    gTcgBattleState.opponentOpeningTurnDone = TRUE;
+    gBattlerControllerFuncs[battler] = OpponentBufferRunCommand;
+    TcgTurn_End();
+
+    if (!gTcgBattleState.activeMonPlaced)
+    {
+        // Return to the opening hand phase; the player still has to choose an
+        // Active before the normal battle loop can start.
+        gTcgBattleState.phase = TCG_PHASE_INTRO;
+        UpdateTcgBenchHealthboxes();
+    }
+}
+
+void TcgOpponent_StartOpeningTurn(enum BattlerId battler)
+{
+    u8 task;
+
+    if (gTcgBattleState.opponentOpeningTurnDone
+     || gTcgBattleState.opponentOpeningTurnActive)
+        return;
+
+    gTcgBattleState.opponentOpeningTurnActive = TRUE;
+    gTcgBattleState.opponentOpeningTurnDone = FALSE;
+    gTcgBattleState.opponentActiveRevealed = TRUE;
+
+    // The intro has already sent out the rival Active. Enable the battle
+    // presentation (bench UI/animations) while the AI plays its first turn.
+    gTcgBattleState.phase = TCG_PHASE_BATTLE;
+    TcgTurn_SetBusy(TRUE);
+    TcgTurn_ShowBanner(B_SIDE_OPPONENT);
+    gBattlerControllerFuncs[battler] = BattleControllerDummy;
+
+    task = CreateTask(Task_TcgOpponentTurn, 1);
+    if (task >= NUM_TASKS || !gTasks[task].isActive || gTasks[task].func != Task_TcgOpponentTurn)
+    {
+        gTcgBattleState.opponentOpeningTurnActive = FALSE;
+        gTcgBattleState.opponentOpeningTurnDone = TRUE;
+        gBattlerControllerFuncs[battler] = OpponentBufferRunCommand;
+        TcgTurn_SetBusy(FALSE);
+        if (!gTcgBattleState.activeMonPlaced)
+            gTcgBattleState.phase = TCG_PHASE_INTRO;
+        UpdateTcgBenchHealthboxes();
+        return;
+    }
+
+    gTasks[task].data[0] = battler;
+    gTasks[task].data[1] = 0;
+}
+
+bool32 TcgOpponent_OpeningTurnDone(void)
+{
+    return gTcgBattleState.opponentOpeningTurnDone;
+}
+
 static void OpponentSkipTcgTurn(enum BattlerId battler)
 {
+    if (gTcgBattleState.opponentOpeningTurnActive)
+    {
+        TcgOpponent_FinishOpeningTurn(battler);
+        return;
+    }
+
     TcgTurn_SetBusy(FALSE);
     BtlController_EmitTwoReturnValues(battler, B_COMM_TO_ENGINE, B_ACTION_NOTHING_FAINTED, 0);
     BtlController_Complete(battler);
@@ -880,6 +949,13 @@ static void Task_OpponentTrainerCard(u8 taskId)
     case 1:
         if (TcgMessage_IsBusy())
             return;
+        if (gTcgBattleState.opponentOpeningTurnActive)
+        {
+            // The player has no Active sprite yet during the rival's opening
+            // turn. Skip the table animation that would target battler 0.
+            data[0] = 2;
+            break;
+        }
         gBattlerControllerFuncs[0] = BattleControllerDummy;
         TcgStartTableAnimation(0, TcgTrainerRules_GetAnimation(cardId));
         data[4] = 0;
@@ -900,15 +976,7 @@ static void Task_OpponentTrainerCard(u8 taskId)
         {
             bool8 success = TcgTrainerRules_ExecuteOpponent(cardId);
             TcgHandleDirectFaints();
-            for (u8 b = 0; b < gBattlersCount; b++)
-            {
-                SyncBattlerStructFromPartyMon(b);
-                if (gBattlerSpriteIds[b] < MAX_SPRITES && gSprites[gBattlerSpriteIds[b]].inUse)
-                    BattleLoadMonSpriteGfx(GetBattlerMon(b), b);
-                if (gHealthboxSpriteIds[b] < MAX_SPRITES && gSprites[gHealthboxSpriteIds[b]].inUse)
-                    UpdateHealthboxAttribute(gHealthboxSpriteIds[b], GetBattlerMon(b), HEALTHBOX_ALL);
-            }
-            UpdateTcgBenchHealthboxes();
+            TcgOpponent_RefreshField();
             DoBounceEffect(1, BOUNCE_MON, 7, 1);
 
             if (success)
@@ -930,9 +998,16 @@ static void Task_OpponentTrainerCard(u8 taskId)
             return;
         if (gBattleOutcome != 0)
         {
-            TcgTurn_SetBusy(FALSE);
-            BtlController_EmitTwoReturnValues(battler, B_COMM_TO_ENGINE, B_ACTION_NOTHING_FAINTED, 0);
-            BtlController_Complete(battler);
+            if (gTcgBattleState.opponentOpeningTurnActive)
+            {
+                TcgOpponent_FinishOpeningTurn(battler);
+            }
+            else
+            {
+                TcgTurn_SetBusy(FALSE);
+                BtlController_EmitTwoReturnValues(battler, B_COMM_TO_ENGINE, B_ACTION_NOTHING_FAINTED, 0);
+                BtlController_Complete(battler);
+            }
         }
         else if (cardId == CARD_COMPUTER_ERROR)
         {
@@ -961,13 +1036,57 @@ static void TcgOpponent_RefreshField(void)
 {
     for (u8 b = 0; b < gBattlersCount; b++)
     {
+        struct Pokemon *mon = GetBattlerMon(b);
+        u16 species = GetMonData(mon, MON_DATA_SPECIES);
+        u16 hp = GetMonData(mon, MON_DATA_HP);
+
         SyncBattlerStructFromPartyMon(b);
+
+        // During the rival's pre-setup Turn 1 the player has no Active yet.
+        // Never try to load a monster sprite for an empty/fainted party slot.
+        if (species == SPECIES_NONE || hp == 0)
+            continue;
+
         if (gBattlerSpriteIds[b] < MAX_SPRITES && gSprites[gBattlerSpriteIds[b]].inUse)
-            BattleLoadMonSpriteGfx(GetBattlerMon(b), b);
+            BattleLoadMonSpriteGfx(mon, b);
         if (gHealthboxSpriteIds[b] < MAX_SPRITES && gSprites[gHealthboxSpriteIds[b]].inUse)
-            UpdateHealthboxAttribute(gHealthboxSpriteIds[b], GetBattlerMon(b), HEALTHBOX_ALL);
+            UpdateHealthboxAttribute(gHealthboxSpriteIds[b], mon, HEALTHBOX_ALL);
     }
     UpdateTcgBenchHealthboxes();
+}
+
+static void TcgOpponent_BeginActiveReveal(enum BattlerId battler)
+{
+    u8 trainerId = gBattleStruct->trainerSlideSpriteIds[battler];
+
+    // Player-first setup keeps the rival trainer on screen until END TURN.
+    // Hide it and let the normal Poké Ball send-out create/reveal the Active.
+    if (trainerId < MAX_SPRITES && gSprites[trainerId].inUse)
+    {
+        gSprites[trainerId].invisible = TRUE;
+        if (gBattlerSpriteIds[battler] == trainerId)
+            gBattlerSpriteIds[battler] = MAX_SPRITES;
+    }
+
+    gBattleResources->bufferA[battler][1] = gBattlerPartyIndexes[battler];
+    StartSendOutAnim(battler, FALSE, FALSE, FALSE);
+}
+
+static void TcgOpponent_FinishActiveReveal(enum BattlerId battler)
+{
+    if (gHealthboxSpriteIds[battler] < MAX_SPRITES
+     && gSprites[gHealthboxSpriteIds[battler]].inUse)
+    {
+        UpdateHealthboxAttribute(gHealthboxSpriteIds[battler], GetBattlerMon(battler), HEALTHBOX_ALL);
+        StartHealthboxSlideIn(battler);
+        SetHealthboxSpriteVisible(gHealthboxSpriteIds[battler]);
+        TrySetBattlerShadowSpriteCallback(battler);
+    }
+
+    if (gBattleSpritesDataPtr != NULL)
+        gBattleSpritesDataPtr->healthBoxesData[battler].ballAnimActive = FALSE;
+
+    gTcgBattleState.opponentActiveRevealed = TRUE;
 }
 
 static void OpponentRemoveHandCard(u16 cardId)
@@ -1449,8 +1568,11 @@ static void Task_TcgOpponentFieldAction(u8 taskId)
                 }
                 break;
             case OPP_FIELD_POWER:
-                gBattlerControllerFuncs[0] = BattleControllerDummy;
-                TcgStartTableAnimation(0, TcgPowerAnimation(info ? info->pokemonPowerId : 0));
+                if (!gTcgBattleState.opponentOpeningTurnActive)
+                {
+                    gBattlerControllerFuncs[0] = BattleControllerDummy;
+                    TcgStartTableAnimation(0, TcgPowerAnimation(info ? info->pokemonPowerId : 0));
+                }
                 data[0] = 6;
                 break;
             }
@@ -1538,9 +1660,16 @@ static void Task_TcgOpponentFieldAction(u8 taskId)
         TcgOpponent_RefreshField();
         if (gBattleOutcome != 0)
         {
-            TcgTurn_SetBusy(FALSE);
-            BtlController_EmitTwoReturnValues(battler, B_COMM_TO_ENGINE, B_ACTION_NOTHING_FAINTED, 0);
-            BtlController_Complete(battler);
+            if (gTcgBattleState.opponentOpeningTurnActive)
+            {
+                TcgOpponent_FinishOpeningTurn(battler);
+            }
+            else
+            {
+                TcgTurn_SetBusy(FALSE);
+                BtlController_EmitTwoReturnValues(battler, B_COMM_TO_ENGINE, B_ACTION_NOTHING_FAINTED, 0);
+                BtlController_Complete(battler);
+            }
         }
         else if (data[5])
         {
@@ -1561,6 +1690,12 @@ static bool32 TcgOpponent_CanAttack(void);
 
 static void TcgOpponent_FinishTurn(enum BattlerId battler)
 {
+    if (gTcgBattleState.opponentOpeningTurnActive)
+    {
+        TcgOpponent_FinishOpeningTurn(battler);
+        return;
+    }
+
     if (!TcgOpponent_CanAttack())
     {
         OpponentSkipTcgTurn(battler);
@@ -1688,8 +1823,26 @@ static void Task_TcgOpponentTurn(u8 taskId)
     case 0:
         if (TcgMessage_IsBusy())
             return;
+        if (!gTcgBattleState.opponentActiveRevealed)
+        {
+            TcgOpponent_BeginActiveReveal(battler);
+            data[6] = 0;
+            data[1] = 4;
+            return;
+        }
         TcgTurn_Begin(B_SIDE_OPPONENT);
         data[1] = 1;
+        break;
+    case 4:
+        if (gBattleSpritesDataPtr != NULL
+         && (gBattleSpritesDataPtr->healthBoxesData[battler].ballAnimActive
+          || (gBattlerSpriteIds[battler] < MAX_SPRITES
+           && gSprites[gBattlerSpriteIds[battler]].callback != SpriteCallbackDummy))
+         && ++data[6] < 600)
+            return;
+        TcgOpponent_FinishActiveReveal(battler);
+        data[6] = 0;
+        data[1] = 0;
         break;
     case 1:
         if (TcgMessage_IsBusy())
