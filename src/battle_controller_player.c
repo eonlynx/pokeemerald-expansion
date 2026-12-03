@@ -1356,42 +1356,90 @@ static void Task_HandleFieldSelection(enum BattlerId battler)
         return;
     }
 
-    if (JOY_NEW(DPAD_LEFT | DPAD_RIGHT))
+    if (JOY_NEW(DPAD_LEFT | DPAD_RIGHT | DPAD_UP | DPAD_DOWN))
     {
-        side = gTcgBattleState.selectedFieldSide ^ 1;
-        gTcgBattleState.selectedFieldSide = side;
-        slot = gTcgBattleState.selectedFieldSlot;
-        Tcg_SetBattlerSpriteInvisible(B_BATTLER_0, FALSE);
-        Tcg_SetBattlerSpriteInvisible(B_BATTLER_1, FALSE);
-        sBlinkTimer = 0;
-        gTcgBattleState.fieldTargetBlinkState = 0;
-        UpdateTcgBenchHealthboxes();
-        TcgBenchUi_SetSelection(side, slot);
-        PlaySE(SE_SELECT);
-    }
-    else if (JOY_NEW(DPAD_DOWN))
-    {
-        slot = (gTcgBattleState.selectedFieldSlot + 1) & 3;
-        gTcgBattleState.selectedFieldSlot = slot;
-        Tcg_SetBattlerSpriteInvisible(B_BATTLER_0, FALSE);
-        Tcg_SetBattlerSpriteInvisible(B_BATTLER_1, FALSE);
-        sBlinkTimer = 0;
-        gTcgBattleState.fieldTargetBlinkState = 0;
-        UpdateTcgBenchHealthboxes();
-        TcgBenchUi_SetSelection(side, slot);
-        PlaySE(SE_SELECT);
-    }
-    else if (JOY_NEW(DPAD_UP))
-    {
-        slot = (gTcgBattleState.selectedFieldSlot + 3) & 3;
-        gTcgBattleState.selectedFieldSlot = slot;
-        Tcg_SetBattlerSpriteInvisible(B_BATTLER_0, FALSE);
-        Tcg_SetBattlerSpriteInvisible(B_BATTLER_1, FALSE);
-        sBlinkTimer = 0;
-        gTcgBattleState.fieldTargetBlinkState = 0;
-        UpdateTcgBenchHealthboxes();
-        TcgBenchUi_SetSelection(side, slot);
-        PlaySE(SE_SELECT);
+        u8 newSide = side;
+        u8 newSlot = slot;
+        bool32 moved = FALSE;
+
+        if (slot == 0)
+        {
+            if (side == B_SIDE_PLAYER)
+            {
+                if (JOY_NEW(DPAD_RIGHT))
+                {
+                    newSlot = 1;
+                    moved = TRUE;
+                }
+                else if (JOY_NEW(DPAD_LEFT | DPAD_UP | DPAD_DOWN))
+                {
+                    newSide = B_SIDE_OPPONENT;
+                    newSlot = 0;
+                    moved = TRUE;
+                }
+            }
+            else
+            {
+                if (JOY_NEW(DPAD_LEFT))
+                {
+                    newSlot = 3;
+                    moved = TRUE;
+                }
+                else if (JOY_NEW(DPAD_RIGHT | DPAD_UP | DPAD_DOWN))
+                {
+                    newSide = B_SIDE_PLAYER;
+                    newSlot = 0;
+                    moved = TRUE;
+                }
+            }
+        }
+        else if (JOY_NEW(DPAD_LEFT | DPAD_RIGHT))
+        {
+            // Up/Down do nothing on the bench. Player: right advances through
+            // slots 1..3. Opponent: left advances (3, 2, 1).
+            if (side == B_SIDE_PLAYER)
+            {
+                if (JOY_NEW(DPAD_RIGHT) && slot < 3)
+                {
+                    newSlot = slot + 1;
+                    moved = TRUE;
+                }
+                else if (JOY_NEW(DPAD_LEFT))
+                {
+                    newSlot = slot - 1;
+                    moved = TRUE;
+                }
+            }
+            else
+            {
+                if (JOY_NEW(DPAD_LEFT) && slot > 1)
+                {
+                    newSlot = slot - 1;
+                    moved = TRUE;
+                }
+                else if (JOY_NEW(DPAD_RIGHT))
+                {
+                    // Right walks back toward the opponent Active (slot 0).
+                    newSlot = (slot < 3) ? slot + 1 : 0;
+                    moved = TRUE;
+                }
+            }
+        }
+
+        if (moved)
+        {
+            side = newSide;
+            slot = newSlot;
+            gTcgBattleState.selectedFieldSide = side;
+            gTcgBattleState.selectedFieldSlot = slot;
+            Tcg_SetBattlerSpriteInvisible(B_BATTLER_0, FALSE);
+            Tcg_SetBattlerSpriteInvisible(B_BATTLER_1, FALSE);
+            sBlinkTimer = 0;
+            gTcgBattleState.fieldTargetBlinkState = 0;
+            UpdateTcgBenchHealthboxes();
+            TcgBenchUi_SetSelection(side, slot);
+            PlaySE(SE_SELECT);
+        }
     }
     else if (JOY_NEW(A_BUTTON))
     {
