@@ -609,7 +609,10 @@ enum BattleCoordTypes GetBattlerCoordsIndex(enum BattlerId battler)
 
 static void CreateTcgBenchHealthboxPair(u8 benchIdx, bool8 isPlayer)
 {
-    const struct SpriteTemplate *tpl = isPlayer ? &sHealthboxPlayerSpriteTemplates[1] : &sHealthboxOpponentSpriteTemplates[1];
+    // Use the same graphics/template as the upper active healthbox. The second
+    // (doubles) template uses a separate sheet tag and was clipping the right
+    // border of the bench box.
+    const struct SpriteTemplate *tpl = isPlayer ? &sHealthboxPlayerSpriteTemplates[0] : &sHealthboxOpponentSpriteTemplates[0];
     u8 leftId;
     u8 rightId;
 
