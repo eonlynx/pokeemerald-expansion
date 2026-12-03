@@ -2836,3 +2836,31 @@ Perform a state-machine audit of every TCG task:
   the full `POKEMON_NAME_LENGTH + 1` buffer (`Charmeleon`, not `Charmele`).
 - Verification: `-fsyntax-only` PASS on the changed files; `git diff --check`
   PASS; no full build.
+
+#### G2.3 - Prompt ownership, full-screen notices and natural text
+
+- Added `TcgPlayer_ShowMainPrompt()`, the single owner of
+  `What will {PLAYER} do?`. It rebuilds the prompt with the real player name
+  after every message drain, submenu return and field-selection cancel.
+- Added `TcgPlayer_ShowFullScreenMessage()` with explicit return modes. Energy,
+  Turn 1, foe-field, no-Active and field-selection notices now use
+  `B_WIN_MSG`, clear the right-hand menu, and restore either the main menu or
+  the current Pokémon submenu when the message ends.
+- Field selection prompts are now dynamic and full-screen:
+  `Where should {Card} go?` for Basic placement/setup and
+  `Who should evolve into {Card}?` for evolution.
+- Field errors repeat the owning prompt after the notice. Empty Bench
+  evolution prints `There is no PKMN here to evolve!`; an incompatible target
+  prints `{Target} cannot evolve into {Card}!`; a Bench slot without an Active
+  prints `You must place an Active PKMN first!`; occupied Basic slots print
+  `That Bench slot is already occupied!`.
+- Poké Receiver success now reports `{PLAYER} got a Basic PKMN!` instead of
+  `shuffles the deck`. The opponent result reports `Foe got a Basic PKMN!`.
+- Switch with no living Bench target now reports
+  `No benched PKMN available to switch!` instead of the generic no-target text.
+- Opponent play messages now use `Foe {TRAINER} played {Card}!` with the active
+  trainer name from `TRAINER_BATTLE_PARAM`; wild battles keep the neutral
+  `The foe played {Card}!` fallback.
+- Verification: `-fsyntax-only` PASS on `battle_controller_player.c`,
+  `battle_controller_opponent.c`, `tcg_trainer_rules.c` and `tcg_message.c`;
+  `git diff --check` PASS; no full build.

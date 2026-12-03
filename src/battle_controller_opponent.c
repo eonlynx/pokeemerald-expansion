@@ -847,8 +847,10 @@ static void Tcg_BuildOpponentTrainerResultMessage(u16 cardId, u8 *line)
     case CARD_ITEM_FINDER:
         ptr = StringCopy(ptr, TCG_TEXT_OPPONENT_RECOVERED_CARD);
         break;
-    case CARD_MASTER_BALL:
     case CARD_POKE_RECEIVER:
+        ptr = StringCopy(ptr, TCG_TEXT_OPPONENT_GOT_BASIC);
+        break;
+    case CARD_MASTER_BALL:
     case CARD_BILLS_PC:
     case CARD_MOON_STONE:
     case CARD_THE_BOSSS_WAY:
@@ -929,22 +931,43 @@ static void Tcg_BuildOpponentTrainerResultMessage(u16 cardId, u8 *line)
 static void TcgOpponent_ContinueTurn(enum BattlerId battler);
 static void TcgOpponent_FinishTurn(enum BattlerId battler);
 
+static void Tcg_BuildOpponentPlayMessage(u16 cardId, u8 *line)
+{
+    const struct TcgCardInfo *info = GetTcgCardInfo(cardId);
+    const u8 *trainerName = NULL;
+    u8 *ptr = line;
+
+    if (gBattleTypeFlags & BATTLE_TYPE_TRAINER)
+        trainerName = GetTrainerNameFromId(TRAINER_BATTLE_PARAM.opponentA);
+
+    if (trainerName != NULL && trainerName[0] != EOS)
+    {
+        ptr = StringCopy(ptr, TCG_TEXT_FOE_PREFIX);
+        ptr = StringCopy(ptr, trainerName);
+        ptr = StringCopy(ptr, TCG_TEXT_PLAYED_SUFFIX);
+    }
+    else
+    {
+        ptr = StringCopy(ptr, TCG_TEXT_OPPONENT_PLAYED_PREFIX);
+    }
+
+    ptr = StringCopy(ptr, (info != NULL && info->name != NULL) ? info->name : TCG_TEXT_A_CARD);
+    *ptr++ = CHAR_EXCL_MARK;
+    *ptr = EOS;
+}
+
 static void Task_OpponentTrainerCard(u8 taskId)
 {
     s16 *data = gTasks[taskId].data;
     enum BattlerId battler = data[2];
     u16 cardId = data[3];
-    const struct TcgCardInfo *info = GetTcgCardInfo(cardId);
     u8 line[64];
 
     switch (data[0])
     {
     case 0:
         {
-            u8 *ptr = StringCopy(line, TCG_TEXT_OPPONENT_PLAYED_PREFIX);
-            ptr = StringCopy(ptr, info ? info->name : TCG_TEXT_A_CARD);
-            *ptr++ = CHAR_EXCL_MARK;
-            *ptr = EOS;
+            Tcg_BuildOpponentPlayMessage(cardId, line);
             TcgUi_ShowMessageEx(B_WIN_MSG, line, 90);
             BattlePutTextOnWindow(COMPOUND_STRING(""), B_WIN_ACTION_PROMPT);
             BattlePutTextOnWindow(COMPOUND_STRING(""), B_WIN_ACTION_MENU);
@@ -1604,15 +1627,10 @@ static void Task_TcgOpponentFieldAction(u8 taskId)
 
             if (success)
             {
-                u8 *ptr = line;
-
                 switch (action)
                 {
                 case OPP_FIELD_PLAY_BASIC:
-                    ptr = StringCopy(ptr, TCG_TEXT_OPPONENT_PLAYED_PREFIX);
-                    ptr = StringCopy(ptr, info ? info->name : TCG_TEXT_A_CARD);
-                    *ptr++ = CHAR_EXCL_MARK;
-                    *ptr = EOS;
+                    Tcg_BuildOpponentPlayMessage(cardId, line);
                     break;
                 case OPP_FIELD_EVOLVE:
                     StringCopy(line, COMPOUND_STRING("A foe Pokemon\nevolved!"));

@@ -96,6 +96,9 @@ static void TcgPlayer_ShowEndTurnConfirm(enum BattlerId battler);
 static void TcgPlayer_EndTurnConfirmInput(enum BattlerId battler);
 static void TcgPlayer_EndTurn(enum BattlerId battler);
 static void TcgPlayer_RebuildActionSubMenuAfterMessage(enum BattlerId battler);
+static void TcgPlayer_ShowFullScreenMessage(enum BattlerId battler, const u8 *text, u8 returnMode);
+static void TcgPlayer_FullScreenMessageWait(enum BattlerId battler);
+static void TcgPlayer_ShowMainPrompt(enum BattlerId battler);
 static void MoveSelectionDisplayPPNumber(enum BattlerId battler);
 static void MoveSelectionDisplayPPString(enum BattlerId battler);
 static void MoveSelectionDisplayMoveType(enum BattlerId battler);
@@ -489,6 +492,13 @@ static EWRAM_DATA u16 sTcgFieldSelectCard;
 static EWRAM_DATA u8 sTcgFieldBlinkTimer;
 static EWRAM_DATA u8 sTcgBenchMoveSlot;
 static EWRAM_DATA u8 sTcgEndTurnMessage[64];
+static EWRAM_DATA u8 sTcgFieldPrompt[96];
+static EWRAM_DATA u8 sTcgFieldError[96];
+static EWRAM_DATA bool8 sTcgFieldPromptRefresh;
+static EWRAM_DATA u8 sTcgFullScreenReturn;
+
+#define TCG_FULLSCREEN_RETURN_MAIN    0
+#define TCG_FULLSCREEN_RETURN_SUBMENU 1
 
 static bool8 TcgPowerSlotAllowed(u16 powerId, u8 slot);
 static void TcgBenchMoveMenu_Open(enum BattlerId battler, u8 slot);
@@ -671,8 +681,11 @@ static void Tcg_BuildTrainerResultMessage(u16 cardId, u8 target, const u8 *targe
         ptr = StringCopy(ptr, gSaveBlock2Ptr->playerName);
         ptr = StringCopy(ptr, TCG_TEXT_RECOVERED_CARD);
         break;
-    case CARD_MASTER_BALL:
     case CARD_POKE_RECEIVER:
+        ptr = StringCopy(ptr, gSaveBlock2Ptr->playerName);
+        ptr = StringCopy(ptr, TCG_TEXT_GOT_BASIC);
+        break;
+    case CARD_MASTER_BALL:
     case CARD_BILLS_PC:
     case CARD_MOON_STONE:
     case CARD_THE_BOSSS_WAY:
@@ -1131,7 +1144,8 @@ static void Task_HandlePokemonActionSubMenu(enum BattlerId battler)
             if (side == B_SIDE_OPPONENT)
             {
                 PlaySE(SE_FAILURE);
-                TcgMessage_Show(B_WIN_ACTION_PROMPT, TCG_TEXT_FOE_FIELD);
+                TcgPlayer_ShowFullScreenMessage(battler, TCG_TEXT_FOE_FIELD,
+                                                TCG_FULLSCREEN_RETURN_SUBMENU);
                 return;
             }
             if (slot > 0)
@@ -1145,7 +1159,8 @@ static void Task_HandlePokemonActionSubMenu(enum BattlerId battler)
             if (gBattleTurnCounter == 0 && gTcgBattleState.firstTurnFirstPlayer)
             {
                 PlaySE(SE_FAILURE);
-                TcgMessage_Show(B_WIN_ACTION_PROMPT, TCG_TEXT_TURN1_NO_ATTACK);
+                TcgPlayer_ShowFullScreenMessage(battler, TCG_TEXT_TURN1_NO_ATTACK,
+                                                TCG_FULLSCREEN_RETURN_SUBMENU);
                 return;
             }
             PlaySE(SE_SELECT);
@@ -1159,25 +1174,29 @@ static void Task_HandlePokemonActionSubMenu(enum BattlerId battler)
             if (side == B_SIDE_OPPONENT)
             {
                 PlaySE(SE_FAILURE);
-                TcgMessage_Show(B_WIN_ACTION_PROMPT, TCG_TEXT_FOE_FIELD);
+                TcgPlayer_ShowFullScreenMessage(battler, TCG_TEXT_FOE_FIELD,
+                                                TCG_FULLSCREEN_RETURN_SUBMENU);
                 return;
             }
             if (gBattleTurnCounter == 0 && gTcgBattleState.firstTurnFirstPlayer)
             {
                 PlaySE(SE_FAILURE);
-                TcgMessage_Show(B_WIN_ACTION_PROMPT, TCG_TEXT_TURN1_NO_ENERGY);
+                TcgPlayer_ShowFullScreenMessage(battler, TCG_TEXT_TURN1_NO_ENERGY,
+                                                TCG_FULLSCREEN_RETURN_SUBMENU);
                 return;
             }
             if (gTcgBattleState.energyAttachedSide == B_SIDE_PLAYER)
             {
                 PlaySE(SE_FAILURE);
-                TcgMessage_Show(B_WIN_ACTION_PROMPT, TCG_TEXT_ENERGY_ALREADY);
+                TcgPlayer_ShowFullScreenMessage(battler, TCG_TEXT_ENERGY_ALREADY,
+                                                TCG_FULLSCREEN_RETURN_SUBMENU);
                 return;
             }
             if (!gTcgBattleState.energyAvailable[B_SIDE_PLAYER])
             {
                 PlaySE(SE_FAILURE);
-                TcgMessage_Show(B_WIN_ACTION_PROMPT, TCG_TEXT_NO_ENERGY_AVAILABLE);
+                TcgPlayer_ShowFullScreenMessage(battler, TCG_TEXT_NO_ENERGY_AVAILABLE,
+                                                TCG_FULLSCREEN_RETURN_SUBMENU);
                 return;
             }
             AttachTurnEnergyToSlot(B_SIDE_PLAYER, slot);
@@ -1275,6 +1294,36 @@ static void TcgPlayer_RebuildActionSubMenuAfterMessage(enum BattlerId battler)
     InitPokemonActionSubMenu(battler);
 }
 
+static void TcgPlayer_ShowFullScreenMessage(enum BattlerId battler, const u8 *text, u8 returnMode)
+{
+    sTcgFullScreenReturn = returnMode;
+    sTcgMainActionMenu = FALSE;
+
+    TcgBenchUi_HideActionCursor();
+    TcgBenchUi_HideSelection();
+    for (u32 i = 0; i < 4; i++)
+        ActionSelectionDestroyCursorAt(i);
+
+    // Informative/error notices own the whole message box; never leave the
+    // action menu visible on the right while they are being read.
+    BattlePutTextOnWindow(COMPOUND_STRING(""), B_WIN_ACTION_PROMPT);
+    BattlePutTextOnWindow(COMPOUND_STRING(""), B_WIN_ACTION_MENU);
+    TcgUi_ShowMessage(B_WIN_MSG, text);
+    gBattlerControllerFuncs[battler] = TcgPlayer_FullScreenMessageWait;
+}
+
+static void TcgPlayer_FullScreenMessageWait(enum BattlerId battler)
+{
+    if (TcgMessage_IsBusy())
+        return;
+
+    TcgUi_ClearWindowWithBattleFill(B_WIN_MSG);
+    if (sTcgFullScreenReturn == TCG_FULLSCREEN_RETURN_SUBMENU)
+        InitPokemonActionSubMenu(battler);
+    else
+        PlayerHandleChooseAction(battler);
+}
+
 static void Tcg_SetBattlerSpriteInvisible(enum BattlerId battler, bool8 invisible)
 {
     if (battler < gBattlersCount
@@ -1298,10 +1347,56 @@ static void Tcg_SetTrainerSpriteInvisible(enum BattlerId battler, bool8 invisibl
 static void TcgFieldSelection_ShowMessage(u8 windowId, const u8 *text)
 {
     // Direct prints during field selection must reset the BG0 scroll left by
-    // the action menu; otherwise the message box is off-screen.
+    // the action menu; otherwise the message box is off-screen. Queue through
+    // TcgUi so an error followed by the repeated prompt is read in order.
     gBattle_BG0_X = 0;
     gBattle_BG0_Y = 0;
-    TcgMessage_Show(windowId, text);
+    TcgUi_ShowMessageEx(windowId, text, 70);
+}
+
+static void TcgFieldSelection_SetCardPrompt(u16 cardId, const u8 *prefix, const u8 *suffix)
+{
+    const struct TcgCardInfo *info = GetTcgCardInfo(cardId);
+    u8 *ptr;
+
+    sTcgFieldPrompt[0] = EOS;
+    ptr = StringCopy(sTcgFieldPrompt, prefix);
+    ptr = StringCopy(ptr, (info != NULL && info->name != NULL) ? info->name : TCG_TEXT_A_CARD);
+    ptr = StringCopy(ptr, suffix);
+    *ptr = EOS;
+}
+
+static void TcgFieldSelection_RepeatPrompt(void)
+{
+    if (sTcgFieldPrompt[0] != EOS)
+        TcgFieldSelection_ShowMessage(B_WIN_MSG, sTcgFieldPrompt);
+}
+
+static void TcgFieldSelection_ShowErrorAndPrompt(const u8 *text)
+{
+    TcgFieldSelection_ShowMessage(B_WIN_MSG, text);
+    TcgFieldSelection_RepeatPrompt();
+}
+
+static void TcgFieldSelection_ShowEvolveError(u8 slot, u16 cardId)
+{
+    const struct TcgCardInfo *info = GetTcgCardInfo(cardId);
+    u8 nick[POKEMON_NAME_LENGTH + 1];
+    u8 *ptr;
+
+    Tcg_GetSlotNickname(B_SIDE_PLAYER, slot, nick);
+    if (nick[0] == EOS)
+    {
+        TcgFieldSelection_ShowErrorAndPrompt(TCG_TEXT_NO_PKMN_EVOLVE);
+        return;
+    }
+
+    ptr = StringCopy(sTcgFieldError, nick);
+    ptr = StringCopy(ptr, TCG_TEXT_CANNOT_EVOLVE_INTO_SUFFIX);
+    ptr = StringCopy(ptr, (info != NULL && info->name != NULL) ? info->name : TCG_TEXT_A_CARD);
+    *ptr++ = CHAR_EXCL_MARK;
+    *ptr = EOS;
+    TcgFieldSelection_ShowErrorAndPrompt(sTcgFieldError);
 }
 
 static void TcgFieldSelection_RefreshCursor(u8 side, u8 slot)
@@ -1419,9 +1514,6 @@ static void TcgFieldSelection_StartPending(enum BattlerId battler)
     const struct TcgCardInfo *info;
     u8 slot = 0;
     u8 targetSide = B_SIDE_PLAYER;
-    u8 promptWindow = B_WIN_ACTION_PROMPT;
-    u8 targetPrompt[64];
-    const u8 *prompt;
     u32 i;
 
     if (action == TCG_FIELD_ACTION_NONE || cardId == 0)
@@ -1430,6 +1522,7 @@ static void TcgFieldSelection_StartPending(enum BattlerId battler)
     sTcgFieldSelectAction = action;
     sTcgFieldSelectCard = cardId;
     info = GetTcgCardInfo(cardId);
+    sTcgFieldPrompt[0] = EOS;
 
     gTcgBattleState.selectedFieldSide = B_SIDE_PLAYER;
     switch (action)
@@ -1438,19 +1531,21 @@ static void TcgFieldSelection_StartPending(enum BattlerId battler)
         slot = TcgField_FindBenchSlot(B_SIDE_PLAYER);
         if (slot == 0xFF)
             slot = 1;
-        prompt = TCG_TEXT_SELECT_BENCH_SLOT;
+        TcgFieldSelection_SetCardPrompt(cardId, TCG_TEXT_WHERE_SHOULD_PREFIX,
+                                        TCG_TEXT_WHERE_SHOULD_SUFFIX);
         break;
     case TCG_FIELD_ACTION_EVOLVE:
         slot = (info != NULL) ? TcgField_FindEvolveSlot(B_SIDE_PLAYER, info) : 0xFF;
         if (slot == 0xFF)
             slot = 0;
-        prompt = TCG_TEXT_SELECT_EVOLVE_TARGET;
+        TcgFieldSelection_SetCardPrompt(cardId, TCG_TEXT_WHO_EVOLVE_PREFIX,
+                                        TCG_TEXT_WHO_EVOLVE_SUFFIX);
         break;
     case TCG_FIELD_ACTION_SETUP_ACTIVE:
         slot = 0;
         sPlayerInitialFieldSelectionActive = TRUE;
-        prompt = TCG_TEXT_SELECT_ACTIVE_SLOT;
-        promptWindow = B_WIN_MSG;
+        TcgFieldSelection_SetCardPrompt(cardId, TCG_TEXT_WHERE_SHOULD_PREFIX,
+                                        TCG_TEXT_WHERE_SHOULD_SUFFIX);
         break;
     case TCG_FIELD_ACTION_TRAINER_TARGET:
         targetSide = Tcg_TrainerTargetSide(cardId);
@@ -1458,13 +1553,12 @@ static void TcgFieldSelection_StartPending(enum BattlerId battler)
         if (slot == 0xFF)
             return;
         {
-            u8 *ptr = StringCopy(targetPrompt, (targetSide == B_SIDE_OPPONENT)
+            u8 *ptr = StringCopy(sTcgFieldPrompt, (targetSide == B_SIDE_OPPONENT)
                 ? TCG_TEXT_CHOOSE_FOE_PKMN
                 : TCG_TEXT_CHOOSE_PKMN);
             ptr = StringCopy(ptr, info ? info->name : COMPOUND_STRING(""));
             *ptr = EOS;
         }
-        prompt = targetPrompt;
         break;
     default:
         return;
@@ -1482,9 +1576,11 @@ static void TcgFieldSelection_StartPending(enum BattlerId battler)
     TcgBenchUi_HideSelection();
     for (i = 0; i < 4; i++)
         ActionSelectionDestroyCursorAt(i);
-    TcgFieldSelection_ShowMessage(promptWindow, prompt);
-    if (promptWindow == B_WIN_ACTION_PROMPT)
-        BattlePutTextOnWindow(COMPOUND_STRING(""), B_WIN_ACTION_MENU);
+    // Field selection prompts are full-screen; the right-hand action menu is
+    // not meaningful while a target is being chosen.
+    BattlePutTextOnWindow(COMPOUND_STRING(""), B_WIN_ACTION_MENU);
+    BattlePutTextOnWindow(COMPOUND_STRING(""), B_WIN_ACTION_PROMPT);
+    TcgFieldSelection_ShowMessage(B_WIN_MSG, sTcgFieldPrompt);
     TcgFieldSelection_RefreshCursor(targetSide, slot);
     gBattlerControllerFuncs[battler] = Task_HandleFieldSelection;
 }
@@ -1541,7 +1637,7 @@ static void Task_HandleFieldSelection(enum BattlerId battler)
         if (sTcgFieldSelectAction == TCG_FIELD_ACTION_SETUP_ACTIVE)
         {
             PlaySE(SE_FAILURE);
-            TcgFieldSelection_ShowMessage(B_WIN_MSG, TCG_TEXT_MUST_PLACE_ACTIVE);
+            TcgFieldSelection_ShowErrorAndPrompt(TCG_TEXT_MUST_PLACE_ACTIVE);
             TcgFieldSelection_RefreshCursor(B_SIDE_PLAYER, slot);
             return;
         }
@@ -1781,14 +1877,14 @@ static void Task_HandleFieldSelection(enum BattlerId battler)
              || !TcgField_CanPlayBasic(B_SIDE_PLAYER, slot))
             {
                 PlaySE(SE_FAILURE);
-                TcgFieldSelection_ShowMessage(B_WIN_MSG, TCG_TEXT_BENCH_OCCUPIED);
+                TcgFieldSelection_ShowErrorAndPrompt(TCG_TEXT_BENCH_OCCUPIED);
                 return;
             }
 
             if (!TcgField_PlayBasic(B_SIDE_PLAYER, sTcgFieldSelectCard, slot))
             {
                 PlaySE(SE_FAILURE);
-                TcgFieldSelection_ShowMessage(B_WIN_MSG, TCG_TEXT_CARD_PLAY_FAILED);
+                TcgFieldSelection_ShowErrorAndPrompt(TCG_TEXT_CARD_PLAY_FAILED);
                 return;
             }
 
@@ -1819,22 +1915,22 @@ static void Task_HandleFieldSelection(enum BattlerId battler)
                 switch (reason)
                 {
                 case TCG_EVOLVE_FIRST_TURN:
-                    TcgFieldSelection_ShowMessage(B_WIN_MSG, TCG_TEXT_EVOLVE_FIRST_TURN);
+                    TcgFieldSelection_ShowErrorAndPrompt(TCG_TEXT_EVOLVE_FIRST_TURN);
                     break;
                 case TCG_EVOLVE_SAME_TURN:
-                    TcgFieldSelection_ShowMessage(B_WIN_MSG, TCG_TEXT_EVOLVE_SAME_TURN);
+                    TcgFieldSelection_ShowErrorAndPrompt(TCG_TEXT_EVOLVE_SAME_TURN);
                     break;
                 case TCG_EVOLVE_ALREADY_EVOLVED:
-                    TcgFieldSelection_ShowMessage(B_WIN_MSG, TCG_TEXT_EVOLVE_ALREADY);
+                    TcgFieldSelection_ShowErrorAndPrompt(TCG_TEXT_EVOLVE_ALREADY);
                     break;
                 case TCG_EVOLVE_POWER_BLOCKED:
-                    TcgFieldSelection_ShowMessage(B_WIN_MSG, TCG_TEXT_EVOLVE_POWER_BLOCKED);
+                    TcgFieldSelection_ShowErrorAndPrompt(TCG_TEXT_EVOLVE_POWER_BLOCKED);
                     break;
                 case TCG_EVOLVE_NO_MATCH:
-                    TcgFieldSelection_ShowMessage(B_WIN_MSG, TCG_TEXT_EVOLVE_NEEDS_PRE);
+                    TcgFieldSelection_ShowEvolveError(slot, sTcgFieldSelectCard);
                     break;
                 default:
-                    TcgFieldSelection_ShowMessage(B_WIN_MSG, TCG_TEXT_CANNOT_EVOLVE_TARGET);
+                    TcgFieldSelection_ShowErrorAndPrompt(TCG_TEXT_CANNOT_EVOLVE_TARGET);
                     break;
                 }
                 return;
@@ -1843,7 +1939,7 @@ static void Task_HandleFieldSelection(enum BattlerId battler)
             if (!TcgField_Evolve(B_SIDE_PLAYER, slot, sTcgFieldSelectCard))
             {
                 PlaySE(SE_FAILURE);
-                TcgFieldSelection_ShowMessage(B_WIN_MSG, TCG_TEXT_CARD_PLAY_FAILED);
+                TcgFieldSelection_ShowErrorAndPrompt(TCG_TEXT_CARD_PLAY_FAILED);
                 return;
             }
 
@@ -1863,14 +1959,14 @@ static void Task_HandleFieldSelection(enum BattlerId battler)
             if (side != B_SIDE_PLAYER || slot != 0)
             {
                 PlaySE(SE_FAILURE);
-                TcgFieldSelection_ShowMessage(B_WIN_MSG, TCG_TEXT_MUST_PLACE_ACTIVE);
+                TcgFieldSelection_ShowErrorAndPrompt(TCG_TEXT_MUST_PLACE_ACTIVE);
                 return;
             }
 
             if (!TcgField_PlayBasic(B_SIDE_PLAYER, sTcgFieldSelectCard, 0))
             {
                 PlaySE(SE_FAILURE);
-                TcgFieldSelection_ShowMessage(B_WIN_MSG, TCG_TEXT_CARD_PLAY_FAILED);
+                TcgFieldSelection_ShowErrorAndPrompt(TCG_TEXT_CARD_PLAY_FAILED);
                 return;
             }
 
@@ -1893,7 +1989,8 @@ static void Task_HandleFieldSelection(enum BattlerId battler)
             if (!Tcg_TrainerTargetIsValid(gTcgBattleState.pendingTrainerCard, slot))
             {
                 PlaySE(SE_FAILURE);
-                TcgFieldSelection_ShowMessage(B_WIN_MSG, TCG_TEXT_SELECT_PKMN);
+                TcgFieldSelection_ShowErrorAndPrompt(TcgTrainerRules_GetFailureText(
+                    gTcgBattleState.pendingTrainerCard, B_SIDE_PLAYER));
                 return;
             }
 
@@ -1954,7 +2051,8 @@ static void InitFieldSelection(enum BattlerId battler)
      || gBattleMons[battler].hp == 0)
     {
         PlaySE(SE_FAILURE);
-        TcgFieldSelection_ShowMessage(B_WIN_MSG, TCG_TEXT_NO_ACTIVE);
+        TcgPlayer_ShowFullScreenMessage(battler, TCG_TEXT_NO_ACTIVE,
+                                        TCG_FULLSCREEN_RETURN_MAIN);
         return;
     }
 
@@ -2189,7 +2287,8 @@ static void HandleInputChooseAction(enum BattlerId battler)
             if (GetMonData(&gParties[B_TRAINER_PLAYER][0], MON_DATA_SPECIES) == SPECIES_NONE || gBattleMons[battler].hp == 0)
             {
                 PlaySE(SE_FAILURE);
-                TcgFieldSelection_ShowMessage(B_WIN_MSG, TCG_TEXT_NO_ACTIVE);
+                TcgPlayer_ShowFullScreenMessage(battler, TCG_TEXT_NO_ACTIVE,
+                                                TCG_FULLSCREEN_RETURN_MAIN);
                 return;
             }
             if (TcgPlayer_HasUsefulActions(battler))
@@ -4692,6 +4791,59 @@ static void Task_TcgTurnStartMessage(u8 taskId)
     }
 }
 
+static void TcgPlayer_ShowMainPrompt(enum BattlerId battler)
+{
+    enum BattlerId partner = GetBattlerAtPosition(B_POSITION_PLAYER_RIGHT);
+    u8 *ptr;
+
+    TcgMessage_PrepareWindow(B_WIN_ACTION_PROMPT);
+
+    if (B_SHOW_PARTNER_TARGET && gBattleTypeFlags & BATTLE_TYPE_INGAME_PARTNER && IsBattlerAlive(partner))
+    {
+        StringCopy(gStringVar1, TCG_TEXT_PARTNER_PREFIX);
+        enum Move move = GetBattlerChosenMove(partner);
+        StringAppend(gStringVar1, GetMoveName(move));
+        enum MoveTarget moveTarget = GetBattlerMoveSelectionTargetType(partner, move);
+        if (moveTarget == TARGET_SELECTED || moveTarget == TARGET_SMART)
+        {
+            if (gAiBattleData->chosenTarget[partner] == B_POSITION_OPPONENT_LEFT)
+                StringAppend(gStringVar1, COMPOUND_STRING(" -{UP_ARROW}"));
+            else if (gAiBattleData->chosenTarget[partner] == B_POSITION_OPPONENT_RIGHT)
+                StringAppend(gStringVar1, COMPOUND_STRING(" {UP_ARROW}-"));
+            else if (gAiBattleData->chosenTarget[partner] == B_POSITION_PLAYER_LEFT)
+                StringAppend(gStringVar1, COMPOUND_STRING(" {DOWN_ARROW}-"));
+            else if (gAiBattleData->chosenTarget[partner] == B_POSITION_PLAYER_RIGHT)
+                StringAppend(gStringVar1, COMPOUND_STRING(" -{DOWN_ARROW}"));
+        }
+        else if (moveTarget == TARGET_USER_AND_ALLY)
+        {
+            StringAppend(gStringVar1, COMPOUND_STRING(" {DOWN_ARROW}{DOWN_ARROW}"));
+        }
+        else if (moveTarget == TARGET_BOTH)
+        {
+            StringAppend(gStringVar1, COMPOUND_STRING(" {UP_ARROW}{UP_ARROW}"));
+        }
+        else if (moveTarget == TARGET_FOES_AND_ALLY)
+        {
+            StringAppend(gStringVar1, COMPOUND_STRING(" {V_D_ARROW}{UP_ARROW}"));
+        }
+        else if (moveTarget == TARGET_ALL_BATTLERS || moveTarget == TARGET_FIELD)
+        {
+            StringAppend(gStringVar1, COMPOUND_STRING(" {V_D_ARROW}{V_D_ARROW}"));
+        }
+        BattlePutTextOnWindow(gStringVar1, B_WIN_ACTION_PROMPT);
+        return;
+    }
+
+    ptr = gDisplayedStringBattle;
+    ptr = StringCopy(ptr, TCG_TEXT_WHAT_WILL);
+    ptr = StringCopy(ptr, gSaveBlock2Ptr->playerName);
+    ptr = StringCopy(ptr, TCG_TEXT_DO);
+    *ptr = EOS;
+    BattleStringExpandPlaceholdersToDisplayedString(gDisplayedStringBattle);
+    BattlePutTextOnWindow(gDisplayedStringBattle, B_WIN_ACTION_PROMPT);
+}
+
 static void TcgFlow_ReturnToMainMenu(enum BattlerId battler)
 {
     // Single return point from every TCG submenu/target/Trainer task. The
@@ -4778,56 +4930,7 @@ static void PlayerHandleChooseAction(enum BattlerId battler)
 
     TryRestoreLastUsedBall();
     ActionSelectionCreateCursorAt(gActionSelectionCursor[battler], 0);
-
-    {
-        u8 *ptr = gDisplayedStringBattle;
-        ptr = StringCopy(ptr, TCG_TEXT_WHAT_WILL);
-        ptr = StringCopy(ptr, gSaveBlock2Ptr->playerName);
-        ptr = StringCopy(ptr, TCG_TEXT_DO);
-        *ptr = EOS;
-        BattleStringExpandPlaceholdersToDisplayedString(gDisplayedStringBattle);
-    }
-
-    enum BattlerId partner = GetBattlerAtPosition(B_POSITION_PLAYER_RIGHT);
-    if (B_SHOW_PARTNER_TARGET && gBattleTypeFlags & BATTLE_TYPE_INGAME_PARTNER && IsBattlerAlive(partner))
-    {
-        StringCopy(gStringVar1, TCG_TEXT_PARTNER_PREFIX);
-        enum Move move = GetBattlerChosenMove(partner);
-        StringAppend(gStringVar1, GetMoveName(move));
-        enum MoveTarget moveTarget = GetBattlerMoveSelectionTargetType(partner, move);
-        if (moveTarget == TARGET_SELECTED || moveTarget == TARGET_SMART)
-        {
-            if (gAiBattleData->chosenTarget[partner] == B_POSITION_OPPONENT_LEFT)
-                StringAppend(gStringVar1, COMPOUND_STRING(" -{UP_ARROW}"));
-            else if (gAiBattleData->chosenTarget[partner] == B_POSITION_OPPONENT_RIGHT)
-                StringAppend(gStringVar1, COMPOUND_STRING(" {UP_ARROW}-"));
-            else if (gAiBattleData->chosenTarget[partner] == B_POSITION_PLAYER_LEFT)
-                StringAppend(gStringVar1, COMPOUND_STRING(" {DOWN_ARROW}-"));
-            else if (gAiBattleData->chosenTarget[partner] == B_POSITION_PLAYER_RIGHT)
-                StringAppend(gStringVar1, COMPOUND_STRING(" -{DOWN_ARROW}"));
-        }
-        else if (moveTarget == TARGET_USER_AND_ALLY)
-        {
-            StringAppend(gStringVar1, COMPOUND_STRING(" {DOWN_ARROW}{DOWN_ARROW}"));
-        }
-        else if (moveTarget == TARGET_BOTH)
-        {
-            StringAppend(gStringVar1, COMPOUND_STRING(" {UP_ARROW}{UP_ARROW}"));
-        }
-        else if (moveTarget == TARGET_FOES_AND_ALLY)
-        {
-            StringAppend(gStringVar1, COMPOUND_STRING(" {V_D_ARROW}{UP_ARROW}"));
-        }
-        else if (moveTarget == TARGET_ALL_BATTLERS || moveTarget == TARGET_FIELD)
-        {
-            StringAppend(gStringVar1, COMPOUND_STRING(" {V_D_ARROW}{V_D_ARROW}"));
-        }
-        BattlePutTextOnWindow(gStringVar1, B_WIN_ACTION_PROMPT);
-    }
-    else
-    {
-        BattlePutTextOnWindow(gDisplayedStringBattle, B_WIN_ACTION_PROMPT);
-    }
+    TcgPlayer_ShowMainPrompt(battler);
 }
 
 static void PlayerHandleYesNoBox(enum BattlerId battler)

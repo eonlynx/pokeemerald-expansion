@@ -698,6 +698,10 @@ const u8 *TcgTrainerRules_GetFailureText(u16 cardId, u8 side)
         break;
 
     case CARD_SWITCH:
+        if (TcgTrainerRules_FindTargetForOwner(cardId, side) == 0xFF)
+            return TCG_TEXT_TRAINER_NO_SWITCH_BENCH;
+        break;
+
     case CARD_GUST_OF_WIND:
     case CARD_MR_FUJI:
     case CARD_SUPER_SCOOP_UP:
