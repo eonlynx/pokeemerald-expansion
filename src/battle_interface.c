@@ -920,12 +920,23 @@ void UpdateTcgBenchHealthboxes(void)
             continue;
 
         enum BattleTrainer trainer = (side == B_SIDE_PLAYER) ? B_TRAINER_PLAYER : B_TRAINER_OPPONENT_A;
-            enum BattlerId activeBattler = (side == B_SIDE_PLAYER) ? B_BATTLER_0 : B_BATTLER_1;
-            bool8 showMaxHp = (gBattleSpritesDataPtr != NULL)
-                ? gBattleSpritesDataPtr->battlerData[activeBattler].hpNumbersNoBars
-                : FALSE;
-            for (u8 slot = 1; slot <= 3; slot++)
-            {
+        enum BattlerId activeBattler = (side == B_SIDE_PLAYER) ? B_BATTLER_0 : B_BATTLER_1;
+        enum BattlerId activeHealthboxId = gHealthboxSpriteIds[activeBattler];
+        bool32 showBench = gTcgBattleState.phase == TCG_PHASE_BATTLE
+                        && activeHealthboxId < MAX_SPRITES
+                        && gSprites[activeHealthboxId].inUse
+                        && !gSprites[activeHealthboxId].invisible;
+
+        // The bench must not be drawn during the intro or while choosing the
+        // opening Active. Showing it early exposed only the right-half sprite.
+        gSprites[leftId].invisible = !showBench;
+        gSprites[rightId].invisible = !showBench;
+
+        bool8 showMaxHp = (gBattleSpritesDataPtr != NULL)
+            ? gBattleSpritesDataPtr->battlerData[activeBattler].hpNumbersNoBars
+            : FALSE;
+        for (u8 slot = 1; slot <= 3; slot++)
+        {
                 struct Pokemon *mon = &gParties[trainer][slot];
                 u16 species = GetMonData(mon, MON_DATA_SPECIES);
                 u16 hp = GetMonData(mon, MON_DATA_HP);
@@ -1189,11 +1200,12 @@ void SetHealthboxSpriteVisible(u8 healthboxSpriteId)
             u8 side = GetBattlerSide(battler);
             u8 benchId = gHealthboxSpriteIds[2 + side];
             u8 benchRightId = sTcgBenchRightSpriteIds[side];
+            bool32 showBench = gTcgBattleState.phase == TCG_PHASE_BATTLE;
 
             if (benchId < MAX_SPRITES && gSprites[benchId].inUse)
-                gSprites[benchId].invisible = FALSE;
+                gSprites[benchId].invisible = !showBench;
             if (benchRightId < MAX_SPRITES && gSprites[benchRightId].inUse)
-                gSprites[benchRightId].invisible = FALSE;
+                gSprites[benchRightId].invisible = !showBench;
         }
     }
 
