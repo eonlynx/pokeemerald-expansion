@@ -2210,16 +2210,12 @@ the white background and index 9 as the dark arrow (7/10 for the shadow); those
 exact indices are set in the private palette, restoring the old arrow without
 black bars. The same palette is used by every TCG action submenu, including
 FIGHT/ENERGY/SUMMARY/DONE and the variants with only SUMMARY/DONE. Pressing
-END TURN clears the `B_WIN_ACTION_PROMPT` and `B_WIN_ACTION_MENU` tilemaps
-immediately, so the opponent's `B_WIN_MSG` messages are visible during its
-turn. `TcgMessage_HideActionWindows()` clears both window tilemaps; the
-previous `BattlePutTextOnWindow("", B_WIN_ACTION_MENU)` calls in the opponent
-Trainer/turn tasks only cleared the text and re-put the window, covering the
-`B_WIN_MSG` text during the rival's first turn. After clearing both action
-windows, `TcgMessage_HideActionWindows()` restores `B_WIN_MSG`'s palette and
-draws an empty message box over the area, so the box is visible immediately.
-Re-putting only the tilemap showed an uninitialised black box. The transparent OBJ arrow
-experiment was reverted.
+END TURN now follows the same path as using a move: it destroys the action
+cursor (`ActionSelectionDestroyCursorAt`), hides the bench selection and
+completes the controller. The earlier manual `TcgMessage_HideActionWindows`
+experiments were removed because clearing/re-putting the windows produced black
+boxes instead of revealing the message. The transparent OBJ arrow experiment
+was reverted.
 
 The bench selection arrow no longer depends on the removed custom panel:
 `TcgBenchUi_UpdateArrow()` creates the arrow sprite on demand and positions it
@@ -2273,9 +2269,8 @@ black/grey palette, up-left position), `abdf3bf392` (grid-like field selection
 navigation), `d1cdc52333` (white-background cursor palette in all TCG action
 submenus), `3fc16fbce5` (END TURN hides the action prompt/menu windows
 immediately), `53b7f38612` (all player/opponent paths hide the tilemaps instead
-of re-putting the menu window), `a28a717234` (`B_WIN_MSG` re-put after hiding the action windows),
-`a2f9c65b88` (palette restored and an empty message box drawn instead of a raw
-tilemap copy).
+of re-putting the menu window), `a28a717234` and `a2f9c65b88` (superseded window-hide/empty-box experiments),
+`2b3c3dbe2e` (END TURN follows the move-selection cursor-close path).
 
 `8f8d59a2cc` was verified with `-fsyntax-only`; it does not alter the last
 full-build memory figures.
