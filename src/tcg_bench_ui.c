@@ -18,8 +18,8 @@
 #define BENCH_SLOT_ORIGIN_OFFSET_Y  (-6)
 #define BENCH_ICON_OFFSET_X         0
 #define BENCH_ICON_OFFSET_Y         0
-#define BENCH_HP_OFFSET_X           22
-#define BENCH_HP_OFFSET_Y           16
+#define BENCH_HP_OFFSET_X           24
+#define BENCH_HP_OFFSET_Y           13
 
 #define TCG_BENCH_SLOTS         3
 #define TCG_BENCH_SLOT_WIDTH    40
