@@ -91,23 +91,6 @@ void TcgMessage_Reset(void)
     DeactivateAllTextPrinters();
 }
 
-void TcgMessage_HideActionWindows(void)
-{
-    // Clear the tilemaps, not just the text: BattlePutTextOnWindow("") would
-    // re-put the menu window and cover the B_WIN_MSG text underneath it.
-    ClearWindowTilemap(B_WIN_ACTION_PROMPT);
-    CopyWindowToVram(B_WIN_ACTION_PROMPT, COPYWIN_FULL);
-    ClearWindowTilemap(B_WIN_ACTION_MENU);
-    CopyWindowToVram(B_WIN_ACTION_MENU, COPYWIN_FULL);
-
-    // Immediately draw an empty message box over the area the action menu
-    // occupied. Restore its palette and fill its pixel buffer first; just
-    // re-putting the tilemap showed an uninitialised black box. The queued
-    // opponent message then prints into this same window.
-    TcgMessage_RestorePalette(B_WIN_MSG);
-    BattlePutTextOnWindow(COMPOUND_STRING(""), B_WIN_MSG);
-}
-
 void TcgMessage_Show(u8 windowId, const u8 *text)
 {
     TcgMessage_RestorePalette(windowId);
