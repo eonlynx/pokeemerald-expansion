@@ -2171,10 +2171,10 @@ same OAM cell (`slotOrigin + icon offset`), with `x2 = 0`, `y2 = 0`, the same
 VRAM pixel scanning or per-species offset. Each HP value is a dedicated 32x16
 OBJ text sprite anchored to the lower-right of its icon
 (`BENCH_HP_OFFSET_X/Y = 24/10`), in front of the icon, with enough canvas margin
-to avoid digit clipping. The bench frame loads a private copy of the clean
-active healthbox tiles at creation (`TAG_TCG_BENCH_FRAME_PLAYER/OPPONENT`), so
-its fill/text cannot touch or inherit the rendered active box and the right
-border graphic is identical to the upper box. The legacy
+to avoid digit clipping. The bench frame uses the engine-loaded doubles
+healthbox sheet under its own tag `[1]`, so it never touches the active `[0]`
+tiles; a private runtime copy was tried and removed because it captured the
+sheet mid-load and showed only the right border arc. The legacy
 `FillSpriteRectColor()` interior fill and the `(L) BAG`/`(R) RUN` labels were
 removed from the bench: they were painted over the frame and hid the right
 border. Only the original frame graphic remains, with icons and HP as
@@ -2204,9 +2204,9 @@ Final build after this hotfix:
 
 - `make firered -j12`: **EXIT 0**
 - `pokefirered.gba` = 33,554,432 bytes
-- EWRAM: 246,592 B / 256 KiB (94.07%)
-- IWRAM: 28,632 B / 32 KiB (87.38%)
-- ROM: 25,236,704 B / 32 MiB (75.21%)
+- EWRAM: 244,544 B / 256 KiB (93.29%)
+- IWRAM: 28,584 B / 32 KiB (87.23%)
+- ROM: 25,236,448 B / 32 MiB (75.21%)
 
 Commit: `8ceac5c8f5` (base hotfix), `95bc59b5d6` (icon/HP layout),
 `e86e5901cf` (sprite cursor and bench alignment), `807ecf1889` (HP label
@@ -2223,7 +2223,8 @@ slightly again), `e2984d622b` (slots shifted left to fit three icons),
 tile copy removed), `70a6042679` (private clean bench frame sheet),
 `d8cbbed8bf` (right-half IDs preserved across menu closes), `b024cef3b1`
 (legacy bench fill and bag/run overlay removed), `20a8536e6f` (bench hidden
-during intro and opening Active selection).
+during intro and opening Active selection), `1cef58d3f0` (engine doubles sheet
+restored after the private copy showed only the right border arc).
 
 `8f8d59a2cc` was verified with `-fsyntax-only`; it does not alter the last
 full-build memory figures.
