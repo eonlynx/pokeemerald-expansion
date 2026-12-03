@@ -919,22 +919,7 @@ void UpdateTcgBenchHealthboxes(void)
         if (rightId >= MAX_SPRITES || !gSprites[rightId].inUse)
             continue;
 
-        s16 saved1 = gSprites[leftId].data[1];
-        s16 saved2 = gSprites[rightId].data[1];
-        gSprites[leftId].data[1] = rightId;
-        gSprites[rightId].data[1] = SPRITE_NONE;
-
-        u8 xStart = (side == B_SIDE_PLAYER) ? 14 : 8;
-        FillSpriteRectColor(leftId, xStart, 3, 98, 22, HEALTHBOX_BG_INDEX);
-
-        if (side == B_SIDE_OPPONENT && !(gBattleTypeFlags & BATTLE_TYPE_TRAINER))
-        {
-            AddSpriteTextPrinterParameterized6(leftId, FONT_SMALL_NARROW, xStart + 4, 3, 0, 0, sHealthBoxTextColor, 0, COMPOUND_STRING("(L) BAG"));
-            AddSpriteTextPrinterParameterized6(leftId, FONT_SMALL_NARROW, xStart + 4, 13, 0, 0, sHealthBoxTextColor, 0, COMPOUND_STRING("(R) RUN"));
-        }
-        else
-        {
-            enum BattleTrainer trainer = (side == B_SIDE_PLAYER) ? B_TRAINER_PLAYER : B_TRAINER_OPPONENT_A;
+        enum BattleTrainer trainer = (side == B_SIDE_PLAYER) ? B_TRAINER_PLAYER : B_TRAINER_OPPONENT_A;
             enum BattlerId activeBattler = (side == B_SIDE_PLAYER) ? B_BATTLER_0 : B_BATTLER_1;
             bool8 showMaxHp = (gBattleSpritesDataPtr != NULL)
                 ? gBattleSpritesDataPtr->battlerData[activeBattler].hpNumbersNoBars
@@ -976,10 +961,6 @@ void UpdateTcgBenchHealthboxes(void)
                 TcgBenchUi_GetSlotLayout(side, slot, gSprites[leftId].x, gSprites[leftId].y, &layout);
                 DrawTcgBenchHp(side, slot, lineBuf, layout.hpX, layout.hpY, !gSprites[leftId].invisible);
             }
-        }
-
-        gSprites[leftId].data[1] = saved1;
-        gSprites[rightId].data[1] = saved2;
     }
 }
 
