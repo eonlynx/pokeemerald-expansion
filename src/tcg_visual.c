@@ -31,7 +31,7 @@ static EWRAM_DATA u16 sTcgAnimWaitFrames;
 
 #define TCG_VISUAL_SETTLE_FRAMES 2
 static EWRAM_DATA u8 sTcgVisualSettleMask;
-static EWRAM_DATA u8 sTcgVisualSettleTaskId = TASK_NONE;
+static EWRAM_DATA u8 sTcgVisualSettleTaskId;
 static EWRAM_DATA u8 sTcgVisualSettleFrames;
 
 static void Task_TcgAnimQueue(u8 taskId);

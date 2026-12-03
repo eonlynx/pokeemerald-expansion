@@ -49,6 +49,7 @@
 #define TCG_FIELD_ACTION_EVOLVE         2
 #define TCG_FIELD_ACTION_SETUP_ACTIVE   3
 #define TCG_FIELD_ACTION_TRAINER_TARGET 4
+#define TCG_FIELD_ACTION_PROMOTE_ACTIVE 5
 
 #define TCG_EVOLVE_OK                   0
 #define TCG_EVOLVE_NO_TARGET            1
@@ -209,6 +210,8 @@ struct TcgBattleState {
     u8 opponentOpeningTurnDone:1;    // Opponent pre-setup Turn 1 finished
     u8 phase;                       // enum TcgBattlePhase
     u8 pendingFaintAnimMask;        // Battlers awaiting the TCG switch-in script
+    u8 pendingPromotionSide;        // Player awaiting manual KO promotion, 0xFF if none
+    u8 pendingPromotionSlot;        // Selected Bench slot, 0xFF until confirmed
     u8 currentTurnSide;             // B_SIDE_PLAYER or B_SIDE_OPPONENT
     u8 turnStarted;                 // Set once per side turn (draw + energy already done)
     u8 energyAttachedSide;          // Side that attached its turn energy, 0xFF if none
@@ -316,6 +319,9 @@ void RecordDiscardedCard(u8 side, u16 cardId);
 void TcgHandleDirectFaints(void);
 bool8 Tcg_ResolveFaints(bool8 queueAnimation);
 bool32 Tcg_HandleFaintedMonActions(void);
+bool8 TcgPromotion_IsPending(void);
+bool8 TcgPromotion_SelectBenchSlot(u8 slot);
+bool8 TcgPlayer_StartFaintPromotionSelection(void);
 void TcgApplyPendingSwitchDamage(void);
 bool8 TcgForceSwitchSide(u8 side, u8 benchSlot);
 void TcgOpponent_StartOpeningTurn(enum BattlerId battler);

@@ -3981,3 +3981,65 @@ Verificación:
   4. Setup con el jugador primero: al terminar el Turno 1, el Entrenador rival
      debe deslizarse y lanzar la Poké Ball, no desaparecer de golpe.
   5. Verificar que los retratos de Entrenador no se corrompen tras el send-out.
+
+### 14.7 F2 - implementación y cierre (P3: promoción manual por KO)
+
+Estado: **COMPLETADA en código, verificación estática y build**.
+
+Cambios:
+
+- **Estado de promoción pendiente:** `struct TcgBattleState` añade
+  `pendingPromotionSide` y `pendingPromotionSlot`. `InitTcgBattleState()` los
+  inicializa a `0xFF`.
+- **Selección del candidato:** `TcgChoosePromotionSlot()` puntúa la Banca viva
+  por HP, energía adjunta y profundidad de evolución. Se usa para la IA y como
+  failsafe del selector del jugador.
+- **Helper compartido:** `TcgPromoteBenchToActive()` mueve la Banca elegida al
+  slot 0, ejecuta `SwapSlotEnergies()` (energía, stacks y flags de turno),
+  sincroniza `gTcgField` y actualiza `gBattleMons`, `gBattlerPartyIndexes` y
+  `gAbsentBattlerFlags`.
+- **Resolución por lado:** `TcgResolveFaintSlot()` deja de promocionar
+  automáticamente al jugador. Si el lado es el jugador, el slot 0 está vacío y
+  hay Banca viva, marca `pendingPromotionSide = B_SIDE_PLAYER` y devuelve el
+  control. El rival conserva la promoción automática con el mejor candidato.
+- **Confirmación:** `TcgPromotion_SelectBenchSlot(slot)` valida que el slot sea
+  la Banca viva 1..3, promueve con el helper, actualiza `gPartiesCount` y encola
+  `pendingFaintAnimMask` para que `BattleScript_TcgFaintedMon` haga el switch-in.
+- **Pausa del motor:** `Tcg_HandleFaintedMonActions()` atiende
+  `pendingPromotionSide` antes de resolver faints. Espera a que no haya mensaje
+  activo, abre el selector y devuelve `TRUE` mientras el jugador elige. Si el
+  selector no se puede crear, promociona el mejor candidato como failsafe.
+- **Selector visual:** nuevo
+  `TcgPlayer_StartFaintPromotionSelection()` y acción
+  `TCG_FIELD_ACTION_PROMOTE_ACTIVE`. Muestra
+  `TCG_TEXT_CHOOSE_NEW_ACTIVE` y limita el cursor a los slots vivos de la Banca
+  1..3. `B` no cancela: reproduce `SE_FAILURE` y muestra
+  `TCG_TEXT_MUST_CHOOSE_ACTIVE`. `A` confirma, limpia la UI con
+  `TcgMessage_Reset()` y deja que el script de faint haga el send-out.
+- **Guardas de menú:** `HandleInputChooseAction()` y
+  `PlayerHandleChooseAction()` detectan `TcgPromotion_IsPending()` y abren el
+  selector en lugar del menú normal, evitando actuar con un Active debilitado
+  (incluye daño directo de Trainer/Power).
+
+Verificación:
+
+- `-fsyntax-only`: **PASS** en `tcg.c` y `battle_controller_player.c`; el build
+  completo compiló además todos los módulos afectados.
+- `git diff --check`: **PASS**.
+- `make firered -j12`: **EXIT 0**.
+- `pokefirered.gba`: 33,554,432 bytes.
+- EWRAM: 244,716 B / 256 KiB (93.35%).
+- IWRAM: 28,584 B / 32 KiB (87.23%).
+- ROM: 25,246,048 B / 32 MiB (75.24%).
+- Único warning: segmento `LOAD` con permisos RWX, ya conocido.
+- Checklist manual F2:
+  1. Debilitar el Active con 3 Pokémon en Banca: debe abrirse el selector,
+     navegar solo por slots vivos y promover el elegido con `A`.
+  2. Pulsar `B` en el selector: debe sonar `SE_FAILURE` y no cancelar.
+  3. Repetir con 1 solo Pokémon en Banca: el selector debe seguir siendo válido.
+  4. Sin Banca: debe mantenerse la derrota por Bench Out.
+  5. Verificar que energía, stack de evolución, sprite y healthbox del nuevo
+     Active corresponden a la carta elegida.
+  6. Debilitar al rival: la IA debe promocionar automáticamente su mejor Banca.
+  7. Provocar el KO desde Checkup y desde daño directo de Trainer/Power: el
+     selector debe abrirse igualmente.

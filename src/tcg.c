@@ -9,9 +9,11 @@
 #include "tcg_battle_text.h"
 #include "tcg_bench_ui.h"
 #include "item.h"
+#include "main.h"
 #include "pokemon.h"
 #include "data.h"
 #include "battle.h"
+#include "battle_main.h"
 #include "battle_gfx_sfx_util.h"
 #include "battle_interface.h"
 #include "party_menu.h"
@@ -719,6 +721,8 @@ void InitTcgBattleState(void)
 {
     memset(&gTcgBattleState, 0, sizeof(gTcgBattleState));
     gTcgBattleState.phase = TCG_PHASE_INTRO;
+    gTcgBattleState.pendingPromotionSide = 0xFF;
+    gTcgBattleState.pendingPromotionSlot = 0xFF;
     TcgTurn_Reset();
     TcgMessage_Reset();
     TcgAnim_Reset();
@@ -1534,6 +1538,94 @@ static void TcgDiscardFaintedSlot(u8 side, u8 slot, struct Pokemon *party)
     TcgField_SyncSlotFromMon(side, slot);
 }
 
+static u8 TcgChoosePromotionSlot(u8 side)
+{
+    struct Pokemon *party = (side == B_SIDE_PLAYER)
+        ? gParties[B_TRAINER_PLAYER] : gParties[B_TRAINER_OPPONENT_A];
+    u8 best = 0xFF;
+    s32 bestScore = -1;
+
+    for (u8 bench = 1; bench < MAX_FIELD_POKEMON; bench++)
+    {
+        u16 hp, maxHp;
+        s32 score;
+
+        if (GetMonData(&party[bench], MON_DATA_SPECIES) == SPECIES_NONE
+         || GetMonData(&party[bench], MON_DATA_HP) == 0)
+            continue;
+
+        hp = GetMonData(&party[bench], MON_DATA_HP);
+        maxHp = GetMonData(&party[bench], MON_DATA_MAX_HP);
+        score = (s32)hp * 4 + maxHp;
+        score += gTcgBattleState.slotEnergyCount[side][bench] * 12;
+        score += gTcgBattleState.fieldCardDepth[side][bench] * 24;
+
+        if (score > bestScore)
+        {
+            bestScore = score;
+            best = bench;
+        }
+    }
+
+    return best;
+}
+
+static void TcgPromoteBenchToActive(u8 side, u8 benchSlot)
+{
+    struct Pokemon *party = (side == B_SIDE_PLAYER)
+        ? gParties[B_TRAINER_PLAYER] : gParties[B_TRAINER_OPPONENT_A];
+    enum BattlerId activeBattler = (side == B_SIDE_PLAYER)
+        ? GetBattlerAtPosition(B_POSITION_PLAYER_LEFT)
+        : GetBattlerAtPosition(B_POSITION_OPPONENT_LEFT);
+    struct Pokemon promoted = party[benchSlot];
+
+    ZeroMonData(&party[benchSlot]);
+    party[0] = promoted;
+    SwapSlotEnergies(side, 0, benchSlot);
+    TcgField_SyncSlotFromMon(side, 0);
+    TcgField_SyncSlotFromMon(side, benchSlot);
+
+    if (activeBattler < gBattlersCount)
+    {
+        PokemonToBattleMon(&party[0], &gBattleMons[activeBattler]);
+        gBattleStruct->battlerState[activeBattler].hpOnSwitchout = gBattleMons[activeBattler].hp;
+        gBattleStruct->monToSwitchIntoId[activeBattler] = 0;
+        gBattlerPartyIndexes[activeBattler] = 0;
+        gAbsentBattlerFlags &= ~(1u << activeBattler);
+    }
+}
+
+bool8 TcgPromotion_IsPending(void)
+{
+    return gTcgBattleState.pendingPromotionSide != 0xFF;
+}
+
+bool8 TcgPromotion_SelectBenchSlot(u8 slot)
+{
+    u8 side = gTcgBattleState.pendingPromotionSide;
+    struct Pokemon *party;
+    enum BattlerId activeBattler;
+
+    if (side != B_SIDE_PLAYER || slot < 1 || slot >= MAX_FIELD_POKEMON)
+        return FALSE;
+
+    party = gParties[B_TRAINER_PLAYER];
+    if (GetMonData(&party[slot], MON_DATA_SPECIES) == SPECIES_NONE
+     || GetMonData(&party[slot], MON_DATA_HP) == 0)
+        return FALSE;
+
+    TcgPromoteBenchToActive(side, slot);
+    gTcgBattleState.pendingPromotionSide = 0xFF;
+    gTcgBattleState.pendingPromotionSlot = 0xFF;
+    gPartiesCount[B_TRAINER_PLAYER] = TcgField_GetCount(B_SIDE_PLAYER);
+
+    activeBattler = GetBattlerAtPosition(B_POSITION_PLAYER_LEFT);
+    if (gBattleOutcome == 0 && activeBattler < gBattlersCount)
+        gTcgBattleState.pendingFaintAnimMask |= (1u << activeBattler);
+
+    return TRUE;
+}
+
 // Resolve one fainted field slot exactly once. The species/HP test makes this
 // idempotent: the slot is cleared before any later faint pass can see it again.
 static bool8 TcgResolveFaintSlot(u8 side, u8 slot, bool8 queueAnimation)
@@ -1547,17 +1639,7 @@ static bool8 TcgResolveFaintSlot(u8 side, u8 slot, bool8 queueAnimation)
         return FALSE;
 
     if (slot == 0)
-    {
-        for (u8 bench = 1; bench < MAX_FIELD_POKEMON; bench++)
-        {
-            if (GetMonData(&party[bench], MON_DATA_SPECIES) != SPECIES_NONE
-             && GetMonData(&party[bench], MON_DATA_HP) > 0)
-            {
-                promote = bench;
-                break;
-            }
-        }
-    }
+        promote = TcgChoosePromotionSlot(side);
 
     TcgDiscardFaintedSlot(side, slot, party);
 
@@ -1570,26 +1652,22 @@ static bool8 TcgResolveFaintSlot(u8 side, u8 slot, bool8 queueAnimation)
 
     if (promote != 0xFF)
     {
-        struct Pokemon promoted = party[promote];
-        ZeroMonData(&party[promote]);
-        party[0] = promoted;
-        SwapSlotEnergies(side, 0, promote);
-        TcgField_SyncSlotFromMon(side, 0);
-        TcgField_SyncSlotFromMon(side, promote);
+        // The player chooses the new Active manually. Keep the faint slot
+        // empty until TcgPromotion_SelectBenchSlot() confirms a Bench target.
+        if (side == B_SIDE_PLAYER && gTcgBattleState.phase == TCG_PHASE_BATTLE)
+        {
+            gTcgBattleState.pendingPromotionSide = side;
+            gTcgBattleState.pendingPromotionSlot = 0xFF;
+            return TRUE;
+        }
+
+        TcgPromoteBenchToActive(side, promote);
 
         // Keep the engine battler in sync so a later faint pass cannot replay
         // the same KO. The switch-in animation is queued only when the caller
         // owns a battle script context.
-        if (activeBattler < gBattlersCount)
-        {
-            PokemonToBattleMon(&party[0], &gBattleMons[activeBattler]);
-            gBattleStruct->battlerState[activeBattler].hpOnSwitchout = gBattleMons[activeBattler].hp;
-            gBattleStruct->monToSwitchIntoId[activeBattler] = 0;
-            gBattlerPartyIndexes[activeBattler] = 0;
-            gAbsentBattlerFlags &= ~(1u << activeBattler);
-            if (queueAnimation && gBattleOutcome == 0)
-                gTcgBattleState.pendingFaintAnimMask |= (1u << activeBattler);
-        }
+        if (activeBattler < gBattlersCount && queueAnimation && gBattleOutcome == 0)
+            gTcgBattleState.pendingFaintAnimMask |= (1u << activeBattler);
     }
     else
     {
@@ -1693,6 +1771,33 @@ void TcgHandleDirectFaints(void)
 
 // TCG faint handler for the normal battle script loop. Promotion is already
 // resolved by Tcg_ResolveFaints, so this never opens the vanilla party screen.
+static bool32 TcgHandlePendingPromotion(void)
+{
+    u8 fallback;
+
+    if (gTcgBattleState.pendingPromotionSide == 0xFF)
+        return FALSE;
+
+    // Do not open a second UI while a battle message or the intro screen owns
+    // the frame. Tcg_HandleFaintedMonActions() is polled again next frame.
+    if (gMain.callback2 != BattleMainCB2 || TcgMessage_IsBusy())
+        return TRUE;
+
+    if (!TcgPlayer_StartFaintPromotionSelection())
+    {
+        // Failsafe if the selector cannot be created: promote the best Bench
+        // candidate rather than softlocking the faint handler.
+        fallback = TcgChoosePromotionSlot(B_SIDE_PLAYER);
+        if (fallback == 0xFF || !TcgPromotion_SelectBenchSlot(fallback))
+        {
+            gTcgBattleState.pendingPromotionSide = 0xFF;
+            gTcgBattleState.pendingPromotionSlot = 0xFF;
+        }
+    }
+
+    return TRUE;
+}
+
 bool32 Tcg_HandleFaintedMonActions(void)
 {
     if (gBattleTypeFlags & BATTLE_TYPE_SAFARI)
@@ -1701,8 +1806,13 @@ bool32 Tcg_HandleFaintedMonActions(void)
     if (gBattleOutcome != 0)
     {
         gTcgBattleState.pendingFaintAnimMask = 0;
+        gTcgBattleState.pendingPromotionSide = 0xFF;
+        gTcgBattleState.pendingPromotionSlot = 0xFF;
         return FALSE;
     }
+
+    if (TcgHandlePendingPromotion())
+        return TRUE;
 
     if (gTcgBattleState.pendingFaintAnimMask == 0)
     {
@@ -1711,8 +1821,12 @@ bool32 Tcg_HandleFaintedMonActions(void)
         if (gBattleOutcome != 0)
         {
             gTcgBattleState.pendingFaintAnimMask = 0;
+            gTcgBattleState.pendingPromotionSide = 0xFF;
+            gTcgBattleState.pendingPromotionSlot = 0xFF;
             return FALSE;
         }
+        if (TcgHandlePendingPromotion())
+            return TRUE;
         if (gTcgBattleState.pendingFaintAnimMask == 0)
             return FALSE;
     }

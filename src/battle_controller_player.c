@@ -1312,6 +1312,83 @@ static void TcgFieldSelection_RefreshCursor(u8 side, u8 slot)
     }
 }
 
+static bool8 TcgPlayer_BenchSlotAlive(u8 slot)
+{
+    struct Pokemon *mon = &gParties[B_TRAINER_PLAYER][slot];
+
+    return slot >= 1 && slot < MAX_FIELD_POKEMON
+        && GetMonData(mon, MON_DATA_SPECIES) != SPECIES_NONE
+        && GetMonData(mon, MON_DATA_HP) > 0;
+}
+
+static u8 TcgPlayer_FindFirstLivingBench(void)
+{
+    for (u8 slot = 1; slot < MAX_FIELD_POKEMON; slot++)
+    {
+        if (TcgPlayer_BenchSlotAlive(slot))
+            return slot;
+    }
+
+    return 0xFF;
+}
+
+static u8 TcgPlayer_FindLivingBenchAway(u8 current, s8 direction)
+{
+    u8 slot = current;
+
+    for (u8 i = 0; i < MAX_FIELD_POKEMON - 1; i++)
+    {
+        if (direction > 0)
+            slot = (slot >= MAX_FIELD_POKEMON - 1) ? 1 : slot + 1;
+        else
+            slot = (slot <= 1) ? MAX_FIELD_POKEMON - 1 : slot - 1;
+
+        if (TcgPlayer_BenchSlotAlive(slot))
+            return slot;
+    }
+
+    return current;
+}
+
+bool8 TcgPlayer_StartFaintPromotionSelection(void)
+{
+    enum BattlerId battler = GetBattlerAtPosition(B_POSITION_PLAYER_LEFT);
+    u8 slot;
+
+    if (gTcgBattleState.pendingPromotionSide != B_SIDE_PLAYER)
+        return FALSE;
+
+    if (sTcgFieldSelectAction == TCG_FIELD_ACTION_PROMOTE_ACTIVE)
+        return TRUE;
+
+    slot = TcgPlayer_FindFirstLivingBench();
+    if (slot == 0xFF)
+        return FALSE;
+
+    sTcgFieldSelectAction = TCG_FIELD_ACTION_PROMOTE_ACTIVE;
+    sTcgFieldSelectCard = 0;
+    sTcgMainActionMenu = FALSE;
+    sTcgFieldBlinkTimer = 0;
+    gTcgBattleState.selectedFieldSide = B_SIDE_PLAYER;
+    gTcgBattleState.selectedFieldSlot = slot;
+    gTcgBattleState.fieldTargetBlinkState = 0;
+
+    Tcg_SetTrainerSpriteInvisible(B_BATTLER_0, FALSE);
+    Tcg_SetBattlerSpriteInvisible(B_BATTLER_0, FALSE);
+    Tcg_SetBattlerSpriteInvisible(B_BATTLER_1, FALSE);
+    TcgBenchUi_HideActionCursor();
+    TcgBenchUi_HideSelection();
+    for (u32 i = 0; i < 4; i++)
+        ActionSelectionDestroyCursorAt(i);
+
+    TcgFieldSelection_ShowMessage(B_WIN_MSG, TCG_TEXT_CHOOSE_NEW_ACTIVE);
+    BattlePutTextOnWindow(COMPOUND_STRING(""), B_WIN_ACTION_MENU);
+    TcgFieldSelection_RefreshCursor(B_SIDE_PLAYER, slot);
+    gBattlerControllerFuncs[battler] = Task_HandleFieldSelection;
+
+    return TRUE;
+}
+
 static void TcgFieldSelection_StartPending(enum BattlerId battler)
 {
     u8 action = gTcgBattleState.pendingFieldAction;
@@ -1421,6 +1498,15 @@ static void Task_HandleFieldSelection(enum BattlerId battler)
 
     if (JOY_NEW(B_BUTTON))
     {
+        if (sTcgFieldSelectAction == TCG_FIELD_ACTION_PROMOTE_ACTIVE)
+        {
+            // A knocked-out Active must be replaced: Cancel is not allowed.
+            PlaySE(SE_FAILURE);
+            TcgFieldSelection_ShowMessage(B_WIN_MSG, TCG_TEXT_MUST_CHOOSE_ACTIVE);
+            TcgFieldSelection_RefreshCursor(B_SIDE_PLAYER, slot);
+            return;
+        }
+
         gTcgBattleState.fieldTargetBlinkState = 0;
         Tcg_SetBattlerSpriteInvisible(B_BATTLER_0, FALSE);
         Tcg_SetBattlerSpriteInvisible(B_BATTLER_1, FALSE);
@@ -1459,7 +1545,8 @@ static void Task_HandleFieldSelection(enum BattlerId battler)
 
     if ((sTcgFieldSelectAction == TCG_FIELD_ACTION_PLACE_BASIC
       || sTcgFieldSelectAction == TCG_FIELD_ACTION_EVOLVE
-      || sTcgFieldSelectAction == TCG_FIELD_ACTION_SETUP_ACTIVE)
+      || sTcgFieldSelectAction == TCG_FIELD_ACTION_SETUP_ACTIVE
+      || sTcgFieldSelectAction == TCG_FIELD_ACTION_PROMOTE_ACTIVE)
      && JOY_NEW(DPAD_LEFT | DPAD_RIGHT | DPAD_UP | DPAD_DOWN))
     {
         // Own-side placement/evolution/setup never leaves the player's field.
@@ -1467,7 +1554,15 @@ static void Task_HandleFieldSelection(enum BattlerId battler)
         // Up/Down is intentionally inert so the cursor cannot jump to the foe.
         u8 newSlot = slot;
 
-        if (sTcgFieldSelectAction == TCG_FIELD_ACTION_PLACE_BASIC)
+        if (sTcgFieldSelectAction == TCG_FIELD_ACTION_PROMOTE_ACTIVE)
+        {
+            // Promotion is restricted to living Bench slots 1..3.
+            if (JOY_NEW(DPAD_RIGHT))
+                newSlot = TcgPlayer_FindLivingBenchAway(slot, 1);
+            else if (JOY_NEW(DPAD_LEFT))
+                newSlot = TcgPlayer_FindLivingBenchAway(slot, -1);
+        }
+        else if (sTcgFieldSelectAction == TCG_FIELD_ACTION_PLACE_BASIC)
         {
             if (JOY_NEW(DPAD_RIGHT) && slot < 3)
                 newSlot = slot + 1;
@@ -1617,6 +1712,45 @@ static void Task_HandleFieldSelection(enum BattlerId battler)
     }
     else if (JOY_NEW(A_BUTTON))
     {
+        if (sTcgFieldSelectAction == TCG_FIELD_ACTION_PROMOTE_ACTIVE)
+        {
+            struct Pokemon *mon = &gParties[B_TRAINER_PLAYER][slot];
+
+            if (side != B_SIDE_PLAYER
+             || slot < 1 || slot >= MAX_FIELD_POKEMON
+             || GetMonData(mon, MON_DATA_SPECIES) == SPECIES_NONE
+             || GetMonData(mon, MON_DATA_HP) == 0)
+            {
+                PlaySE(SE_FAILURE);
+                TcgFieldSelection_ShowMessage(B_WIN_MSG, TCG_TEXT_MUST_CHOOSE_ACTIVE);
+                return;
+            }
+
+            if (!TcgPromotion_SelectBenchSlot(slot))
+            {
+                PlaySE(SE_FAILURE);
+                TcgFieldSelection_ShowMessage(B_WIN_MSG, TCG_TEXT_MUST_CHOOSE_ACTIVE);
+                return;
+            }
+
+            PlaySE(SE_SELECT);
+            sTcgFieldSelectAction = TCG_FIELD_ACTION_NONE;
+            sTcgFieldSelectCard = 0;
+            sPlayerInitialFieldSelectionActive = FALSE;
+            gTcgBattleState.fieldTargetBlinkState = 0;
+            Tcg_SetBattlerSpriteInvisible(B_BATTLER_0, FALSE);
+            Tcg_SetBattlerSpriteInvisible(B_BATTLER_1, FALSE);
+            Tcg_SetTrainerSpriteInvisible(B_BATTLER_0, FALSE);
+            TcgBenchUi_HideSelection();
+            TcgBenchUi_HideActionCursor();
+            UpdateTcgBenchHealthboxes();
+
+            // Let BattleScript_TcgFaintedMon own the switch-in presentation.
+            TcgMessage_Reset();
+            gBattlerControllerFuncs[battler] = BattleControllerDummy;
+            return;
+        }
+
         if (sTcgFieldSelectAction == TCG_FIELD_ACTION_PLACE_BASIC)
         {
             if (side != B_SIDE_PLAYER || slot == 0
@@ -1817,6 +1951,14 @@ static void HandleInputChooseAction(enum BattlerId battler)
 {
     if (TcgMessage_IsBusy())
         return;
+
+    if (TcgPromotion_IsPending())
+    {
+        // Do not let a fainted Active open the normal action menu. The field
+        // selector owns input until the player confirms a Bench replacement.
+        TcgPlayer_StartFaintPromotionSelection();
+        return;
+    }
 
     // Clefairy Doll may use Hypno's attacks while Hypno is in play.
     TcgRefreshPuppetMasterMoves();
@@ -4380,6 +4522,14 @@ static void PlayerHandleChooseAction(enum BattlerId battler)
     // Reaching the action menu during that phase is a flow error.
     assertf(gTcgBattleState.phase != TCG_PHASE_CHOOSE_ACTIVE,
             "TCG action menu reached during the opening Active choice");
+
+    if (TcgPromotion_IsPending())
+    {
+        // A pending KO promotion owns the player input. Build the Bench
+        // selector instead of the normal action menu.
+        TcgPlayer_StartFaintPromotionSelection();
+        return;
+    }
 
     // TCG Pocket alternates turns. The inactive side simply passes.
     if (!TcgTurn_IsActiveSide(B_SIDE_PLAYER))

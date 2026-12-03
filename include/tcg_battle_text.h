@@ -72,6 +72,8 @@
 #define TCG_TEXT_SHUFFLED_INTO_DECK         COMPOUND_STRING(" shuffled\ninto the deck!")
 #define TCG_TEXT_CANNOT_RETREAT             COMPOUND_STRING("Unable to Retreat.")
 #define TCG_TEXT_NO_BENCH                   COMPOUND_STRING("No {PKMN} on\nthe Bench.")
+#define TCG_TEXT_CHOOSE_NEW_ACTIVE          COMPOUND_STRING("Choose a Benched\nPKMN to become Active!")
+#define TCG_TEXT_MUST_CHOOSE_ACTIVE         COMPOUND_STRING("You must choose a\nnew Active PKMN!")
 #define TCG_TEXT_PLACED_GENERIC             COMPOUND_STRING("A {PKMN} was placed\non the Bench!")
 #define TCG_TEXT_PLACED_FOE_BENCH           COMPOUND_STRING("A foe {PKMN} was\nplaced on its Bench!")
 #define TCG_TEXT_SWITCHED_ACTIVE            COMPOUND_STRING(" switched to\nthe Active spot!")
