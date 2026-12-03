@@ -54,6 +54,23 @@
 
 void Tcg_PlayerBufferRunCommand(enum BattlerId battler);
 
+// See battle_controller_player.c: TCG cosmetic animations must not complete a
+// pending CHOOSEACTION controller command. These helpers keep the animation in
+// its own task and let the action-selection handshake stay untouched.
+static bool32 TcgTableAnimationActive(enum BattlerId battler)
+{
+    if (gAnimScriptActive)
+        return TRUE;
+    if (gBattleSpritesDataPtr == NULL)
+        return FALSE;
+    return gBattleSpritesDataPtr->healthBoxesData[battler].animFromTableActive;
+}
+
+static void TcgStartTableAnimation(enum BattlerId battler, u16 animationId)
+{
+    TryHandleLaunchBattleTableAnimation(battler, battler, battler, animationId, 0);
+}
+
 static void OpponentHandleDrawTrainerPic(enum BattlerId battler);
 static void OpponentHandleTrainerSlideBack(enum BattlerId battler);
 static void OpponentHandleChooseAction(enum BattlerId battler);
@@ -854,7 +871,7 @@ static void Task_OpponentTrainerCard(u8 taskId)
             ptr = StringCopy(ptr, info ? info->name : TCG_TEXT_A_CARD);
             *ptr++ = CHAR_EXCL_MARK;
             *ptr = EOS;
-            TcgMessage_Queue(B_WIN_MSG, line, 90);
+            TcgUi_ShowMessageEx(B_WIN_MSG, line, 90);
             BattlePutTextOnWindow(COMPOUND_STRING(""), B_WIN_ACTION_PROMPT);
             BattlePutTextOnWindow(COMPOUND_STRING(""), B_WIN_ACTION_MENU);
             data[0]++;
@@ -863,19 +880,19 @@ static void Task_OpponentTrainerCard(u8 taskId)
     case 1:
         if (TcgMessage_IsBusy())
             return;
-        gBattlerControllerFuncs[0] = Tcg_PlayerBufferRunCommand;
-        BtlController_EmitBattleAnimation(0, B_COMM_TO_CONTROLLER, TcgTrainerRules_GetAnimation(cardId), 0);
-        MarkBattlerForControllerExec(0);
+        gBattlerControllerFuncs[0] = BattleControllerDummy;
+        TcgStartTableAnimation(0, TcgTrainerRules_GetAnimation(cardId));
         data[4] = 0;
         data[0] = 5;
         break;
     case 5:
-        if (!IsBattlerMarkedForControllerExec(0) || ++data[4] > 180)
+        if (!TcgTableAnimationActive(0) || ++data[4] > 180)
         {
             gBattle_BG0_X = 0;
             gBattle_BG0_Y = 0;
             LoadBattleTextboxAndBackground();
             FillAroundBattleWindows();
+            gBattlerControllerFuncs[0] = Tcg_PlayerBufferRunCommand;
             data[0] = 2;
         }
         break;
@@ -904,7 +921,7 @@ static void Task_OpponentTrainerCard(u8 taskId)
                 PlaySE(SE_FAILURE);
                 StringCopy(line, TCG_TEXT_NO_EFFECT);
             }
-            TcgMessage_Queue(B_WIN_MSG, line, 90);
+            TcgUi_ShowMessageEx(B_WIN_MSG, line, 90);
             data[0]++;
         }
         break;
@@ -1446,10 +1463,8 @@ static void Task_TcgOpponentFieldAction(u8 taskId)
                 }
                 break;
             case OPP_FIELD_POWER:
-                gBattlerControllerFuncs[0] = Tcg_PlayerBufferRunCommand;
-                BtlController_EmitBattleAnimation(0, B_COMM_TO_CONTROLLER,
-                    TcgPowerAnimation(info ? info->pokemonPowerId : 0), 0);
-                MarkBattlerForControllerExec(0);
+                gBattlerControllerFuncs[0] = BattleControllerDummy;
+                TcgStartTableAnimation(0, TcgPowerAnimation(info ? info->pokemonPowerId : 0));
                 data[0] = 6;
                 break;
             }
@@ -1485,7 +1500,7 @@ static void Task_TcgOpponentFieldAction(u8 taskId)
                     StringCopy(line + StringLength(line), COMPOUND_STRING("!"));
                     break;
                 }
-                TcgMessage_Show(B_WIN_MSG, line);
+                TcgUi_ShowMessage(B_WIN_MSG, line);
                 data[5] = 1;
                 data[0] = 1;
             }
@@ -1497,12 +1512,13 @@ static void Task_TcgOpponentFieldAction(u8 taskId)
         }
         break;
     case 6:
-        if (IsBattlerMarkedForControllerExec(0))
+        if (TcgTableAnimationActive(0))
             return;
         gBattle_BG0_X = 0;
         gBattle_BG0_Y = 0;
         LoadBattleTextboxAndBackground();
         FillAroundBattleWindows();
+        gBattlerControllerFuncs[0] = Tcg_PlayerBufferRunCommand;
         TcgOpponent_RefreshField();
         {
             const struct TcgCardInfo *powerInfo = GetTcgCardInfo(cardId);
@@ -1516,7 +1532,7 @@ static void Task_TcgOpponentFieldAction(u8 taskId)
                 if (powerInfo != NULL && powerInfo->powerName != NULL)
                     StringCopy(line + StringLength(line), powerInfo->powerName);
                 StringCopy(line + StringLength(line), COMPOUND_STRING("!"));
-                TcgMessage_Show(B_WIN_MSG, line);
+                TcgUi_ShowMessage(B_WIN_MSG, line);
                 data[5] = 1;
                 data[0] = 1;
             }

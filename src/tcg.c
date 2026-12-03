@@ -1460,7 +1460,7 @@ static void TcgDiscardFaintedSlot(u8 side, u8 slot, struct Pokemon *party)
     ptr = StringCopy(line, nickname);
     ptr = StringCopy(ptr, TCG_TEXT_KNOCKED_OUT);
     *ptr = EOS;
-    TcgMessage_Show(B_WIN_MSG, line);
+    TcgUi_ShowMessage(B_WIN_MSG, line);
 
     // Discard the whole evolution stack, not only the top card.
     u8 depth = gTcgBattleState.fieldCardDepth[side][slot];
@@ -1573,7 +1573,7 @@ static bool8 TcgResolveFaintSlot(u8 side, u8 slot, bool8 queueAnimation)
     else
     {
         // No Benched Pokémon: this is the TCG Pocket "Bench Out" loss.
-        TcgMessage_Show(B_WIN_MSG, (side == B_SIDE_PLAYER)
+        TcgUi_ShowMessage(B_WIN_MSG, (side == B_SIDE_PLAYER)
             ? TCG_TEXT_PLAYER_BENCH_OUT : TCG_TEXT_OPPONENT_BENCH_OUT);
         gBattleOutcome |= (side == B_SIDE_PLAYER) ? B_OUTCOME_LOST : B_OUTCOME_WON;
         if (activeBattler < gBattlersCount)
@@ -1656,7 +1656,7 @@ bool8 Tcg_ResolveFaints(bool8 queueAnimation)
             if (battler < gBattlersCount)
                 gBattleMons[battler].hp = hp;
         }
-        TcgMessage_Queue(B_WIN_MSG, COMPOUND_STRING("Final Beam dealt\n20 damage!"), 60);
+        TcgUi_ShowMessageEx(B_WIN_MSG, COMPOUND_STRING("Final Beam dealt\n20 damage!"), 60);
         if (hp == 0)
             return Tcg_ResolveFaints(queueAnimation);
         resolved = TRUE;
@@ -1745,7 +1745,7 @@ void TcgApplyPendingSwitchDamage(void)
             gBattleMons[battler].hp = hp;
     }
 
-    TcgMessage_Show(B_WIN_MSG, TCG_TEXT_SINKHOLE);
+    TcgUi_ShowMessage(B_WIN_MSG, TCG_TEXT_SINKHOLE);
     Tcg_ResolveFaints(TRUE);
 }
 
@@ -2795,12 +2795,12 @@ static void Tcg_ShowBattlerText(enum BattlerId battler, const u8 *suffix)
     ptr = StringCopy(line, nickname);
     ptr = StringCopy(ptr, suffix);
     *ptr = EOS;
-    TcgMessage_Show(B_WIN_MSG, line);
+    TcgUi_ShowMessage(B_WIN_MSG, line);
 }
 
 void RunPokemonCheckup(void)
 {
-    TcgMessage_Show(B_WIN_MSG, TCG_TEXT_BETWEEN_TURNS);
+    TcgUi_ShowMessage(B_WIN_MSG, TCG_TEXT_BETWEEN_TURNS);
 
     for (u8 battler = 0; battler < gBattlersCount; battler++)
     {

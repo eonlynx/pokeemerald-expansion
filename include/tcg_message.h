@@ -12,4 +12,11 @@ bool32 TcgMessage_Queue(u8 windowId, const u8 *text, u16 autoDelay);
 bool32 TcgMessage_IsBusy(void);
 bool32 TcgMessage_IsPrinting(u8 windowId);
 
+// Dynamic battle messages (turn results, Trainer results, Energy, coin flips)
+// must use this owner. It moves BG0 back to the message box for the duration of
+// the queue and restores the menu scroll afterwards.
+void TcgUi_ShowMessage(u8 windowId, const u8 *text);
+void TcgUi_ShowMessageEx(u8 windowId, const u8 *text, u16 autoDelay);
+bool32 TcgUi_IsSuspended(void);
+
 #endif // GUARD_TCG_MESSAGE_H

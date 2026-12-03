@@ -71,5 +71,5 @@ void TcgTurn_ShowBanner(enum BattleSide side)
         StringCopy(line, TCG_TEXT_TURN_OPPONENT);
     }
 
-    TcgMessage_Queue(B_WIN_MSG, line, 70);
+    TcgUi_ShowMessageEx(B_WIN_MSG, line, 70);
 }

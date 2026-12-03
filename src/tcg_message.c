@@ -1,5 +1,6 @@
 #include "global.h"
 #include "tcg_message.h"
+#include "battle.h"
 #include "battle_message.h"
 #include "graphics.h"
 #include "main.h"
@@ -11,9 +12,10 @@
 #include "constants/battle.h"
 #include "constants/characters.h"
 
-#define TCG_MSG_QUEUE_SIZE 8
-#define TCG_MSG_LENGTH     128
-#define TCG_MSG_MAX_WAIT   180
+#define TCG_MSG_QUEUE_SIZE      8
+#define TCG_MSG_LENGTH          128
+#define TCG_MSG_MAX_WAIT        180
+#define TCG_MSG_WATCHDOG_FRAMES 600
 
 struct TcgQueuedMessage
 {
@@ -32,10 +34,27 @@ static EWRAM_DATA u8 sTcgFallbackWindow;
 static EWRAM_DATA bool8 sTcgCurrentActive;
 static EWRAM_DATA bool8 sTcgFallbackActive;
 static EWRAM_DATA u32 sTcgMessageCooldownFrame;
+static EWRAM_DATA u32 sTcgFallbackDeadlineFrame;
+static EWRAM_DATA u32 sTcgMessageLastProgressFrame;
+
+// The battle menus live on BG0. A message shown while the action menu is
+// scrolled down would be printed outside the visible screen, exactly like a
+// vanilla printstring whose controller forgot to reset gBattle_BG0_Y. The UI
+// message owner saves the menu scroll, moves BG0 to the message box, and puts
+// the menu back when the whole queue has drained.
+static EWRAM_DATA u16 sTcgUiSavedBg0X;
+static EWRAM_DATA u16 sTcgUiSavedBg0Y;
+static EWRAM_DATA bool8 sTcgUiSuspended;
+static EWRAM_DATA u8 sTcgUiMessageWindow;
 
 static void TcgMessage_Copy(u8 *dest, const u8 *src);
 static void TcgMessage_RestorePalette(u8 windowId);
+static void TcgMessage_PrintNow(u8 windowId, const u8 *text);
 static void Task_TcgMessage(u8 taskId);
+static void TcgUi_Begin(u8 windowId);
+static void TcgUi_End(void);
+static void TcgUi_ClearWindow(u8 windowId);
+static void TcgMessage_TouchProgress(void);
 
 static void TcgMessage_Copy(u8 *dest, const u8 *src)
 {
@@ -73,6 +92,57 @@ static void TcgMessage_RestorePalette(u8 windowId)
     }
 }
 
+static void TcgMessage_PrintNow(u8 windowId, const u8 *text)
+{
+    TcgMessage_RestorePalette(windowId);
+    DeactivateTextPrinterOnWindow(windowId);
+    BattlePutTextOnWindow(text, windowId);
+}
+
+static void TcgMessage_TouchProgress(void)
+{
+    sTcgMessageLastProgressFrame = gMain.vblankCounter1;
+}
+
+static void TcgUi_ClearWindow(u8 windowId)
+{
+    if (windowId >= WINDOWS_MAX)
+        return;
+
+    DeactivateTextPrinterOnWindow(windowId);
+    FillWindowPixelBuffer(windowId, PIXEL_FILL(0));
+    CopyWindowToVram(windowId, COPYWIN_GFX);
+}
+
+static void TcgUi_Begin(u8 windowId)
+{
+    if (!sTcgUiSuspended)
+    {
+        sTcgUiSavedBg0X = gBattle_BG0_X;
+        sTcgUiSavedBg0Y = gBattle_BG0_Y;
+        sTcgUiSuspended = TRUE;
+    }
+
+    sTcgUiMessageWindow = windowId;
+    gBattle_BG0_X = 0;
+    gBattle_BG0_Y = 0;
+}
+
+static void TcgUi_End(void)
+{
+    if (!sTcgUiSuspended)
+        return;
+
+    TcgUi_ClearWindow(B_WIN_MSG);
+    if (sTcgUiMessageWindow != B_WIN_MSG)
+        TcgUi_ClearWindow(sTcgUiMessageWindow);
+
+    gBattle_BG0_X = sTcgUiSavedBg0X;
+    gBattle_BG0_Y = sTcgUiSavedBg0Y;
+    sTcgUiSuspended = FALSE;
+    sTcgUiMessageWindow = 0xFF;
+}
+
 void TcgMessage_Reset(void)
 {
     if (sTcgMessageTaskId < NUM_TASKS
@@ -88,32 +158,35 @@ void TcgMessage_Reset(void)
     sTcgFallbackActive = FALSE;
     sTcgFallbackWindow = 0xFF;
     sTcgMessageCooldownFrame = 0;
+    sTcgFallbackDeadlineFrame = 0;
+    sTcgMessageLastProgressFrame = 0;
+    TcgUi_End();
     DeactivateAllTextPrinters();
 }
 
 void TcgMessage_Show(u8 windowId, const u8 *text)
 {
-    TcgMessage_RestorePalette(windowId);
-    DeactivateTextPrinterOnWindow(windowId);
-    BattlePutTextOnWindow(text, windowId);
+    TcgMessage_PrintNow(windowId, text);
     sTcgFallbackWindow = windowId;
     sTcgFallbackActive = TRUE;
+    sTcgFallbackDeadlineFrame = gMain.vblankCounter1 + TCG_MSG_WATCHDOG_FRAMES;
 }
 
 bool32 TcgMessage_Queue(u8 windowId, const u8 *text, u16 autoDelay)
 {
     struct TcgQueuedMessage *entry;
+    u8 taskId;
 
     if (text == NULL)
         return FALSE;
 
+    // Backpressure without destroying the owner. When the queue is full the
+    // oldest pending message is dropped; the current message and its printer
+    // are never reset behind the caller's back.
     if (sTcgMessageCount >= TCG_MSG_QUEUE_SIZE)
     {
-        // The queue is only eight messages deep. Reset it and print the newest
-        // message instead of mixing stale entries with a fallback printer.
-        TcgMessage_Reset();
-        TcgMessage_Show(windowId, text);
-        return FALSE;
+        sTcgMessageHead = (sTcgMessageHead + 1) % TCG_MSG_QUEUE_SIZE;
+        sTcgMessageCount--;
     }
 
     entry = &sTcgMessageQueue[sTcgMessageTail];
@@ -123,28 +196,54 @@ bool32 TcgMessage_Queue(u8 windowId, const u8 *text, u16 autoDelay)
     sTcgMessageTail = (sTcgMessageTail + 1) % TCG_MSG_QUEUE_SIZE;
     sTcgMessageCount++;
 
-    if (sTcgMessageTaskId == TASK_NONE
-     || sTcgMessageTaskId >= NUM_TASKS
-     || !gTasks[sTcgMessageTaskId].isActive
-     || gTasks[sTcgMessageTaskId].func != Task_TcgMessage)
+    if (sTcgMessageTaskId != TASK_NONE
+     && sTcgMessageTaskId < NUM_TASKS
+     && gTasks[sTcgMessageTaskId].isActive
+     && gTasks[sTcgMessageTaskId].func == Task_TcgMessage)
+        return TRUE;
+
+    taskId = CreateTask(Task_TcgMessage, 1);
+    if (taskId >= NUM_TASKS || !gTasks[taskId].isActive || gTasks[taskId].func != Task_TcgMessage)
     {
-        u8 taskId = CreateTask(Task_TcgMessage, 1);
-
-        if (taskId >= NUM_TASKS || !gTasks[taskId].isActive || gTasks[taskId].func != Task_TcgMessage)
-        {
-            // Fail open: drop the queue, print now, and report busy only until
-            // the fallback printer ends.
-            TcgMessage_Reset();
-            TcgMessage_Show(windowId, text);
-            return FALSE;
-        }
-
-        sTcgMessageTaskId = taskId;
-        gTasks[taskId].data[0] = 0;
-        gTasks[taskId].data[1] = 0;
+        // Roll back this entry so a failed owner never leaves a message that
+        // nobody can print. The caller may fail open with a direct fallback.
+        sTcgMessageTail = (sTcgMessageTail + TCG_MSG_QUEUE_SIZE - 1) % TCG_MSG_QUEUE_SIZE;
+        sTcgMessageCount--;
+        return FALSE;
     }
 
+    sTcgMessageTaskId = taskId;
+    gTasks[taskId].data[0] = 0;
+    gTasks[taskId].data[1] = 0;
+    TcgMessage_TouchProgress();
     return TRUE;
+}
+
+void TcgUi_ShowMessageEx(u8 windowId, const u8 *text, u16 autoDelay)
+{
+    if (text == NULL)
+        return;
+
+    if (TcgMessage_Queue(windowId, text, autoDelay))
+        return;
+
+    // Task table exhausted: print immediately and keep the UI suspended only
+    // until the printer ends or the watchdog expires.
+    TcgUi_Begin(windowId);
+    TcgMessage_PrintNow(windowId, text);
+    sTcgFallbackWindow = windowId;
+    sTcgFallbackActive = TRUE;
+    sTcgFallbackDeadlineFrame = gMain.vblankCounter1 + TCG_MSG_WATCHDOG_FRAMES;
+}
+
+void TcgUi_ShowMessage(u8 windowId, const u8 *text)
+{
+    TcgUi_ShowMessageEx(windowId, text, 70);
+}
+
+bool32 TcgUi_IsSuspended(void)
+{
+    return sTcgUiSuspended;
 }
 
 bool32 TcgMessage_IsPrinting(u8 windowId)
@@ -156,18 +255,49 @@ bool32 TcgMessage_IsBusy(void)
 {
     if (gMain.vblankCounter1 < sTcgMessageCooldownFrame)
         return TRUE;
+
     if (sTcgMessageCount != 0 || sTcgCurrentActive)
+    {
+        if (sTcgMessageTaskId >= NUM_TASKS
+         || !gTasks[sTcgMessageTaskId].isActive
+         || gTasks[sTcgMessageTaskId].func != Task_TcgMessage)
+        {
+            // The queue lost its owner. Do not wait forever for a printer that
+            // nobody advances.
+            TcgMessage_Reset();
+            return FALSE;
+        }
+
+        if (gMain.vblankCounter1 - sTcgMessageLastProgressFrame > TCG_MSG_WATCHDOG_FRAMES)
+        {
+            TcgMessage_Reset();
+            return FALSE;
+        }
         return TRUE;
+    }
+
     if (sTcgMessageTaskId < NUM_TASKS
      && gTasks[sTcgMessageTaskId].isActive
      && gTasks[sTcgMessageTaskId].func == Task_TcgMessage)
+    {
+        if (gMain.vblankCounter1 - sTcgMessageLastProgressFrame > TCG_MSG_WATCHDOG_FRAMES)
+        {
+            TcgMessage_Reset();
+            return FALSE;
+        }
         return TRUE;
+    }
+
     if (sTcgFallbackActive)
     {
-        if (TcgMessage_IsPrinting(sTcgFallbackWindow))
+        if (TcgMessage_IsPrinting(sTcgFallbackWindow)
+         && gMain.vblankCounter1 < sTcgFallbackDeadlineFrame)
             return TRUE;
+
         sTcgFallbackActive = FALSE;
         sTcgFallbackWindow = 0xFF;
+        sTcgFallbackDeadlineFrame = 0;
+        TcgUi_End();
     }
     return FALSE;
 }
@@ -176,6 +306,12 @@ static void Task_TcgMessage(u8 taskId)
 {
     s16 *data = gTasks[taskId].data;
 
+    if (gMain.vblankCounter1 - sTcgMessageLastProgressFrame > TCG_MSG_WATCHDOG_FRAMES)
+    {
+        TcgMessage_Reset();
+        return;
+    }
+
     switch (data[0])
     {
     case 0:
@@ -183,6 +319,7 @@ static void Task_TcgMessage(u8 taskId)
         {
             sTcgCurrentActive = FALSE;
             sTcgMessageTaskId = TASK_NONE;
+            TcgUi_End();
             DestroyTask(taskId);
             return;
         }
@@ -194,13 +331,16 @@ static void Task_TcgMessage(u8 taskId)
         data[1] = 0;
         data[2] = (sTcgCurrentMessage.autoDelay != 0)
             ? sTcgCurrentMessage.autoDelay : TCG_MSG_MAX_WAIT;
-        TcgMessage_Show(sTcgCurrentMessage.windowId, sTcgCurrentMessage.text);
+        TcgUi_Begin(sTcgCurrentMessage.windowId);
+        TcgMessage_PrintNow(sTcgCurrentMessage.windowId, sTcgCurrentMessage.text);
+        TcgMessage_TouchProgress();
         data[0] = 1;
         break;
     case 1:
         if (!TcgMessage_IsPrinting(sTcgCurrentMessage.windowId))
         {
             data[1] = 0;
+            TcgMessage_TouchProgress();
             data[0] = 2;
         }
         break;
@@ -210,6 +350,7 @@ static void Task_TcgMessage(u8 taskId)
         {
             sTcgMessageCooldownFrame = gMain.vblankCounter1 + 2;
             sTcgCurrentActive = FALSE;
+            TcgMessage_TouchProgress();
             data[0] = 0;
         }
         break;

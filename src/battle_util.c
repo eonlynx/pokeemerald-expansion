@@ -98,7 +98,7 @@ static void Tcg_ShowStatusMessage(enum BattlerId battler, const u8 *suffix)
     ptr = StringCopy(line, nickname);
     ptr = StringCopy(ptr, suffix);
     *ptr = EOS;
-    TcgMessage_Show(B_WIN_MSG, line);
+    TcgUi_ShowMessage(B_WIN_MSG, line);
 }
 
 enum BattlerId GetBattlerAtPosition(enum BattlerPosition position)
@@ -643,7 +643,7 @@ void HandleAction_Switch(void)
         retreatPtr = StringCopy(retreatLine, retreatNickname);
         retreatPtr = StringCopy(retreatPtr, TCG_TEXT_RETREATED);
         *retreatPtr = EOS;
-        TcgMessage_Show(B_WIN_MSG, retreatLine);
+        TcgUi_ShowMessage(B_WIN_MSG, retreatLine);
 
         // Dark Dugtrio's Sinkhole: after the switch resolves, flip a coin and
         // deal 20 damage to the Pokémon that retreated on tails.
@@ -673,7 +673,7 @@ void HandleAction_Switch(void)
                      && GetMonData(&foe[s], MON_DATA_HP) > 0)
                     {
                         if (TcgForceSwitchSide(B_SIDE_OPPONENT, s))
-                            TcgMessage_Queue(B_WIN_MSG, COMPOUND_STRING("Vine Pull dragged out\na foe Pokemon!"), 60);
+                            TcgUi_ShowMessageEx(B_WIN_MSG, COMPOUND_STRING("Vine Pull dragged out\na foe Pokemon!"), 60);
                         break;
                     }
                 }
@@ -7831,7 +7831,7 @@ s32 ApplyModifiersAfterDmgRoll(struct DamageContext *ctx, s32 dmg)
     {
         bool8 tails = ((Random() & 1) != 0);
         gTcgBattleState.blindTarget[ctx->battlerAtk] = 0;
-        BattlePutTextOnWindow(tails ? TCG_TEXT_COIN_TAILS : TCG_TEXT_COIN_HEADS, B_WIN_ACTION_PROMPT);
+        TcgUi_ShowMessage(B_WIN_ACTION_PROMPT, tails ? TCG_TEXT_COIN_TAILS : TCG_TEXT_COIN_HEADS);
         if (tails)
             return 0;
     }
@@ -7946,11 +7946,11 @@ s32 ApplyModifiersAfterDmgRoll(struct DamageContext *ctx, s32 dmg)
         if (Random() % 2 == 0)
         {
             dmg += 20;
-            BattlePutTextOnWindow(TCG_TEXT_COIN_HEADS, B_WIN_ACTION_PROMPT);
+            TcgUi_ShowMessage(B_WIN_ACTION_PROMPT, TCG_TEXT_COIN_HEADS);
         }
         else
         {
-            BattlePutTextOnWindow(TCG_TEXT_COIN_TAILS, B_WIN_ACTION_PROMPT);
+            TcgUi_ShowMessage(B_WIN_ACTION_PROMPT, TCG_TEXT_COIN_TAILS);
         }
         break;
     case EFFECT_TCG_SELF_DAMAGE_COIN:
@@ -8115,11 +8115,11 @@ s32 ApplyModifiersAfterDmgRoll(struct DamageContext *ctx, s32 dmg)
 
             if (flips && (Random() & 1) != 0)
             {
-                BattlePutTextOnWindow(TCG_TEXT_COIN_TAILS, B_WIN_ACTION_PROMPT);
+                TcgUi_ShowMessage(B_WIN_ACTION_PROMPT, TCG_TEXT_COIN_TAILS);
                 break;
             }
             if (flips)
-                BattlePutTextOnWindow(TCG_TEXT_COIN_HEADS, B_WIN_ACTION_PROMPT);
+                TcgUi_ShowMessage(B_WIN_ACTION_PROMPT, TCG_TEXT_COIN_HEADS);
             if (gBattleMons[ctx->battlerDef].status1 == 0
              && TcgSideCanReceiveStatus(GetBattlerSide(ctx->battlerDef), 0))
             {
@@ -8136,11 +8136,11 @@ s32 ApplyModifiersAfterDmgRoll(struct DamageContext *ctx, s32 dmg)
 
             if (flips && (Random() & 1) != 0)
             {
-                BattlePutTextOnWindow(TCG_TEXT_COIN_TAILS, B_WIN_ACTION_PROMPT);
+                TcgUi_ShowMessage(B_WIN_ACTION_PROMPT, TCG_TEXT_COIN_TAILS);
                 break;
             }
             if (flips)
-                BattlePutTextOnWindow(TCG_TEXT_COIN_HEADS, B_WIN_ACTION_PROMPT);
+                TcgUi_ShowMessage(B_WIN_ACTION_PROMPT, TCG_TEXT_COIN_HEADS);
             if (gBattleMons[ctx->battlerDef].status1 == 0
              && TcgSideCanReceiveStatus(GetBattlerSide(ctx->battlerDef), 0))
             {
@@ -8157,11 +8157,11 @@ s32 ApplyModifiersAfterDmgRoll(struct DamageContext *ctx, s32 dmg)
 
             if (flips && (Random() & 1) != 0)
             {
-                BattlePutTextOnWindow(TCG_TEXT_COIN_TAILS, B_WIN_ACTION_PROMPT);
+                TcgUi_ShowMessage(B_WIN_ACTION_PROMPT, TCG_TEXT_COIN_TAILS);
                 break;
             }
             if (flips)
-                BattlePutTextOnWindow(TCG_TEXT_COIN_HEADS, B_WIN_ACTION_PROMPT);
+                TcgUi_ShowMessage(B_WIN_ACTION_PROMPT, TCG_TEXT_COIN_HEADS);
             if (gBattleMons[ctx->battlerDef].status1 == 0
              && TcgSideCanReceiveStatus(GetBattlerSide(ctx->battlerDef), 0))
             {
@@ -8178,11 +8178,11 @@ s32 ApplyModifiersAfterDmgRoll(struct DamageContext *ctx, s32 dmg)
 
             if (flips && (Random() & 1) != 0)
             {
-                BattlePutTextOnWindow(TCG_TEXT_COIN_TAILS, B_WIN_ACTION_PROMPT);
+                TcgUi_ShowMessage(B_WIN_ACTION_PROMPT, TCG_TEXT_COIN_TAILS);
                 break;
             }
             if (flips)
-                BattlePutTextOnWindow(TCG_TEXT_COIN_HEADS, B_WIN_ACTION_PROMPT);
+                TcgUi_ShowMessage(B_WIN_ACTION_PROMPT, TCG_TEXT_COIN_HEADS);
             if (TcgSideCanReceiveStatus(GetBattlerSide(ctx->battlerDef), 0))
             {
                 gBattleMons[ctx->battlerDef].volatiles.confusionTimer = 3;
@@ -8197,11 +8197,11 @@ s32 ApplyModifiersAfterDmgRoll(struct DamageContext *ctx, s32 dmg)
 
             if (flips && (Random() & 1) != 0)
             {
-                BattlePutTextOnWindow(TCG_TEXT_COIN_TAILS, B_WIN_ACTION_PROMPT);
+                TcgUi_ShowMessage(B_WIN_ACTION_PROMPT, TCG_TEXT_COIN_TAILS);
                 break;
             }
             if (flips)
-                BattlePutTextOnWindow(TCG_TEXT_COIN_HEADS, B_WIN_ACTION_PROMPT);
+                TcgUi_ShowMessage(B_WIN_ACTION_PROMPT, TCG_TEXT_COIN_HEADS);
             if (gBattleMons[ctx->battlerDef].status1 == 0
              && TcgSideCanReceiveStatus(GetBattlerSide(ctx->battlerDef), 0))
             {

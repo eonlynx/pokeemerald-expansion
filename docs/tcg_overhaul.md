@@ -2281,3 +2281,189 @@ TURN),
 
 `8f8d59a2cc` was verified with `-fsyntax-only`; it does not alter the last
 full-build memory figures.
+
+---
+
+## 11. Ronda de auditoría 2026-12-03: ownership de mensajes, acción y Trainer
+
+Esta sección documenta la auditoría completa previa a la implementación de la
+Fase 1 + Fase 2. No se modificó código durante la auditoría.
+
+### 11.1 Hallazgo transversal: dos dueños incompatibles
+
+El motor vanilla avanza la selección de acción en
+`HandleTurnActionSelectionState()` (`src/battle_main.c:3980`) cuando
+`IsBattleControllerActiveOrPendingSyncAnywhere(battler)` es falso, y entonces
+lee `gBattleResources->bufferB[battler][1]`.
+
+El TCG usaba el mismo canal de controlador para animaciones cosméticas de
+Trainer:
+
+- `Task_TcgTrainerActivate()` case 1 (`src/battle_controller_player.c:751-759`)
+  ponía `gBattlerControllerFuncs[0] = PlayerBufferRunCommand`, emitía
+  `BtlController_EmitBattleAnimation()` y marcaba el controlador.
+- `PlayerBufferRunCommand()` (`src/battle_controller_player.c:196-204`)
+  ejecutaba el comando que hubiera en `bufferA`; la animación terminaba y
+  llamaba a `BtlController_Complete()` (`src/battle_controllers.c:3104-3120`).
+- El motor veía el controlador libre y leía un `bufferB` residual. Si el último
+  valor era `B_ACTION_NOTHING_FAINTED` (14), el turno terminaba solo.
+
+Esto explica el fin de turno prematuro de Professor Oak y de cualquier Trainer
+con animación, además de la reentrada concurrente al menú y los cursores
+perdidos. No es un bug específico de Oak.
+
+### 11.2 Causa raíz de los 10 fallos reportados
+
+1. **END TURN / mensajes del rival invisibles.** `TcgMessage_Show()` no
+   reseteaba `gBattle_BG0_X/Y`. El menú deja `gBattle_BG0_Y = DISPLAY_HEIGHT`
+   (`battle_controller_player.c:3624-3625`) y la selección de movimiento
+   `DISPLAY_HEIGHT * 2` (`:3929-3930`). Vanilla
+   `BtlController_HandlePrintString()` resetea ambos a 0 antes de
+   `BattlePutTextOnWindow(B_WIN_MSG)` (`battle_controllers.c:2690-2695`), como
+   parte del flujo `printstring` + `waitmessage` de
+   `BattleScript_GotAwaySafely` (`data/battle_scripts_1.s:3035-3038`).
+2. **Softlock tras END TURN.** `Task_TcgOpponentTurn()` espera indefinidamente
+   `TcgMessage_IsBusy()` (`battle_controller_opponent.c:1679-1698`) y
+   `Task_TcgOpponentFieldAction()` hace lo mismo (`:1365-1368`), mientras
+   `TcgTurn_SetBusy(TRUE)` (`:1717`) solo se libera al completar la cadena.
+   `TcgMessage_IsBusy()` no tenía timeout ni watchdog.
+3. **Oak termina el turno.** Colisión de comandos descrita en 11.1: la
+   animación del Trainer completa el `CHOOSEACTION` pendiente y el motor lee
+   `bufferB` residual.
+4. **Menú equivocado y sin cursor.** El mismo choque deja dos dueños de
+   `gBattlerControllerFuncs`, `gActionSelectionCursor` y las ventanas de acción.
+   `PlayerHandleChooseAction()` se llamaba desde 11 tareas distintas.
+5. **Fondo negro en FIGHT.** `MoveSelectionCreateCursorAt()` y
+   `MoveSelectionDestroyCursorAt()` (`battle_controller_player.c:3407-3425`)
+   usan la paleta `0x11`; `ActionSelectionCreateCursorAt()` ya usa la paleta
+   privada 6 (`:3451-3467`). `BattleCreateYesNoCursorAt()` tiene el mismo
+   problema latente (`battle_script_commands.c:8623-8641`).
+6. **“The bench is full!” con banca vacía.** `party_menu.c:4276-4283`
+   consulta `TcgField_FindBenchSlot()` antes de
+   `RestoreTcgFieldPartyForHandAction()` (`:4313`, `:4389`). La mano está
+   proyectada en `gParties`, así que los slots 1–3 parecen ocupados.
+7. **Energía automática y mensaje ausente.** El jugador adjuntaba energía en
+   END TURN (`battle_controller_player.c:1626`) y al atacar (`:2039`, `:2100`).
+   El mensaje manual de ENERGY sí se construía (`:1244-1258`), pero se imprimía
+   con BG0 desplazado y quedaba fuera de pantalla.
+8. **Retreat sin animación / paleta corrupta.** `TcgForceSwitchSide()`
+   (`tcg.c:1226-1254`) y los swaps directos de Trainer/Power solo sincronizan
+   datos; no ejecutan `returnatktoball` + `switchinanim` ni recargan el ciclo de
+   vida del sprite. El retreat vanilla del jugador usa
+   `BattleScript_ActionSwitch` (`battle_util.c:622-700`), pero las rutas
+   directas del rival/Switch/Gust/Step In/Vine Pull no.
+9. **Movimientos TCG de estado con 0 daño.** `CancelerPreAttackMoveEffect()`
+   termina el pipeline para `IsBattleMoveStatus()` (`battle_move_resolution.c:
+   2579-2584`), y `CancelerAccuracyCheck()` para `IsStatChangeMove()`
+   (`:2415-2419`). El daño y los efectos TCG viven en
+   `ApplyModifiersAfterDmgRoll()` (`battle_util.c:7720-7738`, efectos desde
+   `:7941`), así que nunca se ejecutan. El cruce real da **122 slots en 115
+   cartas y 72 movimientos únicos** con `moveNDamage > 0` y categoría
+   `DAMAGE_CATEGORY_STATUS` o `power == 0`.
+10. **Borde derecho del bench.** El PNG
+    `graphics/battle_interface/healthbox_doubles_player.png` es 128×32 y su
+    mitad derecha contiene el remate de la barra de HP. `battle_interface.c:
+    620-676` reutiliza la hoja completa; no es un offset de tile. Se pospone
+    como limpieza de asset opcional.
+
+### 11.3 Barrido global
+
+- **Movimientos:** 934 entradas `MOVE_*` parseadas, 463 cartas, 122 slots
+  afectados, 115 cartas, 72 movimientos. La lista completa incluye Agility,
+  Ally Switch, Aqua Ring, Attract, Baton Pass, Belly Drum, Bulk Up, Calm Mind,
+  Confuse Ray, Conversion, Defense Curl, Detect, Eerie Impulse, Electric
+  Terrain, Electrify, Endure, Foresight, Forest's Curse, Glare, Grassy Terrain,
+  Grass Whistle, Grudge, Guard Swap, Heal Block, Helping Hand, Ingrain, Ion
+  Deluge, Jungle Healing, Leech Seed, Life Dew, Lock-On, Lovely Kiss, Lunar
+  Dance, Magic Coat, Magic Room, Magnetic Flux, Magnet Rise, Mat Block,
+  Meditate, Milk Drink, Mimic, Miracle Eye, Morning Sun, Nature Power, Nightmare,
+  Pain Split, Poison Gas, Poison Powder, Power Split, Power Swap, Power Trick,
+  Quick Guard, Role Play, Safeguard, Sand Attack, Screech, Skill Swap,
+  Smokescreen, Spicy Extract, Spiky Shield, String Shot, Stun Spore, Substitute,
+  Sunny Day, Synthesis, Tail Whip, Thunder Wave, Toxic, Transform, Trick Room,
+  Whirlwind y Worry Seed. Solo Poison Gas tiene `power = 0`; el resto tiene
+  poder pero categoría STATUS.
+- **Trainer Cards:** 48 reglas en `sTcgTrainerRules[]`
+  (`tcg_trainer_rules.c:39-87`), todas por
+  `TcgTrainerRules_DefaultPlayerExecute()` → `ExecuteTrainerCardEffect()`.
+  Ninguna carta llama a `TcgTurn_End` ni emite `B_ACTION_NOTHING_FAINTED`; el
+  único caso intencional es `CARD_COMPUTER_ERROR` en
+  `battle_controller_player.c:832-837`. El fin de turno prematuro es universal
+  por la colisión de animación.
+- **Cursores:** ActionSelection usa paleta 6; MoveSelection y YesNo usan `0x11`.
+  Los menús de target, banca, retreat y reemplazo usan cursores de party menu o
+  selección OBJ; el riesgo común es el dueño del menú, no la paleta.
+- **Texto:** las llamadas dinámicas directas a `BattlePutTextOnWindow` están en
+  los coin flips de `battle_util.c:7834-8204`, en limpiezas/prompts de
+  `battle_controller_player.c` y `battle_controller_opponent.c`. Las rutas
+  `PrepareStringBattle` de intro/script son vanilla y no deben convivir con un
+  menú TCG desplazado.
+- **Campo/sprites:** todas las transiciones sincronizan datos con
+  `TcgField_SyncAllFromParty()` / `SyncBattlerStructFromPartyMon()`, pero solo
+  algunas recargan `BattleLoadMonSpriteGfx()`. Ninguna ruta directa ejecuta el
+  ciclo return-to-ball + switch-in. Las transiciones afectadas son Basic,
+  evolución, retreat, Switch, Gust of Wind, Scoop Up, Cowardice, Step In, Vine
+  Pull y promoción por KO.
+
+### 11.4 Plan de 7 fases
+
+1. **Fase 1 — Mensajes/scroll/UI.** `TcgUi_ShowMessage()` guarda/restaura
+   `gBattle_BG0_X/Y`, resetea scroll antes de `B_WIN_MSG`, migra mensajes
+   dinámicos, elimina el reset silencioso de cola y añade watchdog.
+2. **Fase 2 — Handshake acción/Trainer/Energía.** Desacopla animaciones del
+   canal `CHOOSEACTION`, centraliza el retorno en
+   `TcgFlow_ReturnToMainMenu()` y elimina la auto-adjunción de energía del
+   jugador.
+3. **Fase 3 — Cursores.** Paleta privada única para MoveSelection y YesNo;
+   auditoría de todos los cursores BG.
+4. **Fase 4 — Campo/sprites.** Transición única de datos + energía + sprite +
+   paleta + healthbox; restaurar banca antes de cualquier query de `TcgField`.
+5. **Fase 5 — Movimientos.** Resolución TCG por carta+slot, sin depender de la
+   categoría vanilla; cubrir los 122 slots y sus efectos.
+6. **Fase 6 — Bench opcional.** Asset de frame sin el remate de HP.
+7. **Fase 7 — Validación.** `-fsyntax-only`, `git diff --check`, pruebas mGBA y
+   actualización de esta documentación.
+
+### 11.5 Cierre Fase 1 + Fase 2
+
+Implementado:
+
+- `src/tcg_message.c` / `include/tcg_message.h`: `TcgUi_ShowMessage()`,
+  `TcgUi_ShowMessageEx()` y `TcgUi_IsSuspended()`. El owner guarda/restaura
+  `gBattle_BG0_X/Y`, mueve BG0 al cuadro de mensaje, limpia el cuadro al
+  terminar y restaura el scroll del menú. La cola ya no se auto-resetea al
+  llenarse; descarta el mensaje pendiente más antiguo y mantiene el owner.
+- Watchdog de 600 frames en `TcgMessage_IsBusy()` y en `Task_TcgMessage()`:
+  una cola/printer bloqueado libera el estado y restaura la UI en vez de dejar
+  al rival esperando para siempre.
+- `src/battle_controller_player.c`: las animaciones cosméticas de Trainer y
+  Power usan `TryHandleLaunchBattleTableAnimation()` directamente y esperan
+  `gAnimScriptActive` / `animFromTableActive`. Ya no escriben `bufferA`,
+  `gBattleControllerExecFlags` ni `gBattlerControllerFuncs[0]`, por lo que no
+  pueden completar un `CHOOSEACTION` pendiente.
+- `TcgFlow_ReturnToMainMenu()` centraliza el retorno de todas las tareas de
+  submenú/target/Trainer; `PlayerHandleChooseAction()` ya no se llama desde
+  esas tareas.
+- `src/battle_controller_player.c`: eliminada la auto-adjunción de energía del
+  jugador en END TURN (`:1626`) y en las dos rutas de ataque (`:2039`, `:2100`).
+  Solo queda la llamada manual del caso ENERGY (`:1249`).
+- `src/battle_controller_opponent.c`: el Trainer rival y las animaciones de
+  Power usan la misma ruta directa, sin tocar el canal `CHOOSEACTION` del
+  jugador.
+- `src/battle_util.c`, `src/tcg.c`, `src/tcg_field.c`, `src/tcg_turn.c`: los
+  mensajes dinámicos de `B_WIN_MSG` y los coin flips migrados a `TcgUi_*`.
+
+Archivos modificados: `docs/tcg_overhaul.md`, `include/tcg_message.h`,
+`src/tcg_message.c`, `src/battle_controller_player.c`,
+`src/battle_controller_opponent.c`, `src/battle_util.c`, `src/tcg.c`,
+`src/tcg_field.c`, `src/tcg_turn.c`.
+
+Verificación de esta fase:
+
+- `-fsyntax-only` sobre los 7 archivos C modificados: **PASS** (con los stubs
+  de IDE necesarios porque `preproc.exe` no corre sin elevación).
+- `git diff --check`: **PASS**.
+- No se ejecutó `make firered` completo en esta fase, siguiendo la instrucción.
+
+Commit: single Fase 1 + Fase 2 commit on `tcg` (this commit).
+.

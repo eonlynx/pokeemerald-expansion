@@ -256,11 +256,33 @@ static enum Item GetNextBall(enum Item ballId)
 static void HandleInputChooseAction(enum BattlerId battler);
 static void PlayerHandleChooseAction(enum BattlerId battler);
 
+// Cosmetic TCG animations must not travel through the player's action-selection
+// controller command. Emitting CONTROLLER_BATTLEANIMATION while a CHOOSEACTION
+// is pending made PlayerBufferRunCommand complete the action command, and the
+// engine then consumed a stale bufferB action (the Professor Oak turn-end bug).
+// TryHandleLaunchBattleTableAnimation() owns its own task and never touches
+// bufferA or gBattleControllerExecFlags.
+static bool32 TcgTableAnimationActive(enum BattlerId battler)
+{
+    if (gAnimScriptActive)
+        return TRUE;
+    if (gBattleSpritesDataPtr == NULL)
+        return FALSE;
+    return gBattleSpritesDataPtr->healthBoxesData[battler].animFromTableActive;
+}
+
+static void TcgStartTableAnimation(enum BattlerId battler, u16 animationId)
+{
+    TryHandleLaunchBattleTableAnimation(battler, battler, battler, animationId, 0);
+}
+
+static void TcgFlow_ReturnToMainMenu(enum BattlerId battler);
+
 static void CompleteWhenViewedDeck(enum BattlerId battler)
 {
     if (gMain.callback2 == BattleMainCB2 && !gPaletteFade.active)
     {
-        PlayerHandleChooseAction(battler);
+        TcgFlow_ReturnToMainMenu(battler);
     }
 }
 
@@ -311,7 +333,7 @@ static void Tcg_ShowPendingPlacementMessage(void)
     *ptr++ = CHAR_EXCL_MARK;
     *ptr = EOS;
 
-    TcgMessage_Queue(B_WIN_MSG, line, 90);
+    TcgUi_ShowMessageEx(B_WIN_MSG, line, 90);
     gTcgBattleState.pendingPlacedCard = 0;
     gTcgBattleState.pendingPlacedSlot = 0;
 }
@@ -347,7 +369,7 @@ static void CompleteWhenUsedHand(enum BattlerId battler)
             TcgMessage_Reset();
             Tcg_ShowPendingPlacementMessage();
         }
-        PlayerHandleChooseAction(battler);
+        TcgFlow_ReturnToMainMenu(battler);
     }
 }
 
@@ -506,7 +528,7 @@ static void Task_TcgTrainerTargetSelection(u8 taskId)
         TcgTurn_SetBusy(FALSE);
         TcgBenchUi_HideSelection();
         UpdateTcgBenchHealthboxes();
-        PlayerHandleChooseAction(battler);
+        TcgFlow_ReturnToMainMenu(battler);
         DestroyTask(taskId);
         return;
     }
@@ -553,7 +575,7 @@ static void Task_TcgTrainerTargetSelection(u8 taskId)
             Tcg_ReturnPendingCardToHand();
             TcgTurn_SetBusy(FALSE);
             gBattlerControllerFuncs[battler] = PlayerBufferRunCommand;
-            PlayerHandleChooseAction(battler);
+            TcgFlow_ReturnToMainMenu(battler);
             DestroyTask(taskId);
             return;
         }
@@ -743,7 +765,7 @@ static void Task_TcgTrainerActivate(u8 taskId)
             ptr = StringCopy(ptr, info ? info->name : TCG_TEXT_A_CARD);
             *ptr++ = CHAR_EXCL_MARK;
             *ptr = EOS;
-            TcgMessage_Queue(B_WIN_MSG, line, 90);
+            TcgUi_ShowMessageEx(B_WIN_MSG, line, 90);
             BattlePutTextOnWindow(COMPOUND_STRING(""), B_WIN_ACTION_PROMPT);
             data[0]++;
         }
@@ -751,14 +773,12 @@ static void Task_TcgTrainerActivate(u8 taskId)
     case 1:
         if (TcgMessage_IsBusy())
             return;
-        gBattlerControllerFuncs[0] = PlayerBufferRunCommand;
-        BtlController_EmitBattleAnimation(0, B_COMM_TO_CONTROLLER, TcgTrainerRules_GetAnimation(cardId), 0);
-        MarkBattlerForControllerExec(0);
+        TcgStartTableAnimation(0, TcgTrainerRules_GetAnimation(cardId));
         data[3] = 0;
         data[0] = 5;
         break;
     case 5:
-        if (!IsBattlerMarkedForControllerExec(0) || ++data[3] > 180)
+        if (!TcgTableAnimationActive(0) || ++data[3] > 180)
         {
             // Trainer animations must never leave a weather/terrain background,
             // window palette or scrolled BG behind.
@@ -815,7 +835,7 @@ static void Task_TcgTrainerActivate(u8 taskId)
                 PlaySE(SE_USE_ITEM);
                 Tcg_BuildTrainerResultMessage(cardId, target, targetNick, line);
             }
-            TcgMessage_Queue(B_WIN_MSG, line, 90);
+            TcgUi_ShowMessageEx(B_WIN_MSG, line, 90);
             data[0]++;
         }
         break;
@@ -840,7 +860,7 @@ static void Task_TcgTrainerActivate(u8 taskId)
         }
         else
         {
-            PlayerHandleChooseAction(battler);
+            TcgFlow_ReturnToMainMenu(battler);
         }
         DestroyTask(taskId);
         break;
@@ -851,8 +871,8 @@ static void Tcg_TrainerCannotBeUsed(enum BattlerId battler)
 {
     Tcg_ReturnPendingCardToHand();
     TcgTurn_SetBusy(FALSE);
-    TcgMessage_Queue(B_WIN_MSG, COMPOUND_STRING("This card cannot be used\nright now!"), 90);
-    PlayerHandleChooseAction(battler);
+    TcgUi_ShowMessageEx(B_WIN_MSG, COMPOUND_STRING("This card cannot be used\nright now!"), 90);
+    TcgFlow_ReturnToMainMenu(battler);
 }
 
 static void Tcg_StartTrainerCardFlow(enum BattlerId battler)
@@ -933,7 +953,7 @@ static void CompleteWhenViewedSummary(enum BattlerId battler)
 {
     if (gMain.callback2 == BattleMainCB2 && !gPaletteFade.active)
     {
-        PlayerHandleChooseAction(battler);
+        TcgFlow_ReturnToMainMenu(battler);
     }
 }
 
@@ -996,13 +1016,12 @@ static void Task_TcgPlayerPowerAnimation(u8 taskId)
     switch (data[0])
     {
     case 0:
-        gBattlerControllerFuncs[battler] = Tcg_PlayerBufferRunCommand;
-        BtlController_EmitBattleAnimation(0, B_COMM_TO_CONTROLLER, TcgPowerAnimation(data[4]), 0);
-        MarkBattlerForControllerExec(0);
+        gBattlerControllerFuncs[battler] = BattleControllerDummy;
+        TcgStartTableAnimation(0, TcgPowerAnimation(data[4]));
         data[0] = 1;
         break;
     case 1:
-        if (IsBattlerMarkedForControllerExec(0))
+        if (TcgTableAnimationActive(0))
             return;
         // Restore the battle presentation after potentially decorative
         // general animations (weather/form/room variants included).
@@ -1018,7 +1037,7 @@ static void Task_TcgPlayerPowerAnimation(u8 taskId)
         TcgPlayer_TryUsePower(battler, slot);
         sTcgPowerAnimationRunning = FALSE;
         if (gBattleOutcome == 0)
-            PlayerHandleChooseAction(battler);
+            TcgFlow_ReturnToMainMenu(battler);
         DestroyTask(taskId);
         break;
     }
@@ -1095,7 +1114,7 @@ static bool8 TcgPlayer_TryUsePower(enum BattlerId battler, u8 slot)
         ptr = StringCopy(ptr, info->powerName);
         ptr = StringCopy(ptr, TCG_TEXT_POWER_SUFFIX);
         *ptr = EOS;
-        TcgMessage_Show(B_WIN_MSG, line);
+        TcgUi_ShowMessage(B_WIN_MSG, line);
     }
 
     TcgHandleDirectFaints();
@@ -1250,7 +1269,7 @@ static void Task_HandlePokemonActionSubMenu(enum BattlerId battler)
                 ptr = StringCopy(ptr, nick);
                 *ptr++ = CHAR_EXCL_MARK;
                 *ptr = EOS;
-                TcgMessage_Queue(B_WIN_MSG, lineBuf, 70);
+                TcgUi_ShowMessageEx(B_WIN_MSG, lineBuf, 70);
             }
             return;
 
@@ -1265,7 +1284,7 @@ static void Task_HandlePokemonActionSubMenu(enum BattlerId battler)
             PlaySE(SE_SELECT);
             ActionSelectionDestroyCursorAt(gActionSelectionCursor[battler]);
             TcgBenchUi_HideSelection();
-            PlayerHandleChooseAction(battler);
+            TcgFlow_ReturnToMainMenu(battler);
             return;
         }
     }
@@ -1352,7 +1371,7 @@ static void Task_HandleFieldSelection(enum BattlerId battler)
         Tcg_SetBattlerSpriteInvisible(B_BATTLER_1, FALSE);
         TcgBenchUi_HideSelection();
         UpdateTcgBenchHealthboxes();
-        PlayerHandleChooseAction(battler);
+        TcgFlow_ReturnToMainMenu(battler);
         return;
     }
 
@@ -1619,11 +1638,11 @@ static void HandleInputChooseAction(enum BattlerId battler)
                 u8 *ptr = StringCopy(line, gSaveBlock2Ptr->playerName);
                 ptr = StringCopy(ptr, COMPOUND_STRING(" ended\nthe turn!"));
                 *ptr = EOS;
-                TcgMessage_Show(B_WIN_MSG, line);
-            }
-            if (gTcgBattleState.energyAvailable[B_SIDE_PLAYER])
-            {
-                AttachTurnEnergyToSlot(B_SIDE_PLAYER, 0);
+                // The menu lives on scrolled BG0. Move to the message box
+                // before printing; TcgUi will restore this scroll afterwards.
+                gBattle_BG0_X = 0;
+                gBattle_BG0_Y = 0;
+                TcgUi_ShowMessage(B_WIN_MSG, line);
             }
             BtlController_EmitTwoReturnValues(battler, B_COMM_TO_ENGINE, B_ACTION_NOTHING_FAINTED, 0);
             break;
@@ -2031,13 +2050,6 @@ void HandleInputChooseMove(enum BattlerId battler)
         {
             enum Move move = moveInfo->moves[slot];
 
-            // The turn Energy is attached to the Active Pokémon when the player
-            // commits to an attack or retreat without having placed it first.
-            // Attach it before validating the cost, otherwise a move that is
-            // only affordable with this turn's Energy is wrongly rejected.
-            if (gTcgBattleState.energyAvailable[B_SIDE_PLAYER])
-                AttachTurnEnergyToSlot(B_SIDE_PLAYER, 0);
-
             if (move == MOVE_RETREAT)
             {
                 u8 retreatCost = GetTcgPlayerRetreatCost();
@@ -2093,11 +2105,6 @@ void HandleInputChooseMove(enum BattlerId battler)
                     return;
                 }
             }
-        }
-
-        if (gTcgBattleState.energyAvailable[B_SIDE_PLAYER])
-        {
-            AttachTurnEnergyToSlot(B_SIDE_PLAYER, 0);
         }
 
         TryToHideMoveInfoWindow();
@@ -3621,8 +3628,11 @@ static void HandleChooseActionAfterDma3(enum BattlerId battler)
 {
     if (!IsDma3ManagerBusyWithBgCopy())
     {
-        gBattle_BG0_X = 0;
-        gBattle_BG0_Y = DISPLAY_HEIGHT;
+        if (!TcgUi_IsSuspended())
+        {
+            gBattle_BG0_X = 0;
+            gBattle_BG0_Y = DISPLAY_HEIGHT;
+        }
         if (gBattleStruct->aiDelayTimer != 0)
         {
             if (DEBUG_AI_DELAY_TIMER)
@@ -3716,7 +3726,7 @@ static void Task_TcgTurnStartMessage(u8 taskId)
          || gTcgBattleState.pendingOpponentAllPrizes)
         {
             Tcg_FormatPrizeMessage(line);
-            TcgMessage_Queue(B_WIN_MSG, line, 70);
+            TcgUi_ShowMessageEx(B_WIN_MSG, line, 70);
             BattlePutTextOnWindow(COMPOUND_STRING(""), B_WIN_ACTION_PROMPT);
             BattlePutTextOnWindow(COMPOUND_STRING(""), B_WIN_ACTION_MENU);
             data[6] = 1;
@@ -3738,7 +3748,7 @@ static void Task_TcgTurnStartMessage(u8 taskId)
             data[0] = 2;
             break;
         }
-        TcgMessage_Queue(B_WIN_MSG, line, 70);
+        TcgUi_ShowMessageEx(B_WIN_MSG, line, 70);
         if (gBattleTurnCounter != 0 && gTcgBattleState.lastGeneratedEnergyType[B_SIDE_PLAYER] < NUM_ENERGY_TYPES)
         {
             PlaySE(SE_M_STAT_INCREASE);
@@ -3775,7 +3785,7 @@ static void Task_TcgTurnStartMessage(u8 taskId)
             ptr = StringCopy(ptr, nick);
             *ptr++ = CHAR_EXCL_MARK;
             *ptr = EOS;
-            TcgMessage_Queue(B_WIN_MSG, line, 70);
+            TcgUi_ShowMessageEx(B_WIN_MSG, line, 70);
             gTcgBattleState.lastAttachedEnergyType[B_SIDE_OPPONENT] = NUM_ENERGY_TYPES;
             data[0] = 3;
         }
@@ -3790,10 +3800,22 @@ static void Task_TcgTurnStartMessage(u8 taskId)
         data[0] = 4;
         break;
     case 4:
-        PlayerHandleChooseAction(battler);
+        TcgFlow_ReturnToMainMenu(battler);
         DestroyTask(taskId);
         break;
     }
+}
+
+static void TcgFlow_ReturnToMainMenu(enum BattlerId battler)
+{
+    // Single return point from every TCG submenu/target/Trainer task. The
+    // caller owns and destroys its own task; this function only normalizes the
+    // presentation and hands control back to the action-menu controller.
+    TcgBenchUi_HideSelection();
+    TcgBenchUi_HideActionCursor();
+    gTcgBattleState.fieldTargetBlinkState = 0;
+    UpdateTcgBenchHealthboxes();
+    PlayerHandleChooseAction(battler);
 }
 
 static void PlayerHandleChooseAction(enum BattlerId battler)
@@ -3926,8 +3948,11 @@ void HandleChooseMoveAfterDma3(enum BattlerId battler)
 {
     if (!IsDma3ManagerBusyWithBgCopy())
     {
-        gBattle_BG0_X = 0;
-        gBattle_BG0_Y = DISPLAY_HEIGHT * 2;
+        if (!TcgUi_IsSuspended())
+        {
+            gBattle_BG0_X = 0;
+            gBattle_BG0_Y = DISPLAY_HEIGHT * 2;
+        }
         gBattlerControllerFuncs[battler] = HandleInputChooseMove;
     }
 }

@@ -142,7 +142,7 @@ bool8 TcgField_PlayBasic(u8 side, u16 cardId, u8 slot)
 
     if (side == B_SIDE_PLAYER)
     {
-        TcgMessage_Show(B_WIN_MSG, (slot == 0)
+        TcgUi_ShowMessage(B_WIN_MSG, (slot == 0)
             ? TCG_TEXT_PLACED_ARENA_GENERIC
             : TCG_TEXT_PLACED_GENERIC);
     }
@@ -229,7 +229,7 @@ bool8 TcgField_Evolve(u8 side, u8 slot, u16 cardId)
         ptr = StringCopy(ptr, info->name);
         *ptr++ = CHAR_EXCL_MARK;
         *ptr = EOS;
-        TcgMessage_Show(B_WIN_MSG, line);
+        TcgUi_ShowMessage(B_WIN_MSG, line);
     }
     return TRUE;
 }
