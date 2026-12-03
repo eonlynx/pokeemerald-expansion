@@ -8,6 +8,7 @@
 #include "string_util.h"
 #include "task.h"
 #include "text.h"
+#include "text_window.h"
 #include "window.h"
 #include "constants/battle.h"
 #include "constants/characters.h"
@@ -82,7 +83,12 @@ static void TcgMessage_RestorePalette(u8 windowId)
     {
     case B_WIN_MSG:
     case B_WIN_ACTION_PROMPT:
-        LoadPalette(gBattleTextboxPalette, BG_PLTT_ID(0), 2 * PLTT_SIZE_4BPP);
+        // Only palette 0 contains the textbox colors. Palette 1 holds the
+        // user-selected window frame loaded by LoadBattleMenuWindowGfx(); do
+        // not clobber it or the menu borders turn black after a message.
+        LoadPalette(gBattleTextboxPalette, BG_PLTT_ID(0), PLTT_SIZE_4BPP);
+        LoadPalette(GetWindowFrameTilesPal(gSaveBlock2Ptr->optionsWindowFrameType)->pal,
+                    BG_PLTT_ID(1), PLTT_SIZE_4BPP);
         break;
     case B_WIN_ACTION_MENU:
         LoadPalette(gBattleWindowTextPalette, BG_PLTT_ID(5), PLTT_SIZE_4BPP);
@@ -112,6 +118,15 @@ void TcgUi_ClearWindowWithBattleFill(u8 windowId)
     DeactivateTextPrinterOnWindow(windowId);
     FillWindowPixelBuffer(windowId, BattleGetWindowFillValue(windowId));
     CopyWindowToVram(windowId, COPYWIN_GFX);
+
+    if (windowId == B_WIN_MSG
+     || windowId == B_WIN_ACTION_PROMPT
+     || windowId == B_WIN_ACTION_MENU)
+    {
+        // Keep the visible window frame palette intact after partial clears.
+        LoadPalette(GetWindowFrameTilesPal(gSaveBlock2Ptr->optionsWindowFrameType)->pal,
+                    BG_PLTT_ID(1), PLTT_SIZE_4BPP);
+    }
 }
 
 static void TcgUi_ClearWindow(u8 windowId)

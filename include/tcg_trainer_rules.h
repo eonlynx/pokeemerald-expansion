@@ -41,6 +41,7 @@ const struct TcgTrainerRule *TcgTrainerRules_Get(u16 cardId);
 u8 TcgTrainerRules_TargetType(u16 cardId);
 u8 TcgTrainerRules_TargetSide(u16 cardId);
 bool8 TcgTrainerRules_CanUse(u16 cardId, u8 side);
+bool8 TcgTrainerRules_IsFirstTurnSupporterBlock(u16 cardId, u8 side);
 bool8 TcgTrainerRules_IsValidTarget(u16 cardId, u8 slot);
 u8 TcgTrainerRules_FindFirstTarget(u16 cardId);
 bool8 TcgTrainerRules_ExecutePlayer(u16 cardId, u8 battler, u8 targetSlot);

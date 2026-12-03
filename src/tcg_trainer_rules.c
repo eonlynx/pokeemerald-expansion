@@ -592,12 +592,27 @@ u8 TcgTrainerRules_TargetSide(u16 cardId)
     }
 }
 
+bool8 TcgTrainerRules_IsFirstTurnSupporterBlock(u16 cardId, u8 side)
+{
+    const struct TcgCardInfo *info = GetTcgCardInfo(cardId);
+
+    if (info == NULL || info->cardType != CARD_TYPE_TRAINER_SUPPORTER)
+        return FALSE;
+
+    // TCG Pocket: the side that takes the very first turn cannot play a
+    // Supporter. Items and all other actions remain available.
+    return gBattleTurnCounter == 0
+        && ((side == B_SIDE_PLAYER) == (gTcgBattleState.firstTurnFirstPlayer != 0));
+}
+
 bool8 TcgTrainerRules_CanUse(u16 cardId, u8 side)
 {
     const struct TcgTrainerRule *rule = TcgTrainerRules_Get(cardId);
     const struct TcgCardInfo *info = GetTcgCardInfo(cardId);
 
     if (rule == NULL)
+        return FALSE;
+    if (TcgTrainerRules_IsFirstTurnSupporterBlock(cardId, side))
         return FALSE;
     if (info != NULL
      && info->cardType == CARD_TYPE_TRAINER_SUPPORTER

@@ -480,6 +480,11 @@ static EWRAM_DATA bool8 sTcgMainActionMenu = FALSE;
 static EWRAM_DATA u8 sTcgFieldSelectAction = TCG_FIELD_ACTION_NONE;
 static EWRAM_DATA u16 sTcgFieldSelectCard;
 static EWRAM_DATA u8 sTcgFieldBlinkTimer;
+static EWRAM_DATA u8 sTcgBenchMoveSlot;
+
+static bool8 TcgPowerSlotAllowed(u16 powerId, u8 slot);
+static void TcgBenchMoveMenu_Open(enum BattlerId battler, u8 slot);
+static void TcgBenchMoveMenu_HandleInput(enum BattlerId battler);
 
 static bool8 Tcg_TrainerNeedsTarget(u16 cardId)
 {
@@ -1118,8 +1123,10 @@ static void Task_HandlePokemonActionSubMenu(enum BattlerId battler)
             }
             if (slot > 0)
             {
-                if (!TcgPlayer_TryUsePower(battler, slot))
-                    PlaySE(SE_FAILURE);
+                PlaySE(SE_SELECT);
+                ActionSelectionDestroyCursorAt(gActionSelectionCursor[battler]);
+                TcgBenchUi_HideSelection();
+                TcgBenchMoveMenu_Open(battler, slot);
                 return;
             }
             if (gBattleTurnCounter == 0 && gTcgBattleState.firstTurnFirstPlayer)
@@ -1217,21 +1224,8 @@ static void InitPokemonActionSubMenu(enum BattlerId battler)
         }
         else
         {
-            const struct TcgCardInfo *benchInfo = GetTcgCardInfo(
-                GetMonCardId(&gParties[B_TRAINER_PLAYER][slot]));
-
-            if (benchInfo != NULL && benchInfo->pokemonPowerId != 0
-             && TcgPowerIsManuallyActivatable(benchInfo->pokemonPowerId)
-             && TcgPowerSlotAllowed(benchInfo->pokemonPowerId, slot))
-            {
-                TcgMessage_Show(B_WIN_ACTION_MENU, TCG_TEXT_ACTION_MENU_BENCH_POWER);
-                gActionSelectionCursor[battler] = 0;
-            }
-            else
-            {
-                TcgMessage_Show(B_WIN_ACTION_MENU, TCG_TEXT_ACTION_MENU_BENCH);
-                gActionSelectionCursor[battler] = 1;
-            }
+            TcgMessage_Show(B_WIN_ACTION_MENU, TCG_TEXT_ACTION_MENU_BENCH);
+            gActionSelectionCursor[battler] = 0;
         }
     }
     else
@@ -2301,6 +2295,9 @@ void HandleInputChooseMove(enum BattlerId battler)
     u32 canSelectTarget = 0;
     struct ChooseMoveStruct *moveInfo = (struct ChooseMoveStruct *)(&gBattleResources->bufferA[battler][4]);
 
+    if (TcgUi_IsSuspended() || TcgMessage_IsBusy())
+        return;
+
     if (JOY_HELD(DPAD_ANY) && gSaveBlock2Ptr->optionsButtonMode == OPTIONS_BUTTON_MODE_L_EQUALS_A)
         gPlayerDpadHoldFrames++;
     else
@@ -2328,13 +2325,6 @@ void HandleInputChooseMove(enum BattlerId battler)
                     puppetMaster = TRUE;
                 }
             }
-        }
-
-        // TCG Pocket Rule: only the player going first cannot attack on turn 1.
-        if (gBattleTurnCounter == 0 && gTcgBattleState.firstTurnFirstPlayer)
-        {
-            PlaySE(SE_FAILURE);
-            return;
         }
 
         // TCG Pocket Rule: Pokémon Power in Slot 1 cannot be used while Asleep, Paralyzed, or Confused
@@ -2367,7 +2357,7 @@ void HandleInputChooseMove(enum BattlerId battler)
                     }
 
                     PlaySE(SE_FAILURE);
-                    TcgMessage_Show(B_WIN_ACTION_PROMPT,
+                    TcgUi_ShowMessage(B_WIN_MSG,
                                     hasBench ? TCG_TEXT_CANNOT_RETREAT : TCG_TEXT_NO_BENCH);
                     return;
                 }
@@ -2384,6 +2374,22 @@ void HandleInputChooseMove(enum BattlerId battler)
             else if (move != MOVE_NONE)
             {
                 const struct TcgAttackCost *cost = NULL;
+
+                // TCG Pocket Rule: only the player going first cannot attack
+                // on turn 1. Powers and Retreat remain available.
+                if (gBattleTurnCounter == 0 && gTcgBattleState.firstTurnFirstPlayer)
+                {
+                    PlaySE(SE_FAILURE);
+                    TcgUi_ShowMessage(B_WIN_MSG, TCG_TEXT_TURN1_NO_ATTACK);
+                    return;
+                }
+
+                if (gBattleMons[battler].status1 & (STATUS1_SLEEP | STATUS1_PARALYSIS))
+                {
+                    PlaySE(SE_FAILURE);
+                    return;
+                }
+
                 if (puppetMaster)
                 {
                     if (slot == 0 && cardInfo->move1 != MOVE_NONE)
@@ -2643,7 +2649,7 @@ void HandleInputChooseMove(enum BattlerId battler)
                 gCategoryIconSpriteId = 0xFF;
             }
 
-            FillWindowPixelBuffer(B_WIN_MOVE_DESCRIPTION, PIXEL_FILL(0));
+            FillWindowPixelBuffer(B_WIN_MOVE_DESCRIPTION, BattleGetWindowFillValue(B_WIN_MOVE_DESCRIPTION));
             ClearStdWindowAndFrame(B_WIN_MOVE_DESCRIPTION, FALSE);
             CopyWindowToVram(B_WIN_MOVE_DESCRIPTION, COPYWIN_GFX);
             PlaySE(SE_SELECT);
@@ -3406,50 +3412,345 @@ static void PlayerHandleYesNoInput(enum BattlerId battler)
     }
 }
 
+static const struct TcgCardInfo *TcgPlayer_GetMoveInfo(u8 *costEnergySlot, bool8 *puppetMaster)
+{
+    u16 cardId = GetMonData(&gParties[B_TRAINER_PLAYER][0], MON_DATA_EXP);
+    const struct TcgCardInfo *info = GetTcgCardInfo(cardId);
+
+    *costEnergySlot = 0;
+    *puppetMaster = FALSE;
+
+    if (info != NULL && info->cardId == CARD_CLEFAIRY_DOLL)
+    {
+        s8 hypnoSlot = GetTcgPuppetMasterHypnoSlot(B_SIDE_PLAYER);
+
+        if (hypnoSlot >= 0)
+        {
+            const struct TcgCardInfo *hypno =
+                GetTcgCardInfo(GetMonCardId(&gParties[B_TRAINER_PLAYER][hypnoSlot]));
+
+            if (hypno != NULL)
+            {
+                *costEnergySlot = hypnoSlot;
+                *puppetMaster = TRUE;
+                return hypno;
+            }
+        }
+    }
+
+    return info;
+}
+
+static bool8 TcgPlayer_PowerUsableAtSlot(u8 slot)
+{
+    u16 cardId;
+    const struct TcgCardInfo *info;
+    enum BattlerId active;
+
+    if (slot >= PARTY_SIZE)
+        return FALSE;
+
+    cardId = GetMonCardId(&gParties[B_TRAINER_PLAYER][slot]);
+    info = GetTcgCardInfo(cardId);
+    if (info == NULL || info->pokemonPowerId == 0)
+        return FALSE;
+    if (!TcgPowerIsManuallyActivatable(info->pokemonPowerId)
+     || !TcgPowerSlotAllowed(info->pokemonPowerId, slot))
+        return FALSE;
+
+    if (gTcgBattleState.goopGasActive[B_SIDE_PLAYER]
+     || gTcgBattleState.goopGasActive[B_SIDE_OPPONENT])
+        return FALSE;
+
+    for (u8 b = 0; b < gBattlersCount; b++)
+    {
+        if (IsBattlerAlive(b) && GetMonCardId(GetBattlerMon(b)) == CARD_MUK)
+            return FALSE;
+    }
+
+    if (gTcgBattleState.powerUsedThisTurn[B_SIDE_PLAYER * PARTY_SIZE + slot])
+        return FALSE;
+
+    if (slot == 0)
+    {
+        active = GetBattlerAtPosition(B_POSITION_PLAYER_LEFT);
+        if ((gBattleMons[active].status1 & (STATUS1_SLEEP | STATUS1_PARALYSIS))
+         || gBattleMons[active].volatiles.confusionTimer > 0)
+            return FALSE;
+    }
+
+    return TRUE;
+}
+
+static bool8 TcgPlayer_RetreatUsable(enum BattlerId battler)
+{
+    if (!CanPlayerRetreatThisTurn())
+        return FALSE;
+    if (gBattleMons[battler].status1 & (STATUS1_SLEEP | STATUS1_PARALYSIS))
+        return FALSE;
+    if (gTcgBattleState.slotEnergyCount[B_SIDE_PLAYER][0] < GetTcgPlayerRetreatCost())
+        return FALSE;
+
+    for (u8 i = 1; i < MAX_FIELD_POKEMON; i++)
+    {
+        if (GetMonData(&gParties[B_TRAINER_PLAYER][i], MON_DATA_SPECIES) != SPECIES_NONE
+         && GetMonData(&gParties[B_TRAINER_PLAYER][i], MON_DATA_HP) > 0)
+            return TRUE;
+    }
+
+    return FALSE;
+}
+
+static bool8 TcgPlayer_AttackUsable(enum BattlerId battler, u8 slot,
+                                    const struct TcgCardInfo *info, u8 costEnergySlot)
+{
+    const struct TcgAttackCost *cost;
+
+    if (info == NULL)
+        return FALSE;
+    if (gBattleTurnCounter == 0 && gTcgBattleState.firstTurnFirstPlayer)
+        return FALSE;
+    if (gBattleMons[battler].status1 & (STATUS1_SLEEP | STATUS1_PARALYSIS))
+        return FALSE;
+
+    cost = GetTcgMoveCost(info, slot);
+    if (cost == NULL)
+        return FALSE;
+
+    return HasEnoughEnergyForAttack(B_SIDE_PLAYER, costEnergySlot, cost);
+}
+
+static enum Move TcgBenchMoveAt(const struct TcgCardInfo *info, u8 slot)
+{
+    if (info == NULL)
+        return MOVE_NONE;
+
+    if (info->pokemonPowerId != 0)
+    {
+        if (slot == 0)
+            return MOVE_HELPING_HAND;
+        if (slot == 1)
+            return info->move1 != MOVE_NONE ? info->move1 : MOVE_TACKLE;
+        if (slot == 2)
+            return info->move2;
+        return MOVE_RETREAT;
+    }
+
+    if (slot == 0)
+        return info->move1 != MOVE_NONE ? info->move1 : MOVE_TACKLE;
+    if (slot == 1)
+        return info->move2;
+    if (slot == 2)
+        return MOVE_NONE;
+    return MOVE_RETREAT;
+}
+
 static void MoveSelectionDisplayMoveNames(enum BattlerId battler)
 {
     s32 i;
     struct ChooseMoveStruct *moveInfo = (struct ChooseMoveStruct *)(&gBattleResources->bufferA[battler][4]);
-    u16 cardId = GetMonData(&gParties[B_TRAINER_PLAYER][0], MON_DATA_EXP);
-    const struct TcgCardInfo *info = GetTcgCardInfo(cardId);
+    bool8 bench = (sTcgBenchMoveSlot < PARTY_SIZE);
+    u8 benchSlot = sTcgBenchMoveSlot;
+    u8 costEnergySlot = 0;
+    bool8 puppetMaster = FALSE;
+    const struct TcgCardInfo *info = bench
+        ? GetTcgCardInfo(GetMonCardId(&gParties[B_TRAINER_PLAYER][benchSlot]))
+        : TcgPlayer_GetMoveInfo(&costEnergySlot, &puppetMaster);
+    u8 name[64];
     gNumberOfMovesToChoose = 0;
 
     for (i = 0; i < MAX_MON_MOVES; i++)
     {
+        enum Move move = bench ? TcgBenchMoveAt(info, i) : moveInfo->moves[i];
+        bool8 gray = FALSE;
+
         MoveSelectionDestroyCursorAt(i);
-        if (moveInfo->moves[i] == MOVE_NONE)
-        {
-            StringCopy(gDisplayedStringBattle, GetMoveName(MOVE_NONE));
-        }
-        else if (moveInfo->moves[i] == MOVE_RETREAT)
-        {
-            StringCopy(gDisplayedStringBattle, TCG_TEXT_RETREAT_LABEL);
-        }
+
+        if (move == MOVE_NONE)
+            StringCopy(name, GetMoveName(MOVE_NONE));
+        else if (move == MOVE_RETREAT)
+            StringCopy(name, TCG_TEXT_RETREAT_LABEL);
         else if (info != NULL)
         {
-            if (i == 0 && info->pokemonPowerId != 0 && info->powerName != NULL && info->powerName[0] != EOS)
+            if (!puppetMaster
+             && i == 0 && info->pokemonPowerId != 0 && info->powerName != NULL && info->powerName[0] != EOS)
+                StringCopy(name, info->powerName);
+            else if ((!puppetMaster && info->pokemonPowerId != 0 && i == 1)
+                  || (((!puppetMaster && info->pokemonPowerId == 0) || puppetMaster) && i == 0))
             {
-                u8 *ptr = gDisplayedStringBattle;
-                if (!TcgPowerIsManuallyActivatable(info->pokemonPowerId))
-                    ptr = StringCopy(ptr, COMPOUND_STRING("{COLOR LIGHT_GRAY}{SHADOW DARK_GRAY}"));
-                StringCopy(ptr, info->powerName);
+                if (info->move1Name != NULL && info->move1Name[0] != EOS)
+                    StringCopy(name, info->move1Name);
+                else
+                    StringCopy(name, GetMoveName(move));
             }
-            else if ((i == 0 || (i == 1 && info->pokemonPowerId == 0)) && info->move1Name != NULL && info->move1Name[0] != EOS)
-                StringCopy(gDisplayedStringBattle, info->move1Name);
-            else if (info->move2Name != NULL && info->move2Name[0] != EOS)
-                StringCopy(gDisplayedStringBattle, info->move2Name);
+            else if ((!puppetMaster && info->pokemonPowerId != 0 && i == 2)
+                  || (((!puppetMaster && info->pokemonPowerId == 0) || puppetMaster) && i == 1))
+            {
+                if (info->move2Name != NULL && info->move2Name[0] != EOS)
+                    StringCopy(name, info->move2Name);
+                else
+                    StringCopy(name, GetMoveName(move));
+            }
             else
-                StringCopy(gDisplayedStringBattle, GetMoveName(moveInfo->moves[i]));
+                StringCopy(name, GetMoveName(move));
         }
         else
         {
-            StringCopy(gDisplayedStringBattle, GetMoveName(moveInfo->moves[i]));
+            StringCopy(name, GetMoveName(move));
         }
+
+        if (bench)
+        {
+            // Bench Pokémon cannot use their normal attacks or Retreat. Only
+            // a manually activatable Power in slot 0 stays selectable.
+            if (i == 0 && info != NULL && info->pokemonPowerId != 0)
+                gray = !TcgPlayer_PowerUsableAtSlot(benchSlot);
+            else if (move != MOVE_NONE)
+                gray = TRUE;
+        }
+        else if (move == MOVE_RETREAT)
+        {
+            gray = !TcgPlayer_RetreatUsable(battler);
+        }
+        else if (!puppetMaster && i == 0 && info != NULL && info->pokemonPowerId != 0)
+        {
+            gray = !TcgPlayer_PowerUsableAtSlot(0);
+        }
+        else if (move != MOVE_NONE && move != MOVE_HELPING_HAND)
+        {
+            gray = !TcgPlayer_AttackUsable(battler, i, info, costEnergySlot);
+        }
+
+        if (gray)
+        {
+            u8 raw[64];
+            u8 *ptr;
+
+            StringCopy(raw, name);
+            ptr = StringCopy(gDisplayedStringBattle, COMPOUND_STRING("{COLOR LIGHT_GRAY}{SHADOW DARK_GRAY}"));
+            StringCopy(ptr, raw);
+        }
+        else
+        {
+            StringCopy(gDisplayedStringBattle, name);
+        }
+
         // Prints on windows B_WIN_MOVE_NAME_1, B_WIN_MOVE_NAME_2, B_WIN_MOVE_NAME_3, B_WIN_MOVE_NAME_4
         BattlePutTextOnWindow(gDisplayedStringBattle, i + B_WIN_MOVE_NAME_1);
-        if (moveInfo->moves[i] != MOVE_NONE)
+        if (move != MOVE_NONE)
             gNumberOfMovesToChoose++;
     }
+}
+
+static bool8 TcgBenchMoveVisible(u8 slot)
+{
+    const struct TcgCardInfo *info;
+    enum Move move;
+
+    if (sTcgBenchMoveSlot >= PARTY_SIZE || slot >= MAX_MON_MOVES)
+        return FALSE;
+
+    info = GetTcgCardInfo(GetMonCardId(&gParties[B_TRAINER_PLAYER][sTcgBenchMoveSlot]));
+    move = TcgBenchMoveAt(info, slot);
+    return move != MOVE_NONE;
+}
+
+static void TcgBenchMoveMenu_Close(enum BattlerId battler)
+{
+    u8 i;
+
+    for (i = 0; i < MAX_MON_MOVES; i++)
+        MoveSelectionDestroyCursorAt(i);
+
+    sTcgBenchMoveSlot = 0xFF;
+    gBattle_BG0_X = 0;
+    gBattle_BG0_Y = DISPLAY_HEIGHT;
+    InitPokemonActionSubMenu(battler);
+}
+
+static void TcgBenchMoveMenu_HandleInput(enum BattlerId battler)
+{
+    u8 cursor = gMoveSelectionCursor[battler];
+    u8 next = cursor;
+
+    if (TcgMessage_IsBusy())
+        return;
+
+    if (JOY_NEW(B_BUTTON))
+    {
+        PlaySE(SE_SELECT);
+        TcgBenchMoveMenu_Close(battler);
+        return;
+    }
+
+    if (JOY_NEW(DPAD_LEFT))
+    {
+        if (cursor == 3)
+            next = 0;
+        else if (cursor & 1)
+            next = cursor ^ 1;
+    }
+    else if (JOY_NEW(DPAD_RIGHT))
+    {
+        if (!(cursor & 1))
+            next = cursor ^ 1;
+        else if (cursor == 3)
+            next = 0;
+    }
+    else if (JOY_NEW(DPAD_UP | DPAD_DOWN))
+    {
+        next = cursor ^ 2;
+    }
+
+    if (next != cursor && !TcgBenchMoveVisible(next))
+    {
+        u8 fallback = next ^ 1;
+
+        if (TcgBenchMoveVisible(fallback))
+            next = fallback;
+        else
+            next = cursor;
+    }
+
+    if (next != cursor)
+    {
+        PlaySE(SE_SELECT);
+        MoveSelectionDestroyCursorAt(cursor);
+        gMoveSelectionCursor[battler] = next;
+        MoveSelectionCreateCursorAt(next, 0);
+        return;
+    }
+
+    if (JOY_NEW(A_BUTTON))
+    {
+        if (cursor == 0 && TcgPlayer_PowerUsableAtSlot(sTcgBenchMoveSlot))
+        {
+            PlaySE(SE_SELECT);
+            TcgPlayer_TryUsePower(battler, sTcgBenchMoveSlot);
+        }
+        else
+        {
+            PlaySE(SE_FAILURE);
+        }
+    }
+}
+
+static void TcgBenchMoveMenu_Open(enum BattlerId battler, u8 slot)
+{
+    sTcgBenchMoveSlot = slot;
+    gMoveSelectionCursor[battler] = 0;
+    gBattle_BG0_X = 0;
+    gBattle_BG0_Y = DISPLAY_HEIGHT * 2;
+
+    MoveSelectionDisplayMoveNames(battler);
+    MoveSelectionCreateCursorAt(0, 0);
+
+    BattlePutTextOnWindow(COMPOUND_STRING(""), B_WIN_PP);
+    BattlePutTextOnWindow(COMPOUND_STRING(""), B_WIN_PP_REMAINING);
+    BattlePutTextOnWindow(COMPOUND_STRING(""), B_WIN_MOVE_TYPE);
+    BattlePutTextOnWindow(COMPOUND_STRING(""), B_WIN_MOVE_DESCRIPTION);
+
+    gBattlerControllerFuncs[battler] = TcgBenchMoveMenu_HandleInput;
 }
 
 static const u8 sText_Free[] = _("FREE");
@@ -4258,6 +4559,7 @@ void PlayerHandleChooseMove(enum BattlerId battler)
     {
         struct ChooseMoveStruct *moveInfo = (struct ChooseMoveStruct *)(&gBattleResources->bufferA[battler][4]);
 
+        sTcgBenchMoveSlot = 0xFF;
         InitMoveSelectionsVarsAndStrings(battler);
         gBattleStruct->gimmick.playerSelect = FALSE;
         TryToAddMoveInfoWindow();

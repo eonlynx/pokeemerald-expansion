@@ -1704,6 +1704,8 @@ comparison matrix used by future maintenance.
 | Energy Zone | Energy cards/attachments from deck | No Energy cards; one generated Energy per turn from deck energy types | Sí (Pocket rule) | - |
 | Energy attachment | Attach to a Pokémon; one per turn | One generated Energy to Active or Bench; player manual, AI scored | Sí | - |
 | First turn | Reference first player can attack | First player cannot attack and gets no Energy; second player is normal | Sí (Pocket rule) | - |
+| Turn 1 action matrix | Reference first-player restrictions | First side may draw, play Basics, use Items/Powers and retreat; cannot evolve, play Supporters, attach Energy or attack. Second side may do everything except evolve; Supporters limited to one. | Sí (Pocket rule) | - |
+| Attack / turn end | Attack consumes the turn | Player and AI emit the attack action and complete; `HandleEndTurnOrder()` runs Pokémon Checkup, `TcgTurn_End()` and returns control to the other side; no main-menu return after attacking | Sí | - |
 | Setup order / Turn 1 | Reference sets both Actives before the first turn | Coin flip decides: player-first keeps the rival trainer/Active hidden until the player presses END TURN; rival-first plays its whole Turn 1 before the player chooses an Active | Sí (project flow spec) | - |
 | Opening hand | 7 cards / active setup | 5 cards, guaranteed Basic, player chooses Active through HAND | Sí (Pocket rule) | - |
 | Opening reveal | Reference intro sequence | Trainer backsprite; player-first keeps the rival trainer on screen until END TURN; rival-first reveals and plays Turn 1 before the player's Active choice | Sí (project UI spec) | - |
@@ -2971,3 +2973,100 @@ Verificación de esta fase:
   Entrenador, aviso al pulsar `A`/`B` en banca, y las dos secuencias de moneda.
 
 Commit: single Fase C2 commit on `tcg`.
+
+### 12.6 Repaso Fase B, matriz del Turno 1 y cierre Fase D
+
+#### Repaso Fase B - borde negro de las ventanas
+
+Causa encontrada: `TcgMessage_RestorePalette()` recargaba
+`gBattleTextboxPalette` con `2 * PLTT_SIZE_4BPP`, escribiendo las paletas BG 0
+**y 1**. `LoadBattleMenuWindowGfx()` usa la paleta 1 para el marco de ventana
+elegido por el jugador (`LoadUserWindowBorderGfx`). Cada mensaje pisaba esa
+paleta con la segunda mitad de la paleta del textbox y el marco se dibujaba
+negro hasta la siguiente recarga completa del campo.
+
+Corrección:
+
+- `src/tcg_message.c`: `TcgMessage_RestorePalette()` carga solo la paleta 0 para
+  `B_WIN_MSG` / `B_WIN_ACTION_PROMPT` y vuelve a cargar explícitamente la paleta
+  del marco activo desde `GetWindowFrameTilesPal(...)->pal` en BG palette 1.
+- Se mantiene `BattleGetWindowFillValue()` para limpiar el interior de cada
+  ventana con su fill real (`0xF` mensajes/prompt, `0xE` menús/movimientos).
+  También se sustituyó el `PIXEL_FILL(0)` del cierre del submenú de descripción
+  de movimiento por el fill real de `B_WIN_MOVE_DESCRIPTION`.
+- El fix cubre entrar/salir de menús, mensajes de Trainer/Power y el retorno
+  desde HAND/DECK/SUMMARY, no solo el primer frame del combate.
+
+#### Matriz de acciones del Turno 1
+
+Auditoría del código y ajustes:
+
+| Acción | Primer jugador | Segundo jugador | Implementación |
+|:--|:--|:--|:--|
+| Robar | Sí | Sí | `TcgTurn_Begin()` dibuja en cada turno |
+| Básicos a banca | Sí | Sí | `TcgField_PlayBasic()` sin gate de turno |
+| Evolucionar | No | No | `CanMonEvolveThisTurn()` bloquea `gBattleTurnCounter <= 1` (un turno por lado) |
+| Items | Sí | Sí | `TcgTrainerRules_CanUse()` sin gate de turno para Items |
+| Supporters | No | Sí (máx. 1) | Nuevo `TcgTrainerRules_IsFirstTurnSupporterBlock()` |
+| Energía | No | Sí | `GenerateTurnEnergy()` omite solo al primer jugador |
+| Powers | Sí | Sí | `TcgPlayer_TryUsePower()` solo exige reglas de estado/uso |
+| Retirar | Sí | Sí | `CanPlayerRetreatThisTurn()` no bloquea por Turno 1 |
+| Atacar | No | Sí | `HandleInputChooseMove()` y `OpponentHandleChooseMove()` |
+
+El bloqueo de Supporter del primer jugador se aplica a ambos lados: si empieza
+el rival, la IA tampoco puede usarlo durante su Turno 1. En la mano del jugador
+se muestra `TCG_TEXT_TURN1_NO_SUPPORTER` en lugar del genérico “cannot be used”.
+Los Items no se ven afectados.
+
+#### Fin de turno tras atacar
+
+Confirmado en código:
+
+- El jugador emite `B_ACTION_USE_MOVE` desde `HandleInputChooseMove()` y llama
+  a `BtlController_Complete()`; no vuelve a `PlayerHandleChooseAction`.
+- La IA emite su acción de ataque y completa el controlador de la misma forma.
+- `HandleEndTurnOrder()` ejecuta `RunPokemonCheckup()`, incrementa
+  `gBattleTurnCounter` y llama a `TcgTurn_End()`, que cede el turno al otro
+  lado. El motor no reabre el menú principal después del ataque.
+
+#### Fase D - FIGHT en banca y movimientos en gris
+
+Implementado:
+
+- `src/battle_controller_player.c`:
+  - La banca usa siempre el submenú `FIGHT / ENERGY / SUMMARY / DONE`.
+  - `FIGHT` en banca abre un selector de movimientos propio con los mismos
+    cuatro huecos visuales. Los ataques normales y Retreat se muestran en gris;
+    solo el Power manual de slot 0 puede quedar activo.
+  - `A` sobre un ataque/Retreat gris de banca reproduce `SE_FAILURE`.
+  - `A` sobre un Power usable ejecuta `TcgPlayer_TryUsePower()`.
+  - En el Active, los ataques sin energía suficiente, bloqueados por
+    Sueño/Parálisis, o bloqueados por ser el Turno 1 del primer jugador se
+    muestran en gris. `A` sobre ellos reproduce `SE_FAILURE`.
+  - Retreat se pinta en gris si no hay banca, coste o si está bloqueado.
+  - Los Powers se pintan en gris si no son manuales, están usados, bloqueados
+    por Goop Gas/Toxic Gas o por estado del Active.
+  - El bloqueo de ataque por Turno 1 se movió del inicio del handler al branch
+    de ataque: así Powers y Retreat siguen disponibles en el Turno 1.
+- `src/tcg_trainer_rules.c` / `include/tcg_trainer_rules.h`:
+  - Helper de bloqueo de Supporter del primer jugador y uso en `CanUse()`.
+- `src/party_menu.c`:
+  - Mensaje explícito al intentar usar un Supporter bloqueado en el Turno 1.
+- `include/tcg_battle_text.h`:
+  - `TCG_TEXT_TURN1_NO_SUPPORTER` y textos de menú de banca con `FIGHT`.
+
+Verificación de esta fase:
+
+- `-fsyntax-only` sobre `battle_controller_player.c`, `tcg_message.c`,
+  `tcg_trainer_rules.c`, `party_menu.c`, `battle_main.c`,
+  `battle_controller_opponent.c`, `reshow_battle_screen.c`, `tcg_bench_ui.c` y
+  `tcg.c`: **PASS** con stub de IDE y `-fno-short-enums`.
+- `git diff --check`: **PASS**.
+- `make firered -j12`: **EXIT 0**, ROM 25,242,272 B (EWRAM 244,640 B,
+  IWRAM 28,584 B, ROM 75.23%). Solo queda el warning de linker del segmento RWX
+  preexistente.
+- Checklist manual mGBA pendiente: marcos de ventana sin negro tras mensajes,
+  Supporters bloqueados en el Turno 1 del primer jugador, ataque cediendo turno
+  y menús FIGHT/grises en Active y Banca.
+
+Commit: single Fase B-repaso + Turno 1 + Fase D commit on `tcg`.
