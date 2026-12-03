@@ -100,11 +100,12 @@ void TcgMessage_HideActionWindows(void)
     ClearWindowTilemap(B_WIN_ACTION_MENU);
     CopyWindowToVram(B_WIN_ACTION_MENU, COPYWIN_FULL);
 
-    // Immediately put the message window back over the area the action menu
-    // occupied. The queued opponent message may not print for several frames;
-    // until then this prevents the stale menu from covering the text.
-    PutWindowTilemap(B_WIN_MSG);
-    CopyWindowToVram(B_WIN_MSG, COPYWIN_FULL);
+    // Immediately draw an empty message box over the area the action menu
+    // occupied. Restore its palette and fill its pixel buffer first; just
+    // re-putting the tilemap showed an uninitialised black box. The queued
+    // opponent message then prints into this same window.
+    TcgMessage_RestorePalette(B_WIN_MSG);
+    BattlePutTextOnWindow(COMPOUND_STRING(""), B_WIN_MSG);
 }
 
 void TcgMessage_Show(u8 windowId, const u8 *text)
