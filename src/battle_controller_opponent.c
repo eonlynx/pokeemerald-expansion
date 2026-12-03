@@ -1362,6 +1362,12 @@ static void Task_TcgOpponentFieldAction(u8 taskId)
     u8 slot = data[4];
     u8 line[64];
 
+    // Let any previous queued message (for example a Trainer result) finish
+    // before executing and printing this field action; otherwise the field
+    // message is immediately overwritten by the older queue entry.
+    if (TcgMessage_IsBusy())
+        return;
+
     switch (data[0])
     {
     case 0:
