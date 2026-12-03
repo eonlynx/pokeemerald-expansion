@@ -1479,7 +1479,7 @@ static void Task_TcgOpponentFieldAction(u8 taskId)
                     StringCopy(line + StringLength(line), COMPOUND_STRING("!"));
                     break;
                 }
-                TcgMessage_Queue(B_WIN_MSG, line, 60);
+                TcgMessage_Show(B_WIN_MSG, line);
                 data[5] = 1;
                 data[0] = 1;
             }
@@ -1510,7 +1510,7 @@ static void Task_TcgOpponentFieldAction(u8 taskId)
                 if (powerInfo != NULL && powerInfo->powerName != NULL)
                     StringCopy(line + StringLength(line), powerInfo->powerName);
                 StringCopy(line + StringLength(line), COMPOUND_STRING("!"));
-                TcgMessage_Queue(B_WIN_MSG, line, 60);
+                TcgMessage_Show(B_WIN_MSG, line);
                 data[5] = 1;
                 data[0] = 1;
             }
