@@ -2211,8 +2211,8 @@ exact indices are set in the private palette, restoring the old arrow without
 black bars. The same palette is used by every TCG action submenu, including
 FIGHT/ENERGY/SUMMARY/DONE and the variants with only SUMMARY/DONE. Pressing
 END TURN now follows the same path as using a move: it destroys the action
-cursor (`ActionSelectionDestroyCursorAt`), hides the bench selection and
-completes the controller. The earlier manual `TcgMessage_HideActionWindows`
+cursor (`ActionSelectionDestroyCursorAt`), hides the bench selection, immediately shows
+`<player name> ended the turn!` in `B_WIN_MSG`, and completes the controller. The earlier manual `TcgMessage_HideActionWindows`
 experiments were removed because clearing/re-putting the windows produced black
 boxes instead of revealing the message. Opponent field-play and Power result
 messages use `TcgMessage_Show()` immediately instead of the queue, and the
@@ -2241,7 +2241,7 @@ Final build after this hotfix:
 - `pokefirered.gba` = 33,554,432 bytes
 - EWRAM: 244,544 B / 256 KiB (93.29%)
 - IWRAM: 28,584 B / 32 KiB (87.23%)
-- ROM: 25,236,736 B / 32 MiB (75.21%)
+- ROM: 25,236,768 B / 32 MiB (75.21%)
 
 Commit: `8ceac5c8f5` (base hotfix), `95bc59b5d6` (icon/HP layout),
 `e86e5901cf` (sprite cursor and bench alignment), `807ecf1889` (HP label
@@ -2274,6 +2274,8 @@ submenus), `3fc16fbce5` (END TURN hides the action prompt/menu windows
 immediately), `53b7f38612` (all player/opponent paths hide the tilemaps instead
 of re-putting the menu window), `a28a717234` and `a2f9c65b88` (superseded window-hide/empty-box experiments),
 `2b3c3dbe2e` (END TURN follows the move-selection cursor-close path),
+`31cce1069e` (`<player> ended the turn!` message shown immediately on END
+TURN),
 `afdced62e0` (opponent field-play/Power messages shown immediately),
 `68aebc7c51` (field-action task waits for queued messages before executing).
 
