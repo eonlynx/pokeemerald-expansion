@@ -3070,3 +3070,299 @@ Verificación de esta fase:
   y menús FIGHT/grises en Active y Banca.
 
 Commit: single Fase B-repaso + Turno 1 + Fase D commit on `tcg`.
+
+---
+
+## 13. Fase E2 - Auditoría de los 8 fallos de campo y combate
+
+Estado: **auditoría completada; código sin modificar en esta fase**. El objetivo
+es fijar causas raíz, alcance e impacto antes de abrir las fases de corrección.
+
+### 13.1 Punto 1 - El primer y segundo ataque muestran el mismo nombre
+
+Síntoma: Magmar `L14` muestra `Fire Punch` en ambos huecos aunque sus datos son
+`Fire Punch` + `Smog`. El patrón se repite en otros Pokémon sin Power.
+
+Causas encontradas:
+
+1. **Bug histórico de mapeo en `MoveSelectionDisplayMoveNames()`.** La versión
+   anterior de la condición trataba `i == 1` como si fuera el primer ataque
+   cuando la carta no tenía Power:
+
+   ```c
+   (i == 0 || (i == 1 && info->pokemonPowerId == 0)) && info->move1Name
+   ```
+
+   Por tanto, para una carta sin Power, `i == 0` e `i == 1` leían
+   `move1Name`; el segundo hueco nunca llegaba a `move2Name`. Los Pokémon con
+   Power no caían en esa rama porque su Power ocupa el slot 0 y sus ataques
+   empiezan en el slot 1.
+
+2. **Segundo candidato si el fallo persiste con el árbol actual:** la selección
+   de `info` depende del hack `MON_DATA_EXP` usado para guardar el `cardId`
+   (`GetMonCardId()`). Si el `cardId` del Active se pierde o se lee de otro
+   slot tras un reshow/menú, `info` queda `NULL` y el nombre cae a
+   `GetMoveName(moveInfo->moves[i])`; si `gBattleMons[battler].moves[1]`
+   también estuviera mal inicializado, ambos slots mostrarían el mismo ataque.
+
+3. Los nombres de **Pokémon Power** usan una rama separada (`i == 0 &&
+   pokemonPowerId != 0`), por lo que el bug de duplicado descrito es propio de
+   ataques sin Power. No obstante, hay que verificar que el Power tampoco se
+   solape con `move1Name` en cartas con Power.
+
+Plan de corrección E2.1:
+
+- Reproducir con instrumentación de un frame: imprimir en el log
+  `cardId`, `info->move1Name`, `info->move2Name`, `moveInfo->moves[0]`,
+  `moveInfo->moves[1]` y `pokemonPowerId` al abrir FIGHT.
+- Mantener el mapeo explícito:
+  - carta sin Power: slot 0 -> `move1Name`, slot 1 -> `move2Name`;
+  - carta con Power: slot 0 -> `powerName`, slot 1 -> `move1Name`, slot 2 ->
+    `move2Name`.
+- Verificar `CreateTempMonFromCardId()` (`tcg_mon.c`) y `PokemonToBattleMon()`
+  (`pokemon.c`) para confirmar que `m1/m2` no comparten el mismo valor.
+- Añadir una comprobación de regresión con Magmar L14 y con un Pokémon con
+  Power (por ejemplo Gengar) antes de cerrar.
+
+### 13.2 Punto 2 - Retreat rival deja el sprite invisible o muestra el anterior
+
+Síntoma: el rival cambia Wartortle -> Dewgong; el campo queda vacío. Al abrir
+y cerrar un menú aparece el sprite de Wartortle aunque el nombre/healthbox ya
+es Dewgong.
+
+Flujo actual:
+
+- `TcgForceSwitchSide()` (`tcg.c`) intercambia `gParties[side][0]` y
+  `gParties[side][benchSlot]`, cambia energías y llama a
+  `TcgField_SyncAllFromParty()`.
+- `TcgField_CompleteSwitch()` llama a `TcgBattlerVisual_Refresh(side,
+  TCG_VISUAL_SWITCH)` (`tcg_visual.c`).
+- `TcgBattlerVisual_Refresh()` hace `SyncBattlerStructFromPartyMon()`,
+  `BattleLoadMonSpriteGfx(GetBattlerMon(battler))`, fuerza `invisible = FALSE`,
+  resetea `x2/y2` y encola `B_ANIM_SMOKEBALL_ESCAPE`.
+- El reshow reconstruye el sprite desde `GetBattlerMon()` y vuelve a cargar
+  gráficos en `reshow_battle_screen.c`.
+
+Puntos sospechosos:
+
+1. **El swap no es completo a nivel de estado TCG.** `TcgForceSwitchSide()` no
+   intercambia `fieldCardStack`, `fieldCardDepth`, `turnMonPlaced` ni
+   `turnMonEvolved`; `TcgReturnSlotToHand()` sí lo hace para el Active. Eso
+   deja metadatos de la carta/stack en el slot equivocado y puede hacer que
+   efectos/healthbox y sprite discrepen.
+2. **El refresco visual no es un send-out completo.** `TcgBattlerVisual_Refresh`
+   carga gráficos sobre el sprite existente y encola una animación de humo,
+   pero no destruye/recrea el sprite ni garantiza que el frame de la nueva
+   especie haya quedado en el buffer que usa `gSprites[gBattlerSpriteIds]`.
+3. **El reshow puede reconstruir el sprite con `gBattlerPartyIndexes` o
+   `gMonSpritesGfxPtr` en un estado intermedio.** `BattleLoadMonSpriteGfx()`
+   carga en `gMonSpritesGfxPtr->spritesGfx[position]`, pero si el sprite
+   conserva un `images`/frame antiguo o el buffer se recicló al abrir el menú,
+   el resultado es el sprite anterior.
+4. `B_ANIM_SMOKEBALL_ESCAPE` se encola después de forzar visibilidad; si la
+   animación deja el sprite oculto, el campo queda en blanco hasta el reshow.
+
+Plan de corrección E2.2:
+
+- Unificar el swap en un helper que actualice party, energías, stack, turn
+  metadata, `gBattleMons` y `gBattlerPartyIndexes` de forma atómica.
+- Separar “switch de datos” de “send-out visual”: destruir/ocultar el sprite
+  anterior solo durante una transición controlada y recrear/cargar el sprite
+  con la especie actual.
+- Revisar `BattleLoadMonSpriteGfx()` frente a `SetMultiuseSpriteTemplateToPokemon()`
+  y el template vivo; si es necesario, recrear el sprite con
+  `SetMultiuseSpriteTemplateToPokemon(species, position)` en el switch.
+- Cambiar la animación de switch por una secuencia con callback que garantice
+  `invisible = FALSE` y `x2 = y2 = 0` al terminar.
+- Verificar explícitamente: switch rival directo, switch tras abrir HAND/DECK,
+  switch del jugador, Gust of Wind y retirada normal.
+
+### 13.3 Punto 3 - Un Pokémon Power no debe terminar el turno
+
+Auditoría de caminos:
+
+- `HandleInputChooseMove()` llama a `TcgPlayer_TryUsePower()` y retorna sin
+  emitir `B_ACTION_USE_MOVE` ni completar el controlador de acción.
+- `Task_TcgPlayerPowerAnimation()` termina con
+  `TcgFlow_ReturnToMainMenu()`; no llama a `TcgTurn_End()`.
+- La banca, a través del nuevo menú FIGHT de Fase D, también llama a
+  `TcgPlayer_TryUsePower()` y retorna.
+- La IA ejecuta `OPP_FIELD_POWER` en `Task_TcgOpponentFieldAction`, ejecuta el
+  Power y vuelve a `TcgOpponent_ContinueTurn()`; no llama a
+  `TcgOpponent_FinishTurn()`.
+
+Conclusión provisional: el diseño actual **no** termina el turno al usar un
+Power. El plan E2.3 es añadir una comprobación de regresión explícita para
+Active y Banca, y revisar que ninguna ruta de Power termine emitiendo
+`B_ACTION_NOTHING_FAINTED` o `B_ACTION_USE_MOVE`. Solo los ataques reales (y
+`END TURN` / Computer Error) deben llegar a `TcgTurn_End()`.
+
+### 13.4 Punto 4 - Errores silenciosos y mensajes genéricos
+
+Hallazgos:
+
+1. **Evolución:** el selector actual tiene mensajes para `FIRST_TURN`,
+   `SAME_TURN`, `ALREADY_EVOLVED`, `POWER_BLOCKED`, `NO_MATCH` y
+   `CANNOT_EVOLVE_TARGET`, pero hay que verificar que la llamada a
+   `TcgFieldSelection_ShowMessage()` no quede bloqueada por
+   `TcgMessage_IsBusy()` o por el scroll de BG0. Si el jugador solo oye
+   `SE_FAILURE`, el texto no está llegando al printer.
+2. **Powers:** `TcgPlayer_TryUsePower()` tiene varias salidas con
+   `PlaySE(SE_FAILURE)` sin texto: estado del Active, Power ya usado, Goop Gas,
+   `ExecutePokemonPower()` sin efecto y objetivo inválido. Son candidatos a
+   mensajes específicos.
+3. **Ataques grises:** por requisito de Fase D, `A` sobre un ataque gris debe
+   sonar `SE_FAILURE` sin texto; esto es intencional, no un error silencioso.
+4. **Trainer Cards:** el partido usa un mensaje genérico
+   `This card cannot be used right now!` cuando `TcgTrainerRules_CanUse()`
+   devuelve false. `CanUse()` colapsa:
+   - Supporter ya usado en el turno;
+   - Supporter bloqueado por Turno 1;
+   - Hay Fever de Dark Vileplume;
+   - falta de objetivo;
+   - Potion/Super Potion sin daño o sin energía;
+   - Full Heal sin estado;
+   - banca llena;
+   - otras condiciones por carta.
+
+Plan de corrección E2.4:
+
+- Añadir un helper `TcgFieldSelection_ShowFailure()` y usarlo en todos los
+  `SE_FAILURE` de campo que no sean el gris intencional.
+- Añadir un enum/helper de motivo de fallo de Trainer
+  (`TcgTrainerRules_GetFailureReason(cardId, side)`) con mensajes:
+  - `"You can only play one Supporter per turn!"`
+  - `"You cannot use a Supporter on the first turn!"` (ya existe)
+  - `"This card cannot be used right now!"` solo como último recurso.
+  - Mensajes por carta para Potion, Super Potion, Full Heal, Switch, Gust of
+    Wind, etc.
+- Hacer que `party_menu.c` y `Tcg_TrainerCannotBeUsed()` usen el motivo
+  específico en lugar del texto genérico.
+- Auditar las salidas de `TcgPlayer_TryUsePower()` para que cada `return
+  FALSE` tenga texto salvo los casos de input inválido de Fase D.
+
+### 13.5 Punto 5 - Animación del Entrenador al colocar el Active inicial
+
+Causa probable: el selector de setup hace parpadear el sprite del Entrenador
+(`Tcg_SetTrainerSpriteInvisible`). Si el jugador confirma con `A` mientras el
+sprite está en el frame invisible, el selector sale del modo setup y el sprite
+queda `invisible = TRUE`. Después, el intro intenta ejecutar
+`BtlController_EmitIntroTrainerBallThrow` sobre
+`gBattleStruct->trainerSlideSpriteIds[B_BATTLER_0]`, pero el sprite está oculto,
+por lo que el Entrenador “desaparece” y no se ve el lanzamiento.
+
+Plan E2.5:
+
+- En el camino de éxito de `SETUP_ACTIVE`, restaurar explícitamente
+  `Tcg_SetTrainerSpriteInvisible(B_BATTLER_0, FALSE)` antes de devolver el
+  control al intro.
+- Verificar que `gBattleStruct->trainerSlideSpriteIds[B_BATTLER_0]` sigue vivo
+  y que el estado posterior es `PRINT_PLAYER_SEND_OUT_TEXT`; si no, emitir
+  `BtlController_EmitIntroTrainerBallThrow` desde el propio flujo de setup.
+- No tocar el blink durante la fase de selección; solo garantizar visibilidad
+  al confirmar.
+
+### 13.6 Punto 6 - “{Player} ended the turn!” pierde el nombre
+
+El texto se construye en un buffer local `line[64]`:
+
+```c
+u8 *ptr = StringCopy(line, gSaveBlock2Ptr->playerName);
+ptr = StringCopy(ptr, " ended\nthe turn!");
+TcgUi_ShowMessage(B_WIN_MSG, line);
+```
+
+`TcgUi_ShowMessage()` copia el texto a la cola (`TcgMessage_Copy()`) cuando el
+task de mensajes está disponible; en el fallback directo,
+`BattlePutTextOnWindow()` copia B_WIN_MSG a `sBattleTextCopy[0]`. En teoría no
+debería perderse el nombre. Las hipótesis a comprobar son:
+
+- que el mensaje de END TURN se solape con otro `TcgUi_Begin/End` (por ejemplo
+  el banner del rival) y se limpie `B_WIN_MSG` a mitad del printer;
+- que `gBattle_BG0_Y` cambie durante la impresión y recorte la primera línea;
+- que una ruta escriba de nuevo en `B_WIN_MSG` con un buffer compartido.
+
+Plan E2.6:
+
+- Reproducir con logs de `sTcgUiMessageWindow`, `sTcgMessageCount`,
+  `gBattle_BG0_Y` y el `printerTemplate.currentChar` en cada frame.
+- Guardar el texto final en un buffer estático de EWRAM propiedad del flujo de
+  END TURN, no en stack.
+- Asegurar que no se inicia otro `TcgUi_Begin`/`TcgUi_End` hasta que el printer
+  de END TURN termine, y que `gBattle_BG0_Y` permanece en 0 durante la
+  impresión.
+- Añadir un test manual con nombres de 7 caracteres y nombres con género.
+
+### 13.7 Punto 7 - Flechas sobre Pokémon Activos
+
+El código actual de `TcgFieldSelection_RefreshCursor()` hace:
+
+- slots 1..3: `TcgBenchUi_SetSelection()` (flecha);
+- slot 0: `TcgBenchUi_ShowActionCursor()` sobre la healthbox del Active.
+
+Eso contradice el requisito. El blink de Active ya existe en
+`Task_HandleFieldSelection()` (`Tcg_SetBattlerSpriteInvisible` para el battler
+y `Tcg_SetTrainerSpriteInvisible` para el Entrenador en setup), pero la flecha
+se superpone.
+
+Plan E2.7:
+
+- En `TcgFieldSelection_RefreshCursor()`, para `slot == 0`, ocultar siempre
+  `TcgBenchUi` y no llamar a `ShowActionCursor()`.
+- Mantener el blink del sprite del battler/Entrenador y, si se desea, el blink
+  de la healthbox del Active.
+- Reservar `TcgBenchUi_ShowActionCursor()` y las flechas para los slots 1..3.
+- Aplicar el mismo comportamiento a `PLAY`, objetivos de Trainer, evolución y
+  setup; no solo al setup.
+
+### 13.8 Punto 8 - Caracteres extraños en Ability de Summary
+
+El flujo relevante es:
+
+- `PrintMonAbilityName()` y `PrintMonAbilityDescription()` escriben ambos en
+  `PSS_DATA_WINDOW_INFO_ABILITY`.
+- `ClearSummaryInfoWindow()` hace `FillWindowPixelBuffer(windowId,
+  PIXEL_FILL(0))`, `CopyWindowToVram(windowId, COPYWIN_FULL)` y espera DMA.
+- `Task_PrintInfoPage()` limpia la ventana de Ability antes del nombre, pero
+  **no necesariamente antes de la descripción**; además
+  `PrintTextOnWindowToFit()` no garantiza borrar el resto de la línea si el
+  texto nuevo es más corto que el anterior.
+
+Hipótesis:
+
+1. Quedan glifos de la Ability/descripción anterior en la ventana porque la
+   descripción se imprime sin un clear previo.
+2. El buffer de texto o el `EOS` de `gAbilitiesInfo[ability].description` no
+   está limitado al ancho de 18 tiles y `PrintTextOnWindowToFit()` deja
+   caracteres fuera de la ventana.
+3. Otro callback de Summary vuelve a escribir en la ventana de Ability después
+   de `ClearSummaryInfoWindow()`.
+
+Plan E2.8:
+
+- Limpiar la ventana de Ability antes del nombre **y** antes de la descripción.
+- Usar el fill real de la ventana de Summary (`PIXEL_FILL(0)` si la ventana es
+  transparente, o el fill de la plantilla) y copiar tilemap/VRAM de forma
+  determinista.
+- Limitar la descripción al ancho/alto real de la ventana con
+  `PrintTextOnWindowToFit` y garantizar `EOS`.
+- Revisar si `PrintMonAbilityDescription()` debe usar `powerDescription` para
+  cartas TCG y no la Ability vanilla de la especie.
+- Añadir regresión visual: cambiar entre dos cartas con Ability de distinta
+  longitud y volver a la primera.
+
+### 13.9 Fases de corrección propuestas
+
+| Fase | Contenido | Verificación |
+|:--|:--|:--|
+| E2.1 | Nombres de ataque/Power | syntax-only + caso Magmar L14/Power |
+| E2.2 | Switch/retreat visual y estado atómico | syntax-only + mGBA rival/player/menu |
+| E2.3 | Power no termina turno | syntax-only + mGBA Active/Banca |
+| E2.4 | Mensajes específicos y barrido de `SE_FAILURE` | syntax-only + mGBA |
+| E2.5 | Ball throw del setup | syntax-only + mGBA |
+| E2.6 | END TURN string | syntax-only + mGBA |
+| E2.7 | Sin flechas en Activos | syntax-only + mGBA |
+| E2.8 | Ability de Summary | syntax-only + mGBA |
+
+No se ejecutará `make firered` hasta la validación final autorizada. En cada
+fase se actualizará esta sección con causa confirmada, cambio y verificación.
