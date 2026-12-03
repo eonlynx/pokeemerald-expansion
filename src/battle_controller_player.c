@@ -1399,8 +1399,10 @@ static void TcgPlayer_ShowFullScreenMessage(enum BattlerId battler, const u8 *te
 
     // Informative/error notices own the whole message box; never leave the
     // action menu visible on the right while they are being read.
-    BattlePutTextOnWindow(COMPOUND_STRING(""), B_WIN_ACTION_PROMPT);
-    BattlePutTextOnWindow(COMPOUND_STRING(""), B_WIN_ACTION_MENU);
+    ClearWindowTilemap(B_WIN_ACTION_PROMPT);
+    CopyWindowToVram(B_WIN_ACTION_PROMPT, COPYWIN_MAP);
+    ClearWindowTilemap(B_WIN_ACTION_MENU);
+    CopyWindowToVram(B_WIN_ACTION_MENU, COPYWIN_MAP);
     TcgUi_ShowMessage(B_WIN_MSG, text);
     gBattlerControllerFuncs[battler] = TcgPlayer_FullScreenMessageWait;
 }
@@ -1440,11 +1442,13 @@ static void TcgFieldSelection_ShowStaticPrompt(void)
         return;
 
     // The field prompt lives in the left half of the bottom bar and must stay
-    // visible while the player moves the target cursor.
+    // visible while the player moves the target cursor. Remove the right-hand
+    // menu tilemap completely; filling it white would leave an empty box.
     gBattle_BG0_X = 0;
     gBattle_BG0_Y = DISPLAY_HEIGHT;
     TcgMessage_PrepareWindow(B_WIN_ACTION_PROMPT);
-    BattlePutTextOnWindow(COMPOUND_STRING(""), B_WIN_ACTION_MENU);
+    ClearWindowTilemap(B_WIN_ACTION_MENU);
+    CopyWindowToVram(B_WIN_ACTION_MENU, COPYWIN_MAP);
     BattlePutTextOnWindow(sTcgFieldPrompt, B_WIN_ACTION_PROMPT);
 }
 
@@ -2210,6 +2214,8 @@ static void TcgPlayer_ShowEndTurnConfirm(enum BattlerId battler)
     gBattle_BG0_Y = 0;
     TcgMessage_PrepareWindow(B_WIN_YESNO);
     TcgCursor_LoadPalette();
+    ClearWindowTilemap(B_WIN_ACTION_MENU);
+    CopyWindowToVram(B_WIN_ACTION_MENU, COPYWIN_MAP);
     TcgMessage_Show(B_WIN_MSG, TCG_TEXT_END_TURN_CONFIRM);
 
     HandleBattleWindow(YESNOBOX_X_Y, 0);

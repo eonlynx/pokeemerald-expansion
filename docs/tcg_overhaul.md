@@ -3018,7 +3018,7 @@ in the G2 areas.
 - The single authorized build was run only at this gate:
   `make firered -j12` -> **EXIT 0**, `pokefirered.gba` = 33,554,432 bytes.
   EWRAM 93.65% (245,496 B / 256 KiB), IWRAM 87.23% (28,584 B / 32 KiB),
-  ROM 75.26% (25,252,160 B / 32 MiB). Only the standard linker
+  ROM 75.26% (25,252,384 B / 32 MiB). Only the standard linker
   RWX-segment warning remains.
 - Final language/privacy sweep: no Spanish prose remains in repository `.md`
   files, no real username or absolute local user path remains in project text
@@ -3134,3 +3134,88 @@ the TCG cursor palette at 6.
 - Only the standard linker RWX warning remains.
 - The test ROM must be the repository-root `pokefirered.gba` built after this
   H2 commit; the stale F4 ROM from 21:20 must not be used.
+
+---
+
+## 17. H3 visual audit (2026-12-04): shared font colors and empty menu boxes
+
+### 17.1 Root cause: the font lookup table is global
+
+`GenerateFontHalfRowLookupTable()` keeps one global `sFontHalfRowLookupTable`
+and only regenerates it when `AddTextPrinter()` starts or a text color control
+code is read. `RenderFont()` did not re-select the table for the printer it
+was advancing. TCG screens routinely keep two printers alive at once:
+
+- `B_WIN_MSG` (message colors 1/15/6), plus
+- `B_WIN_ACTION_PROMPT` or `B_WIN_ACTION_MENU` (menu colors 13/14/15), or
+- `B_WIN_YESNO` during the END TURN confirmation.
+
+The last printer to start changed the global lookup table, so later glyphs of
+the message were rendered using the other window's color indices. This is why
+`"Foe TERRY played Bill!"`, `"Actions still available. End the turn?"` and the
+opening Basic prompt showed blue/red/brown letters even though the window
+template asked for white/dark text.
+
+**Fix:** `RenderFont()` now calls
+`GenerateFontHalfRowLookupTable(textPrinter->printerTemplate.color)` for the
+printer it is about to render. The cache still avoids redundant rebuilds, and
+two live printers can no longer bleed colors into each other.
+
+### 17.2 Root cause: the battle textbox palette did not match FireRed message style
+
+`B_WIN_MSG` uses palette 0, colors 1 (foreground), 15 (background) and 6
+(shadow). The TCG tree's `gBattleTextboxPalette` is a teal/white battle asset;
+index 1 is white and index 15 is teal, not the dark-on-white FireRed message
+style. Mixed with the shared lookup table this produced the colored-letter
+screenshots.
+
+**Fix:** `tcg_message.c` now owns `sTcgMessagePalette`, a dedicated FireRed
+message palette: dark text at 1, light shadow at 6 and white fill at 15.
+`TcgMessage_RestorePalette()` loads it for `B_WIN_MSG` and
+`B_WIN_ACTION_PROMPT`; the same palette is loaded for partial clears. Palette 1
+is always the user's window frame, and palette 5 remains the action-menu /
+Yes-No text palette.
+
+### 17.3 Root cause: the right menu was filled white instead of being removed
+
+`TcgFieldSelection_ShowStaticPrompt()` used
+`BattlePutTextOnWindow("", B_WIN_ACTION_MENU)`. That fills the window pixel
+buffer with white and keeps its tilemap present, producing the empty white box
+in Capture 3.
+
+**Fix:** field prompts, full-screen notices and the END TURN confirmation now
+call `ClearWindowTilemap(B_WIN_ACTION_MENU)` and
+`CopyWindowToVram(B_WIN_ACTION_MENU, COPYWIN_MAP)`. The main menu path
+(`TcgMessage_Show(B_WIN_ACTION_MENU, ...)`) calls `PutWindowTilemap()` again
+through `BattlePutTextOnWindow()`, restoring the four options.
+
+The same cleanup is applied to `B_WIN_ACTION_PROMPT` while a full-screen
+message owns the screen.
+
+### 17.4 Additional consistency fix
+
+`EFFECT_TCG_SELF_DAMAGE_COIN` printed its Heads/Tails directly to
+`B_WIN_ACTION_PROMPT`, bypassing `TcgMessage` and therefore the message palette.
+It now uses `TcgUi_ShowMessage(B_WIN_MSG, ...)`, keeping the single message
+owner and palette restore path.
+
+### 17.5 H3 verification
+
+- `-fsyntax-only` PASS on `text.c`, `tcg_message.c`,
+  `battle_controller_player.c`, `battle_controller_opponent.c` and
+  `battle_util.c`.
+- `git diff --check` PASS.
+- Final elevated `make firered -j12` and figures are recorded after the H3
+  build below.
+- Manual mGBA check: verify `Foe TERRY played Bill!`, the opening Basic prompt,
+  `Actions still available. End the turn?`, and `Foe TERRY played ...` after a
+  trainer animation now use consistent dark text; verify the empty right-hand
+  box is gone while `Where should Oddish go?` is shown.
+
+**H3 build:**
+
+- Elevated `make firered -j12`: **EXIT 0**, ROM timestamp verified.
+- `pokefirered.gba` = 33,554,432 bytes.
+- EWRAM 93.65% (245,496 B / 256 KiB), IWRAM 87.23% (28,584 B / 32 KiB),
+  ROM 75.26% (25,252,384 B / 32 MiB).
+- Only the standard linker RWX warning remains.

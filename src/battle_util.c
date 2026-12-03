@@ -7964,7 +7964,7 @@ s32 ApplyModifiersAfterDmgRoll(struct DamageContext *ctx, s32 dmg)
             if (flips)
             {
                 recoil = ((Random() & 1) != 0);
-                BattlePutTextOnWindow(recoil ? TCG_TEXT_COIN_TAILS : TCG_TEXT_COIN_HEADS, B_WIN_ACTION_PROMPT);
+                TcgUi_ShowMessage(B_WIN_MSG, recoil ? TCG_TEXT_COIN_TAILS : TCG_TEXT_COIN_HEADS);
             }
             else
             {
