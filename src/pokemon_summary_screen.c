@@ -215,6 +215,7 @@ static void CloseSummaryScreen(u8);
 static void Task_HandleInput(u8);
 static void ChangeSummaryPokemon(u8, s8);
 static void Task_ChangeSummaryMon(u8);
+static void ForceSummaryInfoPage(void);
 static s8 AdvanceMonIndex(s8);
 static s8 AdvanceMultiBattleMonIndex(s8);
 static bool8 IsValidToViewInMulti(struct Pokemon *);
@@ -2011,6 +2012,33 @@ static void UpdateMoveRelearnerState(void)
     UpdateRelearnPrompt();
 }
 
+static void ForceSummaryInfoPage(void)
+{
+    if (sMonSummaryScreen->currPageIndex == PSS_PAGE_INFO)
+        return;
+
+    HidePageSpecificSprites();
+    ClearPageWindowTilemaps(sMonSummaryScreen->currPageIndex);
+    sMonSummaryScreen->currPageIndex = PSS_PAGE_INFO;
+    sMonSummaryScreen->bgDisplayOrder = 0;
+
+    // The Info artwork lives on BG3. BG1/BG2 carry the sliding secondary
+    // pages; returning both to x = 0 exposes their transparent first half so
+    // the Trainer card always appears on page 1.
+    SetBgAttribute(1, BG_ATTR_PRIORITY, 1);
+    SetBgAttribute(2, BG_ATTR_PRIORITY, 2);
+    ChangeBgX(1, 0, BG_COORD_SET);
+    ChangeBgX(2, 0, BG_COORD_SET);
+    ShowBg(1);
+    ShowBg(2);
+    ScheduleBgCopyTilemapToVram(1);
+    ScheduleBgCopyTilemapToVram(2);
+
+    PutPageWindowTilemaps(PSS_PAGE_INFO);
+    DrawPagination();
+    ShowUtilityPrompt(SUMMARY_MODE_NORMAL);
+}
+
 static void ChangeSummaryPokemon(u8 taskId, s8 delta)
 {
     s8 monId;
@@ -2079,6 +2107,15 @@ static void Task_ChangeSummaryMon(u8 taskId)
         break;
     case 3:
         CopyMonToSummaryStruct(&sMonSummaryScreen->currentMon);
+        {
+            u16 cardId = GetMonCardId(&sMonSummaryScreen->currentMon);
+            const struct TcgCardInfo *cardInfo = GetTcgCardInfo(cardId);
+
+            if (cardInfo != NULL
+             && (cardInfo->cardType == CARD_TYPE_TRAINER_ITEM
+              || cardInfo->cardType == CARD_TYPE_TRAINER_SUPPORTER))
+                ForceSummaryInfoPage();
+        }
         sMonSummaryScreen->switchCounter = 0;
         break;
     case 4:
@@ -2146,36 +2183,12 @@ static void Task_ChangeSummaryMon(u8 taskId)
 
 static s8 AdvanceMonIndex(s8 delta)
 {
-    struct Pokemon *mon = sMonSummaryScreen->monList.mons;
+    s8 index = sMonSummaryScreen->curMonIndex + delta;
 
-    if (sMonSummaryScreen->currPageIndex == PSS_PAGE_INFO)
-    {
-        if (delta == -1 && sMonSummaryScreen->curMonIndex == 0)
-            return -1;
-        else if (delta == 1 && sMonSummaryScreen->curMonIndex >= sMonSummaryScreen->maxMonIndex)
-            return -1;
-        else
-            return sMonSummaryScreen->curMonIndex + delta;
-    }
-    else
-    {
-        s8 index = sMonSummaryScreen->curMonIndex;
+    if (index < 0 || index > sMonSummaryScreen->maxMonIndex)
+        return -1;
 
-        while (TRUE)
-        {
-            u16 cid;
-            const struct TcgCardInfo *cinfo;
-            index += delta;
-            if (index < 0 || index > sMonSummaryScreen->maxMonIndex)
-                return -1;
-            cid = GetMonCardId(&mon[index]);
-            cinfo = GetTcgCardInfo(cid);
-            if (!GetMonData(&mon[index], MON_DATA_IS_EGG)
-             && !(cinfo != NULL && (cinfo->cardType == CARD_TYPE_TRAINER_ITEM || cinfo->cardType == CARD_TYPE_TRAINER_SUPPORTER)))
-                break;
-        }
-        return index;
-    }
+    return index;
 }
 
 static s8 AdvanceMultiBattleMonIndex(s8 delta)

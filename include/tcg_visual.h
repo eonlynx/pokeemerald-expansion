@@ -26,6 +26,7 @@ void TcgBattlerVisual_Settle(u8 side);
 // animation for every Energy type and queues it through TcgAnim_Request().
 u8 TcgEnergy_GetAnimation(u8 energyType);
 void TcgEnergy_PlayAttachAnimation(u8 side, u8 slot, u8 energyType);
+void TcgEnergy_PlayGenerateAnimation(u8 side, u8 energyType);
 
 // One-at-a-time animation queue. It never launches an animation while another
 // script is active or while the battle animation call depth is non-zero.

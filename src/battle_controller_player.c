@@ -4769,6 +4769,8 @@ static void Task_TcgTurnStartMessage(u8 taskId)
         {
             PlaySE(SE_M_STAT_INCREASE);
             DoBounceEffect(0, BOUNCE_MON, 7, 1);
+            TcgEnergy_PlayGenerateAnimation(B_SIDE_PLAYER,
+                gTcgBattleState.lastGeneratedEnergyType[B_SIDE_PLAYER]);
         }
         BattlePutTextOnWindow(COMPOUND_STRING(""), B_WIN_ACTION_PROMPT);
         BattlePutTextOnWindow(COMPOUND_STRING(""), B_WIN_ACTION_MENU);

@@ -2886,3 +2886,21 @@ Perform a state-machine audit of every TCG task:
 - Verification: `-fsyntax-only` PASS on `battle_controller_player.c`,
   `tcg_trainer_rules.c` and `party_menu.c`; `git diff --check` PASS; no full
   build.
+
+#### G2.5 - Energy generation animation and Summary page 1
+
+- Added `TcgEnergy_PlayGenerateAnimation()` and a shared
+  `TcgEnergy_StartThemedAnimation()` settle path. Generation uses a neutral
+  charge sparkle (`B_ANIM_STATS_CHANGE`) so it remains visually distinct from
+  the type-themed attachment that follows. `Task_TcgTurnStartMessage()` plays
+  it together with the `Generated a {Type} Energy!` announcement.
+- `AdvanceMonIndex()` no longer skips Item/Supporter cards when the player is
+  on a secondary Pokémon page. Reaching one now switches to it normally.
+- Added `ForceSummaryInfoPage()`. When a newly selected card is an Item or
+  Supporter, it resets the sliding BG layers to the transparent first half,
+  restores the Info windows and pagination, and forces
+  `currPageIndex = PSS_PAGE_INFO` before the card is rendered. `ChangePage()`
+  already blocks further page movement for Trainer cards.
+- Verification: `-fsyntax-only` PASS on `tcg_visual.c`,
+  `battle_controller_player.c` and `pokemon_summary_screen.c`;
+  `git diff --check` PASS; no full build.

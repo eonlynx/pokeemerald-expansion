@@ -368,7 +368,7 @@ static void Task_TcgEnergySettle(u8 taskId)
     DestroyTask(taskId);
 }
 
-void TcgEnergy_PlayAttachAnimation(u8 side, u8 slot, u8 energyType)
+static void TcgEnergy_StartThemedAnimation(u8 side, u16 animationId)
 {
     enum BattlerId battler;
     u8 taskId;
@@ -381,17 +381,7 @@ void TcgEnergy_PlayAttachAnimation(u8 side, u8 slot, u8 energyType)
     if (battler >= gBattlersCount)
         return;
 
-    // Bench slots have no full battler sprite; bounce their shared bench
-    // healthbox and anchor the themed animation on the visible Active.
-    if (slot > 0)
-    {
-        u8 healthboxId = gHealthboxSpriteIds[2 + side];
-
-        if (healthboxId < MAX_SPRITES && gSprites[healthboxId].inUse)
-            DoBounceEffect(2 + side, BOUNCE_HEALTHBOX, 7, 1);
-    }
-
-    if (!TcgAnim_Request(battler, TcgEnergy_GetAnimation(energyType)))
+    if (!TcgAnim_Request(battler, animationId))
     {
         TcgBattlerVisual_Settle(side);
         return;
@@ -422,6 +412,33 @@ void TcgEnergy_PlayAttachAnimation(u8 side, u8 slot, u8 energyType)
     }
 
     sTcgEnergySettleTaskId = taskId;
+}
+
+void TcgEnergy_PlayAttachAnimation(u8 side, u8 slot, u8 energyType)
+{
+    if (side >= NUM_BATTLE_SIDES)
+        return;
+
+    // Bench slots have no full battler sprite; bounce their shared bench
+    // healthbox and anchor the themed animation on the visible Active.
+    if (slot > 0)
+    {
+        u8 healthboxId = gHealthboxSpriteIds[2 + side];
+
+        if (healthboxId < MAX_SPRITES && gSprites[healthboxId].inUse)
+            DoBounceEffect(2 + side, BOUNCE_HEALTHBOX, 7, 1);
+    }
+
+    TcgEnergy_StartThemedAnimation(side, TcgEnergy_GetAnimation(energyType));
+}
+
+void TcgEnergy_PlayGenerateAnimation(u8 side, u8 energyType)
+{
+    // Generation is announced from the Energy Zone, not from an attachment.
+    // Use a neutral charge sparkle so the type-themed attachment animation
+    // remains a distinct, later event.
+    (void)energyType;
+    TcgEnergy_StartThemedAnimation(side, B_ANIM_STATS_CHANGE);
 }
 
 void TcgBattlerVisual_Refresh(u8 side, u8 mode)
