@@ -607,7 +607,6 @@ enum BattleCoordTypes GetBattlerCoordsIndex(enum BattlerId battler)
     return BATTLE_COORDS_DOUBLES;
 }
 
-static EWRAM_DATA ALIGNED(4) u8 sTcgBenchFrameCopy[0x800];
 // oam.affineParam is only 5 bits; bench sprites are created late and their IDs
 // can exceed 31. Store the right-half IDs in normal EWRAM so visibility and
 // the fill/HP pair logic never truncate them.
@@ -653,23 +652,6 @@ static void CreateTcgBenchHealthboxPair(u8 benchIdx, bool8 isPlayer)
 
     gSprites[leftId].x = isPlayer ? 171 : 32;
     gSprites[leftId].y = isPlayer ? 101 : 44;
-
-    // The bench uses the doubles sheet under its own tag so its text/fill never
-    // touches the active healthbox tiles. Copy the already-loaded active sheet
-    // into it so both boxes use byte-identical frame graphics, including the
-    // right border.
-    {
-        u16 srcTag = isPlayer ? TAG_HEALTHBOX_PLAYER1_TILE : TAG_HEALTHBOX_OPPONENT1_TILE;
-        u16 dstTag = isPlayer ? TAG_HEALTHBOX_PLAYER2_TILE : TAG_HEALTHBOX_OPPONENT2_TILE;
-        u16 srcTile = GetSpriteTileStartByTag(srcTag);
-        u16 dstTile = GetSpriteTileStartByTag(dstTag);
-
-        if (srcTile != TAG_NONE && dstTile != TAG_NONE)
-        {
-            CpuCopy32((void *)(OBJ_VRAM0 + srcTile * TILE_SIZE_4BPP), sTcgBenchFrameCopy, sizeof(sTcgBenchFrameCopy));
-            CpuCopy32(sTcgBenchFrameCopy, (void *)(OBJ_VRAM0 + dstTile * TILE_SIZE_4BPP), sizeof(sTcgBenchFrameCopy));
-        }
-    }
 
     gHealthboxSpriteIds[benchIdx] = leftId;
 }
