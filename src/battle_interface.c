@@ -871,13 +871,6 @@ void UpdateTcgBenchHealthboxes(void)
     for (u8 side = 0; side < 2; side++)
     {
         u8 benchIdx = 2 + side;
-        u8 leftId = gHealthboxSpriteIds[benchIdx];
-        if (leftId >= MAX_SPRITES || !gSprites[leftId].inUse)
-            continue;
-        u8 rightId = sTcgBenchRightSpriteIds[side];
-        if (rightId >= MAX_SPRITES || !gSprites[rightId].inUse)
-            continue;
-
         enum BattleTrainer trainer = (side == B_SIDE_PLAYER) ? B_TRAINER_PLAYER : B_TRAINER_OPPONENT_A;
         enum BattlerId activeBattler = (side == B_SIDE_PLAYER) ? B_BATTLER_0 : B_BATTLER_1;
         enum BattlerId activeHealthboxId = gHealthboxSpriteIds[activeBattler];
@@ -885,11 +878,38 @@ void UpdateTcgBenchHealthboxes(void)
                         && activeHealthboxId < MAX_SPRITES
                         && gSprites[activeHealthboxId].inUse
                         && !gSprites[activeHealthboxId].invisible;
+        u8 leftId = gHealthboxSpriteIds[benchIdx];
 
-        // The bench must not be drawn during the intro or while choosing the
-        // opening Active. Showing it early exposed only the right-half sprite.
-        gSprites[leftId].invisible = !showBench;
-        gSprites[rightId].invisible = !showBench;
+        if (!showBench)
+        {
+            if (leftId < MAX_SPRITES && gSprites[leftId].inUse)
+            {
+                u8 rightId = sTcgBenchRightSpriteIds[side];
+
+                gSprites[leftId].invisible = TRUE;
+                if (rightId < MAX_SPRITES && gSprites[rightId].inUse)
+                    gSprites[rightId].invisible = TRUE;
+            }
+            continue;
+        }
+
+        // Create the pair lazily, once the battle phase has started and the
+        // healthbox sheets are fully loaded. Creating it during the intro left
+        // it with a partially loaded frame (only the right border arc).
+        if (leftId >= MAX_SPRITES || !gSprites[leftId].inUse)
+        {
+            CreateTcgBenchHealthboxPair(benchIdx, side == B_SIDE_PLAYER);
+            leftId = gHealthboxSpriteIds[benchIdx];
+            if (leftId >= MAX_SPRITES || !gSprites[leftId].inUse)
+                continue;
+        }
+
+        u8 rightId = sTcgBenchRightSpriteIds[side];
+        if (rightId >= MAX_SPRITES || !gSprites[rightId].inUse)
+            continue;
+
+        gSprites[leftId].invisible = FALSE;
+        gSprites[rightId].invisible = FALSE;
 
         bool8 showMaxHp = (gBattleSpritesDataPtr != NULL)
             ? gBattleSpritesDataPtr->battlerData[activeBattler].hpNumbersNoBars
@@ -1025,16 +1045,12 @@ u8 CreateBattlerHealthboxSprites(enum BattlerId battler)
 
     if (!IsDoubleBattle() && !(gBattleTypeFlags & BATTLE_TYPE_SAFARI))
     {
+        // The bench pair is created lazily in UpdateTcgBenchHealthboxes() once
+        // TCG_PHASE_BATTLE starts, after the healthbox sheets are loaded.
         if (IsOnPlayerSide(battler))
-        {
             gHealthboxSpriteIds[2] = MAX_SPRITES;
-            CreateTcgBenchHealthboxPair(2, TRUE);
-        }
         else
-        {
             gHealthboxSpriteIds[3] = MAX_SPRITES;
-            CreateTcgBenchHealthboxPair(3, FALSE);
-        }
     }
 
     gBattleStruct->ballSpriteIds[0] = MAX_SPRITES;
@@ -1130,12 +1146,15 @@ void SetHealthboxSpriteInvisible(u8 healthboxSpriteId)
         {
             u8 side = GetBattlerSide(battler);
             u8 benchId = gHealthboxSpriteIds[2 + side];
-            u8 benchRightId = sTcgBenchRightSpriteIds[side];
 
             if (benchId < MAX_SPRITES && gSprites[benchId].inUse)
+            {
+                u8 benchRightId = sTcgBenchRightSpriteIds[side];
+
                 gSprites[benchId].invisible = TRUE;
-            if (benchRightId < MAX_SPRITES && gSprites[benchRightId].inUse)
-                gSprites[benchRightId].invisible = TRUE;
+                if (benchRightId < MAX_SPRITES && gSprites[benchRightId].inUse)
+                    gSprites[benchRightId].invisible = TRUE;
+            }
         }
     }
 
@@ -1158,13 +1177,16 @@ void SetHealthboxSpriteVisible(u8 healthboxSpriteId)
         {
             u8 side = GetBattlerSide(battler);
             u8 benchId = gHealthboxSpriteIds[2 + side];
-            u8 benchRightId = sTcgBenchRightSpriteIds[side];
             bool32 showBench = gTcgBattleState.phase == TCG_PHASE_BATTLE;
 
             if (benchId < MAX_SPRITES && gSprites[benchId].inUse)
+            {
+                u8 benchRightId = sTcgBenchRightSpriteIds[side];
+
                 gSprites[benchId].invisible = !showBench;
-            if (benchRightId < MAX_SPRITES && gSprites[benchRightId].inUse)
-                gSprites[benchRightId].invisible = !showBench;
+                if (benchRightId < MAX_SPRITES && gSprites[benchRightId].inUse)
+                    gSprites[benchRightId].invisible = !showBench;
+            }
         }
     }
 
