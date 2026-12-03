@@ -3374,35 +3374,14 @@ static u8 TcgActionCursorX(u8 cursorPosition)
     return 7 * (cursorPosition & 1) + 16;
 }
 
-static u8 TcgActionCursorPalette(void)
-{
-    // The TCG main menu uses the white B_WIN_ACTION_MENU palette (5). The
-    // vanilla 0x11 value draws the cursor tiles with palette 0, whose
-    // background is black and produces the bars between the menu columns.
-    if (sTcgMainActionMenu && (gBattleTypeFlags & BATTLE_TYPE_TCG))
-        return 5;
-    return 0x11;
-}
-
 void ActionSelectionCreateCursorAt(u8 cursorPosition, u8 baseTileNum)
 {
     u16 src[2];
     src[0] = 1;
     src[1] = 2;
 
-    if (sTcgMainActionMenu && (gBattleTypeFlags & BATTLE_TYPE_TCG))
-    {
-        // Use the transparent OBJ arrow instead of the BG cursor tiles. The
-        // tile cursor has a black background that shows as bars on the white
-        // TCG action window.
-        s16 x = TcgActionCursorX(cursorPosition) * 8 - gBattle_BG0_X;
-        s16 y = (35 + (cursorPosition & 2)) * 8 - gBattle_BG0_Y;
-
-        TcgBenchUi_ShowActionCursor(x, y);
-        return;
-    }
-
-    CopyToBgTilemapBufferRect_ChangePalette(0, src, TcgActionCursorX(cursorPosition), 35 + (cursorPosition & 2), 1, 2, TcgActionCursorPalette());
+    // Restore the original BG tile cursor arrow.
+    CopyToBgTilemapBufferRect_ChangePalette(0, src, TcgActionCursorX(cursorPosition), 35 + (cursorPosition & 2), 1, 2, 0x11);
     CopyBgTilemapBufferToVram(0);
 }
 
@@ -3412,13 +3391,7 @@ void ActionSelectionDestroyCursorAt(u8 cursorPosition)
     src[0] = 0x1016;
     src[1] = 0x1016;
 
-    if (sTcgMainActionMenu && (gBattleTypeFlags & BATTLE_TYPE_TCG))
-    {
-        TcgBenchUi_HideActionCursor();
-        return;
-    }
-
-    CopyToBgTilemapBufferRect_ChangePalette(0, src, TcgActionCursorX(cursorPosition), 35 + (cursorPosition & 2), 1, 2, TcgActionCursorPalette());
+    CopyToBgTilemapBufferRect_ChangePalette(0, src, TcgActionCursorX(cursorPosition), 35 + (cursorPosition & 2), 1, 2, 0x11);
     CopyBgTilemapBufferToVram(0);
 }
 
