@@ -811,10 +811,11 @@ static void DestroyTcgBenchHpSprite(u8 side, u8 slot)
 void ResetTcgBenchIcons(void)
 {
     // Also initializes the shared action-menu arrow sprite ID and releases the
-    // temporary TcgBenchUi resources from the previous battle.
+    // temporary TcgBenchUi resources from the previous battle. Do not clear
+    // sTcgBenchRightSpriteIds here: CloseMainBattleScreen() calls this while
+    // the healthbox pair is still alive when opening HAND/DECK/PC. Clearing the
+    // IDs made the right half invisible after returning from those menus.
     TcgBenchUi_Reset();
-    sTcgBenchRightSpriteIds[0] = MAX_SPRITES;
-    sTcgBenchRightSpriteIds[1] = MAX_SPRITES;
 
     for (u8 side = 0; side < NUM_BATTLE_SIDES; side++)
     {
