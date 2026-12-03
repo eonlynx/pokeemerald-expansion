@@ -1245,7 +1245,7 @@ void SwapSlotEnergies(u8 side, u8 slotA, u8 slotB)
 // animation so the old sprite can never remain visible with a stale palette.
 void TcgField_CompleteSwitch(u8 side)
 {
-    TcgBattlerVisual_Refresh(side, TCG_VISUAL_SWITCH);
+    TcgBattlerVisual_SwitchTransition(side);
 }
 
 bool8 TcgForceSwitchSide(u8 side, u8 benchSlot)

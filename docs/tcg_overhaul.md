@@ -2927,3 +2927,81 @@ Perform a state-machine audit of every TCG task:
   `battle_util.c`, `battle_move_resolution.c`,
   `battle_controller_player.c` and `battle_controller_opponent.c`;
   `git diff --check` PASS; no full build.
+
+#### G2.7 - Visual routing, reference parity, cleanup and bug hunt
+
+**Switch transition.** `TcgField_CompleteSwitch()` now calls
+`TcgBattlerVisual_SwitchTransition()`. The old OAM sprite stays visible while a
+safe `B_ANIM_SMOKEBALL_ESCAPE` cover plays; once the animation is idle (or the
+180-frame watchdog expires), the sprite is hidden, rebuilt from the already
+swapped party data, and settled. This covers `Gust of Wind`, `Switch`, rival
+Retreat, `Step In`, `Vine Pull`, `Cowardice`, Scoop Up of the Active and any
+other `TcgForceSwitchSide()`/`TcgReturnSlotToHand()` Active change. The
+transition never leaves the incoming sprite blank or with a stale palette.
+
+**Animation routing.** Added `TcgAnim_RequestPair(attacker, target, animId)`
+and `TcgStartTableAnimationPair()`. Trainer animations now use the real user
+and target side instead of hard-coded battler 0:
+- player Trainer cards animate from `B_BATTLER_0`;
+- rival Trainer cards animate from `B_BATTLER_1`;
+- opponent Potion/Super Potion/Full Heal uses the same target selected by the
+  heal helper, so a rival Potion on the rival Active no longer plays over the
+  player Active;
+- target side is derived from the rule target type (`OWN_*` vs `OPP_*`).
+
+**Bench feedback.** `TcgEnergy_PlayAttachAnimation()` returns after bouncing
+the side's bench healthbox when `slot > 0`; Trainer and Power animations are
+skipped for Bench targets and use only the bench-slot bounce. Active-target
+effects still use the full themed animation. This removes the false
+“effect landed on the Active” impression.
+
+**Reference parity re-audit.** The G2 areas were compared against
+`poketcg2-en/src/engine/duel/effect_functions*.asm`,
+`effect_commands.asm`, the duel action/card constants and the AI constants,
+plus the existing phase 10.11 matrix. No unexpected functional gap was found
+in the G2 areas.
+
+| Area | Reference | Project after G2 | Expected difference |
+|:--|:--|:--|:--|
+| Potion/Super Potion target choice | Checks whether any play-area Pokémon has damage/Energy before opening the play-area selector; re-prompts silently on an invalid pick | Opens the field selector whenever a living target exists; invalid picks show a specific reason and repeat the prompt | Yes: user-requested clarity and FireRed field UI |
+| Coin toss timing | Coin animation/text precedes the effect or no-effect result | `TcgCoinFlip()` queues Heads/Tails before the effect; activation precedes coin and result | No functional gap |
+| Confusion attack check | 50% flip, tails fails the attack without recoil | Same, now with a visible coin result | No functional gap |
+| Trainer/effect target selection | Play-area or card-list screen owned by the duel engine | FireRed field selector / hand list owned by the TCG controller | Yes: platform UI |
+| Bench effects | Dedicated bench/coin animations | Bench healthbox bounce only; no Active animation | Yes: explicit G2.7 visual rule |
+| Rival card identity | GB2 class/trainer text conventions | `Foe {TRAINER} played {Card}!` with the FireRed trainer name | Yes: platform text |
+| Trainer AI turn | Single-threaded duel state machine | Tasks plus busy lock, 24-action watchdog and message owner | Yes: engine architecture |
+| Energy Zone | Energy cards in the deck | Generated Energy per TCG Pocket rules, with generation announcement | Yes: TCG Pocket rule |
+| Summary pages | No equivalent screen | Item/Supporter cards are forced to page 1 | Yes: FireRed UI |
+| Switch/Gust/retreat presentation | Reference sprite transition | Smoke cover, data swap while covered, rebuilt sprite and settle | Yes: platform animation |
+
+**Dead-code cleanup.**
+- Removed the now-unused `TcgStartTableAnimation()` wrappers; all callers use
+  the pair-aware variant.
+- Removed the unreachable `OPP_FIELD_POWER` result branch (Power announcements
+  are now built before execution).
+- Removed obsolete prompt macros `TCG_TEXT_SELECT_BENCH_SLOT`,
+  `TCG_TEXT_SELECT_EVOLVE_TARGET`, `TCG_TEXT_SELECT_ACTIVE_SLOT`,
+  `TCG_TEXT_EVOLVE_NEEDS_PRE` and `TCG_TEXT_HAND_FOOTER`.
+- Centralized the duplicated animation-target logic in
+  `TcgTrainerRules_GetAnimationTargetBattler()`.
+- Exposed `TcgTrainerRules_CanUseBreeder()` so the selector opens for Pokémon
+  Breeder while the opponent AI still skips it when no evolution is possible.
+- `-Wunused-function`/`-Wunused-variable` syntax pass reported no TCG dead
+  symbols.
+
+**Bug-hunt sweep.**
+- Every `TcgTurn_SetBusy(TRUE)` path has a clear path or a watchdog: opponent
+  start, opponent field action, opponent Trainer task, player Trainer task,
+  field-selection cancel and task-creation failure.
+- Every `TcgMessage_IsBusy()` wait is backed by the message owner watchdog and
+  `TcgMessage_Reset()`.
+- The new switch task has a 180-frame timeout; the Energy settle has 600
+  frames; the opponent turn has 24 actions.
+- Promotion has one mask consumer; a confirmed Bench slot executes the faint
+  script immediately instead of waiting for a poll that may not run.
+- Coin flips are now generated through one helper, so no Trainer/Power/checkup
+  flip can silently resolve.
+- Summary navigation no longer skips Trainer cards; the new page-1 reset also
+  covers eggs selected from a secondary page.
+- Verification: `-fsyntax-only` PASS on all TCG files touched by G2.7;
+  `git diff --check` PASS; no full build.

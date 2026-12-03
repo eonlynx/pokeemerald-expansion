@@ -70,9 +70,24 @@ static bool32 TcgTableAnimationActive(enum BattlerId battler)
     return gBattleSpritesDataPtr->healthBoxesData[battler].animFromTableActive;
 }
 
-static void TcgStartTableAnimation(enum BattlerId battler, u16 animationId)
+static void TcgStartTableAnimationPair(enum BattlerId attacker, enum BattlerId target, u16 animationId)
 {
-    TryHandleLaunchBattleTableAnimation(battler, battler, battler, animationId, 0);
+    if (target >= gBattlersCount)
+        target = attacker;
+    TryHandleLaunchBattleTableAnimation(target, attacker, target, animationId, 0);
+}
+
+static u8 Tcg_TrainerAnimationTarget(u16 cardId, enum BattlerId user, u8 exactSlot)
+{
+    u8 ownerSide = (user == B_BATTLER_0) ? B_SIDE_PLAYER : B_SIDE_OPPONENT;
+    u8 slot = exactSlot;
+
+    // The opponent heal helpers choose the best damaged slot, which can be a
+    // Bench Pokémon even when the Active is also damaged.
+    if (cardId == CARD_POTION || cardId == CARD_SUPER_POTION || cardId == CARD_FULL_HEAL)
+        slot = TcgTrainerCards_GetOpponentHealTarget(cardId);
+
+    return TcgTrainerRules_GetAnimationTargetBattler(cardId, ownerSide, slot);
 }
 
 static void OpponentHandleDrawTrainerPic(enum BattlerId battler);
@@ -735,7 +750,7 @@ static u16 TcgOpponent_ScoreTrainer(u16 cardId)
     case CARD_MOON_STONE:
         return 60;
     case CARD_POKEMON_BREEDER:
-        return 75;
+        return TcgTrainerRules_CanUseBreeder(B_SIDE_OPPONENT) ? 75 : 0;
     case CARD_REVIVE:
     case CARD_MAX_REVIVE:
         return (field < MAX_FIELD_POKEMON) ? 85 : 0;
@@ -937,7 +952,8 @@ static void Tcg_BuildOpponentPlayMessage(u16 cardId, u8 *line)
     const u8 *trainerName = NULL;
     u8 *ptr = line;
 
-    if (gBattleTypeFlags & BATTLE_TYPE_TRAINER)
+    if ((gBattleTypeFlags & BATTLE_TYPE_TRAINER)
+     && TRAINER_BATTLE_PARAM.opponentA != TRAINER_NONE)
         trainerName = GetTrainerNameFromId(TRAINER_BATTLE_PARAM.opponentA);
 
     if (trainerName != NULL && trainerName[0] != EOS)
@@ -977,17 +993,29 @@ static void Task_OpponentTrainerCard(u8 taskId)
     case 1:
         if (TcgMessage_IsBusy())
             return;
-        if (gTcgBattleState.opponentOpeningTurnActive)
         {
-            // The player has no Active sprite yet during the rival's opening
-            // turn. Skip the table animation that would target battler 0.
-            data[0] = 2;
-            break;
+            u8 animTarget = Tcg_TrainerAnimationTarget(cardId, B_BATTLER_1, 0xFF);
+
+            data[5] = animTarget;
+            if (gTcgBattleState.opponentOpeningTurnActive)
+            {
+                // The player has no Active sprite yet during the rival's opening
+                // turn. Skip the table animation that would target battler 0.
+                data[0] = 2;
+                break;
+            }
+            if (animTarget == 0xFF)
+            {
+                // Bench-only feedback; no Active animation.
+                data[0] = 2;
+                break;
+            }
+            gBattlerControllerFuncs[0] = BattleControllerDummy;
+            TcgStartTableAnimationPair(B_BATTLER_1, animTarget,
+                                       TcgTrainerRules_GetAnimation(cardId));
+            data[4] = 0;
+            data[0] = 5;
         }
-        gBattlerControllerFuncs[0] = BattleControllerDummy;
-        TcgStartTableAnimation(0, TcgTrainerRules_GetAnimation(cardId));
-        data[4] = 0;
-        data[0] = 5;
         break;
     case 5:
         if (!TcgTableAnimationActive(0) || ++data[4] > 180)
@@ -1005,7 +1033,23 @@ static void Task_OpponentTrainerCard(u8 taskId)
             bool8 success = TcgTrainerRules_ExecuteOpponent(cardId);
             TcgHandleDirectFaints();
             TcgOpponent_RefreshField();
-            DoBounceEffect(1, BOUNCE_MON, 7, 1);
+
+            if (data[5] == B_BATTLER_1)
+                DoBounceEffect(B_BATTLER_1, BOUNCE_MON, 7, 1);
+            else if (data[5] == B_BATTLER_0)
+                DoBounceEffect(B_BATTLER_0, BOUNCE_MON, 7, 1);
+            else
+            {
+                u8 targetType = TcgTrainerRules_TargetType(cardId);
+                u8 benchSide = (targetType == TCG_TRAINER_TARGET_OPP_ANY
+                             || targetType == TCG_TRAINER_TARGET_OPP_BENCH
+                             || targetType == TCG_TRAINER_TARGET_OPP_ACTIVE)
+                    ? B_SIDE_PLAYER : B_SIDE_OPPONENT;
+                u8 healthboxId = gHealthboxSpriteIds[2 + benchSide];
+
+                if (healthboxId < MAX_SPRITES && gSprites[healthboxId].inUse)
+                    DoBounceEffect(2 + benchSide, BOUNCE_HEALTHBOX, 7, 1);
+            }
 
             if (success)
             {
@@ -1615,8 +1659,17 @@ static void Task_TcgOpponentFieldAction(u8 taskId)
             case OPP_FIELD_POWER:
                 if (!gTcgBattleState.opponentOpeningTurnActive)
                 {
-                    gBattlerControllerFuncs[0] = BattleControllerDummy;
-                    TcgStartTableAnimation(0, TcgPowerAnimation(info ? info->pokemonPowerId : 0));
+                    if (slot == 0)
+                    {
+                        gBattlerControllerFuncs[0] = BattleControllerDummy;
+                        TcgStartTableAnimationPair(B_BATTLER_1, B_BATTLER_1,
+                                                   TcgPowerAnimation(info ? info->pokemonPowerId : 0));
+                    }
+                    else if (gHealthboxSpriteIds[3] < MAX_SPRITES
+                          && gSprites[gHealthboxSpriteIds[3]].inUse)
+                    {
+                        DoBounceEffect(3, BOUNCE_HEALTHBOX, 7, 1);
+                    }
                 }
                 data[0] = 6;
                 break;
@@ -1640,12 +1693,6 @@ static void Task_TcgOpponentFieldAction(u8 taskId)
                     break;
                 case OPP_FIELD_RETREAT:
                     StringCopy(line, TCG_TEXT_OPPONENT_SWITCHED);
-                    break;
-                case OPP_FIELD_POWER:
-                    StringCopy(line, COMPOUND_STRING("The foe used\n"));
-                    if (info != NULL && info->powerName != NULL)
-                        StringCopy(line + StringLength(line), info->powerName);
-                    StringCopy(line + StringLength(line), COMPOUND_STRING("!"));
                     break;
                 }
                 TcgUi_ShowMessage(B_WIN_MSG, line);

@@ -282,9 +282,11 @@ static bool32 TcgTableAnimationActive(enum BattlerId battler)
     return gBattleSpritesDataPtr->healthBoxesData[battler].animFromTableActive;
 }
 
-static void TcgStartTableAnimation(enum BattlerId battler, u16 animationId)
+static void TcgStartTableAnimationPair(enum BattlerId attacker, enum BattlerId target, u16 animationId)
 {
-    TryHandleLaunchBattleTableAnimation(battler, battler, battler, animationId, 0);
+    if (target >= gBattlersCount)
+        target = attacker;
+    TryHandleLaunchBattleTableAnimation(target, attacker, target, animationId, 0);
 }
 
 static void TcgFlow_ReturnToMainMenu(enum BattlerId battler);
@@ -520,6 +522,13 @@ static u8 Tcg_TrainerTargetSide(u16 cardId)
     return TcgTrainerRules_TargetSide(cardId);
 }
 
+static u8 Tcg_TrainerAnimationTarget(u16 cardId, enum BattlerId user, u8 exactSlot)
+{
+    u8 ownerSide = (user == B_BATTLER_0) ? B_SIDE_PLAYER : B_SIDE_OPPONENT;
+
+    return TcgTrainerRules_GetAnimationTargetBattler(cardId, ownerSide, exactSlot);
+}
+
 static bool8 Tcg_TrainerTargetIsValid(u16 cardId, u8 slot)
 {
     return TcgTrainerRules_IsValidTarget(cardId, slot);
@@ -733,7 +742,13 @@ static void Task_TcgTrainerActivate(u8 taskId)
     case 1:
         if (TcgMessage_IsBusy())
             return;
-        TcgStartTableAnimation(0, TcgTrainerRules_GetAnimation(cardId));
+        {
+            u8 targetBattler = Tcg_TrainerAnimationTarget(cardId, battler, target);
+
+            if (targetBattler != 0xFF)
+                TcgStartTableAnimationPair(battler, targetBattler,
+                                           TcgTrainerRules_GetAnimation(cardId));
+        }
         data[3] = 0;
         data[0] = 5;
         break;
@@ -962,7 +977,17 @@ static void Task_TcgPlayerPowerAnimation(u8 taskId)
     {
     case 0:
         gBattlerControllerFuncs[battler] = BattleControllerDummy;
-        TcgStartTableAnimation(0, TcgPowerAnimation(data[4]));
+        if (slot == 0)
+        {
+            TcgStartTableAnimationPair(battler, battler, TcgPowerAnimation(data[4]));
+        }
+        else
+        {
+            // A Bench Power is represented only by its own bench-slot
+            // feedback; do not animate the visible Active.
+            if (gHealthboxSpriteIds[2] < MAX_SPRITES && gSprites[gHealthboxSpriteIds[2]].inUse)
+                DoBounceEffect(2, BOUNCE_HEALTHBOX, 7, 1);
+        }
         data[0] = 1;
         break;
     case 1:

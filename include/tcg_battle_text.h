@@ -140,7 +140,6 @@
 #define TCG_TEXT_TRAINER_NO_ENERGY          COMPOUND_STRING("Not enough Energy to\ndiscard!")
 #define TCG_TEXT_TRAINER_DECK_EMPTY         COMPOUND_STRING("Your deck is empty!")
 #define TCG_TEXT_TRAINER_NO_EVOLUTION       COMPOUND_STRING("No valid evolution\ntarget!")
-#define TCG_TEXT_EVOLVE_NEEDS_PRE           COMPOUND_STRING("This {PKMN} needs\nits pre-evolution!")
 #define TCG_TEXT_NO_ACTIVE                  COMPOUND_STRING("There is no Active\n{PKMN}!")
 #define TCG_TEXT_POWER_BLOCKED_STATUS       COMPOUND_STRING("This {PKMN} cannot\nuse its Power!")
 #define TCG_TEXT_POWER_ALREADY              COMPOUND_STRING("This Power was already\nused this turn!")
@@ -176,7 +175,6 @@
 #define TCG_TEXT_COST_PREFIX                COMPOUND_STRING("COST/")
 #define TCG_TEXT_DAMAGE_SUFFIX              COMPOUND_STRING(" DMG")
 #define TCG_TEXT_PARTNER_PREFIX             COMPOUND_STRING("Partner will use:\n")
-#define TCG_TEXT_HAND_FOOTER                COMPOUND_STRING("A: SELECT  B: BACK")
 
 // --- Trainer target selection ------------------------------------------------
 #define TCG_TEXT_CHOOSE_PKMN                COMPOUND_STRING("Choose a {PKMN}\nfor ")
@@ -211,9 +209,6 @@
 #define TCG_TEXT_INTRO_FIRST_OPPONENT        COMPOUND_STRING("Coin flip: TAILS!\n{B_TRAINER1_NAME} takes the 1st turn!\p")
 #define TCG_TEXT_INTRO_FIRST_WILD            COMPOUND_STRING("Coin flip: TAILS!\pThe wild {B_OPPONENT_MON1_NAME}\ntakes the 1st turn!\p")
 #define TCG_TEXT_INTRO_CHOOSE_BASIC          COMPOUND_STRING("Choose a Basic {PKMN}\nto place in the Arena.\p")
-#define TCG_TEXT_SELECT_BENCH_SLOT           COMPOUND_STRING("Select a Bench slot.")
-#define TCG_TEXT_SELECT_EVOLVE_TARGET        COMPOUND_STRING("Select a {PKMN}\nto evolve.")
-#define TCG_TEXT_SELECT_ACTIVE_SLOT          COMPOUND_STRING("Select your\nActive {PKMN}.")
 #define TCG_TEXT_MUST_PLACE_ACTIVE           COMPOUND_STRING("You must place an\nActive {PKMN} first!")
 #define TCG_TEXT_CANNOT_EVOLVE_TARGET        COMPOUND_STRING("Cannot evolve that\n{PKMN}!")
 #define TCG_TEXT_EVOLVE_FIRST_TURN           COMPOUND_STRING("You cannot evolve\non the first turn!")

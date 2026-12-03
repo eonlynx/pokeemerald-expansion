@@ -2111,9 +2111,10 @@ static void Task_ChangeSummaryMon(u8 taskId)
             u16 cardId = GetMonCardId(&sMonSummaryScreen->currentMon);
             const struct TcgCardInfo *cardInfo = GetTcgCardInfo(cardId);
 
-            if (cardInfo != NULL
-             && (cardInfo->cardType == CARD_TYPE_TRAINER_ITEM
-              || cardInfo->cardType == CARD_TYPE_TRAINER_SUPPORTER))
+            if (GetMonData(&sMonSummaryScreen->currentMon, MON_DATA_IS_EGG)
+             || (cardInfo != NULL
+              && (cardInfo->cardType == CARD_TYPE_TRAINER_ITEM
+               || cardInfo->cardType == CARD_TYPE_TRAINER_SUPPORTER)))
                 ForceSummaryInfoPage();
         }
         sMonSummaryScreen->switchCounter = 0;

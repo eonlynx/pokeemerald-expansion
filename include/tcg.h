@@ -304,6 +304,7 @@ void GiveStarterDeck(u8 starterNum);
 void Script_GiveStarterDeck(void);
 bool8 ExecuteTrainerCardEffect(u16 cardId, u8 battler, u8 targetSlot);
 bool8 ExecuteOpponentTrainerCardEffect(u16 cardId);
+u8 TcgTrainerCards_GetOpponentHealTarget(u16 cardId);
 bool8 ExecutePokemonPower(u16 cardId, u8 slot, u8 battler);
 u8 TcgPowerAnimation(u16 powerId);
 void TcgTriggerOnPlayPower(u8 side, u8 slot, u16 cardId);

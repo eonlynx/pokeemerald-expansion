@@ -459,8 +459,6 @@ static bool8 TcgTrainerRules_CommonCanUse(u16 cardId, u8 side)
 
     if (cardId == CARD_SUPER_ENERGY_REMOVAL && !RuleHasEnergy(side))
         return FALSE;
-    if (cardId == CARD_POKEMON_BREEDER)
-        return RuleCanUseBreeder(side);
 
     switch (targetType)
     {
@@ -657,6 +655,57 @@ u8 TcgTrainerRules_FindFirstSelectableTarget(u16 cardId, u8 side)
     return 0xFF;
 }
 
+u8 TcgTrainerRules_FindFirstTargetForSide(u16 cardId, u8 side)
+{
+    return TcgTrainerRules_FindTargetForOwner(cardId, side);
+}
+
+u8 TcgTrainerRules_GetAnimationTargetBattler(u16 cardId, u8 ownerSide, u8 slot)
+{
+    u8 targetType = TcgTrainerRules_TargetType(cardId);
+    u8 targetSide;
+
+    switch (targetType)
+    {
+    case TCG_TRAINER_TARGET_OWN_ACTIVE:
+    case TCG_TRAINER_TARGET_OWN_BENCH:
+    case TCG_TRAINER_TARGET_OWN_ANY:
+        targetSide = ownerSide;
+        break;
+    case TCG_TRAINER_TARGET_OPP_ACTIVE:
+    case TCG_TRAINER_TARGET_OPP_BENCH:
+    case TCG_TRAINER_TARGET_OPP_ANY:
+        targetSide = ownerSide ^ 1;
+        break;
+    default:
+        targetSide = ownerSide;
+        break;
+    }
+
+    if (targetType == TCG_TRAINER_TARGET_OWN_ANY
+     || targetType == TCG_TRAINER_TARGET_OWN_BENCH
+     || targetType == TCG_TRAINER_TARGET_OPP_ANY
+     || targetType == TCG_TRAINER_TARGET_OPP_BENCH)
+    {
+        if (slot == 0xFF || slot >= MAX_FIELD_POKEMON)
+        {
+            slot = TcgTrainerRules_FindFirstTargetForSide(cardId, ownerSide);
+            if (slot == 0xFF)
+                slot = TcgTrainerRules_FindFirstSelectableTarget(cardId, ownerSide);
+        }
+    }
+
+    if (slot == 0xFF || slot >= MAX_FIELD_POKEMON)
+        slot = 0;
+
+    // Bench targets use only bench-slot feedback; a full-screen animation on
+    // the Active would falsely imply the effect hit the Active.
+    if (slot > 0)
+        return 0xFF;
+
+    return (targetSide == B_SIDE_PLAYER) ? B_BATTLER_0 : B_BATTLER_1;
+}
+
 const u8 *TcgTrainerRules_GetTargetFailureText(u16 cardId, u8 ownerSide, u8 slot)
 {
     u8 targetType = TcgTrainerRules_TargetType(cardId);
@@ -732,6 +781,8 @@ const u8 *TcgTrainerRules_GetTargetFailureText(u16 cardId, u8 ownerSide, u8 slot
         if (info == NULL
          || info->cardType != CARD_TYPE_POKEMON_BASIC
          || info->species == SPECIES_NONE
+         || !CanMonEvolveThisTurn(side, slot)
+         || gTcgBattleState.fieldCardDepth[side][slot] >= 3
          || !RuleHandHasStage2ForBasic(ownerSide, info->species))
             return TCG_TEXT_TRAINER_NO_EVOLUTION;
         break;
@@ -778,9 +829,13 @@ bool8 TcgTrainerRules_CanUse(u16 cardId, u8 side)
     return TcgTrainerRules_CommonCanUse(cardId, side);
 }
 
-const u8 *TcgTrainerRules_GetFailureText(u16 cardId, u8 side)
+bool8 TcgTrainerRules_CanUseBreeder(u8 side)
 {
-    const struct TcgCardInfo *info = GetTcgCardInfo(cardId);
+    return RuleCanUseBreeder(side);
+}
+
+const u8 *TcgTrainerRules_GetFailureText(u16 cardId, u8 side)
+{    const struct TcgCardInfo *info = GetTcgCardInfo(cardId);
     u8 targetType;
 
     if (info == NULL

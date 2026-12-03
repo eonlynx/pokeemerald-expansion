@@ -468,6 +468,11 @@ static u8 FindOpponentHealTarget(u16 cardId)
     return best;
 }
 
+u8 TcgTrainerCards_GetOpponentHealTarget(u16 cardId)
+{
+    return FindOpponentHealTarget(cardId);
+}
+
 static u8 FindOpponentSwitchTarget(void)
 {
     u8 best = 0xFF;

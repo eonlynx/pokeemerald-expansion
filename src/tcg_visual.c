@@ -17,7 +17,8 @@
 
 struct TcgAnimRequest
 {
-    enum BattlerId battler;
+    enum BattlerId attacker;
+    enum BattlerId target;
     u16 animId;
     u16 frames;
 };
@@ -39,9 +40,16 @@ static EWRAM_DATA u8 sTcgEnergySettleMask;
 static EWRAM_DATA u8 sTcgEnergySettleTaskId;
 static EWRAM_DATA u16 sTcgEnergySettleFrames;
 
+#define TCG_SWITCH_COVER_FRAMES 20
+#define TCG_SWITCH_MAX_FRAMES   180
+static EWRAM_DATA u8 sTcgSwitchPendingMask;
+static EWRAM_DATA u8 sTcgSwitchTaskId;
+static EWRAM_DATA u16 sTcgSwitchFrames;
+
 static void Task_TcgAnimQueue(u8 taskId);
 static void Task_TcgVisualSettle(u8 taskId);
 static void Task_TcgEnergySettle(u8 taskId);
+static void Task_TcgSwitchTransition(u8 taskId);
 
 void TcgAnim_Reset(void)
 {
@@ -50,6 +58,14 @@ void TcgAnim_Reset(void)
      && gTasks[sTcgAnimTaskId].func == Task_TcgAnimQueue)
         DestroyTask(sTcgAnimTaskId);
 
+    if (sTcgSwitchTaskId < NUM_TASKS
+     && gTasks[sTcgSwitchTaskId].isActive
+     && gTasks[sTcgSwitchTaskId].func == Task_TcgSwitchTransition)
+        DestroyTask(sTcgSwitchTaskId);
+
+    sTcgSwitchTaskId = TASK_NONE;
+    sTcgSwitchPendingMask = 0;
+    sTcgSwitchFrames = 0;
     if (sTcgVisualSettleTaskId < NUM_TASKS
      && gTasks[sTcgVisualSettleTaskId].isActive
      && gTasks[sTcgVisualSettleTaskId].func == Task_TcgVisualSettle)
@@ -75,9 +91,15 @@ void TcgAnim_Reset(void)
 
 bool32 TcgAnim_Request(enum BattlerId battler, u16 animId)
 {
+    return TcgAnim_RequestPair(battler, battler, animId);
+}
+
+bool32 TcgAnim_RequestPair(enum BattlerId attacker, enum BattlerId target, u16 animId)
+{
     struct TcgAnimRequest *request;
 
-    if (battler >= MAX_BATTLERS_COUNT
+    if (attacker >= MAX_BATTLERS_COUNT
+     || target >= MAX_BATTLERS_COUNT
      || gTcgBattleState.phase != TCG_PHASE_BATTLE
      || gBattleOutcome != 0
      || gBattleSpritesDataPtr == NULL)
@@ -90,7 +112,8 @@ bool32 TcgAnim_Request(enum BattlerId battler, u16 animId)
     }
 
     request = &sTcgAnimQueue[sTcgAnimTail];
-    request->battler = battler;
+    request->attacker = attacker;
+    request->target = target;
     request->animId = animId;
     request->frames = 0;
     sTcgAnimTail = (sTcgAnimTail + 1) % TCG_ANIM_QUEUE_SIZE;
@@ -147,8 +170,8 @@ static void Task_TcgAnimQueue(u8 taskId)
     sTcgAnimCount--;
     sTcgAnimWaitFrames = 0;
 
-    TryHandleLaunchBattleTableAnimation(request.battler, request.battler,
-                                        request.battler, request.animId, 0);
+    TryHandleLaunchBattleTableAnimation(request.target, request.attacker,
+                                        request.target, request.animId, 0);
 }
 
 static bool8 TcgRecreateBattlerSprite(enum BattlerId battler, struct Pokemon *mon)
@@ -419,14 +442,16 @@ void TcgEnergy_PlayAttachAnimation(u8 side, u8 slot, u8 energyType)
     if (side >= NUM_BATTLE_SIDES)
         return;
 
-    // Bench slots have no full battler sprite; bounce their shared bench
-    // healthbox and anchor the themed animation on the visible Active.
+    // Bench slots have no full battler sprite. Use only the shared bench
+    // healthbox feedback; never animate the visible Active as if the Energy
+    // had been attached there.
     if (slot > 0)
     {
         u8 healthboxId = gHealthboxSpriteIds[2 + side];
 
         if (healthboxId < MAX_SPRITES && gSprites[healthboxId].inUse)
             DoBounceEffect(2 + side, BOUNCE_HEALTHBOX, 7, 1);
+        return;
     }
 
     TcgEnergy_StartThemedAnimation(side, TcgEnergy_GetAnimation(energyType));
@@ -439,6 +464,113 @@ void TcgEnergy_PlayGenerateAnimation(u8 side, u8 energyType)
     // remains a distinct, later event.
     (void)energyType;
     TcgEnergy_StartThemedAnimation(side, B_ANIM_STATS_CHANGE);
+}
+
+void TcgBattlerVisual_SwitchTransition(u8 side)
+{
+    u8 taskId;
+
+    if (side >= NUM_BATTLE_SIDES)
+        return;
+
+    if (gMain.callback2 != BattleMainCB2 || gMonSpritesGfxPtr == NULL)
+    {
+        TcgBattlerVisual_Refresh(side, TCG_VISUAL_SWITCH);
+        return;
+    }
+
+    sTcgSwitchPendingMask |= 1u << side;
+    if (sTcgSwitchTaskId < NUM_TASKS
+     && gTasks[sTcgSwitchTaskId].isActive
+     && gTasks[sTcgSwitchTaskId].func == Task_TcgSwitchTransition)
+        return;
+
+    sTcgSwitchFrames = 0;
+    taskId = CreateTask(Task_TcgSwitchTransition, 1);
+    if (taskId >= NUM_TASKS
+     || !gTasks[taskId].isActive
+     || gTasks[taskId].func != Task_TcgSwitchTransition)
+    {
+        sTcgSwitchPendingMask &= ~(1u << side);
+        sTcgSwitchTaskId = TASK_NONE;
+        TcgBattlerVisual_Refresh(side, TCG_VISUAL_SWITCH);
+        return;
+    }
+
+    sTcgSwitchTaskId = taskId;
+}
+
+static void Task_TcgSwitchTransition(u8 taskId)
+{
+    u8 side;
+
+    if (gMain.callback2 != BattleMainCB2 || gMonSpritesGfxPtr == NULL)
+    {
+        for (side = 0; side < NUM_BATTLE_SIDES; side++)
+        {
+            if (sTcgSwitchPendingMask & (1u << side))
+                TcgBattlerVisual_Refresh(side, TCG_VISUAL_SWITCH);
+        }
+        sTcgSwitchPendingMask = 0;
+        sTcgSwitchFrames = 0;
+        sTcgSwitchTaskId = TASK_NONE;
+        DestroyTask(taskId);
+        return;
+    }
+
+    if (sTcgSwitchFrames == 0)
+    {
+        // Cover the swap with a smoke puff before the new sprite is built.
+        for (side = 0; side < NUM_BATTLE_SIDES; side++)
+        {
+            enum BattlerId battler;
+
+            if (!(sTcgSwitchPendingMask & (1u << side)))
+                continue;
+
+            battler = GetBattlerAtPosition(side == B_SIDE_PLAYER
+                ? B_POSITION_PLAYER_LEFT : B_POSITION_OPPONENT_LEFT);
+            if (battler < gBattlersCount)
+                TcgAnim_RequestPair(battler, battler, B_ANIM_SMOKEBALL_ESCAPE);
+        }
+        sTcgSwitchFrames = 1;
+        return;
+    }
+
+    sTcgSwitchFrames++;
+    if (sTcgSwitchFrames < TCG_SWITCH_COVER_FRAMES)
+        return;
+    if (!IsBattleAnimScriptIdle() && sTcgSwitchFrames < TCG_SWITCH_MAX_FRAMES)
+        return;
+
+    for (side = 0; side < NUM_BATTLE_SIDES; side++)
+    {
+        enum BattlerId battler;
+        u8 spriteId;
+
+        if (!(sTcgSwitchPendingMask & (1u << side)))
+            continue;
+
+        battler = GetBattlerAtPosition(side == B_SIDE_PLAYER
+            ? B_POSITION_PLAYER_LEFT : B_POSITION_OPPONENT_LEFT);
+        if (battler >= gBattlersCount)
+            continue;
+
+        // The data already contains the incoming Pokémon. Keep the old sprite
+        // hidden while the sprite is rebuilt, then let the settle pass restore
+        // its palette and visibility.
+        spriteId = gBattlerSpriteIds[battler];
+        if (spriteId < MAX_SPRITES && gSprites[spriteId].inUse)
+            gSprites[spriteId].invisible = TRUE;
+
+        TcgBattlerVisual_Refresh(side, TCG_VISUAL_SWITCH);
+        DoBounceEffect(battler, BOUNCE_MON, 7, 1);
+    }
+
+    sTcgSwitchPendingMask = 0;
+    sTcgSwitchFrames = 0;
+    sTcgSwitchTaskId = TASK_NONE;
+    DestroyTask(taskId);
 }
 
 void TcgBattlerVisual_Refresh(u8 side, u8 mode)
