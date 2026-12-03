@@ -512,6 +512,7 @@ static EWRAM_DATA u8 sTcgBenchMoveSlot;
 static EWRAM_DATA u8 sTcgEndTurnMessage[64];
 static EWRAM_DATA u8 sTcgFieldPrompt[96];
 static EWRAM_DATA u8 sTcgFieldError[96];
+static EWRAM_DATA bool8 sTcgFieldPromptNeedsRefresh;
 
 static bool8 TcgPowerSlotAllowed(u16 powerId, u8 slot);
 static void TcgBenchMoveMenu_Open(enum BattlerId battler, u8 slot);
@@ -1441,15 +1442,18 @@ static void TcgFieldSelection_ShowStaticPrompt(void)
     if (sTcgFieldPrompt[0] == EOS)
         return;
 
-    // The field prompt lives in the left half of the bottom bar and must stay
-    // visible while the player moves the target cursor. Remove the right-hand
-    // menu tilemap completely; filling it white would leave an empty box.
+    // Field selection is not a side-button menu. Use the normal full-width
+    // message box on the message row, hide the side windows and keep the prompt
+    // until the player confirms or cancels.
     gBattle_BG0_X = 0;
-    gBattle_BG0_Y = DISPLAY_HEIGHT;
-    TcgMessage_PrepareWindow(B_WIN_ACTION_PROMPT);
+    gBattle_BG0_Y = 0;
+    TcgMessage_PrepareWindow(B_WIN_MSG);
+    ClearWindowTilemap(B_WIN_ACTION_PROMPT);
+    CopyWindowToVram(B_WIN_ACTION_PROMPT, COPYWIN_MAP);
     ClearWindowTilemap(B_WIN_ACTION_MENU);
     CopyWindowToVram(B_WIN_ACTION_MENU, COPYWIN_MAP);
-    BattlePutTextOnWindow(sTcgFieldPrompt, B_WIN_ACTION_PROMPT);
+    BattlePutTextOnWindow(sTcgFieldPrompt, B_WIN_MSG);
+    sTcgFieldPromptNeedsRefresh = FALSE;
 }
 
 static void TcgFieldSelection_ShowMessage(u8 windowId, const u8 *text)
@@ -1473,8 +1477,9 @@ static void TcgFieldSelection_SetCardPrompt(u16 cardId, const u8 *prefix, const 
 
 static void TcgFieldSelection_ShowErrorAndPrompt(const u8 *text)
 {
-    // The static prompt is already visible in B_WIN_ACTION_PROMPT; show the
-    // error in B_WIN_MSG and let TcgUi restore the prompt row on close.
+    // Show the error in the full-width box; Task_HandleFieldSelection will
+    // redraw the static prompt once the message queue drains.
+    sTcgFieldPromptNeedsRefresh = TRUE;
     TcgFieldSelection_ShowMessage(B_WIN_MSG, text);
 }
 
@@ -1690,6 +1695,9 @@ static void Task_HandleFieldSelection(enum BattlerId battler)
 
     if (TcgMessage_IsBusy())
         return;
+
+    if (sTcgFieldPromptNeedsRefresh)
+        TcgFieldSelection_ShowStaticPrompt();
 
     if (++sTcgFieldBlinkTimer >= 16)
     {
@@ -2166,9 +2174,11 @@ static void InitFieldSelection(enum BattlerId battler)
     gTcgBattleState.selectedFieldSlot = 0;
     gTcgBattleState.fieldTargetBlinkState = 0;
     TcgBenchUi_HideSelection();
-
-    TcgMessage_Show(B_WIN_ACTION_PROMPT, TCG_TEXT_SELECT_PKMN);
-    TcgMessage_Show(B_WIN_ACTION_MENU, TCG_TEXT_ACTION_MENU_MAIN);
+    sTcgFieldSelectAction = TCG_FIELD_ACTION_NONE;
+    sTcgFieldSelectCard = 0;
+    sTcgMainActionMenu = FALSE;
+    StringCopy(sTcgFieldPrompt, TCG_TEXT_SELECT_PKMN);
+    TcgFieldSelection_ShowStaticPrompt();
     gBattlerControllerFuncs[battler] = Task_HandleFieldSelection;
 }
 

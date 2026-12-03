@@ -541,7 +541,7 @@ documented in `docs/tcg_overhaul.md` section 15.11 (G2.7).
   `preproc`/`scaninc` tools need global namespace privilege in this
   environment). Result: `EXIT 0`, `pokefirered.gba` = 33,554,432 bytes;
   EWRAM 93.65% (245,496 B / 256 KiB), IWRAM 87.23% (28,584 B / 32 KiB),
-  ROM 75.26% (25,252,352 B / 32 MiB). Only the standard linker RWX-segment
+  ROM 75.26% (25,252,448 B / 32 MiB). Only the standard linker RWX-segment
   warning remains.
 - Data validators for the same build: `audit_tcg_data.py` **PASS** (463 cards,
   394 moves, 624 Trainers/decks, map bijection true) and
@@ -679,9 +679,10 @@ documented in `docs/tcg_overhaul.md` section 15.11 (G2.7).
     prompt, `Actions still available. End the turn?` and a Trainer result during
     an active Yes/No prompt all use the original consistent white-on-teal
     message colors (no blue/red/brown glyph bleed).
-27. **H3 empty menu box:** while `Where should Oddish go?` or a Trainer target
-    prompt is open, the right half of the bottom bar must be empty (no white
-    window box); returning to the main menu must restore PLAY/DECK/HAND/END TURN.
+27. **H3 field prompt box:** while `Where should Oddish go?` or a Trainer
+    target prompt is open, the message must use the normal full-width textbox
+    at the bottom, with no side window or empty box; returning to the main menu
+    must restore PLAY/DECK/HAND/END TURN.
 13. Bench Powers: select a Benched card with `Helping Hand` and use
     `PLAY → Bench → POWER`; verify the Active status is cured and the Bench
     Power is consumed once per turn. Repeat with `Step In`.

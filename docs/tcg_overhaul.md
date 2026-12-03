@@ -3018,7 +3018,7 @@ in the G2 areas.
 - The single authorized build was run only at this gate:
   `make firered -j12` -> **EXIT 0**, `pokefirered.gba` = 33,554,432 bytes.
   EWRAM 93.65% (245,496 B / 256 KiB), IWRAM 87.23% (28,584 B / 32 KiB),
-  ROM 75.26% (25,252,352 B / 32 MiB). Only the standard linker
+  ROM 75.26% (25,252,448 B / 32 MiB). Only the standard linker
   RWX-segment warning remains.
 - Final language/privacy sweep: no Spanish prose remains in repository `.md`
   files, no real username or absolute local user path remains in project text
@@ -3176,21 +3176,24 @@ remains the action-menu / Yes-No text palette. With `RenderFont()` selecting the
 lookup table per printer, the original white-on-teal text is consistent across
 messages, prompts and Yes/No boxes.
 
-### 17.3 Root cause: the right menu was filled white instead of being removed
+### 17.3 Root cause: the right menu was still visible beside field prompts
 
-`TcgFieldSelection_ShowStaticPrompt()` used
-`BattlePutTextOnWindow("", B_WIN_ACTION_MENU)`. That fills the window pixel
-buffer with white and keeps its tilemap present, producing the empty white box
-in Capture 3.
+Field prompts are not side-button menus. The previous implementation kept the
+message on the left `B_WIN_ACTION_PROMPT` row while the right
+`B_WIN_ACTION_MENU` window remained drawn, producing the empty white/black box
+in Captures 3 and the follow-up test.
 
-**Fix:** field prompts, full-screen notices and the END TURN confirmation now
-call `ClearWindowTilemap(B_WIN_ACTION_MENU)` and
-`CopyWindowToVram(B_WIN_ACTION_MENU, COPYWIN_MAP)`. The main menu path
-(`TcgMessage_Show(B_WIN_ACTION_MENU, ...)`) calls `PutWindowTilemap()` again
-through `BattlePutTextOnWindow()`, restoring the four options.
+**Fix:** field prompts (`Where should ...`, `Who should evolve ...`,
+`Choose a Benched PKMN ...`, Trainer target prompts and the PLAY target prompt)
+now use the normal **full-width `B_WIN_MSG`** on the message row
+(`BG0_Y = 0`). The prompt is printed statically and remains until the player
+confirms or cancels. Both side-window tilemaps are cleared while this mode is
+active. On return to the main menu, `PutWindowTilemap()` restores the prompt
+and the four options.
 
-The same cleanup is applied to `B_WIN_ACTION_PROMPT` while a full-screen
-message owns the screen.
+Full-screen notices and the END TURN confirmation use the same clean-up before
+owning the message row. Errors in field selection show in `B_WIN_MSG` and the
+static field prompt is automatically reprinted after the error queue drains.
 
 ### 17.4 Additional consistency fix
 
@@ -3210,13 +3213,13 @@ owner and palette restore path.
 - Manual mGBA check: verify `Foe TERRY played Bill!`, the opening Basic prompt,
   `Actions still available. End the turn?`, and `Foe TERRY played ...` after a
   trainer animation now use the original consistent white-on-teal message style;
-  verify the empty right-hand box is gone while `Where should Oddish go?` is
-  shown.
+  verify `Where should Oddish go?` uses the full-width bottom textbox with no
+  side window.
 
 **H3 build:**
 
 - Elevated `make firered -j12`: **EXIT 0**, ROM timestamp verified.
 - `pokefirered.gba` = 33,554,432 bytes.
 - EWRAM 93.65% (245,496 B / 256 KiB), IWRAM 87.23% (28,584 B / 32 KiB),
-  ROM 75.26% (25,252,352 B / 32 MiB).
+  ROM 75.26% (25,252,448 B / 32 MiB).
 - Only the standard linker RWX warning remains.
