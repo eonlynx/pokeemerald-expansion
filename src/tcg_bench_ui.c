@@ -14,7 +14,7 @@
 #include "constants/rgb.h"
 
 #define BENCH_SLOT_WIDTH            30
-#define BENCH_SLOT_ORIGIN_OFFSET_X  (-10)
+#define BENCH_SLOT_ORIGIN_OFFSET_X  (-16)
 #define BENCH_SLOT_ORIGIN_OFFSET_Y  (-6)
 #define BENCH_ICON_OFFSET_X         0
 #define BENCH_ICON_OFFSET_Y         0
