@@ -2419,6 +2419,7 @@ bool8 ExecutePokemonPower(u16 cardId, u8 slot, u8 battler)
                 gTcgBattleState.slotEnergyCount[side][0]++;
                 if (slot == 0)
                     gTcgBattleState.activeEnergyCount[battler] = gTcgBattleState.slotEnergyCount[side][0];
+                TcgEnergy_PlayAttachAnimation(side, 0, ENERGY_GRASS);
                 return TRUE;
             }
         }
@@ -2466,6 +2467,7 @@ bool8 ExecutePokemonPower(u16 cardId, u8 slot, u8 battler)
                 gTcgBattleState.slotEnergyCount[side][0]++;
                 if (slot == 0)
                     gTcgBattleState.activeEnergyCount[battler] = gTcgBattleState.slotEnergyCount[side][0];
+                TcgEnergy_PlayAttachAnimation(side, 0, ENERGY_FIRE);
                 return TRUE;
             }
         }
@@ -2483,6 +2485,7 @@ bool8 ExecutePokemonPower(u16 cardId, u8 slot, u8 battler)
         gTcgBattleState.slotEnergyCount[side][slot]++;
         if (slot == 0)
             gTcgBattleState.activeEnergyCount[battler] = gTcgBattleState.slotEnergyCount[side][slot];
+        TcgEnergy_PlayAttachAnimation(side, slot, ENERGY_FIRE);
         return TRUE;
     case 17: // Rain Dance: attach 1 Water Energy to a Water Pokémon
         {
@@ -2506,6 +2509,7 @@ bool8 ExecutePokemonPower(u16 cardId, u8 slot, u8 battler)
             gTcgBattleState.slotEnergyCount[side][target]++;
             if (target == 0)
                 gTcgBattleState.activeEnergyCount[battler] = gTcgBattleState.slotEnergyCount[side][target];
+            TcgEnergy_PlayAttachAnimation(side, target, ENERGY_WATER);
         }
         return TRUE;
     case 18: // Cowardice: return this Active Pokémon to hand

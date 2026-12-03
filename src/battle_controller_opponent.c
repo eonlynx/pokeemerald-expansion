@@ -1546,6 +1546,8 @@ static void Task_TcgOpponentFieldAction(u8 taskId)
                 break;
             case OPP_FIELD_ATTACH_ENERGY:
                 AttachTurnEnergyToSlot(B_SIDE_OPPONENT, slot);
+                TcgEnergy_PlayAttachAnimation(B_SIDE_OPPONENT, slot,
+                    gTcgBattleState.lastAttachedEnergyType[B_SIDE_OPPONENT]);
                 success = TRUE;
                 break;
             case OPP_FIELD_RETREAT:

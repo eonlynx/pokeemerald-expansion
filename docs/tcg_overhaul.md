@@ -4098,3 +4098,68 @@ Verificación:
   6. `Retreat` sin energía y sin Banca debe mostrar primero `Not enough Energy!`.
   7. `Retreat` con energía suficiente y sin Banca debe mostrar
      `No PKMN on the Bench.`.
+
+### 14.9 F4 - implementación y cierre (P5: animación de energía por tipo)
+
+Estado: **COMPLETADA en código, verificación estática y build**.
+
+Cambios:
+
+- **`TcgEnergy_GetAnimation(u8 energyType)`:** mapa de animaciones generales
+  seguras, distintas por tipo. No cambia clima, terreno ni estado de campo; los
+  blends temporales de las animaciones se revierten dentro de su propio script.
+- **`TcgEnergy_PlayAttachAnimation(side, slot, energyType)`:** encola la
+  animación con `TcgAnim_Request()` y crea un settle propio que espera a que
+  `IsBattleAnimScriptIdle()` sea verdadero (con watchdog) antes de llamar a
+  `TcgBattlerVisual_Settle()`. En Banca rebota además el healthbox compartido
+  del lado y ancla la animación al Active visible.
+- **Cobertura:**
+  - Adjuntar energía manual del jugador (`ENERGY`) en Active y Banca.
+  - Adjuntar energía del rival IA (`OPP_FIELD_ATTACH_ENERGY`).
+  - `Energy Trans` → Grass.
+  - `Gather Fire` → Fire.
+  - `Firegiver` → Fire.
+  - `Rain Dance` → Water.
+- **Modelo de tipos:** el enum actual tiene 9 energías jugables; los Pokémon
+  Dragon usan Colorless. El índice reservado `NUM_ENERGY_TYPES` mantiene el mapa
+  de animación Dragon preparado para una futura energía Dragon sin alterar los
+  arrays ni los datos existentes.
+
+Mapa final:
+
+| Tipo | Animación |
+|:--|:--|
+| Grass | `B_ANIM_INGRAIN_HEAL` |
+| Fire | `B_ANIM_BEAK_BLAST_SETUP` |
+| Water | `B_ANIM_AQUA_RING_HEAL` |
+| Lightning | `B_ANIM_TOTEM_FLARE` |
+| Psychic | `B_ANIM_HELD_ITEM_EFFECT` |
+| Fighting | `B_ANIM_FOCUS_PUNCH_SETUP` |
+| Darkness | `B_ANIM_SNATCH_MOVE` |
+| Metal | `B_ANIM_PROTECTED_ITSELF` |
+| Colorless | `B_ANIM_STATS_CHANGE` |
+| Dragon (reservado) | `B_ANIM_SALT_CURE_DAMAGE` |
+
+Verificación:
+
+- `-fsyntax-only`: **PASS** en `tcg_visual.c`, `tcg.c`,
+  `battle_controller_player.c` y `battle_controller_opponent.c`.
+- `git diff --check`: **PASS**.
+- `make firered -j12`: **EXIT 0**.
+- `pokefirered.gba`: 33,554,432 bytes.
+- EWRAM: 244,720 B / 256 KiB (93.35%).
+- IWRAM: 28,584 B / 32 KiB (87.23%).
+- ROM: 25,247,584 B / 32 MiB (75.24%).
+- Único warning: segmento `LOAD` con permisos RWX, ya conocido.
+- Checklist manual F4:
+  1. Adjuntar Grass, Fire, Water, Lightning, Psychic, Fighting, Darkness, Metal
+     y Colorless al Active: cada una debe reproducir su animación y dejar el
+     campo/menú limpio.
+  2. Repetir en Banca: la animación se ancla al Active y el healthbox de Banca
+     reacciona.
+  3. Rival IA: su adjunción de turno debe reproducir la animación del tipo
+     generado.
+  4. `Energy Trans`, `Gather Fire`, `Firegiver` y `Rain Dance` deben reproducir
+     Grass/Fire/Fire/Water respectivamente.
+  5. Tras cada animación, verificar que no queda clima, terreno, fondo ni paleta
+     corrupta y que el menú vuelve a responder.

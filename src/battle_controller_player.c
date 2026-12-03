@@ -1183,6 +1183,8 @@ static void Task_HandlePokemonActionSubMenu(enum BattlerId battler)
                 return;
             }
             AttachTurnEnergyToSlot(B_SIDE_PLAYER, slot);
+            TcgEnergy_PlayAttachAnimation(B_SIDE_PLAYER, slot,
+                gTcgBattleState.lastAttachedEnergyType[B_SIDE_PLAYER]);
             PlaySE(SE_M_STAT_INCREASE);
             if (slot == 0)
                 DoBounceEffect(0, BOUNCE_MON, 7, 1);

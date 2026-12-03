@@ -34,8 +34,14 @@ static EWRAM_DATA u8 sTcgVisualSettleMask;
 static EWRAM_DATA u8 sTcgVisualSettleTaskId;
 static EWRAM_DATA u8 sTcgVisualSettleFrames;
 
+#define TCG_ENERGY_SETTLE_MAX_FRAMES 600
+static EWRAM_DATA u8 sTcgEnergySettleMask;
+static EWRAM_DATA u8 sTcgEnergySettleTaskId;
+static EWRAM_DATA u16 sTcgEnergySettleFrames;
+
 static void Task_TcgAnimQueue(u8 taskId);
 static void Task_TcgVisualSettle(u8 taskId);
+static void Task_TcgEnergySettle(u8 taskId);
 
 void TcgAnim_Reset(void)
 {
@@ -49,6 +55,11 @@ void TcgAnim_Reset(void)
      && gTasks[sTcgVisualSettleTaskId].func == Task_TcgVisualSettle)
         DestroyTask(sTcgVisualSettleTaskId);
 
+    if (sTcgEnergySettleTaskId < NUM_TASKS
+     && gTasks[sTcgEnergySettleTaskId].isActive
+     && gTasks[sTcgEnergySettleTaskId].func == Task_TcgEnergySettle)
+        DestroyTask(sTcgEnergySettleTaskId);
+
     sTcgAnimTaskId = TASK_NONE;
     sTcgAnimHead = 0;
     sTcgAnimTail = 0;
@@ -57,6 +68,9 @@ void TcgAnim_Reset(void)
     sTcgVisualSettleTaskId = TASK_NONE;
     sTcgVisualSettleMask = 0;
     sTcgVisualSettleFrames = 0;
+    sTcgEnergySettleTaskId = TASK_NONE;
+    sTcgEnergySettleMask = 0;
+    sTcgEnergySettleFrames = 0;
 }
 
 bool32 TcgAnim_Request(enum BattlerId battler, u16 animId)
@@ -290,6 +304,124 @@ void TcgBattlerVisual_Settle(u8 side)
     }
 
     sTcgVisualSettleTaskId = taskId;
+}
+
+u8 TcgEnergy_GetAnimation(u8 energyType)
+{
+    // General animations only: they do not change weather, terrain or the
+    // field state. Dragon is reserved after NUM_ENERGY_TYPES because the
+    // current TCG data model folds Dragon Pokémon into Colorless Energy.
+    static const u8 sEnergyAnimations[NUM_ENERGY_TYPES + 1] = {
+        [ENERGY_GRASS]     = B_ANIM_INGRAIN_HEAL,
+        [ENERGY_FIRE]      = B_ANIM_BEAK_BLAST_SETUP,
+        [ENERGY_WATER]     = B_ANIM_AQUA_RING_HEAL,
+        [ENERGY_LIGHTNING] = B_ANIM_TOTEM_FLARE,
+        [ENERGY_PSYCHIC]   = B_ANIM_HELD_ITEM_EFFECT,
+        [ENERGY_FIGHTING]  = B_ANIM_FOCUS_PUNCH_SETUP,
+        [ENERGY_DARKNESS]  = B_ANIM_SNATCH_MOVE,
+        [ENERGY_METAL]     = B_ANIM_PROTECTED_ITSELF,
+        [ENERGY_COLORLESS] = B_ANIM_STATS_CHANGE,
+        [NUM_ENERGY_TYPES] = B_ANIM_SALT_CURE_DAMAGE, // Dragon visual (reserved)
+    };
+
+    if (energyType > NUM_ENERGY_TYPES)
+        return B_ANIM_STATS_CHANGE;
+    return sEnergyAnimations[energyType];
+}
+
+static void Task_TcgEnergySettle(u8 taskId)
+{
+    u8 side;
+
+    if (gMain.callback2 != BattleMainCB2 || gMonSpritesGfxPtr == NULL)
+    {
+        sTcgEnergySettleTaskId = TASK_NONE;
+        sTcgEnergySettleMask = 0;
+        sTcgEnergySettleFrames = 0;
+        DestroyTask(taskId);
+        return;
+    }
+
+    // Give the queued animation time to start before checking idle state.
+    if (++sTcgEnergySettleFrames < 2)
+        return;
+
+    if (!IsBattleAnimScriptIdle())
+    {
+        if (sTcgEnergySettleFrames < TCG_ENERGY_SETTLE_MAX_FRAMES)
+            return;
+
+        // Timeout: fall through and restore the palette anyway instead of
+        // letting a foreign animation block the settle forever.
+    }
+
+    for (side = 0; side < NUM_BATTLE_SIDES; side++)
+    {
+        if (sTcgEnergySettleMask & (1u << side))
+            TcgBattlerVisual_Settle(side);
+    }
+
+    UpdateTcgBenchHealthboxes();
+    sTcgEnergySettleTaskId = TASK_NONE;
+    sTcgEnergySettleMask = 0;
+    sTcgEnergySettleFrames = 0;
+    DestroyTask(taskId);
+}
+
+void TcgEnergy_PlayAttachAnimation(u8 side, u8 slot, u8 energyType)
+{
+    enum BattlerId battler;
+    u8 taskId;
+
+    if (side >= NUM_BATTLE_SIDES)
+        return;
+
+    battler = GetBattlerAtPosition(side == B_SIDE_PLAYER
+        ? B_POSITION_PLAYER_LEFT : B_POSITION_OPPONENT_LEFT);
+    if (battler >= gBattlersCount)
+        return;
+
+    // Bench slots have no full battler sprite; bounce their shared bench
+    // healthbox and anchor the themed animation on the visible Active.
+    if (slot > 0)
+    {
+        u8 healthboxId = gHealthboxSpriteIds[2 + side];
+
+        if (healthboxId < MAX_SPRITES && gSprites[healthboxId].inUse)
+            DoBounceEffect(2 + side, BOUNCE_HEALTHBOX, 7, 1);
+    }
+
+    if (!TcgAnim_Request(battler, TcgEnergy_GetAnimation(energyType)))
+    {
+        TcgBattlerVisual_Settle(side);
+        return;
+    }
+
+    sTcgEnergySettleMask |= 1u << side;
+    sTcgEnergySettleFrames = 0;
+
+    if (sTcgEnergySettleTaskId < NUM_TASKS
+     && gTasks[sTcgEnergySettleTaskId].isActive
+     && gTasks[sTcgEnergySettleTaskId].func == Task_TcgEnergySettle)
+        return;
+
+    taskId = CreateTask(Task_TcgEnergySettle, 1);
+    if (taskId >= NUM_TASKS
+     || !gTasks[taskId].isActive
+     || gTasks[taskId].func != Task_TcgEnergySettle)
+    {
+        for (side = 0; side < NUM_BATTLE_SIDES; side++)
+        {
+            if (sTcgEnergySettleMask & (1u << side))
+                TcgBattlerVisual_Settle(side);
+        }
+        sTcgEnergySettleMask = 0;
+        sTcgEnergySettleFrames = 0;
+        sTcgEnergySettleTaskId = TASK_NONE;
+        return;
+    }
+
+    sTcgEnergySettleTaskId = taskId;
 }
 
 void TcgBattlerVisual_Refresh(u8 side, u8 mode)
