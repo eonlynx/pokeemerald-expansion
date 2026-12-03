@@ -2009,6 +2009,37 @@ const struct TcgCardInfo *GetTcgEffectiveBattleCard(u8 battler)
     return (hypno != NULL) ? hypno : info;
 }
 
+// TCG damage and effects are card properties, not vanilla move categories.
+// Several cards intentionally share a STATUS move from moves_info.h while the
+// card itself deals damage (for example Leech Seed) or has a TCG effect with
+// zero printed damage. These helpers are the authoritative check for the move
+// resolution pipeline.
+bool8 TcgMove_IsDamaging(enum BattlerId battler, enum Move move)
+{
+    const struct TcgCardInfo *info = GetTcgEffectiveBattleCard(battler);
+
+    if (info == NULL)
+        return FALSE;
+    if (move == info->move1)
+        return info->move1Damage > 0;
+    if (move == info->move2)
+        return info->move2Damage > 0;
+    return FALSE;
+}
+
+bool8 TcgMove_HasTcgEffect(enum BattlerId battler, enum Move move)
+{
+    const struct TcgCardInfo *info = GetTcgEffectiveBattleCard(battler);
+
+    if (info == NULL)
+        return FALSE;
+    if (move == info->move1)
+        return info->move1Effect != EFFECT_HIT;
+    if (move == info->move2)
+        return info->move2Effect != EFFECT_HIT;
+    return FALSE;
+}
+
 void TcgRefreshPuppetMasterMoves(void)
 {
     enum BattlerId battler = GetBattlerAtPosition(B_POSITION_PLAYER_LEFT);

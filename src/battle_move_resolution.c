@@ -21,6 +21,10 @@
 
 static void ValidateBattlers(void);
 static enum Move GetOriginallyUsedMove(enum Move chosenMove);
+static bool32 TcgMoveBypassesStatusPath(enum BattlerId battler, enum Move move)
+{
+    return TcgMove_IsDamaging(battler, move) || TcgMove_HasTcgEffect(battler, move);
+}
 static void SetSameMoveTurnValues(enum BattleMoveEffects moveEffect);
 static void TryClearChargeVolatile(enum Type moveType);
 static inline bool32 IsBattlerUsingBeakBlast(enum BattlerId battler);
@@ -1171,6 +1175,12 @@ static enum CancelerResult CancelerMoveFailure(struct BattleCalcValues *cv)
 {
     const u8 *battleScript = NULL;
 
+    // Card data owns TCG failure/success semantics. Do not let a vanilla
+    // effect that happens to share the animation ID (for example Dark Void
+    // behind a TCG sleep move) reject the card's attack.
+    if (TcgMoveBypassesStatusPath(cv->battlerAtk, cv->move))
+        return CANCELER_RESULT_SUCCESS;
+
     switch (cv->moveEffect)
     {
     case EFFECT_FLING:
@@ -1344,6 +1354,10 @@ static enum CancelerResult CancelerMoveEffectFailureTarget(struct BattleCalcValu
     const u8 *battleScript = NULL;
     u32 numAffectedTargets = 0;
     enum MoveTarget moveTarget = GetBattlerMoveTargetType(cv->battlerAtk, cv->move);
+
+    if (TcgMoveBypassesStatusPath(cv->battlerAtk, cv->move))
+        return CANCELER_RESULT_SUCCESS;
+
 
     while (gBattleStruct->eventState.atkCancelerBattler < gBattlersCount)
     {
@@ -2391,9 +2405,10 @@ static enum CancelerResult CancelerMultihitMoves(struct BattleCalcValues *cv)
 
 static enum CancelerResult CancelerSubstitute(struct BattleCalcValues *cv)
 {
-    if (!IsBattleMoveStatus(cv->move)
-     || IsStatChangeMove(cv->move)
-     || (cv->moveEffect == EFFECT_TRANSFORM && GetConfig(B_TRANSFORM_SUBSTITUTE_FAIL) < GEN_5))
+    if (!TcgMoveBypassesStatusPath(cv->battlerAtk, cv->move)
+     && (!IsBattleMoveStatus(cv->move)
+      || IsStatChangeMove(cv->move)
+      || (cv->moveEffect == EFFECT_TRANSFORM && GetConfig(B_TRANSFORM_SUBSTITUTE_FAIL) < GEN_5)))
         return CANCELER_RESULT_SUCCESS;
 
     for (enum BattlerId battler = 0; battler < gBattlersCount; battler++)
@@ -2453,7 +2468,14 @@ static bool32 ShouldSkipFRLGAccuracyCheck(void)
 
 static enum CancelerResult CancelerAccuracyCheck(struct BattleCalcValues *cv)
 {
-    if (IsStatChangeMove(cv->move))
+    // Zero-damage TCG effects are card effects, not vanilla status moves.
+    // Their own effect switch performs any coin flip or condition check.
+    if (TcgMove_HasTcgEffect(cv->battlerAtk, cv->move)
+     && !TcgMove_IsDamaging(cv->battlerAtk, cv->move))
+        return CANCELER_RESULT_SUCCESS;
+
+    if (IsStatChangeMove(cv->move)
+     && !TcgMoveBypassesStatusPath(cv->battlerAtk, cv->move))
     {
         gBattleStruct->eventState.atkCanceler = CANCELER_END;
         return CANCELER_RESULT_END;
@@ -2576,6 +2598,11 @@ static bool32 ShouldSkipBattlerForDamage(enum BattlerId battlerAtk, enum Battler
 
 static enum CancelerResult CancelerPreAttackMoveEffect(struct BattleCalcValues *cv)
 {
+    // TCG cards use their own effect switch. Never run vanilla pre-attack
+    // additional effects (weather, terrain, traps, status riders) for them.
+    if (TcgMoveBypassesStatusPath(cv->battlerAtk, cv->move))
+        return CANCELER_RESULT_SUCCESS;
+
     if (IsBattleMoveStatus(cv->move))
     {
         gBattleStruct->eventState.atkCanceler = CANCELER_END;

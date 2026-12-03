@@ -31,6 +31,14 @@ TRAINERS = ROOT / "src/data/trainers_frlg.h"
 VARIANTS = ROOT / "src/data/trainer_variant_decks.h"
 MAP = ROOT / "src/data/trainer_tcg_decks.h"
 
+# The TCG layer deliberately reuses vanilla move IDs for animations. These are
+# the current card/slot counts whose printed TCG damage lives on a vanilla
+# STATUS or zero-power move, so the resolution pipeline must use card data
+# instead of the moves_info category.
+EXPECTED_TCG_DAMAGE_SLOTS = 122
+EXPECTED_TCG_DAMAGE_CARDS = 115
+EXPECTED_TCG_DAMAGE_MOVES = 72
+
 ERRORS = []
 
 
@@ -118,10 +126,14 @@ def parse_moves():
             return found.group(1).strip() if found else None
 
         name = re.search(r'\.name = COMPOUND_STRING\("([^"]*)"\)', body)
+        power_text = field("power") or ""
+        power_match = re.search(r"\b(\d+)\b", power_text)
         moves[m.group(1)] = {
             "name": name.group(1) if name else None,
             "effect": field("effect"),
             "type": field("type"),
+            "power": int(power_match.group(1)) if power_match else 0,
+            "category": field("category"),
             "ternary_effect": bool(re.search(r"\.effect\s*=\s*[^\n,]*\?", body)),
         }
     return moves
@@ -251,6 +263,44 @@ def check_moves(cards, moves):
             error(f"{move} type {moves[move]['type']} not in canonical {sorted(allowed)}")
 
 
+def check_tcg_damage_mapping(cards, moves):
+    affected = []
+    for cid, card in cards.items():
+        for slot in (1, 2):
+            move = card[f"move{slot}"]
+            if move in (None, "MOVE_NONE", "MOVE_RETREAT"):
+                continue
+            raw_damage = card[f"move{slot}Damage"]
+            try:
+                damage = int(raw_damage or 0)
+            except ValueError:
+                error(f"Card {cid} slot {slot} has invalid move damage {raw_damage!r}")
+                continue
+            if damage <= 0:
+                continue
+            move_data = moves.get(move)
+            if move_data is None:
+                error(f"Card {cid} slot {slot} uses {move} with damage, but the move entry is missing")
+                continue
+            if move_data["category"] == "DAMAGE_CATEGORY_STATUS" or move_data["power"] == 0:
+                effect = card[f"move{slot}Effect"] or ""
+                if effect != "EFFECT_HIT" and not effect.startswith("EFFECT_TCG_"):
+                    error(f"Card {cid} slot {slot} ({move}) has TCG damage but non-TCG effect {effect}")
+                affected.append((cid, slot, move, damage, move_data["power"], move_data["category"]))
+
+    card_count = len({row[0] for row in affected})
+    move_count = len({row[2] for row in affected})
+    if len(affected) != EXPECTED_TCG_DAMAGE_SLOTS:
+        error(f"Expected {EXPECTED_TCG_DAMAGE_SLOTS} TCG-damage/status slots, found {len(affected)}")
+    if card_count != EXPECTED_TCG_DAMAGE_CARDS:
+        error(f"Expected {EXPECTED_TCG_DAMAGE_CARDS} cards with TCG-damage/status slots, found {card_count}")
+    if move_count != EXPECTED_TCG_DAMAGE_MOVES:
+        error(f"Expected {EXPECTED_TCG_DAMAGE_MOVES} distinct TCG-damage/status moves, found {move_count}")
+    print(f"TCG damage on vanilla STATUS/0-power moves: {len(affected)} slots | "
+          f"{card_count} cards | {move_count} moves")
+    return affected
+
+
 def check_species_coverage(cards, trainers):
     card_species = {card["species"] for card in cards.values()}
     missing = set()
@@ -337,6 +387,7 @@ def main():
 
     check_cards(cards, item_pockets)
     check_moves(cards, moves)
+    check_tcg_damage_mapping(cards, moves)
     check_species_coverage(cards, trainers)
     check_surrogates(cards)
     check_trainer_decks(cards, trainers, decks, trainer_map)

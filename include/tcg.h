@@ -302,6 +302,8 @@ bool8 TcgReturnSlotToHand(u8 side, u8 slot);
 void TcgField_CompleteSwitch(u8 side);
 s8 GetTcgPuppetMasterHypnoSlot(u8 side);
 const struct TcgCardInfo *GetTcgEffectiveBattleCard(u8 battler);
+bool8 TcgMove_IsDamaging(enum BattlerId battler, enum Move move);
+bool8 TcgMove_HasTcgEffect(enum BattlerId battler, enum Move move);
 void TcgRefreshPuppetMasterMoves(void);
 void TcgSetFieldCardStack(u8 side, u8 slot, u16 cardId);
 void TcgPushFieldCard(u8 side, u8 slot, u16 cardId);

@@ -2426,6 +2426,7 @@ perdidos. No es un bug específico de Oak.
    usar, headers obsoletos, declaraciones sin definición y ramas legacy que
    hayan quedado inactivas tras las refactorizaciones. Eliminarlas limpiamente
    y dejar cero warnings en los módulos TCG.
+6C. **Fase 6C - Auditoría final de paridad con `poketcg` / `poketcg2-en` y plan de corrección.** Comparar de nuevo todo el sistema (turnos/fases, movimientos, Powers, Items/Supporters, evolución/retirada/estados e IA) contra `poketcg/` y `poketcg2-en/`. Entregar una tabla comparativa completa separando diferencias esperadas de TCG Pocket/interfaz FireRed y diferencias NO esperadas (fallos, simplificaciones o discrepancias reales), con prioridad y corrección concreta para cada una.
 7. **Fase 7 — Validación.** `-fsyntax-only`, `git diff --check`, pruebas mGBA y
    actualización de esta documentación.
 
@@ -2550,3 +2551,46 @@ Verificación de esta fase:
 - Único warning del linker: segmento `LOAD` con permisos RWX, ya conocido.
 
 Commit: single Fase 4 commit on `tcg`.
+
+### 11.8 Cierre Fase 5
+
+Implementado:
+
+- `include/tcg.h` / `src/tcg.c`: `TcgMove_IsDamaging()` y
+  `TcgMove_HasTcgEffect()`. La decisión sale de `gTcgCards`
+  (`moveNDamage` / `moveNEffect`), no de `DAMAGE_CATEGORY_STATUS` ni de
+  `IsStatChangeMove()`.
+- `src/battle_move_resolution.c`: helper `TcgMoveBypassesStatusPath()` y
+  bypass limpio en:
+  - `CancelerPreAttackMoveEffect()`: no ejecuta efectos adicionales vanilla y
+    no termina el pipeline para movimientos TCG.
+  - `CancelerAccuracyCheck()`: los efectos TCG de daño 0 no se pierden por la
+    precisión vanilla; los ataques TCG con daño sí conservan su precisión.
+  - `CancelerSubstitute()`: no aborta por ser un movimiento de estado TCG.
+  - `CancelerMoveFailure()` y `CancelerMoveEffectFailureTarget()`: no aplican
+    fallos vanilla de efectos que solo comparten animación, como Dark Void
+    detrás de un movimiento TCG de sueño.
+- Los efectos `EFFECT_TCG_*` se ejecutan en `ApplyModifiersAfterDmgRoll()` una
+  vez que el movimiento llega al cálculo TCG, incluso con daño 0; el switch de
+  efectos ya no depende de que el daño sea mayor que cero.
+- `tools/audit_tcg_data.py`: nuevo chequeo `check_tcg_damage_mapping()` que
+  fija los 122 slots, 115 cartas y 72 movimientos, valida que exista la entrada
+  de `moves_info.h` y que cada efecto sea `EFFECT_HIT` o `EFFECT_TCG_*`.
+
+Verificación de esta fase:
+
+- `python tools/audit_tcg_data.py`: **PASS**.
+  - 122 slots / 115 cartas / 72 movimientos.
+  - 463 cartas, 394 movimientos usados, 624 Trainers, 624 decks.
+- `python tools/validate_all_decks.py`: **PASS**.
+  - 871 decks, 0 errores de evolución, tamaño, básicos, copias o mapping.
+- `-fsyntax-only` sobre `tcg.c` y `battle_move_resolution.c`: **PASS**.
+- `git diff --check`: **PASS**.
+- `make firered -j12`: **EXIT 0**.
+- `pokefirered.gba`: 33,554,432 bytes.
+- EWRAM: 244,560 B / 256 KiB (93.29%).
+- IWRAM: 28,584 B / 32 KiB (87.23%).
+- ROM: 25,236,864 B / 32 MiB (75.21%).
+- Único warning del linker: segmento `LOAD` con permisos RWX, ya conocido.
+
+Commit: single Fase 5 commit on `tcg`.
