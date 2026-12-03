@@ -2209,7 +2209,10 @@ is drawn with a private BG palette at bank 6. The original tile uses index 1 as
 the white background and index 9 as the dark arrow (7/10 for the shadow); those
 exact indices are set in the private palette, restoring the old arrow without
 black bars. The same palette is used by every TCG action submenu, including
-FIGHT/ENERGY/SUMMARY/DONE and the variants with only SUMMARY/DONE. The transparent OBJ arrow
+FIGHT/ENERGY/SUMMARY/DONE and the variants with only SUMMARY/DONE. Pressing
+END TURN clears the `B_WIN_ACTION_PROMPT` and `B_WIN_ACTION_MENU` tilemaps
+immediately, so the opponent's `B_WIN_MSG` messages are visible during its
+turn. The transparent OBJ arrow
 experiment was reverted.
 
 The bench selection arrow no longer depends on the removed custom panel:
@@ -2233,7 +2236,7 @@ Final build after this hotfix:
 - `pokefirered.gba` = 33,554,432 bytes
 - EWRAM: 244,544 B / 256 KiB (93.29%)
 - IWRAM: 28,584 B / 32 KiB (87.23%)
-- ROM: 25,236,704 B / 32 MiB (75.21%)
+- ROM: 25,236,736 B / 32 MiB (75.21%)
 
 Commit: `8ceac5c8f5` (base hotfix), `95bc59b5d6` (icon/HP layout),
 `e86e5901cf` (sprite cursor and bench alignment), `807ecf1889` (HP label
@@ -2262,7 +2265,8 @@ indices 1/9/7/10 fixed), `f2799f8314` (bench selection arrow positioned from the
 live healthbox layout), `6323a5e51e` (selector transparent background,
 black/grey palette, up-left position), `abdf3bf392` (grid-like field selection
 navigation), `d1cdc52333` (white-background cursor palette in all TCG action
-submenus).
+submenus), `3fc16fbce5` (END TURN hides the action prompt/menu windows
+immediately).
 
 `8f8d59a2cc` was verified with `-fsyntax-only`; it does not alter the last
 full-build memory figures.
