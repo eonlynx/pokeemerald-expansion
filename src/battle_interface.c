@@ -902,7 +902,7 @@ void UpdateTcgBenchHealthboxes(void)
                 // The HP label is its own OBJ sprite so it stays readable over
                 // the 32x32 bench icon and never leaves the healthbox.
                 s16 iconX = gSprites[leftId].x - 10 + (slot - 1) * 32;
-                DrawTcgBenchHp(side, slot, lineBuf, iconX + 7, gSprites[leftId].y + 12, !gSprites[leftId].invisible);
+                DrawTcgBenchHp(side, slot, lineBuf, iconX + 11, gSprites[leftId].y + 6, !gSprites[leftId].invisible);
             }
         }
 
