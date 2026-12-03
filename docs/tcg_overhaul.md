@@ -2171,7 +2171,13 @@ same OAM cell (`slotOrigin + icon offset`), with `x2 = 0`, `y2 = 0`, the same
 VRAM pixel scanning or per-species offset. Each HP value is a dedicated 32x16
 OBJ text sprite anchored to the lower-right of its icon
 (`BENCH_HP_OFFSET_X/Y = 24/10`), in front of the icon, with enough canvas margin
-to avoid digit clipping. `TcgBenchUi` is now the selection helper, action-menu arrow owner
+to avoid digit clipping. The bench frame keeps its own doubles sheet tag so its
+fill/text cannot touch the active healthbox; when the pair is created, the
+already-loaded active frame sheet is copied into that tag byte-for-byte so the
+right border matches the upper box exactly. The right-half sprite ID is stored
+in `sTcgBenchRightSpriteIds[]` because `oam.affineParam` is only 5 bits: the
+bench pair is created late, so IDs >= 32 were truncated and the right half
+stayed invisible (the cut right border). `TcgBenchUi` is now the selection helper, action-menu arrow owner
 and battle-exit cleanup; the healthbox still follows the existing
 show/hide/faint paths.
 
@@ -2186,9 +2192,9 @@ Final build after this hotfix:
 
 - `make firered -j12`: **EXIT 0**
 - `pokefirered.gba` = 33,554,432 bytes
-- EWRAM: 244,540 B / 256 KiB (93.28%)
+- EWRAM: 246,592 B / 256 KiB (94.07%)
 - IWRAM: 28,584 B / 32 KiB (87.23%)
-- ROM: 25,236,448 B / 32 MiB (75.21%)
+- ROM: 25,236,672 B / 32 MiB (75.21%)
 
 Commit: `8ceac5c8f5` (base hotfix), `95bc59b5d6` (icon/HP layout),
 `e86e5901cf` (sprite cursor and bench alignment), `807ecf1889` (HP label
@@ -2199,7 +2205,8 @@ stride), `286f5618ee` (left-centered origin and raised HP anchor),
 `e42a7bdac5` (slots centered right), `24afd93c66` (icons left and HP in the
 top-right corner of each slot), `2a40405aec` (icons further left, HP lower-right
 of each icon), `250fd2447b` (HP nudged up and right), `94cd998364` (HP raised
-slightly again), `e2984d622b` (slots shifted left to fit three icons).
+slightly again), `e2984d622b` (slots shifted left to fit three icons),
+`33c2327765` (bench right half visibility fixed with stored sprite IDs).
 
 `8f8d59a2cc` was verified with `-fsyntax-only`; it does not alter the last
 full-build memory figures.
