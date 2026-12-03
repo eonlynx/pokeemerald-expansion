@@ -623,13 +623,13 @@ static void CreateTcgBenchHealthboxPair(u8 benchIdx, bool8 isPlayer)
         return;
 
     sTcgBenchRightSpriteIds[benchIdx - 2] = MAX_SPRITES;
-    leftId = CreateSprite(tpl, isPlayer ? 0 : 32, isPlayer ? 88 : 44, 1);
+    leftId = CreateSprite(tpl, isPlayer ? 171 : 32, isPlayer ? 101 : 44, 1);
 
     gHealthboxSpriteIds[benchIdx] = MAX_SPRITES;
     if (leftId == MAX_SPRITES)
         return;
 
-    rightId = CreateSpriteAtEnd(tpl, isPlayer ? 64 : (32 + 64), isPlayer ? 88 : 44, 1);
+    rightId = CreateSpriteAtEnd(tpl, isPlayer ? (171 + 64) : (32 + 64), isPlayer ? 101 : 44, 1);
     if (rightId == MAX_SPRITES)
     {
         DestroySprite(&gSprites[leftId]);
