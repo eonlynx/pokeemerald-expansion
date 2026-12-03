@@ -19,7 +19,7 @@
 #define BENCH_ICON_OFFSET_X         0
 #define BENCH_ICON_OFFSET_Y         0
 #define BENCH_HP_OFFSET_X           24
-#define BENCH_HP_OFFSET_Y           13
+#define BENCH_HP_OFFSET_Y           10
 
 #define TCG_BENCH_SLOTS         3
 #define TCG_BENCH_SLOT_WIDTH    40
