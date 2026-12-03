@@ -623,13 +623,17 @@ static void CreateTcgBenchHealthboxPair(u8 benchIdx, bool8 isPlayer)
         return;
 
     sTcgBenchRightSpriteIds[benchIdx - 2] = MAX_SPRITES;
-    leftId = CreateSprite(tpl, isPlayer ? 171 : 32, isPlayer ? 101 : 44, 1);
+
+    // Match master's doubles healthbox creation: both halves start off-screen,
+    // are linked, and only the left half is positioned. SpriteCB_HealthBoxOther
+    // then places the right half at leftX + 64 every frame.
+    leftId = CreateSprite(tpl, DISPLAY_WIDTH, DISPLAY_HEIGHT, 1);
 
     gHealthboxSpriteIds[benchIdx] = MAX_SPRITES;
     if (leftId == MAX_SPRITES)
         return;
 
-    rightId = CreateSpriteAtEnd(tpl, isPlayer ? (171 + 64) : (32 + 64), isPlayer ? 101 : 44, 1);
+    rightId = CreateSpriteAtEnd(tpl, DISPLAY_WIDTH, DISPLAY_HEIGHT, 1);
     if (rightId == MAX_SPRITES)
     {
         DestroySprite(&gSprites[leftId]);
@@ -637,7 +641,6 @@ static void CreateTcgBenchHealthboxPair(u8 benchIdx, bool8 isPlayer)
     }
 
     sTcgBenchRightSpriteIds[benchIdx - 2] = rightId;
-
     gSprites[leftId].oam.affineParam = rightId;
     gSprites[leftId].hMain_HealthBarSpriteId = SPRITE_NONE;
     gSprites[leftId].hMain_Battler = benchIdx;
@@ -647,6 +650,9 @@ static void CreateTcgBenchHealthboxPair(u8 benchIdx, bool8 isPlayer)
     gSprites[rightId].oam.tileNum += 32;
     gSprites[rightId].callback = SpriteCB_HealthBoxOther;
     gSprites[rightId].invisible = TRUE;
+
+    gSprites[leftId].x = isPlayer ? 171 : 32;
+    gSprites[leftId].y = isPlayer ? 101 : 44;
 
     // The bench uses the doubles sheet under its own tag so its text/fill never
     // touches the active healthbox tiles. Copy the already-loaded active sheet
