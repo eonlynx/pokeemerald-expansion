@@ -2161,13 +2161,17 @@ Status: **completed**.
 
 The custom yellow `TcgBenchUi` panel was removed from the visible bench. The
 original wide healthbox pair per side is restored, without changing its height.
-Three native-size 32x32 species icons sit in the bench healthbox, shifted up by
-6 px and left by 10 px in three 32 px columns. Each HP value is a dedicated
-32x8 OBJ text sprite drawn in front of the icons in the upper part of the same
-healthbox, so the icons keep their native size and the HP stays readable inside
-the box. `TcgBenchUi` is now the selection helper, action-menu arrow owner and
-battle-exit cleanup; the healthbox still follows the existing show/hide/faint
-paths.
+All slot geometry now comes from `TcgBenchUi_GetSlotLayout()`: a fixed 32 px
+slot origin derived from the healthbox corner, plus independent
+`BENCH_ICON_OFFSET_X/Y` and `BENCH_HP_OFFSET_X/Y` anchors. Moving or resizing an
+icon can never move the frame or the HP. The three native-size 32x32 species
+icons are centered in their 32x32 cell by measuring the opaque tile bounds
+(`TcgBenchUi_GetIconVisualYOffset()`), which compensates for species-specific
+top/bottom padding (for example Eevee vs. Charmander). Each HP value is a
+dedicated 32x8 OBJ text sprite anchored in the upper-right of its slot, in front
+of the icon. `TcgBenchUi` is now the selection helper, action-menu arrow owner
+and battle-exit cleanup; the healthbox still follows the existing
+show/hide/faint paths.
 
 The main action menu was returned to the original 12-tile window and prompt
 base block, with the text column at `CLEAR_TO 40`. The black bars were the BG
@@ -2180,10 +2184,10 @@ Final build after this hotfix:
 
 - `make firered -j12`: **EXIT 0**
 - `pokefirered.gba` = 33,554,432 bytes
-- EWRAM: 244,540 B / 256 KiB (93.28%)
+- EWRAM: 244,548 B / 256 KiB (93.29%)
 - IWRAM: 28,584 B / 32 KiB (87.23%)
-- ROM: 25,236,160 B / 32 MiB (75.21%)
+- ROM: 25,236,512 B / 32 MiB (75.21%)
 
 Commit: `8ceac5c8f5` (base hotfix), `95bc59b5d6` (icon/HP layout),
 `e86e5901cf` (sprite cursor and bench alignment), `807ecf1889` (HP label
-vertical/right nudge).
+vertical/right nudge), `9fec21d93c` (slot-layout refactor and icon centering).
