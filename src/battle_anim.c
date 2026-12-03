@@ -284,6 +284,7 @@ static const u8* const sBattleAnims_Special[NUM_B_ANIMS_SPECIAL] =
 void ClearBattleAnimationVars(void)
 {
     sAnimFramesToWait = 0;
+    sBattleAnimScriptCallDepth = 0;
     gAnimScriptActive = FALSE;
     gAnimVisualTaskCount = 0;
     gAnimSoundTaskCount = 0;
@@ -311,6 +312,14 @@ void ClearBattleAnimationVars(void)
     gBattleAnimAttacker = 0;
     gBattleAnimTarget = 0;
     gAnimCustomPanning = 0;
+}
+
+bool32 IsBattleAnimScriptIdle(void)
+{
+    return !gAnimScriptActive
+        && sBattleAnimScriptCallDepth == 0
+        && gAnimVisualTaskCount == 0
+        && gAnimSoundTaskCount == 0;
 }
 
 void DoMoveAnim(enum Move move)

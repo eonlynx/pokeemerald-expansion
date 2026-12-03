@@ -2,6 +2,7 @@
 #include "tcg.h"
 #include "tcg_hand.h"
 #include "tcg_field.h"
+#include "tcg_visual.h"
 #include "pokemon.h"
 #include "battle.h"
 #include "battle_controllers.h"
@@ -1078,7 +1079,7 @@ bool8 ExecuteOpponentTrainerCardEffect(u16 cardId)
             if (gTcgBattleState.opponentHandCount < 10)
                 gTcgBattleState.opponentHand[gTcgBattleState.opponentHandCount++] = curCard;
             if (slot == 0)
-                SyncBattlerStructFromPartyMon(oppBattler);
+                TcgBattlerVisual_Refresh(B_SIDE_OPPONENT, TCG_VISUAL_DEVOLVE);
         }
         break;
     case CARD_POKEMON_BREEDER:
@@ -1109,7 +1110,7 @@ bool8 ExecuteOpponentTrainerCardEffect(u16 cardId)
                     MarkMonEvolved(B_SIDE_OPPONENT, slot);
                     TcgTriggerOnPlayPower(B_SIDE_OPPONENT, slot, handCard);
                     if (slot == 0)
-                        SyncBattlerStructFromPartyMon(oppBattler);
+                        TcgBattlerVisual_Refresh(B_SIDE_OPPONENT, TCG_VISUAL_EVOLVE);
                     return TRUE;
                 }
             }
@@ -1669,6 +1670,8 @@ bool8 ExecuteTrainerCardEffect(u16 cardId, u8 battler, u8 targetSlot)
                         ApplyCardToSlotPreservingDamage(&sPlayerParty[i], preCard, TRUE);
                         TcgPopFieldCard(B_SIDE_PLAYER, i);
                         TcgField_SyncSlotFromMon(B_SIDE_PLAYER, i);
+                        if (i == 0)
+                            TcgBattlerVisual_Refresh(B_SIDE_PLAYER, TCG_VISUAL_DEVOLVE);
                         if (TcgHand_GetCount() < TCG_HAND_MAX)
                             TcgHand_AddCard(curCard);
                         PlaySE(SE_SELECT);
@@ -1710,6 +1713,8 @@ bool8 ExecuteTrainerCardEffect(u16 cardId, u8 battler, u8 targetSlot)
                         TcgField_SyncSlotFromMon(B_SIDE_PLAYER, i);
                         MarkMonEvolved(B_SIDE_PLAYER, i);
                         TcgTriggerOnPlayPower(B_SIDE_PLAYER, i, handCard);
+                        if (i == 0)
+                            TcgBattlerVisual_Refresh(B_SIDE_PLAYER, TCG_VISUAL_EVOLVE);
                         PlaySE(SE_SELECT);
                         success = TRUE;
                         break;

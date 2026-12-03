@@ -104,14 +104,19 @@ static void TcgMessage_TouchProgress(void)
     sTcgMessageLastProgressFrame = gMain.vblankCounter1;
 }
 
-static void TcgUi_ClearWindow(u8 windowId)
+void TcgUi_ClearWindowWithBattleFill(u8 windowId)
 {
     if (windowId >= WINDOWS_MAX)
         return;
 
     DeactivateTextPrinterOnWindow(windowId);
-    FillWindowPixelBuffer(windowId, PIXEL_FILL(0));
+    FillWindowPixelBuffer(windowId, BattleGetWindowFillValue(windowId));
     CopyWindowToVram(windowId, COPYWIN_GFX);
+}
+
+static void TcgUi_ClearWindow(u8 windowId)
+{
+    TcgUi_ClearWindowWithBattleFill(windowId);
 }
 
 static void TcgUi_Begin(u8 windowId)

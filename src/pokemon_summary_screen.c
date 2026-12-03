@@ -266,6 +266,7 @@ static void PrintInfoPageText(void);
 static void Task_PrintInfoPage(u8);
 static void PrintMonOTName(void);
 static void PrintMonOTID(void);
+static void ClearSummaryInfoWindow(u8 windowId);
 static void PrintMonAbilityName(void);
 static void PrintMonAbilityDescription(void);
 static void BufferMonTrainerMemo(void);
@@ -3236,6 +3237,15 @@ static void PrintTextOnWindowWithFont(u8 windowId, const u8 *string, u8 x, u8 y,
     AddTextPrinterParameterized4(windowId, fontId, x, y, 0, lineSpacing, sTextColors[colorId], 0, string);
 }
 
+static void ClearSummaryInfoWindow(u8 windowId)
+{
+    DeactivateTextPrinterOnWindow(windowId);
+    FillWindowPixelBuffer(windowId, PIXEL_FILL(0));
+    CopyWindowToVram(windowId, COPYWIN_FULL);
+    while (IsDma3ManagerBusyWithBgCopy())
+        ;
+}
+
 static void PrintTextOnWindow(u8 windowId, const u8 *string, u8 x, u8 y, u8 lineSpacing, u8 colorId)
 {
     PrintTextOnWindowWithFont(windowId, string, x, y, lineSpacing, colorId, FONT_NORMAL);
@@ -3590,10 +3600,10 @@ static void PrintInfoPageText(void)
         DeactivateTextPrinterOnWindow(abilWin);
         DeactivateTextPrinterOnWindow(memoWin);
 
-        FillWindowPixelBuffer(otWin, PIXEL_FILL(0));
-        FillWindowPixelBuffer(idWin, PIXEL_FILL(0));
-        FillWindowPixelBuffer(abilWin, PIXEL_FILL(0));
-        FillWindowPixelBuffer(memoWin, PIXEL_FILL(0));
+        ClearSummaryInfoWindow(otWin);
+        ClearSummaryInfoWindow(idWin);
+        ClearSummaryInfoWindow(abilWin);
+        ClearSummaryInfoWindow(memoWin);
 
         PrintMonOTName();
 
@@ -3679,8 +3689,7 @@ static void Task_PrintInfoPage(u8 taskId)
     case 3:
     {
         u8 abilityWin = AddWindowFromTemplateList(sPageInfoTemplate, PSS_DATA_WINDOW_INFO_ABILITY);
-        DeactivateTextPrinterOnWindow(abilityWin);
-        FillWindowPixelBuffer(abilityWin, PIXEL_FILL(0));
+        ClearSummaryInfoWindow(abilityWin);
         PrintMonAbilityName();
         break;
     }

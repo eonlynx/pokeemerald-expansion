@@ -5,6 +5,7 @@
 #include "tcg_field.h"
 #include "tcg_turn.h"
 #include "tcg_message.h"
+#include "tcg_visual.h"
 #include "tcg_battle_text.h"
 #include "tcg_bench_ui.h"
 #include "item.h"
@@ -428,6 +429,7 @@ void RestorePlayerPartyAfterBattle(void)
 {
     TcgTurn_Reset();
     TcgMessage_Reset();
+    TcgAnim_Reset();
     ResetTcgPartyMenuState();
     TcgBenchUi_Reset();
 
@@ -719,6 +721,7 @@ void InitTcgBattleState(void)
     gTcgBattleState.phase = TCG_PHASE_INTRO;
     TcgTurn_Reset();
     TcgMessage_Reset();
+    TcgAnim_Reset();
     ResetTcgPartyMenuState();
     TcgHand_Reset();
     TcgField_Reset();
@@ -1233,30 +1236,7 @@ void SwapSlotEnergies(u8 side, u8 slotA, u8 slotB)
 // animation so the old sprite can never remain visible with a stale palette.
 void TcgField_CompleteSwitch(u8 side)
 {
-    enum BattlerId battler;
-
-    if (side >= NUM_BATTLE_SIDES)
-        return;
-
-    battler = GetBattlerAtPosition(side == B_SIDE_PLAYER
-        ? B_POSITION_PLAYER_LEFT : B_POSITION_OPPONENT_LEFT);
-    if (battler >= gBattlersCount)
-        return;
-
-    SyncBattlerStructFromPartyMon(battler);
-    if (gBattlerSpriteIds[battler] < MAX_SPRITES
-     && gSprites[gBattlerSpriteIds[battler]].inUse)
-        BattleLoadMonSpriteGfx(GetBattlerMon(battler), battler);
-    if (gHealthboxSpriteIds[battler] < MAX_SPRITES
-     && gSprites[gHealthboxSpriteIds[battler]].inUse)
-    {
-        UpdateNickInHealthbox(gHealthboxSpriteIds[battler], GetBattlerMon(battler));
-        UpdateHealthboxAttribute(gHealthboxSpriteIds[battler], GetBattlerMon(battler), HEALTHBOX_ALL);
-    }
-    UpdateTcgBenchHealthboxes();
-
-    if (gBattleOutcome == 0 && gBattleSpritesDataPtr != NULL)
-        TryHandleLaunchBattleTableAnimation(battler, battler, battler, B_ANIM_SMOKEBALL_ESCAPE, 0);
+    TcgBattlerVisual_Refresh(side, TCG_VISUAL_SWITCH);
 }
 
 bool8 TcgForceSwitchSide(u8 side, u8 benchSlot)

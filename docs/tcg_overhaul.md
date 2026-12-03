@@ -2705,3 +2705,115 @@ cuadros negros, banca vacía aceptando Básicos, Retreat animado, Leech Seed
 20 daño + 20 curación y ataques TCG sin fallos RPG.
 
 Commit: final Fase 7 commit on `tcg`.
+
+---
+
+## 12. Ronda de auditoría 2026-12-03 (post-Fase 7)
+
+Esta ronda parte de 12 fallos observados en mGBA. No se modificó código durante
+la auditoría. Las cuatro causas estructurales son:
+
+1. **Ciclo de vida de sprite/animación incompleto.** `TcgField_CompleteSwitch()`
+   recarga tiles/paleta pero no garantiza el ciclo return-to-ball/send-out,
+   visibilidad OAM ni una única animación. `LaunchBattleAnimation()` no resetea
+   `sBattleAnimScriptCallDepth`; lanzar otra animación mientras hay una activa
+   deja el call depth roto y dispara `Call depth not 0 at end of move animation`
+   (`battle_anim.c:1023`).
+2. **Selección de campo fragmentada.** `PLAY` usa `Task_HandleFieldSelection`,
+   Trainer targets usan `Task_TcgTrainerTargetSelection`, la banca usa un menú
+   de texto, y setup/evolución colocan automáticamente.
+3. **Limpieza de ventanas incorrecta.** `TcgUi_ClearWindow()` usa
+   `PIXEL_FILL(0)`; `B_WIN_MSG`/`B_WIN_ACTION_PROMPT` usan `0xF` y
+   `B_WIN_ACTION_MENU`/movimientos usan `0xE` (`battle_message.c:1594+`).
+4. **Setup no separado del Turno 1.** El intro genérico revela/envía al rival
+   antes de que el jugador elija su Active; falta una fase de setup explícita.
+
+### 12.1 Fallos y causa raíz
+
+1. **Gust of Wind: crash `Call Depth not 0` + rival invisible.** Animaciones
+   solapadas desde `TcgField_CompleteSwitch()` / `TryHandleLaunchBattleTableAnimation()`;
+   no se respeta `gAnimScriptActive` ni `sBattleAnimScriptCallDepth`. El sprite
+   no se hace visible ni se ejecuta el ciclo de send-out.
+2. **Rival invisible tras Retreat.** `TcgForceSwitchSide()` actualiza datos,
+   tiles y paleta, pero no garantiza `invisible = FALSE`, OAM ni send-out.
+3. **Evolución sin animación/paleta corrupta.** `TcgField_Evolve()` solo
+   sincroniza datos (`tcg_field.c:193`); no llama al refresco visual ni reproduce
+   animación.
+4. **Rectángulo negro entre mensajes.** `TcgUi_ClearWindow()` limpia con
+   `PIXEL_FILL(0)` en vez del fill real de la ventana.
+5. **Bordes negros en PLAY/FIGHT/movimientos.** Misma causa, agravada porque
+   `TcgUi_End()` limpia `B_WIN_MSG` y la última ventana dinámica con negro.
+6. **Ability con caracteres basura en Summary.** `PrintTextOnWindowWithFont()`
+   no limpia/espera; Ability/Memo se imprimen con restos de la carta anterior y
+   `PrintTextOnWindowToFit()` no limpia el resto del buffer.
+7. **SEND OUT usa menú de texto.** `party_menu.c` construye
+   `MENU_TCG_BENCH1..CANCEL`; el sonido se reproduce en la mano, no en el campo.
+8. **Active inicial automático.** El Básico inicial se coloca en slot 0 desde la
+   mano, sin selección visual ni aviso de “Active primero”.
+9. **Evolución automática y mensaje falso.** `TcgField_FindEvolveSlot()` colapsa
+   “no coincide” con “no puede evolucionar este turno”, y no hay selección ni
+   animación.
+10. **Trainer targets solo Arriba/Abajo.** `Task_TcgTrainerTargetSelection()`
+    ignora Izquierda/Derecha; no comparte la navegación de `PLAY`.
+11. **Banca sin FIGHT y movimientos sin gris.** El submenú de banca usa
+    `-----`; `MoveSelectionDisplayMoveNames()` no colorea según energía/bloqueo.
+12. **Setup/Turno 1.** El intro muestra al rival antes de completar el setup;
+    falta ocultarlo en Poké Ball hasta que ambos Actives estén colocados.
+
+Flujos hermanos incluidos: Devolución, Scoop Up del Active, Step In, Cowardice,
+Vine Pull, KO promotion, switches forzados, colocación de Básicos del rival y
+cualquier uso de `TcgField_CompleteSwitch`, `TcgForceSwitchSide` o
+`TcgReturnSlotToHand`.
+
+### 12.2 Plan de 6 fases
+
+- **Fase A - Sprites/animaciones.** `TcgBattlerVisual_Refresh(side, mode)`,
+  `TcgAnim_Request()` con cola segura, evolución/devolución animadas.
+- **Fase B - Ventanas/Summary.** `TcgUi_ClearWindowWithBattleFill()`,
+  `ClearSummaryInfoWindow()` y revisión de paletas de marcos.
+- **Fase C - Selección de campo unificada.** SEND OUT, setup Active, evolución
+  y Trainer targets sobre el campo con la misma flecha/navegación.
+- **Fase D - FIGHT en banca y gris.** Movimientos normales deshabilitados en
+  banca, Powers usables, nombres grises sin energía/bloqueo.
+- **Fase E - Setup/Turno 1.** Ocultar rival hasta revelar ambos Actives.
+- **Fase F - Validación.** Sintaxis, diff check, mGBA y documentación.
+
+### 12.3 Cierre Fase A + Fase B
+
+Implementado:
+
+- `src/tcg_visual.c` / `include/tcg_visual.h`:
+  - `TcgBattlerVisual_Refresh(side, mode)` para SWITCH/EVOLVE/DEVOLVE/PLACE:
+    sincroniza datos, recarga `BattleLoadMonSpriteGfx()`, fuerza
+    `invisible = FALSE`, resetea `x2/y2`, ajusta `oam.paletteNum`, actualiza
+    healthbox y `TcgBenchUi`.
+  - `TcgAnim_Request()`: cola de una sola animación. Solo arranca cuando
+    `IsBattleAnimScriptIdle()` es verdadero y `gMain.callback2 == BattleMainCB2`;
+    nunca solapa `gAnimScriptActive` ni `sBattleAnimScriptCallDepth`.
+  - `TcgAnim_Reset()` al inicializar/restaurar la batalla.
+- `src/battle_anim.c` / `include/battle_anim.h`:
+  - `IsBattleAnimScriptIdle()`.
+  - `ClearBattleAnimationVars()` resetea `sBattleAnimScriptCallDepth`.
+- `src/tcg.c`, `src/tcg_field.c`, `src/tcg_trainer_cards.c`:
+  - switches, evolución, devolución, Breeder y colocación activa usan el
+    refresco visual unificado.
+  - La evolución/devolución encola `B_ANIM_FORM_CHANGE`; los switches/place
+    encolan `B_ANIM_SMOKEBALL_ESCAPE`.
+- `src/battle_message.c` / `include/battle_message.h`:
+  - `BattleGetWindowFillValue()` expone el fill real de cada ventana.
+- `src/tcg_message.c` / `include/tcg_message.h`:
+  - `TcgUi_ClearWindowWithBattleFill()` usa `0xF`/`0xE` según la ventana;
+    `TcgUi_End()` ya no pinta fondos negros.
+- `src/pokemon_summary_screen.c`:
+  - `ClearSummaryInfoWindow()` desactiva printer, limpia, copia a VRAM y espera
+    DMA; se usa antes de Ability y Memo.
+
+Verificación de esta fase:
+
+- `-fsyntax-only`: **PASS** en `tcg_visual.c`, `tcg.c`, `tcg_field.c`,
+  `tcg_trainer_cards.c`, `tcg_message.c`, `battle_message.c`, `battle_anim.c`,
+  `pokemon_summary_screen.c` y `battle_controller_player.c`.
+- `git diff --check`: **PASS**.
+- No se ejecutó `make firered` completo.
+
+Commit: single Fase A + B commit on `tcg`.

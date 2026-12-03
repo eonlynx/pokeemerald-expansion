@@ -2,6 +2,8 @@
 #include "tcg.h"
 #include "tcg_field.h"
 #include "tcg_message.h"
+#include "tcg_visual.h"
+#include "tcg_bench_ui.h"
 #include "battle.h"
 #include "battle_message.h"
 #include "pokemon.h"
@@ -140,6 +142,11 @@ bool8 TcgField_PlayBasic(u8 side, u16 cardId, u8 slot)
         gTcgBattleState.activeMonPlaced = TRUE;
     gPartiesCount[GetFieldTrainer(side)] = TcgField_GetCount(side);
 
+    if (slot == 0 && gTcgBattleState.phase == TCG_PHASE_BATTLE)
+        TcgBattlerVisual_Refresh(side, TCG_VISUAL_PLACE);
+    else
+        UpdateTcgBenchHealthboxes();
+
     if (side == B_SIDE_PLAYER)
     {
         TcgUi_ShowMessage(B_WIN_MSG, (slot == 0)
@@ -221,6 +228,11 @@ bool8 TcgField_Evolve(u8 side, u8 slot, u16 cardId)
     TcgField_SyncSlotFromMon(side, slot);
     if (newHp == 0)
         Tcg_ResolveFaints(FALSE);
+
+    if (slot == 0)
+        TcgBattlerVisual_Refresh(side, TCG_VISUAL_EVOLVE);
+    else
+        UpdateTcgBenchHealthboxes();
 
     if (side == B_SIDE_PLAYER)
     {

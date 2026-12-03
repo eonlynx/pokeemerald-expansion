@@ -18,5 +18,6 @@ bool32 TcgMessage_IsPrinting(u8 windowId);
 void TcgUi_ShowMessage(u8 windowId, const u8 *text);
 void TcgUi_ShowMessageEx(u8 windowId, const u8 *text, u16 autoDelay);
 bool32 TcgUi_IsSuspended(void);
+void TcgUi_ClearWindowWithBattleFill(u8 windowId);
 
 #endif // GUARD_TCG_MESSAGE_H

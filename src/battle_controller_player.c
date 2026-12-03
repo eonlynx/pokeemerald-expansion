@@ -348,7 +348,10 @@ static void CompleteWhenUsedHand(enum BattlerId battler)
         {
             SyncBattlerStructFromPartyMon(b);
             if (gBattlerSpriteIds[b] < MAX_SPRITES && gSprites[gBattlerSpriteIds[b]].inUse)
+            {
                 BattleLoadMonSpriteGfx(GetBattlerMon(b), b);
+                gSprites[gBattlerSpriteIds[b]].invisible = FALSE;
+            }
             if (gHealthboxSpriteIds[b] < MAX_SPRITES && gSprites[gHealthboxSpriteIds[b]].inUse)
             {
                 UpdateNickInHealthbox(gHealthboxSpriteIds[b], GetBattlerMon(b));
