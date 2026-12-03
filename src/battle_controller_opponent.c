@@ -55,6 +55,9 @@
 
 void Tcg_PlayerBufferRunCommand(enum BattlerId battler);
 
+#define TCG_OPPONENT_MAX_ACTIONS 24
+static EWRAM_DATA u8 sTcgOpponentActionCount;
+
 // See battle_controller_player.c: TCG cosmetic animations must not complete a
 // pending CHOOSEACTION controller command. These helpers keep the animation in
 // its own task and let the action-selection handshake stay untouched.
@@ -486,6 +489,7 @@ void TcgOpponent_StartOpeningTurn(enum BattlerId battler)
     gTcgBattleState.opponentOpeningTurnActive = TRUE;
     gTcgBattleState.opponentOpeningTurnDone = FALSE;
     gTcgBattleState.opponentActiveRevealed = TRUE;
+    sTcgOpponentActionCount = 0;
 
     // The intro has already sent out the rival Active. Enable the battle
     // presentation (bench UI/animations) while the AI plays its first turn.
@@ -1758,6 +1762,14 @@ static void TcgOpponent_ContinueTurn(enum BattlerId battler)
     u16 cardId;
     u8 slot;
 
+    if (++sTcgOpponentActionCount > TCG_OPPONENT_MAX_ACTIONS)
+    {
+        // Defensive stop for a Trainer/field chain that never reaches an
+        // engine action. Finish the turn instead of leaving the duel busy.
+        TcgOpponent_FinishTurn(battler);
+        return;
+    }
+
     // 1. Develop the board: evolve key Pokémon first, then place a useful
     // Basic. The helpers cap Basics per turn and skip purposeless drops.
     if (TcgOpponent_FindEvolution(&cardId, &slot))
@@ -1889,6 +1901,7 @@ static void OpponentHandleChooseAction(enum BattlerId battler)
     }
 
     TcgTurn_SetBusy(TRUE);
+    sTcgOpponentActionCount = 0;
     TcgTurn_ShowBanner(B_SIDE_OPPONENT);
     gBattlerControllerFuncs[battler] = BattleControllerDummy;
     task = CreateTask(Task_TcgOpponentTurn, 1);

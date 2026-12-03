@@ -1774,6 +1774,7 @@ static void Task_HandleFieldSelection(enum BattlerId battler)
             // Let BattleScript_TcgFaintedMon own the switch-in presentation.
             TcgMessage_Reset();
             gBattlerControllerFuncs[battler] = BattleControllerDummy;
+            TcgPromotion_ContinueFaint();
             return;
         }
 

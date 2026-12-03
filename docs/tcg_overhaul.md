@@ -2803,3 +2803,21 @@ Perform a state-machine audit of every TCG task:
   EWRAM and IWRAM metrics.
 - Final privacy check: `git grep -i "<username>"` returns nothing and no
   absolute local username path remains.
+
+### 15.11 G2 phase closures
+
+#### G2.1 - Bill and KO promotion continuation
+
+- Opponent Bill now uses the safe `B_ANIM_HELD_ITEM_EFFECT` table animation
+  instead of the target-sensitive Snatch animation.
+- The opponent AI has a 24-action turn watchdog; a Trainer/field chain that
+  never reaches an engine action now calls `TcgOpponent_FinishTurn()` instead of
+  leaving the turn busy.
+- `TcgPromotion_ContinueFaint()` is the single consumer of
+  `pendingFaintAnimMask`. It executes `BattleScript_TcgFaintedMon` immediately
+  when called by the promotion selector after `TcgMessage_Reset()`, and the
+  normal faint poll uses the same function. A confirmed Bench slot can no
+  longer leave the mask waiting for a poll that never arrives.
+- Verification: `-fsyntax-only` PASS on `tcg.c`,
+  `battle_controller_player.c`, `battle_controller_opponent.c` and
+  `tcg_trainer_rules.c`; `git diff --check` PASS; no full build.

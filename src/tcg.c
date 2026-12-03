@@ -1626,6 +1626,32 @@ bool8 TcgPromotion_SelectBenchSlot(u8 slot)
     return TRUE;
 }
 
+bool8 TcgPromotion_ContinueFaint(void)
+{
+    if (gBattleOutcome != 0)
+    {
+        gTcgBattleState.pendingFaintAnimMask = 0;
+        return FALSE;
+    }
+
+    for (u8 battler = 0; battler < gBattlersCount; battler++)
+    {
+        if (gTcgBattleState.pendingFaintAnimMask & (1u << battler))
+        {
+            gTcgBattleState.pendingFaintAnimMask &= ~(1u << battler);
+            gBattlerFainted = gBattlerTarget = battler;
+            // party[0] already holds the promoted card. Mark the battler as
+            // not yet occupying party slot 0 so getswitchedmondata accepts the
+            // promotion without swapping the Bench again.
+            gBattlerPartyIndexes[battler] = PARTY_SIZE;
+            BattleScriptExecute(BattleScript_TcgFaintedMon);
+            return TRUE;
+        }
+    }
+
+    return FALSE;
+}
+
 // Resolve one fainted field slot exactly once. The species/HP test makes this
 // idempotent: the slot is cleared before any later faint pass can see it again.
 static bool8 TcgResolveFaintSlot(u8 side, u8 slot, bool8 queueAnimation)
@@ -1831,20 +1857,8 @@ bool32 Tcg_HandleFaintedMonActions(void)
             return FALSE;
     }
 
-    for (u8 battler = 0; battler < gBattlersCount; battler++)
-    {
-        if (gTcgBattleState.pendingFaintAnimMask & (1u << battler))
-        {
-            gTcgBattleState.pendingFaintAnimMask &= ~(1u << battler);
-            gBattlerFainted = gBattlerTarget = battler;
-            // TcgResolveFaintSlot already promoted party[0]. Mark the battler
-            // as not yet occupying party slot 0 so getswitchedmondata accepts
-            // the promotion without swapping the bench again.
-            gBattlerPartyIndexes[battler] = PARTY_SIZE;
-            BattleScriptExecute(BattleScript_TcgFaintedMon);
-            return TRUE;
-        }
-    }
+    if (TcgPromotion_ContinueFaint())
+        return TRUE;
 
     return FALSE;
 }

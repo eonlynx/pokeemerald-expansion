@@ -321,6 +321,7 @@ bool8 Tcg_ResolveFaints(bool8 queueAnimation);
 bool32 Tcg_HandleFaintedMonActions(void);
 bool8 TcgPromotion_IsPending(void);
 bool8 TcgPromotion_SelectBenchSlot(u8 slot);
+bool8 TcgPromotion_ContinueFaint(void);
 bool8 TcgPlayer_StartFaintPromotionSelection(void);
 void TcgApplyPendingSwitchDamage(void);
 bool8 TcgForceSwitchSide(u8 side, u8 benchSlot);
