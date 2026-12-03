@@ -18,8 +18,8 @@
 #define BENCH_SLOT_ORIGIN_OFFSET_Y  (-6)
 #define BENCH_ICON_OFFSET_X         0
 #define BENCH_ICON_OFFSET_Y         0
-#define BENCH_HP_OFFSET_X           14
-#define BENCH_HP_OFFSET_Y           8
+#define BENCH_HP_OFFSET_X           17
+#define BENCH_HP_OFFSET_Y           6
 
 #define TCG_BENCH_SLOTS         3
 #define TCG_BENCH_SLOT_WIDTH    40
@@ -372,43 +372,6 @@ void TcgBenchUi_GetSlotLayout(u8 side, u8 slot, s16 boxX, s16 boxY, struct TcgBe
     layout->iconY = originY + BENCH_ICON_OFFSET_Y;
     layout->hpX = originX + BENCH_HP_OFFSET_X;
     layout->hpY = originY + BENCH_HP_OFFSET_Y;
-}
-
-// Mon icons are always 32x32, but the visible artwork has species-specific
-// transparent padding. Measure the opaque vertical bounds and return the
-// offset that centers the visible art inside the fixed 32x32 cell.
-s8 TcgBenchUi_GetIconVisualYOffset(u8 iconSpriteId)
-{
-    const u8 *tiles;
-    s16 minY = 32;
-    s16 maxY = -1;
-    u8 x, y;
-
-    if (iconSpriteId >= MAX_SPRITES || !gSprites[iconSpriteId].inUse)
-        return 0;
-
-    tiles = (const u8 *)(OBJ_VRAM0 + gSprites[iconSpriteId].oam.tileNum * TILE_SIZE_4BPP);
-    for (y = 0; y < 32; y++)
-    {
-        for (x = 0; x < 32; x++)
-        {
-            u8 byte = tiles[y * 16 + (x >> 1)];
-            u8 pixel = (x & 1) ? (byte >> 4) : (byte & 0x0F);
-
-            if (pixel != 0)
-            {
-                if (y < minY)
-                    minY = y;
-                if (y > maxY)
-                    maxY = y;
-            }
-        }
-    }
-
-    if (maxY < minY)
-        return 0;
-
-    return (s8)(((32 - (maxY - minY + 1)) / 2) - minY);
 }
 
 static void TcgBenchUi_CreateSide(u8 side)

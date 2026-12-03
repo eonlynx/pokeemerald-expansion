@@ -645,13 +645,12 @@ static void CreateTcgBenchHealthboxPair(u8 benchIdx, bool8 isPlayer)
 static EWRAM_DATA u8 sTcgBenchIconSpriteIds[NUM_BATTLE_SIDES][3];
 static EWRAM_DATA u16 sTcgBenchIconSpecies[NUM_BATTLE_SIDES][3] = {0};
 static EWRAM_DATA u32 sTcgBenchIconPersonality[NUM_BATTLE_SIDES][3] = {0};
-static EWRAM_DATA s8 sTcgBenchIconYOffsets[NUM_BATTLE_SIDES][3] = {0};
 static EWRAM_DATA bool8 sTcgBenchIconsInitialized = FALSE;
 
 #define TAG_TCG_BENCH_HP_TILE_BASE 0xD7C8
 #define TCG_BENCH_HP_TILE_TAG(side, slot) (TAG_TCG_BENCH_HP_TILE_BASE + (side) * 3 + ((slot) - 1))
 
-static const u8 sTcgBenchHpBlankGfx[4 * 32] = {0};
+static const u8 sTcgBenchHpBlankGfx[8 * 32] = {0};
 
 static const struct OamData sTcgBenchHpOam =
 {
@@ -660,10 +659,10 @@ static const struct OamData sTcgBenchHpOam =
     .objMode = ST_OAM_OBJ_NORMAL,
     .mosaic = FALSE,
     .bpp = ST_OAM_4BPP,
-    .shape = SPRITE_SHAPE(32x8),
+    .shape = SPRITE_SHAPE(32x16),
     .x = 0,
     .matrixNum = 0,
-    .size = SPRITE_SIZE(32x8),
+    .size = SPRITE_SIZE(32x16),
     .tileNum = 0,
     .priority = 0,
     .paletteNum = 0,
@@ -735,8 +734,8 @@ static void DrawTcgBenchHp(u8 side, u8 slot, const u8 *text, s16 x, s16 y, bool3
     if (!visible)
         return;
 
-    CpuFill32(0, (void *)(OBJ_VRAM0 + gSprites[spriteId].oam.tileNum * TILE_SIZE_4BPP), 4 * TILE_SIZE_4BPP);
-    AddSpriteTextPrinterParameterized6(spriteId, FONT_SMALL_NARROW, 0, 0, 0, 0, sHealthBoxTextColor, 0, text);
+    CpuFill32(0, (void *)(OBJ_VRAM0 + gSprites[spriteId].oam.tileNum * TILE_SIZE_4BPP), 8 * TILE_SIZE_4BPP);
+    AddSpriteTextPrinterParameterized6(spriteId, FONT_SMALL_NARROW, 0, 1, 0, 0, sHealthBoxTextColor, 0, text);
 }
 
 static void DestroyTcgBenchHpSprite(u8 side, u8 slot)
@@ -772,7 +771,6 @@ void ResetTcgBenchIcons(void)
             sTcgBenchIconSpriteIds[side][slot] = MAX_SPRITES;
             sTcgBenchIconSpecies[side][slot] = 0;
             sTcgBenchIconPersonality[side][slot] = 0;
-            sTcgBenchIconYOffsets[side][slot] = 0;
 
             if (sTcgBenchHpInitialized)
                 DestroyTcgBenchHpSprite(side, slot + 1);
@@ -786,6 +784,20 @@ void ResetTcgBenchIcons(void)
     // icons from running out of OBJ palette slots.
     FreeMonIconPalettes();
     sTcgBenchIconsInitialized = TRUE;
+}
+
+// Every bench icon uses the same 32x32 OAM cell and the exact slot anchor.
+// The icon callback is SpriteCallbackDummy (no bounce frames), and x2/y2 are
+// forced to zero so no species-specific animation can displace the sprite.
+static void TcgBenchUi_PlaceIcon(struct Sprite *sprite, s16 x, s16 y)
+{
+    sprite->x = x;
+    sprite->y = y;
+    sprite->x2 = 0;
+    sprite->y2 = 0;
+    sprite->oam.priority = 0;
+    sprite->subpriority = 1;
+    CalcCenterToCornerVec(sprite, sprite->oam.shape, sprite->oam.size, sprite->oam.affineMode);
 }
 
 static void UpdateTcgBenchIcon(u8 side, u8 slot, struct Pokemon *mon, u8 healthboxId)
@@ -805,7 +817,6 @@ static void UpdateTcgBenchIcon(u8 side, u8 slot, struct Pokemon *mon, u8 healthb
         sTcgBenchIconSpriteIds[side][slot - 1] = MAX_SPRITES;
         sTcgBenchIconSpecies[side][slot - 1] = 0;
         sTcgBenchIconPersonality[side][slot - 1] = 0;
-        sTcgBenchIconYOffsets[side][slot - 1] = 0;
         return;
     }
 
@@ -813,13 +824,9 @@ static void UpdateTcgBenchIcon(u8 side, u8 slot, struct Pokemon *mon, u8 healthb
      && sTcgBenchIconSpecies[side][slot - 1] == species
      && sTcgBenchIconPersonality[side][slot - 1] == personality)
     {
-        // Healthbox sprites are priority 1. Keep the bench icons in front,
-        // slightly behind the HP text sprite. The slot anchor is fixed, so a
-        // species change or an icon offset can never move the HP label.
-        gSprites[iconId].x = layout.iconX;
-        gSprites[iconId].y = layout.iconY + sTcgBenchIconYOffsets[side][slot - 1];
-        gSprites[iconId].oam.priority = 0;
-        gSprites[iconId].subpriority = 1;
+        // The slot anchor is fixed, so a species change can never move the
+        // icon or the independent HP label.
+        TcgBenchUi_PlaceIcon(&gSprites[iconId], layout.iconX, layout.iconY);
         gSprites[iconId].invisible = gSprites[healthboxId].invisible;
         return;
     }
@@ -832,18 +839,9 @@ static void UpdateTcgBenchIcon(u8 side, u8 slot, struct Pokemon *mon, u8 healthb
     sTcgBenchIconSpriteIds[side][slot - 1] = iconId;
     sTcgBenchIconSpecies[side][slot - 1] = species;
     sTcgBenchIconPersonality[side][slot - 1] = personality;
-    sTcgBenchIconYOffsets[side][slot - 1] = 0;
     if (iconId < MAX_SPRITES)
     {
-        s8 yOffset = TcgBenchUi_GetIconVisualYOffset(iconId);
-
-        // Normalize species with extra top/bottom padding inside the fixed
-        // 32x32 cell. All icons keep the same priority/subpriority and the
-        // same 32x32 center-to-corner vector.
-        sTcgBenchIconYOffsets[side][slot - 1] = yOffset;
-        gSprites[iconId].y = layout.iconY + yOffset;
-        gSprites[iconId].oam.priority = 0;
-        gSprites[iconId].subpriority = 1;
+        TcgBenchUi_PlaceIcon(&gSprites[iconId], layout.iconX, layout.iconY);
         gSprites[iconId].invisible = gSprites[healthboxId].invisible;
     }
 }
