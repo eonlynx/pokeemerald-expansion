@@ -274,10 +274,41 @@ static bool32 TcgBenchUi_ActiveHealthboxVisible(u8 side)
     return id < MAX_SPRITES && gSprites[id].inUse && !gSprites[id].invisible;
 }
 
+static bool32 TcgBenchUi_EnsureArrowGraphics(void)
+{
+    struct SpriteSheet sheet;
+    struct SpritePalette palette;
+    u32 i;
+
+    if (!sTcgBenchArrowSheetLoaded)
+    {
+        // The selector must be the same arrow used by the battle action menu.
+        // Its two tiles and colours live on BG0 (tiles 1-2, palette bank 1).
+        memcpy(sTcgBenchArrowGfx, (const void *)(BG_CHAR_ADDR(0) + 1 * 32), sizeof(sTcgBenchArrowGfx));
+        for (i = 0; i < 16; i++)
+            sTcgBenchArrowPalette[i] = gPlttBufferUnfaded[BG_PLTT_ID(1) + i];
+
+        sheet.data = sTcgBenchArrowGfx;
+        sheet.size = sizeof(sTcgBenchArrowGfx);
+        sheet.tag = TAG_TCG_BENCH_ARROW_TILE;
+        LoadSpriteSheet(&sheet);
+
+        palette.data = sTcgBenchArrowPalette;
+        palette.tag = TAG_TCG_BENCH_ARROW_PAL;
+        LoadSpritePalette(&palette);
+
+        sTcgBenchArrowSheetLoaded = TRUE;
+    }
+
+    return GetSpriteTileStartByTag(TAG_TCG_BENCH_ARROW_TILE) != TAG_NONE
+        && IndexOfSpritePaletteTag(TAG_TCG_BENCH_ARROW_PAL) != 0xFF;
+}
+
 static bool32 TcgBenchUi_EnsureGraphics(void)
 {
     struct SpriteSheet sheet;
     struct SpritePalette palette;
+    bool32 arrowReady;
 
     if (!sTcgBenchPanelSheetLoaded)
     {
@@ -298,33 +329,12 @@ static bool32 TcgBenchUi_EnsureGraphics(void)
         sTcgBenchPanelSheetLoaded = TRUE;
     }
 
-    if (!sTcgBenchArrowSheetLoaded)
-    {
-        u32 i;
-
-        // The selector must be the same arrow used by the battle action menu.
-        // Its two tiles and colours live on BG0 (tiles 1-2, palette bank 1).
-        memcpy(sTcgBenchArrowGfx, (const void *)(BG_CHAR_ADDR(0) + 1 * 32), sizeof(sTcgBenchArrowGfx));
-        for (i = 0; i < 16; i++)
-            sTcgBenchArrowPalette[i] = gPlttBufferUnfaded[BG_PLTT_ID(1) + i];
-
-        sheet.data = sTcgBenchArrowGfx;
-        sheet.size = sizeof(sTcgBenchArrowGfx);
-        sheet.tag = TAG_TCG_BENCH_ARROW_TILE;
-        LoadSpriteSheet(&sheet);
-
-        palette.data = sTcgBenchArrowPalette;
-        palette.tag = TAG_TCG_BENCH_ARROW_PAL;
-        LoadSpritePalette(&palette);
-
-        sTcgBenchArrowSheetLoaded = TRUE;
-    }
+    arrowReady = TcgBenchUi_EnsureArrowGraphics();
 
     sTcgBenchGraphicsReady = GetSpriteTileStartByTag(TAG_TCG_BENCH_PANEL_TILE) != TAG_NONE
-                          && GetSpriteTileStartByTag(TAG_TCG_BENCH_ARROW_TILE) != TAG_NONE
                           && IndexOfSpritePaletteTag(TAG_TCG_BENCH_PANEL_PAL) != 0xFF
                           && IndexOfSpritePaletteTag(TAG_TCG_BENCH_HP_PAL) != 0xFF
-                          && IndexOfSpritePaletteTag(TAG_TCG_BENCH_ARROW_PAL) != 0xFF;
+                          && arrowReady;
     return sTcgBenchGraphicsReady;
 }
 
@@ -560,6 +570,29 @@ void TcgBenchUi_HideSelection(void)
 {
     sTcgBenchSelectedSlot = 0;
     TcgBenchUi_UpdateArrow();
+}
+
+void TcgBenchUi_ShowActionCursor(s16 x, s16 y)
+{
+    if (!TcgBenchUi_EnsureArrowGraphics())
+        return;
+
+    if (sTcgBenchArrowSpriteId >= MAX_SPRITES || !gSprites[sTcgBenchArrowSpriteId].inUse)
+        sTcgBenchArrowSpriteId = CreateSprite(&sTcgBenchArrowTemplate, x, y, 0);
+
+    if (sTcgBenchArrowSpriteId < MAX_SPRITES)
+    {
+        gSprites[sTcgBenchArrowSpriteId].x = x;
+        gSprites[sTcgBenchArrowSpriteId].y = y;
+        gSprites[sTcgBenchArrowSpriteId].oam.priority = 0;
+        gSprites[sTcgBenchArrowSpriteId].invisible = FALSE;
+    }
+}
+
+void TcgBenchUi_HideActionCursor(void)
+{
+    if (sTcgBenchArrowSpriteId < MAX_SPRITES && gSprites[sTcgBenchArrowSpriteId].inUse)
+        gSprites[sTcgBenchArrowSpriteId].invisible = TRUE;
 }
 
 void TcgBenchUi_Update(void)

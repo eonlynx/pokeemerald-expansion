@@ -755,6 +755,10 @@ static void DestroyTcgBenchHpSprite(u8 side, u8 slot)
 
 void ResetTcgBenchIcons(void)
 {
+    // Also initializes the shared action-menu arrow sprite ID and releases the
+    // temporary TcgBenchUi resources from the previous battle.
+    TcgBenchUi_Reset();
+
     for (u8 side = 0; side < NUM_BATTLE_SIDES; side++)
     {
         for (u8 slot = 0; slot < 3; slot++)
@@ -815,8 +819,8 @@ static void UpdateTcgBenchIcon(u8 side, u8 slot, struct Pokemon *mon, u8 healthb
 
     // Three 32-pixel icons, fully inside the bench healthbox. The opponent
     // starts slightly left of the box edge so all three fit the 98px interior.
-    s16 x = gSprites[healthboxId].x + ((side == B_SIDE_PLAYER) ? 8 : -6) + (slot - 1) * 32;
-    s16 y = gSprites[healthboxId].y;
+    s16 x = gSprites[healthboxId].x - 10 + (slot - 1) * 32;
+    s16 y = gSprites[healthboxId].y - 6;
     LoadMonIconPalette(species);
     iconId = CreateMonIcon(species, SpriteCallbackDummy, x, y, 1, personality);
     sTcgBenchIconSpriteIds[side][slot - 1] = iconId;
@@ -897,8 +901,8 @@ void UpdateTcgBenchHealthboxes(void)
 
                 // The HP label is its own OBJ sprite so it stays readable over
                 // the 32x32 bench icon and never leaves the healthbox.
-                s16 iconX = gSprites[leftId].x + ((side == B_SIDE_PLAYER) ? 8 : -6) + (slot - 1) * 32;
-                DrawTcgBenchHp(side, slot, lineBuf, iconX + 7, gSprites[leftId].y + 24, !gSprites[leftId].invisible);
+                s16 iconX = gSprites[leftId].x - 10 + (slot - 1) * 32;
+                DrawTcgBenchHp(side, slot, lineBuf, iconX + 7, gSprites[leftId].y + 12, !gSprites[leftId].invisible);
             }
         }
 
