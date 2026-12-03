@@ -2180,8 +2180,10 @@ removed from the bench: they were painted over the frame and hid the right
 border. Only the original frame graphic remains, with icons and HP as
 independent OBJ sprites. The bench pair is also kept hidden during
 `TCG_PHASE_INTRO` and `TCG_PHASE_CHOOSE_ACTIVE`: it becomes visible only in
-`TCG_PHASE_BATTLE` and only while the active healthbox is visible, so the
-opening Basic selection cannot expose a premature right half. The right-half sprite ID is stored
+`TCG_PHASE_BATTLE` and only while the active healthbox is visible. The pair is
+created lazily in `UpdateTcgBenchHealthboxes()` when that phase starts, after
+the doubles healthbox sheets are fully loaded; creating it during the intro
+left it with a partially loaded frame (only the right border arc). The right-half sprite ID is stored
 in `sTcgBenchRightSpriteIds[]` because `oam.affineParam` is only 5 bits: the
 bench pair is created late, so IDs >= 32 were truncated and the right half
 stayed invisible (the cut right border). The pair is created in the same order
@@ -2206,7 +2208,7 @@ Final build after this hotfix:
 - `pokefirered.gba` = 33,554,432 bytes
 - EWRAM: 244,544 B / 256 KiB (93.29%)
 - IWRAM: 28,584 B / 32 KiB (87.23%)
-- ROM: 25,236,448 B / 32 MiB (75.21%)
+- ROM: 25,236,480 B / 32 MiB (75.21%)
 
 Commit: `8ceac5c8f5` (base hotfix), `95bc59b5d6` (icon/HP layout),
 `e86e5901cf` (sprite cursor and bench alignment), `807ecf1889` (HP label
@@ -2224,7 +2226,9 @@ tile copy removed), `70a6042679` (private clean bench frame sheet),
 `d8cbbed8bf` (right-half IDs preserved across menu closes), `b024cef3b1`
 (legacy bench fill and bag/run overlay removed), `20a8536e6f` (bench hidden
 during intro and opening Active selection), `1cef58d3f0` (engine doubles sheet
-restored after the private copy showed only the right border arc).
+restored after the private copy showed only the right border arc),
+`b0144dae10` (bench pair created lazily in `TCG_PHASE_BATTLE` after sheet
+load).
 
 `8f8d59a2cc` was verified with `-fsyntax-only`; it does not alter the last
 full-build memory figures.
