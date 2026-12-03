@@ -3242,6 +3242,7 @@ static void ClearSummaryInfoWindow(u8 windowId)
     DeactivateTextPrinterOnWindow(windowId);
     FillWindowPixelBuffer(windowId, PIXEL_FILL(0));
     CopyWindowToVram(windowId, COPYWIN_FULL);
+    PutWindowTilemap(windowId);
     while (IsDma3ManagerBusyWithBgCopy())
         ;
 }
@@ -3658,6 +3659,7 @@ static void PrintInfoPageText(void)
     }
     else
     {
+        ClearSummaryInfoWindow(AddWindowFromTemplateList(sPageInfoTemplate, PSS_DATA_WINDOW_INFO_ABILITY));
         PrintMonOTName();
         PrintMonOTID();
         PrintMonAbilityName();

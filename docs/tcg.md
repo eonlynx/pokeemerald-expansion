@@ -218,8 +218,12 @@ The Active Pokémon's Power is selected from the move list. Passive Powers show
 Goop Gas, Toxic Gas and once-per-turn checks. Bench-only Powers
 (`Helping Hand`, `Step In`) and Active-only Powers (`Cowardice`) are enforced by
 both the UI and the engine. On success the controller prints
-`"{Name}'s\n{Power}!"` and runs the effect. Direct damage from a Power calls
-`TcgHandleDirectFaints()` before the action menu returns.
+`"{Name}'s\n{Power}!"` and runs the effect. A Power resolution never emits
+`B_ACTION_USE_MOVE` nor a turn-ending `B_ACTION_NOTHING_FAINTED`: the animation
+task and the direct path both return through `TcgFlow_ReturnToMainMenu()`, so the
+rest of the turn stays available. The only controller completion in this flow is
+the final battle-end response after the last KO/prize. Direct damage from a Power
+calls `TcgHandleDirectFaints()` before the action menu returns.
 
 Powers with an on-play trigger (`Sneak Attack`, `Firegiver`, `Rebirth`,
 `Quickfreeze`, `Peal of Thunder`, `Reel In`, `Healing Wind`, `Summon Minions`,
@@ -301,7 +305,12 @@ macros instead of inline literals.
 - Evolution prints `Evolved into {Card}!`; playing a Basic prints the
   Bench/Arena placement message.
 - Trainer play/result and Power activation use card and Power names; search
-  cards report that the deck is shuffled.
+  cards report that the deck is shuffled. Unplayable Trainers explain the exact
+  reason through `TcgTrainerRules_GetFailureText()`: second Supporter, Turn 1
+  Supporter block, Hay Fever, full Bench, no damage/status to heal, not enough
+  Energy, empty deck, invalid evolution or invalid target.
+- Selection errors in field placement, evolution and retreat always print a
+  message; only pressing a gray FIGHT/POWER entry keeps a silent `SE_FAILURE`.
 - Energy generation, manual attachment and opponent attachment are separate
   messages.
 - All macro lines stay within the two-line battle windows (≤ 26 characters per
@@ -362,6 +371,9 @@ still runs at battle end before the overworld callback.
 ### 6.4. Summary and Bag
 
 - Trainer cards are restricted to the info page.
+- The Ability window is cleared with its real fill and its tilemap is rewritten
+  before the name/description are printed, including when switching from a TCG
+  card back to a regular Pokémon; no glyph from the previous card survives.
 - Pokémon cards show stage, HP, attacks, retreat, weakness, prize value and
   card number.
 - Bag pockets are `TCG_POKEMON`, `TCG_ITEMS`, `TCG_SUPPORTERS` plus the gray
@@ -481,11 +493,15 @@ The last audit corrected these concrete content issues:
 
 - Full build: `make firered -j12` from an elevated prompt (the MSYS2
   `preproc`/`scaninc` tools need global namespace privilege in this
-  environment). Final verified build: `EXIT 0`,
-  `pokefirered.gba` = 33,554,432 bytes; EWRAM 93.26% (244,480 B / 256 KiB),
-  IWRAM 86.79% (28,440 B / 32 KiB), ROM 75.20% (25,233,600 B / 32 MiB). Only
-  the standard linker RWX-segment warning and two pre-existing unused-function
-  warnings in `pokemon_storage_system.c` remain.
+  environment). Final E2 block 2 build: `EXIT 0`,
+  `pokefirered.gba` = 33,554,432 bytes; EWRAM 93.35% (244,704 B / 256 KiB),
+  IWRAM 87.23% (28,584 B / 32 KiB), ROM 75.23% (25,244,128 B / 32 MiB). Only
+  the standard linker RWX-segment warning remains.
+- Data validators for the same build: `audit_tcg_data.py` **PASS** (463 cards,
+  394 moves, 624 Trainers/decks, map bijection true) and
+  `validate_all_decks.py` **PASS** (871 decks, 0 errors).
+- The mGBA visual pass is a manual user step; this environment does not launch
+  an emulator. Use the E2 8-point checklist in section 10.
 - Static verification used during the overhaul:
   `arm-none-eabi-gcc -fsyntax-only` with the project include flags, plus
   `git diff --check`.
@@ -579,3 +595,23 @@ The last audit corrected these concrete content issues:
     blind coin blocks the next attack on tails; Dark Wave/Darkness Veil affect
     all Dark Pokémon; Firegiver/Rain Dance/Rebirth/Damage Swap/Curse behave as
     their updated descriptions say.
+22. E2 block 2 (manual mGBA pass):
+    1. Active Power: use a manual Power (`{Name}'s {Power}!`) and verify the
+       action menu returns with Energy attachment/attack still available; the
+       turn must not pass to the opponent.
+    2. Bench Power: repeat `PLAY → Bench → POWER`; same non-ending behaviour and
+       the Power is consumed once per turn.
+    3. Supporter limit: play one Supporter, then a second one; verify
+       `You can only play one Supporter per turn!` and that the card stays in
+       HAND.
+    4. Specific failures: verify Hay Fever vs Item, full Bench, no damage/status,
+       missing Energy, invalid target and invalid evolution each print their own
+       message.
+    5. END TURN: verify `{Player} ended the turn!` always contains the full
+       player name, including after opening/closing Summary or scrolling BG0.
+    6. Summary Ability: switch between several TCG cards and a regular Pokémon;
+       no leftover glyphs in the Ability window.
+    7. FIGHT colors/white box: disabled moves are real gray, and no white
+       rectangle appears over the field in Active or Bench move menus.
+    8. Cost/DMG: navigate every move in Active and Bench; `Cost` and `DMG`
+       update for the highlighted move (bench moves that are unusable stay gray).

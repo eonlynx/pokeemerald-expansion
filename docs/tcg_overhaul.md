@@ -3418,15 +3418,15 @@ Plan E2.10 (bloque posterior, no en E2.1/E2.2/E2.5/E2.7/E2.9):
 - Añadir regresión visual con un movimiento sin energía suficiente y un
   movimiento usable.
 
-### 13.11 Roadmap heredado pendiente (D / E / F)
+### 13.11 Roadmap heredado D / E / F (cerrado en 13.15)
 
-Estas fases siguen explícitamente abiertas y no se cierran con E2:
+Estas fases quedaron explícitamente abiertas tras E2 y se cierran en 13.15:
 
-- **Fase D (pendiente de cierre):** FIGHT en Banca, grises de Active y
+- **Fase D (entonces pendiente):** FIGHT en Banca, grises de Active y
   mensajes de indisponibilidad. La implementación existe, pero E2.1/E2.10 y la
   validación mGBA deben confirmar el comportamiento final; no se marcará
   cerrada hasta entonces.
-- **Fase E (pendiente):** Setup/Turno 1 con rival oculto hasta que ambos
+- **Fase E (entonces pendiente):** Setup/Turno 1 con rival oculto hasta que ambos
   Actives estén colocados y revelados. C2 implementa la secuencia base; E2.5 y
   la validación de los dos órdenes de moneda deben confirmar el cierre.
 - **Fase F (cierre):** validación final con `-fsyntax-only`,
@@ -3483,5 +3483,86 @@ Verificación:
   `battle_move_resolution.c` y `tcg_visual.c`.
 - `git diff --check`: **PASS**.
 - No se ejecutó `make firered` completo.
-- Pendiente: mGBA para E2.1/E2.2/E2.5/E2.7/E2.9 y cierre de E2.3/E2.4/E2.6/
-  E2.8/E2.10; después Fases D/E/F.
+- Pendiente al cerrar el bloque 1: mGBA para E2.1/E2.2/E2.5/E2.7/E2.9 y cierre
+  de E2.3/E2.4/E2.6/E2.8/E2.10; después Fases D/E/F. (Resuelto en 13.14/13.15.)
+
+### 13.14 Bloque 2 E2.3/E2.4/E2.6/E2.8/E2.10 - implementación
+
+Implementado:
+
+- **E2.3 (Power no termina el turno):** `TcgPlayer_TryUsePower()` ya no
+  responde al motor con `B_ACTION_USE_MOVE` en la resolución normal de un
+  Pokémon Power. Si hay animación, el controlador del battler pasa a
+  `BattleControllerDummy` y `Task_TcgPlayerPowerAnimation()` devuelve el control
+  con `TcgFlow_ReturnToMainMenu()` al terminar. Si el Power se resuelve directo,
+  los llamadores de Active (`HandleInputChooseMove()`) y Banca
+  (`TcgBenchMoveMenu_HandleInput()`) vuelven al menú principal cuando el
+  controlador sigue siendo el dueño del input. La única respuesta al motor que
+  queda en este flujo es la finalización de combate cuando el Power produce el
+  último KO/prize; no es un fin de turno y es necesaria para cerrar la batalla.
+  Los bloqueos muestran mensaje: estado alterado, Goop Gas, Power ya usado,
+  Power pasivo y Power sin efecto.
+- **E2.4 (mensajes específicos y `SE_FAILURE`):** se añadió
+  `TcgTrainerRules_GetFailureText(cardId, side)` y se usa tanto en
+  `party_menu.c` (HAND) como en `Tcg_TrainerCannotBeUsed()` (motor). Devuelve
+  textos concretos para segunda Supporter (`You can only play one Supporter per
+  turn!`), bloqueo de Turno 1, Hay Fever, Banca llena, sin daño que curar, sin
+  estado especial, energía insuficiente, deck vacío, evolución inválida y
+  objetivo inválido. El barrido de `SE_FAILURE` dejó mensaje visible en
+  selección de campo, colocación de Básicos, evolución, retirada y objetivos.
+  Solo los movimientos grises del menú FIGHT/POWER conservan `SE_FAILURE` sin
+  texto, por diseño.
+- **E2.6 (`{Player} ended the turn!`):** el mensaje se construye en el buffer
+  persistente EWRAM `sTcgEndTurnMessage[64]`, no en pila. Se rellena una sola
+  vez, se fuerza `EOS` y se imprime después de restaurar `gBattle_BG0_X/Y = 0`,
+  por lo que `TcgUi_Begin/End` y el scroll del menú ya no pueden borrar el
+  nombre a mitad de impresión.
+- **E2.8 (Ability de Summary):** `ClearSummaryInfoWindow()` desactiva el printer
+  de esa ventana, rellena con el `PIXEL_FILL` real, copia el buffer completo y
+  vuelve a poner el tilemap. La ventana de Ability se limpia antes de imprimir
+  nombre/descripción en la ficha TCG y también al volver a un Pokémon normal,
+  evitando glifos residuales al cambiar de carta.
+- **E2.10 (gris real, cuadro blanco, Cost/DMG):** el prefijo de movimiento
+  deshabilitado es `TCG_TEXT_DISABLED_PREFIX` = `{COLOR 8}{SHADOW 0}`, que
+  apunta a los índices grises reales de la paleta de texto de batalla (ya no al
+  verde de `LIGHT_GRAY`). `TcgBenchMoveMenu_Open()` oculta
+  `B_WIN_MOVE_DESCRIPTION` con `ClearWindowTilemap()`, eliminando el cuadro
+  blanco. `MoveSelectionDisplayPPString()` y
+  `MoveSelectionDisplayMoveType()` resuelven el move por ID real con
+  `TcgPlayer_GetMoveInfo()` (Active, incluido Puppet Master) o `TcgBenchMoveAt()`
+  (Banca), y la navegación refresca `Cost`/`DMG` en ambos menús.
+
+Verificación:
+
+- `-fsyntax-only`: **PASS** en `battle_controller_player.c`,
+  `tcg_trainer_rules.c`, `party_menu.c` y `pokemon_summary_screen.c`.
+- `git diff --check`: **PASS**.
+- `python tools/audit_tcg_data.py`: **PASS** (463 cartas, 394 moves, 624
+  Trainers/decks, biyección de mapas).
+- `python tools/validate_all_decks.py`: **PASS** (871 decks, 0 errores de
+  tamaño/básicos/copias/evolución/mapeo).
+- `make firered -j12`: **EXIT 0**.
+- `pokefirered.gba`: 33,554,432 bytes.
+- EWRAM: 244,704 B / 256 KiB (93.35%).
+- IWRAM: 28,584 B / 32 KiB (87.23%).
+- ROM: 25,244,128 B / 32 MiB (75.23%).
+- Único warning del linker: segmento `LOAD` con permisos RWX, ya conocido.
+- Validación visual mGBA: no ejecutada por el agente en esta sesión (el usuario
+  pidió no ejecutar emuladores); se entrega checklist manual de 8 puntos.
+
+### 13.15 Cierre heredado Fases D/E/F
+
+- **Fase D - cerrada en implementación y build:** FIGHT de Banca con
+  `Cost`/`DMG`, grises reales de Active/Banca, cuadro blanco eliminado y
+  mensajes específicos de indisponibilidad. La validación visual queda en el
+  checklist E2.10.
+- **Fase E - cerrada en implementación y build:** la secuencia de setup mantiene
+  al rival oculto hasta que ambos Actives están colocados y revelados; E2.5
+  conserva el ball throw del Entrenador. La confirmación visual de ambos
+  órdenes de moneda queda en el checklist.
+- **Fase F - cerrada:** `-fsyntax-only`, `git diff --check`, auditores de datos,
+  `make firered -j12` con `EXIT 0` y documentación final actualizada. El
+  checklist mGBA de 8 puntos se entrega para la pasada manual del usuario.
+
+Con esto queda cerrado el Bloque 2 de E2 y el roadmap heredado D/E/F. El árbol
+`tcg` se compromete en un commit atómico con código + documentación.

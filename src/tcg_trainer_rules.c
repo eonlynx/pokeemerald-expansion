@@ -2,6 +2,7 @@
 #include "tcg_trainer_rules.h"
 #include "tcg.h"
 #include "tcg_hand.h"
+#include "tcg_battle_text.h"
 #include "battle.h"
 #include "pokemon.h"
 #include "constants/battle.h"
@@ -236,6 +237,15 @@ static bool8 RuleActiveAlive(u8 side)
     struct Pokemon *mon = &gParties[RuleTrainerForSide(side)][0];
     return GetMonData(mon, MON_DATA_SPECIES) != SPECIES_NONE
         && GetMonData(mon, MON_DATA_HP) > 0;
+}
+
+static bool8 RuleActiveHasStatus(u8 side)
+{
+    enum BattlerId battler = GetBattlerAtPosition(side == B_SIDE_PLAYER
+        ? B_POSITION_PLAYER_LEFT : B_POSITION_OPPONENT_LEFT);
+
+    return (gBattleMons[battler].status1 != 0
+         || gBattleMons[battler].volatiles.confusionTimer > 0);
 }
 
 static bool8 RuleHasDamagedPokemon(u8 side)
@@ -626,6 +636,99 @@ bool8 TcgTrainerRules_CanUse(u16 cardId, u8 side)
     if (rule->canUse != NULL)
         return rule->canUse(cardId, side);
     return TcgTrainerRules_CommonCanUse(cardId, side);
+}
+
+const u8 *TcgTrainerRules_GetFailureText(u16 cardId, u8 side)
+{
+    const struct TcgCardInfo *info = GetTcgCardInfo(cardId);
+    u8 targetType;
+
+    if (info == NULL
+     || (info->cardType != CARD_TYPE_TRAINER_ITEM
+      && info->cardType != CARD_TYPE_TRAINER_SUPPORTER))
+        return TCG_TEXT_TRAINER_GENERIC;
+
+    if (TcgTrainerRules_IsFirstTurnSupporterBlock(cardId, side))
+        return TCG_TEXT_TURN1_NO_SUPPORTER;
+
+    if (info->cardType == CARD_TYPE_TRAINER_SUPPORTER
+     && gTcgBattleState.supporterUsedBySide[side])
+        return TCG_TEXT_SUPPORTER_ALREADY;
+
+    if (info->cardType == CARD_TYPE_TRAINER_ITEM
+     && TcgSideActiveHasPower(side ^ 1, 9))
+        return TCG_TEXT_TRAINER_HAY_FEVER;
+
+    switch (cardId)
+    {
+    case CARD_POTION:
+    case CARD_SUPER_POTION:
+        if (!RuleHasDamagedPokemon(side))
+            return TCG_TEXT_TRAINER_NO_DAMAGE;
+        if (cardId == CARD_SUPER_POTION && !RuleHasEnergy(side))
+            return TCG_TEXT_TRAINER_NO_ENERGY;
+        break;
+
+    case CARD_FULL_HEAL:
+        if (!RuleActiveHasStatus(side))
+            return TCG_TEXT_TRAINER_NO_STATUS;
+        break;
+
+    case CARD_POKEMON_CENTER:
+        if (!RuleHasDamagedPokemon(side))
+            return TCG_TEXT_TRAINER_NO_DAMAGE;
+        break;
+
+    case CARD_POKEMON_BREEDER:
+        if (!RuleCanUseBreeder(side))
+            return TCG_TEXT_TRAINER_NO_EVOLUTION;
+        break;
+
+    case CARD_REVIVE:
+    case CARD_MAX_REVIVE:
+        if (!RuleBenchSpace(side))
+            return TCG_TEXT_TRAINER_BENCH_FULL;
+        if (!RuleDiscardHas(side, RULE_FILTER_BASIC_NOT_SPECIAL))
+            return TCG_TEXT_TRAINER_NO_TARGET;
+        break;
+
+    case CARD_POKEMON_FLUTE:
+        if (!RuleBenchSpace(side ^ 1))
+            return TCG_TEXT_TRAINER_BENCH_FULL;
+        break;
+
+    case CARD_SWITCH:
+    case CARD_GUST_OF_WIND:
+    case CARD_MR_FUJI:
+    case CARD_SUPER_SCOOP_UP:
+    case CARD_SCOOP_UP:
+        if (TcgTrainerRules_FindTargetForOwner(cardId, side) == 0xFF)
+            return TCG_TEXT_TRAINER_NO_TARGET;
+        break;
+
+    default:
+        break;
+    }
+
+    targetType = TcgTrainerRules_TargetType(cardId);
+    if ((targetType == TCG_TRAINER_TARGET_OWN_ACTIVE
+      || targetType == TCG_TRAINER_TARGET_OWN_BENCH
+      || targetType == TCG_TRAINER_TARGET_OWN_ANY
+      || targetType == TCG_TRAINER_TARGET_OPP_ACTIVE
+      || targetType == TCG_TRAINER_TARGET_OPP_BENCH
+      || targetType == TCG_TRAINER_TARGET_OPP_ANY)
+     && TcgTrainerRules_FindTargetForOwner(cardId, side) == 0xFF)
+        return TCG_TEXT_TRAINER_NO_TARGET;
+
+    if ((targetType == TCG_TRAINER_TARGET_DECK
+      || targetType == TCG_TRAINER_TARGET_DISCARD
+      || targetType == TCG_TRAINER_TARGET_HAND)
+     && RuleDeckCount(side) == 0
+     && RuleDiscardCount(side) == 0
+     && RuleHandCount(side) == 0)
+        return TCG_TEXT_TRAINER_DECK_EMPTY;
+
+    return TCG_TEXT_TRAINER_GENERIC;
 }
 
 bool8 TcgTrainerRules_IsValidTarget(u16 cardId, u8 slot)

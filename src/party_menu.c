@@ -4228,22 +4228,14 @@ static void CursorCb_SendMon(u8 taskId)
 
             // Validate before removing the card. A card with no legal target,
             // no resource or no effect must stay in the hand and explain why.
-            if (TcgTrainerRules_IsFirstTurnSupporterBlock(cardId, B_SIDE_PLAYER))
-            {
-                SyncTcgHandToPartyMenu();
-                PartyMenuRemoveWindow(&sPartyMenuInternal->windowId[1]);
-                PlaySE(SE_FAILURE);
-                DisplayPartyMenuMessage(TCG_TEXT_TURN1_NO_SUPPORTER, TRUE);
-                gTasks[taskId].func = Task_ReturnToChooseMonAfterText;
-                return;
-            }
-
             if (!TcgTrainerRules_CanUse(cardId, B_SIDE_PLAYER))
             {
+                const u8 *failure = TcgTrainerRules_GetFailureText(cardId, B_SIDE_PLAYER);
+
                 SyncTcgHandToPartyMenu();
                 PartyMenuRemoveWindow(&sPartyMenuInternal->windowId[1]);
                 PlaySE(SE_FAILURE);
-                DisplayPartyMenuMessage(COMPOUND_STRING("This card cannot be used\nright now!"), TRUE);
+                DisplayPartyMenuMessage(failure != NULL ? failure : TCG_TEXT_TRAINER_GENERIC, TRUE);
                 gTasks[taskId].func = Task_ReturnToChooseMonAfterText;
                 return;
             }

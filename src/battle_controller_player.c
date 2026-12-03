@@ -481,6 +481,7 @@ static EWRAM_DATA u8 sTcgFieldSelectAction = TCG_FIELD_ACTION_NONE;
 static EWRAM_DATA u16 sTcgFieldSelectCard;
 static EWRAM_DATA u8 sTcgFieldBlinkTimer;
 static EWRAM_DATA u8 sTcgBenchMoveSlot;
+static EWRAM_DATA u8 sTcgEndTurnMessage[64];
 
 static bool8 TcgPowerSlotAllowed(u16 powerId, u8 slot);
 static void TcgBenchMoveMenu_Open(enum BattlerId battler, u8 slot);
@@ -805,9 +806,13 @@ static void Task_TcgTrainerActivate(u8 taskId)
 
 static void Tcg_TrainerCannotBeUsed(enum BattlerId battler)
 {
+    u16 cardId = gTcgBattleState.pendingTrainerCard;
+    const u8 *failure = TcgTrainerRules_GetFailureText(cardId, B_SIDE_PLAYER);
+
     Tcg_ReturnPendingCardToHand();
     TcgTurn_SetBusy(FALSE);
-    TcgUi_ShowMessageEx(B_WIN_MSG, COMPOUND_STRING("This card cannot be used\nright now!"), 90);
+    TcgUi_ShowMessageEx(B_WIN_MSG,
+                        failure != NULL ? failure : TCG_TEXT_TRAINER_GENERIC, 90);
     TcgFlow_ReturnToMainMenu(battler);
 }
 
@@ -978,7 +983,7 @@ static bool8 TcgPlayer_TryUsePower(enum BattlerId battler, u8 slot)
      || !TcgPowerSlotAllowed(info->pokemonPowerId, slot))
     {
         PlaySE(SE_FAILURE);
-        TcgMessage_Show(B_WIN_ACTION_PROMPT, TCG_TEXT_PASSIVE_POWER);
+        TcgUi_ShowMessage(B_WIN_MSG, TCG_TEXT_PASSIVE_POWER);
         return FALSE;
     }
 
@@ -987,14 +992,22 @@ static bool8 TcgPlayer_TryUsePower(enum BattlerId battler, u8 slot)
       || gBattleMons[active].volatiles.confusionTimer > 0))
     {
         PlaySE(SE_FAILURE);
+        TcgUi_ShowMessage(B_WIN_MSG, TCG_TEXT_POWER_BLOCKED_STATUS);
         return FALSE;
     }
 
     if (gTcgBattleState.goopGasActive[B_SIDE_PLAYER]
-     || gTcgBattleState.goopGasActive[B_SIDE_OPPONENT]
-     || gTcgBattleState.powerUsedThisTurn[slot])
+     || gTcgBattleState.goopGasActive[B_SIDE_OPPONENT])
     {
         PlaySE(SE_FAILURE);
+        TcgUi_ShowMessage(B_WIN_MSG, TCG_TEXT_POWER_BLOCKED_GLOBAL);
+        return FALSE;
+    }
+
+    if (gTcgBattleState.powerUsedThisTurn[slot])
+    {
+        PlaySE(SE_FAILURE);
+        TcgUi_ShowMessage(B_WIN_MSG, TCG_TEXT_POWER_ALREADY);
         return FALSE;
     }
 
@@ -1003,6 +1016,7 @@ static bool8 TcgPlayer_TryUsePower(enum BattlerId battler, u8 slot)
         u8 task = CreateTask(Task_TcgPlayerPowerAnimation, 1);
         if (task < NUM_TASKS && gTasks[task].isActive && gTasks[task].func == Task_TcgPlayerPowerAnimation)
         {
+            gBattlerControllerFuncs[battler] = BattleControllerDummy;
             gTasks[task].data[0] = 0;
             gTasks[task].data[1] = battler;
             gTasks[task].data[2] = slot;
@@ -1015,6 +1029,7 @@ static bool8 TcgPlayer_TryUsePower(enum BattlerId battler, u8 slot)
     if (!ExecutePokemonPower(cardId, slot, battler))
     {
         PlaySE(SE_FAILURE);
+        TcgUi_ShowMessage(B_WIN_MSG, TCG_TEXT_POWER_NO_EFFECT);
         return FALSE;
     }
 
@@ -1119,6 +1134,7 @@ static void Task_HandlePokemonActionSubMenu(enum BattlerId battler)
             if (side == B_SIDE_OPPONENT)
             {
                 PlaySE(SE_FAILURE);
+                TcgMessage_Show(B_WIN_ACTION_PROMPT, TCG_TEXT_FOE_FIELD);
                 return;
             }
             if (slot > 0)
@@ -1146,6 +1162,7 @@ static void Task_HandlePokemonActionSubMenu(enum BattlerId battler)
             if (side == B_SIDE_OPPONENT)
             {
                 PlaySE(SE_FAILURE);
+                TcgMessage_Show(B_WIN_ACTION_PROMPT, TCG_TEXT_FOE_FIELD);
                 return;
             }
             if (gBattleTurnCounter == 0 && gTcgBattleState.firstTurnFirstPlayer)
@@ -1612,13 +1629,14 @@ static void Task_HandleFieldSelection(enum BattlerId battler)
              || !TcgField_CanPlayBasic(B_SIDE_PLAYER, slot))
             {
                 PlaySE(SE_FAILURE);
-                TcgFieldSelection_ShowMessage(B_WIN_ACTION_PROMPT, TCG_TEXT_BENCH_OCCUPIED);
+                TcgFieldSelection_ShowMessage(B_WIN_MSG, TCG_TEXT_BENCH_OCCUPIED);
                 return;
             }
 
             if (!TcgField_PlayBasic(B_SIDE_PLAYER, sTcgFieldSelectCard, slot))
             {
                 PlaySE(SE_FAILURE);
+                TcgFieldSelection_ShowMessage(B_WIN_MSG, TCG_TEXT_CARD_PLAY_FAILED);
                 return;
             }
 
@@ -1649,19 +1667,22 @@ static void Task_HandleFieldSelection(enum BattlerId battler)
                 switch (reason)
                 {
                 case TCG_EVOLVE_FIRST_TURN:
-                    TcgFieldSelection_ShowMessage(B_WIN_ACTION_PROMPT, TCG_TEXT_EVOLVE_FIRST_TURN);
+                    TcgFieldSelection_ShowMessage(B_WIN_MSG, TCG_TEXT_EVOLVE_FIRST_TURN);
                     break;
                 case TCG_EVOLVE_SAME_TURN:
-                    TcgFieldSelection_ShowMessage(B_WIN_ACTION_PROMPT, TCG_TEXT_EVOLVE_SAME_TURN);
+                    TcgFieldSelection_ShowMessage(B_WIN_MSG, TCG_TEXT_EVOLVE_SAME_TURN);
                     break;
                 case TCG_EVOLVE_ALREADY_EVOLVED:
-                    TcgFieldSelection_ShowMessage(B_WIN_ACTION_PROMPT, TCG_TEXT_EVOLVE_ALREADY);
+                    TcgFieldSelection_ShowMessage(B_WIN_MSG, TCG_TEXT_EVOLVE_ALREADY);
                     break;
                 case TCG_EVOLVE_POWER_BLOCKED:
-                    TcgFieldSelection_ShowMessage(B_WIN_ACTION_PROMPT, TCG_TEXT_EVOLVE_POWER_BLOCKED);
+                    TcgFieldSelection_ShowMessage(B_WIN_MSG, TCG_TEXT_EVOLVE_POWER_BLOCKED);
+                    break;
+                case TCG_EVOLVE_NO_MATCH:
+                    TcgFieldSelection_ShowMessage(B_WIN_MSG, TCG_TEXT_EVOLVE_NEEDS_PRE);
                     break;
                 default:
-                    TcgFieldSelection_ShowMessage(B_WIN_ACTION_PROMPT, TCG_TEXT_CANNOT_EVOLVE_TARGET);
+                    TcgFieldSelection_ShowMessage(B_WIN_MSG, TCG_TEXT_CANNOT_EVOLVE_TARGET);
                     break;
                 }
                 return;
@@ -1670,6 +1691,7 @@ static void Task_HandleFieldSelection(enum BattlerId battler)
             if (!TcgField_Evolve(B_SIDE_PLAYER, slot, sTcgFieldSelectCard))
             {
                 PlaySE(SE_FAILURE);
+                TcgFieldSelection_ShowMessage(B_WIN_MSG, TCG_TEXT_CARD_PLAY_FAILED);
                 return;
             }
 
@@ -1696,6 +1718,7 @@ static void Task_HandleFieldSelection(enum BattlerId battler)
             if (!TcgField_PlayBasic(B_SIDE_PLAYER, sTcgFieldSelectCard, 0))
             {
                 PlaySE(SE_FAILURE);
+                TcgFieldSelection_ShowMessage(B_WIN_MSG, TCG_TEXT_CARD_PLAY_FAILED);
                 return;
             }
 
@@ -1718,7 +1741,7 @@ static void Task_HandleFieldSelection(enum BattlerId battler)
             if (!Tcg_TrainerTargetIsValid(gTcgBattleState.pendingTrainerCard, slot))
             {
                 PlaySE(SE_FAILURE);
-                TcgFieldSelection_ShowMessage(B_WIN_ACTION_PROMPT, TCG_TEXT_SELECT_PKMN);
+                TcgFieldSelection_ShowMessage(B_WIN_MSG, TCG_TEXT_SELECT_PKMN);
                 return;
             }
 
@@ -1759,7 +1782,7 @@ static void Task_HandleFieldSelection(enum BattlerId battler)
              || GetMonData(mon, MON_DATA_HP) == 0)
             {
                 PlaySE(SE_FAILURE);
-                TcgFieldSelection_ShowMessage(B_WIN_ACTION_PROMPT, TCG_TEXT_BENCH_EMPTY);
+                TcgFieldSelection_ShowMessage(B_WIN_MSG, TCG_TEXT_BENCH_EMPTY);
                 return;
             }
         }
@@ -1779,6 +1802,7 @@ static void InitFieldSelection(enum BattlerId battler)
      || gBattleMons[battler].hp == 0)
     {
         PlaySE(SE_FAILURE);
+        TcgFieldSelection_ShowMessage(B_WIN_MSG, TCG_TEXT_NO_ACTIVE);
         return;
     }
 
@@ -1916,21 +1940,21 @@ static void HandleInputChooseAction(enum BattlerId battler)
             if (GetMonData(&gParties[B_TRAINER_PLAYER][0], MON_DATA_SPECIES) == SPECIES_NONE || gBattleMons[battler].hp == 0)
             {
                 PlaySE(SE_FAILURE);
+                TcgFieldSelection_ShowMessage(B_WIN_MSG, TCG_TEXT_NO_ACTIVE);
                 return;
             }
             TcgBenchUi_HideActionCursor();
             ActionSelectionDestroyCursorAt(gActionSelectionCursor[battler]);
             TcgBenchUi_HideSelection();
             {
-                u8 line[64];
-                u8 *ptr = StringCopy(line, gSaveBlock2Ptr->playerName);
+                u8 *ptr = StringCopy(sTcgEndTurnMessage, gSaveBlock2Ptr->playerName);
                 ptr = StringCopy(ptr, COMPOUND_STRING(" ended\nthe turn!"));
                 *ptr = EOS;
                 // The menu lives on scrolled BG0. Move to the message box
                 // before printing; TcgUi will restore this scroll afterwards.
                 gBattle_BG0_X = 0;
                 gBattle_BG0_Y = 0;
-                TcgUi_ShowMessage(B_WIN_MSG, line);
+                TcgUi_ShowMessage(B_WIN_MSG, sTcgEndTurnMessage);
             }
             BtlController_EmitTwoReturnValues(battler, B_COMM_TO_ENGINE, B_ACTION_NOTHING_FAINTED, 0);
             break;
@@ -2327,7 +2351,9 @@ void HandleInputChooseMove(enum BattlerId battler)
         // TCG Pocket Rule: Pokémon Power in Slot 1 cannot be used while Asleep, Paralyzed, or Confused
         if (slot == 0 && activeCardInfo && activeCardInfo->pokemonPowerId != 0)
         {
-            TcgPlayer_TryUsePower(battler, 0);
+            if (TcgPlayer_TryUsePower(battler, 0)
+             && gBattlerControllerFuncs[battler] == HandleInputChooseMove)
+                TcgFlow_ReturnToMainMenu(battler);
             return;
         }
         else if (cardInfo != NULL)
@@ -3614,7 +3640,7 @@ static void MoveSelectionDisplayMoveNames(enum BattlerId battler)
             u8 *ptr;
 
             StringCopy(raw, name);
-            ptr = StringCopy(gDisplayedStringBattle, COMPOUND_STRING("{COLOR LIGHT_GRAY}{SHADOW DARK_GRAY}"));
+            ptr = StringCopy(gDisplayedStringBattle, TCG_TEXT_DISABLED_PREFIX);
             StringCopy(ptr, raw);
         }
         else
@@ -3705,6 +3731,8 @@ static void TcgBenchMoveMenu_HandleInput(enum BattlerId battler)
         MoveSelectionDestroyCursorAt(cursor);
         gMoveSelectionCursor[battler] = next;
         MoveSelectionCreateCursorAt(next, 0);
+        MoveSelectionDisplayPPNumber(battler);
+        MoveSelectionDisplayMoveType(battler);
         return;
     }
 
@@ -3713,7 +3741,9 @@ static void TcgBenchMoveMenu_HandleInput(enum BattlerId battler)
         if (cursor == 0 && TcgPlayer_PowerUsableAtSlot(sTcgBenchMoveSlot))
         {
             PlaySE(SE_SELECT);
-            TcgPlayer_TryUsePower(battler, sTcgBenchMoveSlot);
+            if (TcgPlayer_TryUsePower(battler, sTcgBenchMoveSlot)
+             && gBattlerControllerFuncs[battler] == TcgBenchMoveMenu_HandleInput)
+                TcgFlow_ReturnToMainMenu(battler);
         }
         else
         {
@@ -3731,11 +3761,11 @@ static void TcgBenchMoveMenu_Open(enum BattlerId battler, u8 slot)
 
     MoveSelectionDisplayMoveNames(battler);
     MoveSelectionCreateCursorAt(0, 0);
-
-    BattlePutTextOnWindow(COMPOUND_STRING(""), B_WIN_PP);
-    BattlePutTextOnWindow(COMPOUND_STRING(""), B_WIN_PP_REMAINING);
-    BattlePutTextOnWindow(COMPOUND_STRING(""), B_WIN_MOVE_TYPE);
-    BattlePutTextOnWindow(COMPOUND_STRING(""), B_WIN_MOVE_DESCRIPTION);
+    MoveSelectionDisplayPPNumber(battler);
+    MoveSelectionDisplayMoveType(battler);
+    // The bench move menu has no per-move description panel. Hide the window
+    // instead of opening an empty white rectangle over the field.
+    ClearWindowTilemap(B_WIN_MOVE_DESCRIPTION);
 
     gBattlerControllerFuncs[battler] = TcgBenchMoveMenu_HandleInput;
 }
@@ -3784,26 +3814,17 @@ static void FormatTcgAttackCost(const struct TcgAttackCost *cost, u8 *dst)
 static void MoveSelectionDisplayPPString(enum BattlerId battler)
 {
     struct ChooseMoveStruct *moveInfo = (struct ChooseMoveStruct *)(&gBattleResources->bufferA[battler][4]);
-    enum Move move = moveInfo->moves[gMoveSelectionCursor[battler]];
+    bool8 bench = (sTcgBenchMoveSlot < PARTY_SIZE);
     u8 slot = gMoveSelectionCursor[battler];
-    u16 cardId = GetMonData(&gParties[B_TRAINER_PLAYER][0], MON_DATA_EXP);
-    const struct TcgCardInfo *activeInfo = GetTcgCardInfo(cardId);
-    const struct TcgCardInfo *info = activeInfo;
+    u8 costEnergySlot = 0;
     bool8 puppetMaster = FALSE;
+    const struct TcgCardInfo *info = bench
+        ? GetTcgCardInfo(GetMonCardId(&gParties[B_TRAINER_PLAYER][sTcgBenchMoveSlot]))
+        : TcgPlayer_GetMoveInfo(&costEnergySlot, &puppetMaster);
+    enum Move move = bench ? TcgBenchMoveAt(info, slot) : moveInfo->moves[slot];
 
-    if (activeInfo != NULL && activeInfo->cardId == CARD_CLEFAIRY_DOLL)
-    {
-        s8 hypnoSlot = GetTcgPuppetMasterHypnoSlot(B_SIDE_PLAYER);
-        if (hypnoSlot >= 0)
-        {
-            const struct TcgCardInfo *hypno = GetTcgCardInfo(GetMonCardId(&gParties[B_TRAINER_PLAYER][hypnoSlot]));
-            if (hypno != NULL)
-            {
-                info = hypno;
-                puppetMaster = TRUE;
-            }
-        }
-    }
+    (void)puppetMaster;
+    (void)costEnergySlot;
 
     StringCopy(gDisplayedStringBattle, TCG_TEXT_COST_PREFIX);
     u8 *ptr = gDisplayedStringBattle + 5;
@@ -3826,41 +3847,17 @@ static void MoveSelectionDisplayPPString(enum BattlerId battler)
             StringCopy(ptr, sText_Free);
         }
     }
-    else if (info != NULL)
+    else if (move == MOVE_HELPING_HAND)
     {
-        if (puppetMaster)
-        {
-            if (slot == 0 && info->move1 != MOVE_NONE)
-                FormatTcgAttackCost(&info->move1Cost, ptr);
-            else if (slot == 1 && info->move2 != MOVE_NONE)
-                FormatTcgAttackCost(&info->move2Cost, ptr);
-            else
-                StringCopy(ptr, sText_Free);
-        }
-        else if (info->pokemonPowerId != 0 && slot == 0)
-        {
-            StringCopy(ptr, sText_Dash);
-        }
-        else if (info->pokemonPowerId == 0 && slot == 0 && info->move1 != MOVE_NONE)
-        {
-            FormatTcgAttackCost(&info->move1Cost, ptr);
-        }
-        else if (info->pokemonPowerId == 0 && slot == 1 && info->move2 != MOVE_NONE)
-        {
-            FormatTcgAttackCost(&info->move2Cost, ptr);
-        }
-        else if (info->pokemonPowerId != 0 && slot == 1 && info->move1 != MOVE_NONE)
-        {
-            FormatTcgAttackCost(&info->move1Cost, ptr);
-        }
-        else if (info->pokemonPowerId != 0 && slot == 2 && info->move2 != MOVE_NONE)
-        {
-            FormatTcgAttackCost(&info->move2Cost, ptr);
-        }
-        else
-        {
-            StringCopy(ptr, sText_Free);
-        }
+        StringCopy(ptr, sText_Dash);
+    }
+    else if (info != NULL && move == info->move1)
+    {
+        FormatTcgAttackCost(&info->move1Cost, ptr);
+    }
+    else if (info != NULL && move == info->move2)
+    {
+        FormatTcgAttackCost(&info->move2Cost, ptr);
     }
     else
     {
@@ -3880,19 +3877,24 @@ static void MoveSelectionDisplayPPNumber(enum BattlerId battler)
 static void MoveSelectionDisplayMoveType(enum BattlerId battler)
 {
     struct ChooseMoveStruct *moveInfo = (struct ChooseMoveStruct *)(&gBattleResources->bufferA[battler][4]);
-    enum Move move = moveInfo->moves[gMoveSelectionCursor[battler]];
+    bool8 bench = (sTcgBenchMoveSlot < PARTY_SIZE);
     u8 slot = gMoveSelectionCursor[battler];
-    u16 cardId = GetMonData(&gParties[B_TRAINER_PLAYER][0], MON_DATA_EXP);
-    const struct TcgCardInfo *info = GetTcgCardInfo(cardId);
+    u8 costEnergySlot = 0;
+    bool8 puppetMaster = FALSE;
+    const struct TcgCardInfo *info = bench
+        ? GetTcgCardInfo(GetMonCardId(&gParties[B_TRAINER_PLAYER][sTcgBenchMoveSlot]))
+        : TcgPlayer_GetMoveInfo(&costEnergySlot, &puppetMaster);
+    enum Move move = bench ? TcgBenchMoveAt(info, slot) : moveInfo->moves[slot];
     u32 dmg = 0;
+
+    (void)puppetMaster;
+    (void)costEnergySlot;
 
     if (info != NULL && move != MOVE_RETREAT && move != MOVE_NONE)
     {
-        if (slot == 0 && info->pokemonPowerId != 0)
-            dmg = 0;
-        else if (slot == 0 || (slot == 1 && info->pokemonPowerId == 0))
+        if (move == info->move1)
             dmg = info->move1Damage;
-        else
+        else if (move == info->move2)
             dmg = info->move2Damage;
     }
 
