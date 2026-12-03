@@ -14,7 +14,7 @@
 #include "constants/characters.h"
 
 #define TCG_MSG_QUEUE_SIZE      8
-#define TCG_MSG_LENGTH          128
+#define TCG_MSG_LENGTH          192
 #define TCG_MSG_MAX_WAIT        180
 #define TCG_MSG_WATCHDOG_FRAMES 600
 
@@ -83,12 +83,10 @@ static void TcgMessage_RestorePalette(u8 windowId)
     {
     case B_WIN_MSG:
     case B_WIN_ACTION_PROMPT:
-        // Only palette 0 contains the textbox colors. Palette 1 holds the
-        // user-selected window frame loaded by LoadBattleMenuWindowGfx(); do
-        // not clobber it or the menu borders turn black after a message.
-        LoadPalette(gBattleTextboxPalette, BG_PLTT_ID(0), PLTT_SIZE_4BPP);
-        LoadPalette(GetWindowFrameTilesPal(gSaveBlock2Ptr->optionsWindowFrameType)->pal,
-                    BG_PLTT_ID(1), PLTT_SIZE_4BPP);
+        // The normal battle loader writes both textbox palettes (text + frame).
+        // Keep the full 32-color copy so a partially stale palette cannot make
+        // the first glyph use field/menu colors.
+        LoadPalette(gBattleTextboxPalette, BG_PLTT_ID(0), 2 * PLTT_SIZE_4BPP);
         break;
     case B_WIN_ACTION_MENU:
         LoadPalette(gBattleWindowTextPalette, BG_PLTT_ID(5), PLTT_SIZE_4BPP);
@@ -96,6 +94,13 @@ static void TcgMessage_RestorePalette(u8 windowId)
     default:
         break;
     }
+}
+
+void TcgMessage_PrepareWindow(u8 windowId)
+{
+    if (!(gBattleTypeFlags & BATTLE_TYPE_TCG))
+        return;
+    TcgMessage_RestorePalette(windowId);
 }
 
 static void TcgMessage_PrintNow(u8 windowId, const u8 *text)

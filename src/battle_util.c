@@ -93,7 +93,6 @@ static void Tcg_ShowStatusMessage(enum BattlerId battler, const u8 *suffix)
 
     GetMonData(GetBattlerMon(battler), MON_DATA_NICKNAME, nickname);
     StringGet_Nickname(nickname);
-    nickname[8] = EOS;
 
     ptr = StringCopy(line, nickname);
     ptr = StringCopy(ptr, suffix);
@@ -639,7 +638,6 @@ void HandleAction_Switch(void)
         u8 *retreatPtr;
         GetMonData(GetBattlerMon(gBattlerAttacker), MON_DATA_NICKNAME, retreatNickname);
         StringGet_Nickname(retreatNickname);
-        retreatNickname[8] = EOS;
         retreatPtr = StringCopy(retreatLine, retreatNickname);
         retreatPtr = StringCopy(retreatPtr, TCG_TEXT_RETREATED);
         *retreatPtr = EOS;

@@ -27,6 +27,7 @@
 #include "sound.h"
 #include "task.h"
 #include "tcg.h"
+#include "tcg_message.h"
 #include "test_runner.h"
 #include "text.h"
 #include "trainer.h"
@@ -2710,6 +2711,7 @@ void BtlController_HandlePrintString(enum BattlerId battler)
     // if (BattleStringShouldBeColored(*stringId))
     //     BattlePutTextOnWindow(gDisplayedStringBattle, (B_WIN_MSG | B_TEXT_FLAG_NPC_CONTEXT_FONT));
     // else
+        TcgMessage_PrepareWindow(B_WIN_MSG);
         BattlePutTextOnWindow(gDisplayedStringBattle, B_WIN_MSG);
 
     if (gBattleTypeFlags & BATTLE_TYPE_FIRST_BATTLE && GetBattlerSide(battler) == B_SIDE_OPPONENT)

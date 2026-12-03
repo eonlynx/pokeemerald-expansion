@@ -2821,3 +2821,18 @@ Perform a state-machine audit of every TCG task:
 - Verification: `-fsyntax-only` PASS on `tcg.c`,
   `battle_controller_player.c`, `battle_controller_opponent.c` and
   `tcg_trainer_rules.c`; `git diff --check` PASS; no full build.
+
+#### G2.2 - Text palette, names and queue capacity
+
+- `TcgMessage_RestorePalette()` now loads both textbox palettes (32 colors) for
+  `B_WIN_MSG`/`B_WIN_ACTION_PROMPT`, matching the normal battle loader instead
+  of leaving palette 1 to a separate frame load.
+- Added `TcgMessage_PrepareWindow()` and call it before the shared battle
+  controller prints `B_WIN_MSG` strings, covering engine strings such as the
+  opening “Choose a Basic PKMN…” message.
+- Raised `TCG_MSG_LENGTH` from 128 to 192 bytes, leaving the 8-entry queue
+  bounded while giving long names and result lines room to breathe.
+- Removed every `nickname[8] = EOS` / `ptr[8] = EOS` cap. Pokémon names now use
+  the full `POKEMON_NAME_LENGTH + 1` buffer (`Charmeleon`, not `Charmele`).
+- Verification: `-fsyntax-only` PASS on the changed files; `git diff --check`
+  PASS; no full build.

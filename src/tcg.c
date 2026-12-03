@@ -1481,7 +1481,6 @@ static void TcgDiscardFaintedSlot(u8 side, u8 slot, struct Pokemon *party)
 
     GetMonData(&party[slot], MON_DATA_NICKNAME, nickname);
     StringGet_Nickname(nickname);
-    nickname[8] = EOS;
     ptr = StringCopy(line, nickname);
     ptr = StringCopy(ptr, TCG_TEXT_KNOCKED_OUT);
     *ptr = EOS;
@@ -2974,7 +2973,6 @@ static void Tcg_ShowBattlerText(enum BattlerId battler, const u8 *suffix)
 
     GetMonData(GetBattlerMon(battler), MON_DATA_NICKNAME, nickname);
     StringGet_Nickname(nickname);
-    nickname[8] = EOS;
 
     ptr = StringCopy(line, nickname);
     ptr = StringCopy(ptr, suffix);

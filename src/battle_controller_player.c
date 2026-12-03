@@ -541,7 +541,6 @@ static void Tcg_GetSlotNickname(u8 side, u8 slot, u8 *out)
 
     GetMonData(&party[slot], MON_DATA_NICKNAME, out);
     StringGet_Nickname(out);
-    out[8] = EOS;
 }
 
 static void Tcg_BuildTrainerResultMessage(u16 cardId, u8 target, const u8 *targetNick, u8 *line)
@@ -1048,7 +1047,6 @@ static bool8 TcgPlayer_TryUsePower(enum BattlerId battler, u8 slot)
 
         GetMonData(&gParties[B_TRAINER_PLAYER][slot], MON_DATA_NICKNAME, ptr);
         StringGet_Nickname(ptr);
-        ptr[8] = EOS;
         ptr = StringCopy(ptr + StringLength(ptr), TCG_TEXT_POWER_POSSESSIVE);
         ptr = StringCopy(ptr, info->powerName);
         ptr = StringCopy(ptr, TCG_TEXT_POWER_SUFFIX);
@@ -1198,7 +1196,6 @@ static void Task_HandlePokemonActionSubMenu(enum BattlerId battler)
                 u8 nick[POKEMON_NAME_LENGTH + 1];
                 GetMonData(&gParties[B_TRAINER_PLAYER][slot], MON_DATA_NICKNAME, nick);
                 StringGet_Nickname(nick);
-                nick[8] = EOS;
                 u8 lineBuf[48];
                 u8 *ptr = StringCopy(lineBuf, TCG_TEXT_ATTACHED);
                 ptr = StringCopy(ptr, sTcgEnergyNames[eType]);
@@ -4667,7 +4664,6 @@ static void Task_TcgTurnStartMessage(u8 taskId)
             u8 nick[POKEMON_NAME_LENGTH + 1];
             GetMonData(&gParties[B_TRAINER_OPPONENT_A][0], MON_DATA_NICKNAME, nick);
             StringGet_Nickname(nick);
-            nick[8] = EOS;
 
             u8 *ptr = StringCopy(line, TCG_TEXT_FOE_ATTACHED);
             ptr = StringCopy(ptr, sTcgEnergyNames[gTcgBattleState.lastAttachedEnergyType[B_SIDE_OPPONENT]]);
