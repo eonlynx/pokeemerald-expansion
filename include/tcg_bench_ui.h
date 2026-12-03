@@ -3,9 +3,21 @@
 
 #include "global.h"
 
+struct TcgBenchSlotLayout
+{
+    s16 originX;
+    s16 originY;
+    s16 iconX;
+    s16 iconY;
+    s16 hpX;
+    s16 hpY;
+};
+
 // Bottom bench bar for TCG Pocket battles. Each side owns three slots; every
 // slot shows the same card icon used by the hand/deck views plus the current
 // HP, and the action-menu cursor is reused as the slot selector.
+void TcgBenchUi_GetSlotLayout(u8 side, u8 slot, s16 boxX, s16 boxY, struct TcgBenchSlotLayout *layout);
+s8 TcgBenchUi_GetIconVisualYOffset(u8 iconSpriteId);
 void TcgBenchUi_Reset(void);
 void TcgBenchUi_Update(void);
 void TcgBenchUi_SetSelection(u8 side, u8 slot);
