@@ -3073,7 +3073,7 @@ Commit: single Fase B-repaso + Turno 1 + Fase D commit on `tcg`.
 
 ---
 
-## 13. Fase E2 - Auditoría de los 8 fallos de campo y combate
+## 13. Fase E2 - Auditoría de los fallos de campo y combate
 
 Estado: **auditoría completada; código sin modificar en esta fase**. El objetivo
 es fijar causas raíz, alcance e impacto antes de abrir las fases de corrección.
@@ -3142,6 +3142,12 @@ Flujo actual:
   resetea `x2/y2` y encola `B_ANIM_SMOKEBALL_ESCAPE`.
 - El reshow reconstruye el sprite desde `GetBattlerMon()` y vuelve a cargar
   gráficos en `reshow_battle_screen.c`.
+
+**Nota de implementación:** la revisión de `SwapSlotEnergies()` confirma que
+esa función ya intercambia `fieldCardStack`, `fieldCardDepth`,
+`turnMonPlaced` y `turnMonEvolved`. El swap de datos de `TcgForceSwitchSide()`
+ya era atómico; el defecto restante es visual (sprite/template/animación y
+reshow), no la falta de esos swaps.
 
 Puntos sospechosos:
 
@@ -3351,7 +3357,83 @@ Plan E2.8:
 - Añadir regresión visual: cambiar entre dos cartas con Ability de distinta
   longitud y volver a la primera.
 
-### 13.9 Fases de corrección propuestas
+### 13.9 Punto E2.9 - Movimientos sin daño con sonido/parpadeo de golpe
+
+Síntoma: Growl y otros movimientos de efecto con daño final 0 reproducen el
+sonido de impacto y hacen parpadear al defensor como si hubieran recibido
+daño.
+
+Auditoría:
+
+- `CancelerHitAnimation()` (`battle_move_resolution.c`) emitía
+  `BtlController_EmitHitAnimation()` para todo objetivo válido, sin mirar
+  `gBattleStruct->moveDamage[battlerDef]`.
+- `CancelerEffectivenessSound()` emitía `SE_EFFECTIVE` (y sus variantes de
+  efectividad) aunque el daño final fuera 0.
+- `CancelerMoveDamageUpdate()`/`TryMoveDamageUpdate()` marcaban
+  `damagedByAttack`, `timesGotHit` y los contadores de daño incluso con
+  `hpLost == 0`.
+
+Plan E2.9:
+
+- Saltar `CancelerHitAnimation()` cuando `moveDamage <= 0`.
+- Saltar `CancelerEffectivenessSound()` cuando `moveDamage <= 0`.
+- Saltar la actualización de daño y sus flags cuando `moveDamage == 0`, sin
+  alterar los movimientos con daño negativo (curación) o daño real.
+- Verificar Growl, String Shot, ataques con 0 daño impreso y movimientos
+  bloqueados por inmunidad/efecto.
+
+### 13.10 Punto E2.10 - FIGHT con verde, cuadro blanco y Cost/DMG perdidos
+
+Síntoma observado en Captura 1: los ataques no disponibles aparecen en verde,
+hay un cuadro blanco sobre el campo y el panel derecho pierde `Cost`/`DMG`.
+
+Auditoría preliminar:
+
+- El gris de `B_WIN_MOVE_NAME_*` se implementa con
+  `{COLOR LIGHT_GRAY}{SHADOW DARK_GRAY}`. Ese código de color se resuelve con
+  los índices de `gBattleWindowTextPalette` (BG palette 5); si el índice
+  `LIGHT_GRAY` cae en una entrada verde de la paleta activa, el texto sale
+  verde. Hay que fijar índices de gris reales o una paleta dedicada para
+  movimientos deshabilitados.
+- El cuadro blanco parece ser una ventana de movimiento/descripción que se
+  muestra con fill 0xE/F y coordenadas/scroll incorrectos al alternar entre
+  menú de acción y FIGHT. Hay que auditar `B_WIN_MOVE_NAME_*`,
+  `B_WIN_MOVE_DESCRIPTION` y el tilemap de la ventana que queda visible.
+- `Cost`/`DMG` los genera `MoveSelectionDisplayMoveType()`/
+  `MoveSelectionDisplayPPString()`/`MoveSelectionDisplayMoveDescription()` a
+  partir de la carta activa. Si el menú de banca de Fase D limpia esas ventanas
+  pero no las rellena, el panel queda vacío; si el menú activo usa
+  `sTcgBenchMoveSlot` con un valor residual, también puede leer la carta
+  equivocada.
+
+Plan E2.10 (bloque posterior, no en E2.1/E2.2/E2.5/E2.7/E2.9):
+
+- Definir un color gris explícito y verificar los índices de la paleta 5 para
+  `B_WIN_MOVE_NAME_*`.
+- Reproducir la transición acción -> FIGHT y localizar qué ventana pinta el
+  cuadro blanco; corregir su tilemap/fill/scroll.
+- Restaurar `Cost` y `DMG` en el panel derecho para Active y definir el
+  comportamiento del panel en Banca (coste real o panel vacío intencional).
+- Añadir regresión visual con un movimiento sin energía suficiente y un
+  movimiento usable.
+
+### 13.11 Roadmap heredado pendiente (D / E / F)
+
+Estas fases siguen explícitamente abiertas y no se cierran con E2:
+
+- **Fase D (pendiente de cierre):** FIGHT en Banca, grises de Active y
+  mensajes de indisponibilidad. La implementación existe, pero E2.1/E2.10 y la
+  validación mGBA deben confirmar el comportamiento final; no se marcará
+  cerrada hasta entonces.
+- **Fase E (pendiente):** Setup/Turno 1 con rival oculto hasta que ambos
+  Actives estén colocados y revelados. C2 implementa la secuencia base; E2.5 y
+  la validación de los dos órdenes de moneda deben confirmar el cierre.
+- **Fase F (cierre):** validación final con `-fsyntax-only`,
+  `git diff --check`, build completo autorizado, checklist mGBA y actualización
+  final de esta documentación.
+
+### 13.12 Fases de corrección propuestas
 
 | Fase | Contenido | Verificación |
 |:--|:--|:--|
@@ -3363,6 +3445,43 @@ Plan E2.8:
 | E2.6 | END TURN string | syntax-only + mGBA |
 | E2.7 | Sin flechas en Activos | syntax-only + mGBA |
 | E2.8 | Ability de Summary | syntax-only + mGBA |
+| E2.9 | Cero daño sin impacto/parpadeo | syntax-only + mGBA Growl/String Shot |
+| E2.10 | Gris real, cuadro blanco y Cost/DMG | syntax-only + mGBA FIGHT |
 
 No se ejecutará `make firered` hasta la validación final autorizada. En cada
 fase se actualizará esta sección con causa confirmada, cambio y verificación.
+
+### 13.13 Bloque 1 E2.1/E2.2/E2.5/E2.7/E2.9 - implementación
+
+Implementado:
+
+- **E2.1:** `MoveSelectionDisplayMoveNames()` resuelve el nombre comparando el
+  move real del slot con `info->move1`/`info->move2`; ya no usa el flag
+  `pokemonPowerId` para decidir si el slot es move1. Magmar L14 muestra
+  `Fire Punch` y `Smog`.
+- **E2.2:** `TcgBattlerVisual_Refresh()` recrea el sprite OAM para SWITCH/PLACE
+  con `SetMultiuseSpriteTemplateToPokemon(species, position)` y
+  `BattleLoadMonSpriteGfx()`, en lugar de reutilizar el sprite anterior. Se
+  elimina la animación de humo para switches (podía dejar el sprite oculto) y
+  se fuerza `invisible = FALSE`, `x2/y2 = 0`, palette/anim/shadow limpios.
+  `TcgForceSwitchSide()` mantiene el swap atómico ya presente en
+  `SwapSlotEnergies()`.
+- **E2.5:** el éxito de `SETUP_ACTIVE` restaura
+  `Tcg_SetTrainerSpriteInvisible(B_BATTLER_0, FALSE)` antes de devolver el
+  control al intro, de modo que el ball throw del Entrenador se reproduce.
+- **E2.7:** `TcgFieldSelection_RefreshCursor()` ya no llama a
+  `TcgBenchUi_ShowActionCursor()` para `slot == 0`; los Activos solo parpadean
+  (sprite/Entrenador) y las flechas quedan reservadas a Banca 1/2/3. La API
+  `TcgBenchUi_ShowActionCursor()` se eliminó al quedar sin uso.
+- **E2.9:** `CancelerHitAnimation()` y `CancelerEffectivenessSound()` se
+  saltan cuando `moveDamage <= 0`; `CancelerMoveDamageUpdate()` no marca daño
+  con `moveDamage == 0`. Growl/String Shot no producen impacto ni parpadeo.
+
+Verificación:
+
+- `-fsyntax-only`: **PASS** en `battle_controller_player.c`,
+  `battle_move_resolution.c` y `tcg_visual.c`.
+- `git diff --check`: **PASS**.
+- No se ejecutó `make firered` completo.
+- Pendiente: mGBA para E2.1/E2.2/E2.5/E2.7/E2.9 y cierre de E2.3/E2.4/E2.6/
+  E2.8/E2.10; después Fases D/E/F.

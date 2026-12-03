@@ -1265,6 +1265,7 @@ bool8 TcgForceSwitchSide(u8 side, u8 benchSlot)
     temp = party[0];
     party[0] = party[benchSlot];
     party[benchSlot] = temp;
+    // This also swaps Energy, fieldCardStack/Depth and turnMonPlaced/Evolved.
     SwapSlotEnergies(side, 0, benchSlot);
     TcgField_SyncAllFromParty();
     TcgField_CompleteSwitch(side);

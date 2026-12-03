@@ -21,7 +21,6 @@ void TcgBenchUi_Reset(void);
 void TcgBenchUi_Update(void);
 void TcgBenchUi_SetSelection(u8 side, u8 slot);
 void TcgBenchUi_HideSelection(void);
-void TcgBenchUi_ShowActionCursor(s16 x, s16 y);
 void TcgBenchUi_HideActionCursor(void);
 
 #endif // GUARD_TCG_BENCH_UI_H

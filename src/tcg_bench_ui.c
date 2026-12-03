@@ -643,23 +643,6 @@ void TcgBenchUi_HideSelection(void)
     TcgBenchUi_UpdateArrow();
 }
 
-void TcgBenchUi_ShowActionCursor(s16 x, s16 y)
-{
-    if (!TcgBenchUi_EnsureArrowGraphics())
-        return;
-
-    if (sTcgBenchArrowSpriteId >= MAX_SPRITES || !gSprites[sTcgBenchArrowSpriteId].inUse)
-        sTcgBenchArrowSpriteId = CreateSprite(&sTcgBenchArrowTemplate, x, y, 0);
-
-    if (sTcgBenchArrowSpriteId < MAX_SPRITES)
-    {
-        gSprites[sTcgBenchArrowSpriteId].x = x;
-        gSprites[sTcgBenchArrowSpriteId].y = y;
-        gSprites[sTcgBenchArrowSpriteId].oam.priority = 0;
-        gSprites[sTcgBenchArrowSpriteId].invisible = FALSE;
-    }
-}
-
 void TcgBenchUi_HideActionCursor(void)
 {
     if (sTcgBenchArrowSpriteId < MAX_SPRITES && gSprites[sTcgBenchArrowSpriteId].inUse)

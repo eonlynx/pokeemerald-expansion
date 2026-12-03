@@ -2876,7 +2876,14 @@ static u32 UpdateEffectivenessResultFlagsForDoubleSpreadMoves(struct BattleCalcV
 
 static enum CancelerResult CancelerEffectivenessSound(struct BattleCalcValues *cv)
 {
-    u32 moveResultFlags = UpdateEffectivenessResultFlagsForDoubleSpreadMoves(cv);
+    u32 moveResultFlags;
+
+    // Status/zero-damage TCG moves must not play a contact/effectiveness hit
+    // sound. Their effect is applied by the TCG effect pipeline instead.
+    if (gBattleStruct->moveDamage[gBattlerTarget] <= 0)
+        return CANCELER_RESULT_RUN_SCRIPT_AND_INCREMENT;
+
+    moveResultFlags = UpdateEffectivenessResultFlagsForDoubleSpreadMoves(cv);
 
     switch (moveResultFlags)
     {
@@ -2945,6 +2952,11 @@ static enum CancelerResult CancelerHitAnimation(struct BattleCalcValues *cv)
     for (enum BattlerId battlerDef = 0; battlerDef < gBattlersCount; battlerDef++)
     {
         if (ShouldSkipBattlerForDamage(cv->battlerAtk, battlerDef))
+            continue;
+
+        // No hit flash for a move that ends with zero damage (Growl, pure
+        // status/effect cards, immunity, etc.).
+        if (gBattleStruct->moveDamage[battlerDef] <= 0)
             continue;
 
         if (!(DoesSubstituteBlockMove(cv->battlerAtk, battlerDef, gCurrentMove))
@@ -3099,6 +3111,11 @@ static enum CancelerResult CancelerMoveDamageUpdate(struct BattleCalcValues *cv)
         gBattleStruct->eventState.moveEndBattler++;
 
         if (ShouldSkipBattlerForDamage(cv->battlerAtk, cv->battlerDef))
+            continue;
+
+        // Growl and other pure-effect TCG moves deal no HP damage: do not mark
+        // the target as hit/damaged or increment damage-trigger counters.
+        if (gBattleStruct->moveDamage[cv->battlerDef] == 0)
             continue;
 
         if (TryMoveDamageUpdate(cv))

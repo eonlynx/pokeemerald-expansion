@@ -1282,9 +1282,10 @@ static void TcgFieldSelection_RefreshCursor(u8 side, u8 slot)
     TcgBenchUi_HideSelection();
     if (slot == 0)
     {
-        // During the opening Active choice the player healthbox is hidden and
-        // the trainer sprite is still on screen. The blink loop owns that
-        // indicator; do not point a field arrow at the empty Active slot.
+        u8 battler = (side == B_SIDE_PLAYER) ? B_BATTLER_0 : B_BATTLER_1;
+
+        // Active slots never use the bench arrow. Their indicator is the
+        // blink handled by Task_HandleFieldSelection().
         if (sTcgFieldSelectAction == TCG_FIELD_ACTION_SETUP_ACTIVE
          && side == B_SIDE_PLAYER
          && !gTcgBattleState.activeMonPlaced)
@@ -1292,18 +1293,11 @@ static void TcgFieldSelection_RefreshCursor(u8 side, u8 slot)
             u8 trainerId = gBattleStruct->trainerSlideSpriteIds[B_BATTLER_0];
 
             if (trainerId < MAX_SPRITES && gSprites[trainerId].inUse)
-            {
                 gSprites[trainerId].invisible = FALSE;
-                return;
-            }
+            return;
         }
 
-        {
-            u8 boxId = gHealthboxSpriteIds[side == B_SIDE_PLAYER ? 0 : 1];
-
-            if (boxId < MAX_SPRITES && gSprites[boxId].inUse)
-                TcgBenchUi_ShowActionCursor(gSprites[boxId].x + 8, gSprites[boxId].y + 8);
-        }
+        Tcg_SetBattlerSpriteInvisible(battler, FALSE);
     }
 }
 
@@ -1710,6 +1704,9 @@ static void Task_HandleFieldSelection(enum BattlerId battler)
             sTcgFieldSelectAction = TCG_FIELD_ACTION_NONE;
             sTcgFieldSelectCard = 0;
             sPlayerInitialFieldSelectionActive = FALSE;
+            sTcgFieldBlinkTimer = 0;
+            gTcgBattleState.fieldTargetBlinkState = 0;
+            Tcg_SetTrainerSpriteInvisible(B_BATTLER_0, FALSE);
             TcgBenchUi_HideSelection();
             TcgBenchUi_HideActionCursor();
             gBattlerControllerFuncs[battler] = PlayerBufferRunCommand;
@@ -3572,25 +3569,15 @@ static void MoveSelectionDisplayMoveNames(enum BattlerId battler)
             StringCopy(name, TCG_TEXT_RETREAT_LABEL);
         else if (info != NULL)
         {
-            if (!puppetMaster
-             && i == 0 && info->pokemonPowerId != 0 && info->powerName != NULL && info->powerName[0] != EOS)
+            // Resolve by the actual move ID in this slot. Using the card's
+            // Power flags to choose the name made cards without a Power read
+            // move1Name for both attack slots.
+            if (move == MOVE_HELPING_HAND && info->powerName != NULL && info->powerName[0] != EOS)
                 StringCopy(name, info->powerName);
-            else if ((!puppetMaster && info->pokemonPowerId != 0 && i == 1)
-                  || (((!puppetMaster && info->pokemonPowerId == 0) || puppetMaster) && i == 0))
-            {
-                if (info->move1Name != NULL && info->move1Name[0] != EOS)
-                    StringCopy(name, info->move1Name);
-                else
-                    StringCopy(name, GetMoveName(move));
-            }
-            else if ((!puppetMaster && info->pokemonPowerId != 0 && i == 2)
-                  || (((!puppetMaster && info->pokemonPowerId == 0) || puppetMaster) && i == 1))
-            {
-                if (info->move2Name != NULL && info->move2Name[0] != EOS)
-                    StringCopy(name, info->move2Name);
-                else
-                    StringCopy(name, GetMoveName(move));
-            }
+            else if (info->move1Name != NULL && info->move1Name[0] != EOS && move == info->move1)
+                StringCopy(name, info->move1Name);
+            else if (info->move2Name != NULL && info->move2Name[0] != EOS && move == info->move2)
+                StringCopy(name, info->move2Name);
             else
                 StringCopy(name, GetMoveName(move));
         }
