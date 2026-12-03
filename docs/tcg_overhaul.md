@@ -2205,8 +2205,10 @@ with the old 7-tile column layout (`CLEAR_TO 56`) and the original BG tile
 cursor arrow. The action-menu font is `FONT_NARROW`, so `END TURN` fits inside
 the window. `TcgActionCursorX()` keeps the cursor aligned to the 7-tile columns.
 The TCG textbox palette maps the cursor tile's colour 0 to black, so the cursor
-is drawn with a private BG palette at bank 6 (white background, black arrow);
-this restores the old arrow without black bars. The transparent OBJ arrow
+is drawn with a private BG palette at bank 6. The original tile uses index 1 as
+the white background and index 9 as the dark arrow (7/10 for the shadow); those
+exact indices are set in the private palette, restoring the old arrow without
+black bars. The transparent OBJ arrow
 experiment was reverted.
 
 Known issue: a small right-edge fragment that looks like the end of the HP bar
@@ -2243,7 +2245,8 @@ load), `101730c373` (doubles `[1]` healthbox sheet loaded explicitly for
 singles), `6260d23cf4` (sheet tag freed/reloaded to avoid stale reused tiles),
 `a9a4194ef1` (old 7-tile action-menu columns with `FONT_NARROW`),
 `a83b33ae5f` (original BG tile cursor restored), `c4dd715f92` (cursor drawn
-with a private white-background palette).
+with a private white-background palette), `2a9aea5073` (exact cursor palette
+indices 1/9/7/10 fixed).
 
 `8f8d59a2cc` was verified with `-fsyntax-only`; it does not alter the last
 full-build memory figures.
