@@ -91,6 +91,11 @@ static void PlayerHandleBattleDebug(enum BattlerId battler);
 
 static void PlayerBufferRunCommand(enum BattlerId battler);
 static void TcgPlayer_RefreshFieldGraphics(void);
+static bool8 TcgPlayer_HasUsefulActions(enum BattlerId battler);
+static void TcgPlayer_ShowEndTurnConfirm(enum BattlerId battler);
+static void TcgPlayer_EndTurnConfirmInput(enum BattlerId battler);
+static void TcgPlayer_EndTurn(enum BattlerId battler);
+static void TcgPlayer_RebuildActionSubMenuAfterMessage(enum BattlerId battler);
 static void MoveSelectionDisplayPPNumber(enum BattlerId battler);
 static void MoveSelectionDisplayPPString(enum BattlerId battler);
 static void MoveSelectionDisplayMoveType(enum BattlerId battler);
@@ -1201,6 +1206,7 @@ static void Task_HandlePokemonActionSubMenu(enum BattlerId battler)
                 *ptr = EOS;
                 TcgUi_ShowMessageEx(B_WIN_MSG, lineBuf, 70);
             }
+            gBattlerControllerFuncs[battler] = TcgPlayer_RebuildActionSubMenuAfterMessage;
             return;
 
         case 2: // SUMMARY
@@ -1220,22 +1226,31 @@ static void Task_HandlePokemonActionSubMenu(enum BattlerId battler)
     }
 }
 
+static bool8 TcgPlayer_CanAttachEnergyNow(void)
+{
+    return gTcgBattleState.energyAvailable[B_SIDE_PLAYER]
+        && gTcgBattleState.energyAttachedSide != B_SIDE_PLAYER;
+}
+
 static void InitPokemonActionSubMenu(enum BattlerId battler)
 {
     u8 side = gTcgBattleState.selectedFieldSide;
     u8 slot = gTcgBattleState.selectedFieldSlot;
+    bool8 canAttachEnergy = TcgPlayer_CanAttachEnergyNow();
 
     if (side == B_SIDE_PLAYER)
     {
         TcgMessage_Show(B_WIN_ACTION_PROMPT, TCG_TEXT_DO_WHAT_WITH);
         if (slot == 0)
         {
-            TcgMessage_Show(B_WIN_ACTION_MENU, TCG_TEXT_ACTION_MENU_ACTIVE);
+            TcgMessage_Show(B_WIN_ACTION_MENU, canAttachEnergy
+                ? TCG_TEXT_ACTION_MENU_ACTIVE : TCG_TEXT_ACTION_MENU_ACTIVE_GRAY);
             gActionSelectionCursor[battler] = 0;
         }
         else
         {
-            TcgMessage_Show(B_WIN_ACTION_MENU, TCG_TEXT_ACTION_MENU_BENCH);
+            TcgMessage_Show(B_WIN_ACTION_MENU, canAttachEnergy
+                ? TCG_TEXT_ACTION_MENU_BENCH : TCG_TEXT_ACTION_MENU_BENCH_GRAY);
             gActionSelectionCursor[battler] = 0;
         }
     }
@@ -1250,6 +1265,15 @@ static void InitPokemonActionSubMenu(enum BattlerId battler)
     TcgBenchUi_HideActionCursor();
     ActionSelectionCreateCursorAt(gActionSelectionCursor[battler], 0);
     gBattlerControllerFuncs[battler] = Task_HandlePokemonActionSubMenu;
+}
+
+static void TcgPlayer_RebuildActionSubMenuAfterMessage(enum BattlerId battler)
+{
+    if (TcgMessage_IsBusy())
+        return;
+
+    // Re-open the submenu so ENERGY reflects the just-consumed attachment.
+    InitPokemonActionSubMenu(battler);
 }
 
 static void Tcg_SetBattlerSpriteInvisible(enum BattlerId battler, bool8 invisible)
@@ -1947,6 +1971,95 @@ static void InitFieldSelection(enum BattlerId battler)
     gBattlerControllerFuncs[battler] = Task_HandleFieldSelection;
 }
 
+static void TcgPlayer_EndTurn(enum BattlerId battler)
+{
+    u8 *ptr;
+
+    TcgBenchUi_HideActionCursor();
+    ActionSelectionDestroyCursorAt(gActionSelectionCursor[battler]);
+    TcgBenchUi_HideSelection();
+
+    ptr = StringCopy(sTcgEndTurnMessage, gSaveBlock2Ptr->playerName);
+    ptr = StringCopy(ptr, COMPOUND_STRING(" ended\nthe turn!"));
+    *ptr = EOS;
+
+    // The menu lives on scrolled BG0. Move to the message box before printing;
+    // TcgUi will restore this scroll afterwards.
+    gBattle_BG0_X = 0;
+    gBattle_BG0_Y = 0;
+    TcgUi_ShowMessage(B_WIN_MSG, sTcgEndTurnMessage);
+
+    BtlController_EmitTwoReturnValues(battler, B_COMM_TO_ENGINE,
+                                      B_ACTION_NOTHING_FAINTED, 0);
+    BtlController_Complete(battler);
+}
+
+static void TcgPlayer_ShowEndTurnConfirm(enum BattlerId battler)
+{
+    TcgBenchUi_HideActionCursor();
+    ActionSelectionDestroyCursorAt(gActionSelectionCursor[battler]);
+    TcgBenchUi_HideSelection();
+
+    gBattle_BG0_X = 0;
+    gBattle_BG0_Y = 0;
+    TcgMessage_Show(B_WIN_MSG, TCG_TEXT_END_TURN_CONFIRM);
+
+    HandleBattleWindow(YESNOBOX_X_Y, 0);
+    BattlePutTextOnWindow(gText_BattleYesNoChoice, B_WIN_YESNO);
+    gMultiUsePlayerCursor = 1;
+    BattleCreateYesNoCursorAt(1);
+
+    gBattlerControllerFuncs[battler] = TcgPlayer_EndTurnConfirmInput;
+}
+
+static void TcgPlayer_EndTurnConfirmInput(enum BattlerId battler)
+{
+    if (TcgMessage_IsBusy())
+        return;
+
+    if (JOY_NEW(DPAD_UP) && gMultiUsePlayerCursor != 0)
+    {
+        PlaySE(SE_SELECT);
+        BattleDestroyYesNoCursorAt(gMultiUsePlayerCursor);
+        gMultiUsePlayerCursor = 0;
+        BattleCreateYesNoCursorAt(0);
+    }
+    if (JOY_NEW(DPAD_DOWN) && gMultiUsePlayerCursor == 0)
+    {
+        PlaySE(SE_SELECT);
+        BattleDestroyYesNoCursorAt(gMultiUsePlayerCursor);
+        gMultiUsePlayerCursor = 1;
+        BattleCreateYesNoCursorAt(1);
+    }
+    if (JOY_NEW(A_BUTTON))
+    {
+        u8 choice = gMultiUsePlayerCursor;
+
+        HandleBattleWindow(YESNOBOX_X_Y, WINDOW_CLEAR);
+        PlaySE(SE_SELECT);
+        TcgMessage_Reset();
+
+        if (choice == 0)
+        {
+            TcgPlayer_EndTurn(battler);
+        }
+        else
+        {
+            TcgUi_ClearWindowWithBattleFill(B_WIN_MSG);
+            TcgFlow_ReturnToMainMenu(battler);
+        }
+        return;
+    }
+    if (JOY_NEW(B_BUTTON))
+    {
+        HandleBattleWindow(YESNOBOX_X_Y, WINDOW_CLEAR);
+        PlaySE(SE_SELECT);
+        TcgMessage_Reset();
+        TcgUi_ClearWindowWithBattleFill(B_WIN_MSG);
+        TcgFlow_ReturnToMainMenu(battler);
+    }
+}
+
 static void HandleInputChooseAction(enum BattlerId battler)
 {
     if (TcgMessage_IsBusy())
@@ -2079,23 +2192,14 @@ static void HandleInputChooseAction(enum BattlerId battler)
                 TcgFieldSelection_ShowMessage(B_WIN_MSG, TCG_TEXT_NO_ACTIVE);
                 return;
             }
-            TcgBenchUi_HideActionCursor();
-            ActionSelectionDestroyCursorAt(gActionSelectionCursor[battler]);
-            TcgBenchUi_HideSelection();
+            if (TcgPlayer_HasUsefulActions(battler))
             {
-                u8 *ptr = StringCopy(sTcgEndTurnMessage, gSaveBlock2Ptr->playerName);
-                ptr = StringCopy(ptr, COMPOUND_STRING(" ended\nthe turn!"));
-                *ptr = EOS;
-                // The menu lives on scrolled BG0. Move to the message box
-                // before printing; TcgUi will restore this scroll afterwards.
-                gBattle_BG0_X = 0;
-                gBattle_BG0_Y = 0;
-                TcgUi_ShowMessage(B_WIN_MSG, sTcgEndTurnMessage);
+                TcgPlayer_ShowEndTurnConfirm(battler);
+                return;
             }
-            BtlController_EmitTwoReturnValues(battler, B_COMM_TO_ENGINE, B_ACTION_NOTHING_FAINTED, 0);
-            break;
+            TcgPlayer_EndTurn(battler);
+            return;
         }
-        BtlController_Complete(battler);
     }
     else if (JOY_NEW(DPAD_LEFT))
     {
@@ -2499,25 +2603,50 @@ void HandleInputChooseMove(enum BattlerId battler)
             if (move == MOVE_RETREAT)
             {
                 u8 retreatCost = GetTcgPlayerRetreatCost();
-                if (!CanPlayerRetreatThisTurn()
-                 || (gBattleMons[battler].status1 & (STATUS1_SLEEP | STATUS1_PARALYSIS))
-                 || gTcgBattleState.slotEnergyCount[B_SIDE_PLAYER][0] < retreatCost)
+                bool8 hasBench = FALSE;
+
+                for (u8 i = 1; i < MAX_FIELD_POKEMON; i++)
                 {
-                    bool8 hasBench = FALSE;
-
-                    for (u8 i = 1; i < MAX_FIELD_POKEMON; i++)
+                    if (GetMonData(&gParties[B_TRAINER_PLAYER][i], MON_DATA_SPECIES) != SPECIES_NONE
+                     && GetMonData(&gParties[B_TRAINER_PLAYER][i], MON_DATA_HP) > 0)
                     {
-                        if (GetMonData(&gParties[B_TRAINER_PLAYER][i], MON_DATA_SPECIES) != SPECIES_NONE
-                         && GetMonData(&gParties[B_TRAINER_PLAYER][i], MON_DATA_HP) > 0)
-                        {
-                            hasBench = TRUE;
-                            break;
-                        }
+                        hasBench = TRUE;
+                        break;
                     }
+                }
 
+                // Energy has priority over the Bench check: a player without
+                // enough Energy must see the real reason even when the Bench
+                // is empty.
+                if (gTcgBattleState.slotEnergyCount[B_SIDE_PLAYER][0] < retreatCost)
+                {
                     PlaySE(SE_FAILURE);
-                    TcgUi_ShowMessage(B_WIN_MSG,
-                                    hasBench ? TCG_TEXT_CANNOT_RETREAT : TCG_TEXT_NO_BENCH);
+                    TcgUi_ShowMessage(B_WIN_MSG, TCG_TEXT_NOT_ENOUGH_ENERGY);
+                    return;
+                }
+                if (!hasBench)
+                {
+                    PlaySE(SE_FAILURE);
+                    TcgUi_ShowMessage(B_WIN_MSG, TCG_TEXT_NO_BENCH);
+                    return;
+                }
+                if (!CanPlayerRetreatThisTurn())
+                {
+                    PlaySE(SE_FAILURE);
+                    TcgUi_ShowMessage(B_WIN_MSG, gTcgBattleState.retreatedThisTurn
+                        ? TCG_TEXT_RETREAT_ALREADY : TCG_TEXT_CANNOT_RETREAT);
+                    return;
+                }
+                if (gBattleMons[battler].status1 & STATUS1_SLEEP)
+                {
+                    PlaySE(SE_FAILURE);
+                    TcgUi_ShowMessage(B_WIN_MSG, TCG_TEXT_ATTACK_ASLEEP);
+                    return;
+                }
+                if (gBattleMons[battler].status1 & STATUS1_PARALYSIS)
+                {
+                    PlaySE(SE_FAILURE);
+                    TcgUi_ShowMessage(B_WIN_MSG, TCG_TEXT_ATTACK_PARALYZED);
                     return;
                 }
 
@@ -2543,9 +2672,17 @@ void HandleInputChooseMove(enum BattlerId battler)
                     return;
                 }
 
-                if (gBattleMons[battler].status1 & (STATUS1_SLEEP | STATUS1_PARALYSIS))
+                if (gBattleMons[battler].status1 & STATUS1_SLEEP)
                 {
                     PlaySE(SE_FAILURE);
+                    TcgUi_ShowMessage(B_WIN_MSG, TCG_TEXT_ATTACK_ASLEEP);
+                    return;
+                }
+
+                if (gBattleMons[battler].status1 & STATUS1_PARALYSIS)
+                {
+                    PlaySE(SE_FAILURE);
+                    TcgUi_ShowMessage(B_WIN_MSG, TCG_TEXT_ATTACK_PARALYZED);
                     return;
                 }
 
@@ -2561,9 +2698,17 @@ void HandleInputChooseMove(enum BattlerId battler)
                     cost = GetTcgMoveCost(cardInfo, slot);
                 }
 
-                if (cost != NULL && !HasEnoughEnergyForAttack(B_SIDE_PLAYER, costEnergySlot, cost))
+                if (cost == NULL)
                 {
                     PlaySE(SE_FAILURE);
+                    TcgUi_ShowMessage(B_WIN_MSG, TCG_TEXT_MOVE_BLOCKED);
+                    return;
+                }
+
+                if (!HasEnoughEnergyForAttack(B_SIDE_PLAYER, costEnergySlot, cost))
+                {
+                    PlaySE(SE_FAILURE);
+                    TcgUi_ShowMessage(B_WIN_MSG, TCG_TEXT_NOT_ENOUGH_ENERGY);
                     return;
                 }
             }
@@ -3679,6 +3824,45 @@ static bool8 TcgPlayer_AttackUsable(enum BattlerId battler, u8 slot,
     return HasEnoughEnergyForAttack(B_SIDE_PLAYER, costEnergySlot, cost);
 }
 
+static bool8 TcgPlayer_HasUsableAttack(enum BattlerId battler)
+{
+    struct ChooseMoveStruct *moveInfo = (struct ChooseMoveStruct *)(&gBattleResources->bufferA[battler][4]);
+    u8 costEnergySlot = 0;
+    bool8 puppetMaster = FALSE;
+    const struct TcgCardInfo *info = TcgPlayer_GetMoveInfo(&costEnergySlot, &puppetMaster);
+
+    (void)puppetMaster;
+
+    if (info == NULL)
+        return FALSE;
+
+    for (u8 slot = 0; slot < MAX_MON_MOVES; slot++)
+    {
+        enum Move move = moveInfo->moves[slot];
+
+        if (move == MOVE_NONE || move == MOVE_RETREAT || move == MOVE_HELPING_HAND)
+            continue;
+        if (TcgPlayer_AttackUsable(battler, slot, info, costEnergySlot))
+            return TRUE;
+    }
+
+    return FALSE;
+}
+
+static bool8 TcgPlayer_HasUsefulActions(enum BattlerId battler)
+{
+    if (TcgPlayer_CanAttachEnergyNow())
+        return TRUE;
+
+    for (u8 slot = 0; slot < MAX_FIELD_POKEMON; slot++)
+    {
+        if (TcgPlayer_PowerUsableAtSlot(slot))
+            return TRUE;
+    }
+
+    return TcgPlayer_HasUsableAttack(battler);
+}
+
 static enum Move TcgBenchMoveAt(const struct TcgCardInfo *info, u8 slot)
 {
     if (info == NULL)
@@ -3874,7 +4058,12 @@ static void TcgBenchMoveMenu_HandleInput(enum BattlerId battler)
 
     if (JOY_NEW(A_BUTTON))
     {
-        if (cursor == 0 && TcgPlayer_PowerUsableAtSlot(sTcgBenchMoveSlot))
+        const struct TcgCardInfo *info = NULL;
+
+        if (sTcgBenchMoveSlot < PARTY_SIZE)
+            info = GetTcgCardInfo(GetMonCardId(&gParties[B_TRAINER_PLAYER][sTcgBenchMoveSlot]));
+
+        if (cursor == 0 && info != NULL && info->pokemonPowerId != 0)
         {
             PlaySE(SE_SELECT);
             if (TcgPlayer_TryUsePower(battler, sTcgBenchMoveSlot)
@@ -3884,6 +4073,8 @@ static void TcgBenchMoveMenu_HandleInput(enum BattlerId battler)
         else
         {
             PlaySE(SE_FAILURE);
+            TcgUi_ShowMessage(B_WIN_MSG, (cursor == 3)
+                ? TCG_TEXT_BENCH_CANNOT_RETREAT : TCG_TEXT_BENCH_CANNOT_ATTACK);
         }
     }
 }

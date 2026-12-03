@@ -4043,3 +4043,58 @@ Verificación:
   6. Debilitar al rival: la IA debe promocionar automáticamente su mejor Banca.
   7. Provocar el KO desde Checkup y desde daño directo de Trainer/Power: el
      selector debe abrirse igualmente.
+
+### 14.8 F3 - implementación y cierre (P4, P8, P9, P10)
+
+Estado: **COMPLETADA en código, verificación estática y build**.
+
+Cambios:
+
+- **P4 - confirmación de END TURN:** `TcgPlayer_HasUsefulActions()` comprueba
+  energía adjuntable, cualquier Power manual usable y cualquier ataque usable
+  del Active. Si alguna sigue disponible, `END TURN` abre un Yes/No custom con
+  `TcgPlayer_ShowEndTurnConfirm()` / `TcgPlayer_EndTurnConfirmInput()`.
+  - `Yes` ejecuta el fin de turno existente.
+  - `No` o `B` limpian el prompt y vuelven al menú principal.
+  - No usa `bufferB` ni el comando Yes/No vanilla; usa `B_WIN_YESNO`,
+    `gText_BattleYesNoChoice` y cursores propios.
+  - Si no queda ninguna acción útil, el fin de turno se ejecuta directamente.
+- **P8 - ENERGY gris:** `TcgPlayer_CanAttachEnergyNow()` centraliza
+  `energyAvailable[player] && energyAttachedSide != player`. El submenú elige
+  `TCG_TEXT_ACTION_MENU_*_GRAY`, que pinta `ENERGY` con
+  `{COLOR 8}{SHADOW 0}` y restaura `{COLOR 13}{SHADOW 15}`. Al pulsar `A` se
+  mantienen los mensajes `Energy was already attached this turn!` y
+  `No Energy available this turn!`.
+- **P9 - movimientos grises:** los ataques bloqueados por Sueño o Parálisis
+  muestran `This PKMN is asleep!` / `This PKMN is paralyzed!`; la falta de
+  energía muestra `Not enough Energy!`; un coste inválido muestra `This move
+  cannot be used now!`. En el menú de Banca, los ataques grises muestran
+  `Bench PKMN cannot attack!` y la retirada `Bench PKMN cannot retreat!`.
+  El menú permanece abierto para elegir otra opción.
+- **P10 - prioridad de Retreat:** el orden de error es ahora energía → Banca →
+  retirada ya usada → estado → genérico. Sin energía suficiente muestra
+  `Not enough Energy!` incluso con la Banca vacía; `No PKMN on the Bench.` solo
+  aparece cuando la energía alcanza para pagar el coste.
+
+Verificación:
+
+- `-fsyntax-only`: **PASS** en `battle_controller_player.c`.
+- `git diff --check`: **PASS**.
+- `make firered -j12`: **EXIT 0**.
+- `pokefirered.gba`: 33,554,432 bytes.
+- EWRAM: 244,716 B / 256 KiB (93.35%).
+- IWRAM: 28,584 B / 32 KiB (87.23%).
+- ROM: 25,247,008 B / 32 MiB (75.24%).
+- Único warning: segmento `LOAD` con permisos RWX, ya conocido.
+- Checklist manual F3:
+  1. Con energía disponible, Power manual o ataque usable, `END TURN` debe
+     preguntar; `Yes` termina y `No`/`B` cancela.
+  2. Sin acciones útiles, `END TURN` debe terminar directamente.
+  3. Sin energía adjuntable, `ENERGY` debe verse gris; `A` debe sonar error y
+     explicar el motivo.
+  4. Pulsar un ataque gris por falta de energía, Sueño o Parálisis: debe mostrar
+     el mensaje correcto y seguir en el menú FIGHT.
+  5. En Banca, pulsar un ataque o Retreat gris: debe mostrar el motivo.
+  6. `Retreat` sin energía y sin Banca debe mostrar primero `Not enough Energy!`.
+  7. `Retreat` con energía suficiente y sin Banca debe mostrar
+     `No PKMN on the Bench.`.
