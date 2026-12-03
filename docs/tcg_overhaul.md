@@ -3005,3 +3005,23 @@ in the G2 areas.
   covers eggs selected from a secondary page.
 - Verification: `-fsyntax-only` PASS on all TCG files touched by G2.7;
   `git diff --check` PASS; no full build.
+
+#### G2.8 - F6 final closure
+
+- `docs/tcg.md` and this file now contain the final English G2 closure,
+  message routing, stability invariants and the expanded mGBA checklist.
+- Validators passed on the final tree:
+  - `python tools/audit_tcg_data.py`: **PASS** - 463 cards, 394 moves, 624
+    Trainers/decks, map bijection true.
+  - `python tools/validate_all_decks.py`: **PASS** - 871 decks, 624 Trainer
+    mappings, 0 evolution/size/basic/copy-limit/mapping errors.
+- The single authorized build was run only at this gate:
+  `make firered -j12` -> **EXIT 0**, `pokefirered.gba` = 33,554,432 bytes.
+  EWRAM 93.35% (244,720 B / 256 KiB), IWRAM 87.23% (28,584 B / 32 KiB),
+  ROM 75.24% (25,247,584 B / 32 MiB). Only the standard linker
+  RWX-segment warning remains.
+- Final language/privacy sweep: no Spanish prose remains in repository `.md`
+  files, no real username or absolute local user path remains in project text
+  files, and generic `<user>` install-doc placeholders are unchanged.
+- Manual verification is delegated to the mGBA smoke checklist in
+  `docs/tcg.md` section 10 (items 13-20 cover the G2 changes).

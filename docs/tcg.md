@@ -287,32 +287,46 @@ macros instead of inline literals.
 |:--|:--|:--|
 | Intro draw, first-turn coin flip, opening Active prompt | `STRINGID_TCG_*` in `battle_message.c` | `B_WIN_MSG` |
 | Turn Energy, prize notices, opponent attachment | `Task_TcgTurnStartMessage` | `B_WIN_MSG` |
-| Trainer play/result, Power activation | `Task_TcgTrainerActivate`, `Task_OpponentTrainerCard`, move menu | `B_WIN_MSG` |
-| Root menu, field prompts, action sub-menu | `PlayerHandleChooseAction`, field selection | `B_WIN_ACTION_PROMPT` / `B_WIN_ACTION_MENU` |
-| Coin flips and status feedback | Damage/effect resolution | `B_WIN_ACTION_PROMPT` / `B_WIN_MSG` |
+| Trainer play/result, Power activation and coin flips | `Task_TcgTrainerActivate`, `Task_OpponentTrainerCard`, `TcgCoinFlip()` | `B_WIN_MSG` |
+| Main menu prompt and action sub-menu | `TcgPlayer_ShowMainPrompt()`, `InitPokemonActionSubMenu()` | `B_WIN_ACTION_PROMPT` / `B_WIN_ACTION_MENU` |
+| Field-selection prompts and errors | `TcgFieldSelection_StartPending()`, `TcgFieldSelection_ShowErrorAndPrompt()` | `B_WIN_MSG` |
+| Informative/error notices from a menu | `TcgPlayer_ShowFullScreenMessage()` | `B_WIN_MSG` |
+
+`TcgMessage_PrepareWindow()` restores the full textbox palette before every
+shared-controller print. `TcgPlayer_ShowMainPrompt()` owns
+`What will {PLAYER} do?` and rebuilds it after every message drain, submenu
+return and field-selection cancel. Full-screen notices temporarily clear the
+action menu and restore the main menu when they close.
 
 ### 5.2. Audited events
 
-- Coin flips use `TCG_TEXT_COIN_HEADS`, `TCG_TEXT_COIN_TAILS` and, for
-  multi-coin attacks, `Coin flip: N/3 heads!`.
+- Coin flips use `TcgCoinFlip()` and `TCG_TEXT_COIN_HEADS`/`TCG_TEXT_COIN_TAILS`;
+  multi-coin attacks keep `Coin flip: N/3 heads!`. Heads/Tails is always queued
+  before the effect or `It had no effect!`.
 - Prizes use singular, multi-prize and “all prizes” variants for both sides.
 - Bench Out has separate player and opponent messages.
 - Poison, Burn, Paralysis, Sleep and Confusion each print
   `"{Name} is now ..."`; checkup also prints sleep wake/still asleep,
   paralysis cure, `Between Turns.` and Knock Out.
-- A failed retreat prints `Unable to Retreat.` or `No Pokémon on the Bench.`;
+- A failed retreat prints `Unable to Retreat.` or the exact no-Bench reason;
   a successful retreat prints `"{Name} retreated to the Bench."`
 - Evolution prints `Evolved into {Card}!`; playing a Basic prints the
   Bench/Arena placement message.
-- Trainer play/result and Power activation use card and Power names; search
-  cards report that the deck is shuffled. Unplayable Trainers explain the exact
-  reason through `TcgTrainerRules_GetFailureText()`: second Supporter, Turn 1
-  Supporter block, Hay Fever, full Bench, no damage/status to heal, not enough
-  Energy, empty deck, invalid evolution or invalid target.
-- Selection errors in field placement, evolution and retreat always print a
-  message; only pressing a gray FIGHT/POWER entry keeps a silent `SE_FAILURE`.
+- Trainer play/result and Power activation use card and Power names. Search
+  cards report the obtained card or the deck shuffle. Unplayable Trainers
+  explain the exact reason through `TcgTrainerRules_GetFailureText()`;
+  a valid card whose selected field target fails shows
+  `TcgTrainerRules_GetTargetFailureText()` and repeats the selector prompt.
+- Field placement/evolution prompts name the card: `Where should {Card} go?`
+  and `Who should evolve into {Card}?`. Empty or incompatible targets repeat
+  the same prompt after the error.
 - Energy generation, manual attachment and opponent attachment are separate
-  messages.
+  messages; generation uses a neutral charge sparkle, attachment uses the
+  type-themed animation.
+- Pokémon Power announcements are queued before the effect, so the order is
+  `Power -> coin flip -> result`.
+- A gray `FIGHT`/`POWER` entry always plays `SE_FAILURE` and shows a
+  full-screen reason before restoring the main menu.
 - All macro lines stay within the two-line battle windows (≤ 26 characters per
   line after format tokens); no `{B_*}` or `{STR_VAR_*}` placeholder is used in a
   direct `BattlePutTextOnWindow` call.
@@ -487,16 +501,48 @@ The last audit corrected these concrete content issues:
 - Selfdestruct deals its printed damage to both Active Pokémon; Blind Target
   now uses a one-shot coin flip instead of a single accuracy stage.
 
+### 7.4. G2 UX and rendering closure
+
+The G2 audit and eight correction phases closed the post-F4 usability and
+rendering round:
+
+- **Flow:** opponent Bill/Bill's Teleporter-style Trainer chains no longer
+  leave the AI turn busy (24-action watchdog); KO promotion has one faint-script
+  consumer and executes immediately after the player confirms a Bench slot.
+- **Text rendering:** the full 32-color textbox palette is restored before every
+  TCG or shared-controller print, the queue entry is 192 bytes, and all
+  8-character nickname caps are gone. `Charmeleon` and long result lines no
+  longer truncate.
+- **Prompts:** `What will {PLAYER} do?` is rebuilt after every menu/message path.
+  Informative/error notices use the full message box and restore the main menu.
+  Basic placement and evolution use `Where should {Card} go?` and
+  `Who should evolve into {Card}?`, repeating the prompt after an invalid target.
+- **Natural text:** Poké Receiver reports the obtained Basic Pokémon, Switch
+  reports the missing Bench, and rival play text uses the real trainer name.
+- **Rules/UI:** multi-target Trainer cards open the field selector and validate
+  only the confirmed target; Turn 1 `FIGHT` is gray unless a manual Power is
+  usable; the Bench action is labelled `POWER`.
+- **Presentation:** Energy generation plays a neutral charge sparkle; Summary
+  forces page 1 for Item/Supporter/egg cards; TCG Weakness prints
+  `It's super effective!`; every Trainer/Power/checkup coin flip shows
+  Heads/Tails before its result; Power text is queued before the flip.
+- **Switches and animation routing:** Active changes are covered by a smoke
+  transition before the sprite is rebuilt; Trainer/Power animations use the real
+  user and target side; Bench-targeted effects use only bench-slot feedback.
+
+Reference parity, dead-code cleanup and the state-machine bug hunt are
+documented in `docs/tcg_overhaul.md` section 15.11 (G2.7).
+
 ---
 
 ## 8. Build and Verification
 
-- Full build: `make firered -j12` from an elevated prompt (the MSYS2
+- Final G2/F6 build: `make firered -j12` from an elevated prompt (the MSYS2
   `preproc`/`scaninc` tools need global namespace privilege in this
-  environment). Final E2 block 2 build: `EXIT 0`,
-  `pokefirered.gba` = 33,554,432 bytes; EWRAM 93.35% (244,704 B / 256 KiB),
-  IWRAM 87.23% (28,584 B / 32 KiB), ROM 75.23% (25,244,128 B / 32 MiB). Only
-  the standard linker RWX-segment warning remains.
+  environment). Result: `EXIT 0`, `pokefirered.gba` = 33,554,432 bytes;
+  EWRAM 93.35% (244,720 B / 256 KiB), IWRAM 87.23% (28,584 B / 32 KiB),
+  ROM 75.24% (25,247,584 B / 32 MiB). Only the standard linker RWX-segment
+  warning remains.
 - Data validators for the same build: `audit_tcg_data.py` **PASS** (463 cards,
   394 moves, 624 Trainers/decks, map bijection true) and
   `validate_all_decks.py` **PASS** (871 decks, 0 errors).
@@ -521,6 +567,22 @@ The last audit corrected these concrete content issues:
 - Keep the summary screen buffer static; it is too large for the fragmented heap.
 - Do not open the vanilla party screen for a TCG faint; use
   `BattleScript_TcgFaintedMon`.
+- `TcgPromotion_ContinueFaint()` is the only consumer of
+  `pendingFaintAnimMask`; call it directly after a confirmed promotion slot.
+- Use `TcgPlayer_ShowMainPrompt()` for `What will {PLAYER} do?` and
+  `TcgPlayer_ShowFullScreenMessage()` for menu-level notices; never print those
+  directly to `B_WIN_ACTION_PROMPT`.
+- All coin flips must go through `TcgCoinFlip()` so Heads/Tails is queued before
+  the effect or `It had no effect!`. Queue Power activation before executing
+  the Power.
+- `TcgTrainerRules_CanUse()` only preflights living targets for selector cards;
+  use `TcgTrainerRules_GetTargetFailureText()` on the confirmed slot.
+- Bench-targeted Energy/Trainer/Power effects use bench healthbox feedback only;
+  do not anchor a full animation on the Active.
+- Active changes go through `TcgBattlerVisual_SwitchTransition()` so the sprite
+  is rebuilt while covered, never in front of the player.
+- Restore the full textbox palette with `TcgMessage_PrepareWindow()` before any
+  shared-controller print.
 - After direct damage from a Trainer/Power call `TcgHandleDirectFaints()`.
 - Use `TcgForceSwitchSide()` / `TcgReturnSlotToHand()` for switches/returns;
   they keep card stacks, Energy and per-side turn metadata aligned.
@@ -568,6 +630,35 @@ The last audit corrected these concrete content issues:
     and from DECK/PC in battle.
 12. Icons: Trainer icons, mon icons, bench healthboxes, no Unown placeholder or
     palette flicker; link/recorded battle rejection if reachable.
+13. **Bill/Bill's Teleporter:** rival plays Bill/Bill's Teleporter; confirm the
+    turn continues, the AI acts again and the player regains input.
+14. **KO promotion:** KO the Active, select a Bench slot, press A; confirm the
+    new Active rises, the faint/switch script finishes and the turn resumes.
+15. **Palette/truncation:** verify `Choose a Basic PKMN…`,
+    `Choose a Benched PKMN…` and `It had no effect!` use normal text colors;
+    verify `Charmeleon` and long Trainer result lines are complete.
+16. **Prompts:** open PLAY/DECK/HAND/END TURN and confirm
+    `What will {PLAYER} do?`; trigger Energy-already, Turn 1 and field errors
+    and confirm they are full-screen, then the main menu returns.
+17. **Placement/evolution:** play a Basic and confirm
+    `Where should {Card} go?`; evolve and confirm
+    `Who should evolve into {Card}?`, the empty/wrong-target error and repeated
+    prompt.
+18. **Multi-target and Turn 1:** use Potion with every Pokémon at full HP;
+    confirm the field selector opens, the selected target shows
+    `That PKMN has no damage to heal!` and B returns the card. On Turn 1 verify
+    gray `FIGHT`/`POWER`, full-screen reason, and that a manual Power still
+    opens FIGHT.
+19. **Generation/Summary:** verify the Energy Zone generation sparkle at turn
+    start; open a Pokémon on page 2/3 and navigate to an Item/Supporter; confirm
+    it shows page 1 and page changes are blocked.
+20. **Combat visuals:** trigger TCG Weakness and confirm
+    `It's super effective!`; trigger Trainer/Power/checkup flips and confirm
+    `Coin flip: HEADS!`/`TAILS!` precedes the result; use Gust of Wind, Switch,
+    rival Retreat, Step In, Vine Pull and Cowardice and confirm the smoke-covered
+    Active change; use rival Potion and confirm the animation is on the rival
+    side; apply an Item/Power/Energy to the Bench and confirm only the bench slot
+    reacts.
 13. Bench Powers: select a Benched card with `Helping Hand` and use
     `PLAY → Bench → POWER`; verify the Active status is cured and the Bench
     Power is consumed once per turn. Repeat with `Step In`.
