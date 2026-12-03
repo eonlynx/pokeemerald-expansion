@@ -612,11 +612,32 @@ enum BattleCoordTypes GetBattlerCoordsIndex(enum BattlerId battler)
 // the fill/HP pair logic never truncate them.
 static EWRAM_DATA u8 sTcgBenchRightSpriteIds[2];
 
+// The battle gfx loader only loads the healthbox sheets for the battlers that
+// exist. TCG singles has two battlers, so the doubles [1] sheets are never
+// loaded. Load the matching one explicitly before creating the bench pair;
+// otherwise the sprites point at uninitialized VRAM and show fragments such as
+// the HP bar end.
+static void EnsureTcgBenchHealthboxSheet(bool8 isPlayer)
+{
+    u16 tag = isPlayer ? TAG_HEALTHBOX_PLAYER2_TILE : TAG_HEALTHBOX_OPPONENT2_TILE;
+    struct CompressedSpriteSheet sheet;
+
+    if (GetSpriteTileStartByTag(tag) != TAG_NONE)
+        return;
+
+    sheet.data = isPlayer ? gHealthboxDoublesPlayerGfx : gHealthboxDoublesOpponentGfx;
+    sheet.size = 0x800;
+    sheet.tag = tag;
+    LoadCompressedSpriteSheet(&sheet);
+}
+
 static void CreateTcgBenchHealthboxPair(u8 benchIdx, bool8 isPlayer)
 {
     const struct SpriteTemplate *tpl = isPlayer ? &sHealthboxPlayerSpriteTemplates[1] : &sHealthboxOpponentSpriteTemplates[1];
     u8 leftId;
     u8 rightId;
+
+    EnsureTcgBenchHealthboxSheet(isPlayer);
 
     if (gHealthboxSpriteIds[benchIdx] < MAX_SPRITES && gSprites[gHealthboxSpriteIds[benchIdx]].inUse)
         return;
