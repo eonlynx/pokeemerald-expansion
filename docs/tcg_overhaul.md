@@ -2163,7 +2163,7 @@ The custom yellow `TcgBenchUi` panel was removed from the visible bench. The
 original wide healthbox pair per side is restored, without changing its height.
 Three native-size 32x32 species icons sit in the bench healthbox, shifted up by
 6 px and left by 10 px in three 32 px columns. Each HP value is a dedicated
-32x8 OBJ text sprite drawn in front of the icons near the middle of the same
+32x8 OBJ text sprite drawn in front of the icons in the upper part of the same
 healthbox, so the icons keep their native size and the HP stays readable inside
 the box. `TcgBenchUi` is now the selection helper, action-menu arrow owner and
 battle-exit cleanup; the healthbox still follows the existing show/hide/faint
@@ -2185,4 +2185,5 @@ Final build after this hotfix:
 - ROM: 25,236,160 B / 32 MiB (75.21%)
 
 Commit: `8ceac5c8f5` (base hotfix), `95bc59b5d6` (icon/HP layout),
-`e86e5901cf` (sprite cursor and bench alignment).
+`e86e5901cf` (sprite cursor and bench alignment), `807ecf1889` (HP label
+vertical/right nudge).
