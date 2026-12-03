@@ -2174,7 +2174,11 @@ OBJ text sprite anchored to the lower-right of its icon
 to avoid digit clipping. The bench frame loads a private copy of the clean
 active healthbox tiles at creation (`TAG_TCG_BENCH_FRAME_PLAYER/OPPONENT`), so
 its fill/text cannot touch or inherit the rendered active box and the right
-border graphic is identical to the upper box. The right-half sprite ID is stored
+border graphic is identical to the upper box. The legacy
+`FillSpriteRectColor()` interior fill and the `(L) BAG`/`(R) RUN` labels were
+removed from the bench: they were painted over the frame and hid the right
+border. Only the original frame graphic remains, with icons and HP as
+independent OBJ sprites. The right-half sprite ID is stored
 in `sTcgBenchRightSpriteIds[]` because `oam.affineParam` is only 5 bits: the
 bench pair is created late, so IDs >= 32 were truncated and the right half
 stayed invisible (the cut right border). The pair is created in the same order
@@ -2199,7 +2203,7 @@ Final build after this hotfix:
 - `pokefirered.gba` = 33,554,432 bytes
 - EWRAM: 246,592 B / 256 KiB (94.07%)
 - IWRAM: 28,632 B / 32 KiB (87.38%)
-- ROM: 25,236,736 B / 32 MiB (75.21%)
+- ROM: 25,236,512 B / 32 MiB (75.21%)
 
 Commit: `8ceac5c8f5` (base hotfix), `95bc59b5d6` (icon/HP layout),
 `e86e5901cf` (sprite cursor and bench alignment), `807ecf1889` (HP label
@@ -2214,7 +2218,8 @@ slightly again), `e2984d622b` (slots shifted left to fit three icons),
 `33c2327765` (bench right half visibility fixed with stored sprite IDs),
 `6a43a6cfa6` (master-order pair creation), `d1dfb907fd` (stale active-frame
 tile copy removed), `70a6042679` (private clean bench frame sheet),
-`d8cbbed8bf` (right-half IDs preserved across menu closes).
+`d8cbbed8bf` (right-half IDs preserved across menu closes), `b024cef3b1`
+(legacy bench fill and bag/run overlay removed).
 
 `8f8d59a2cc` was verified with `-fsyntax-only`; it does not alter the last
 full-build memory figures.
