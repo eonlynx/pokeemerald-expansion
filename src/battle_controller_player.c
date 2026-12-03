@@ -3369,8 +3369,8 @@ void MoveSelectionDestroyCursorAt(u8 cursorPosition)
 
 static u8 TcgActionCursorX(u8 cursorPosition)
 {
-    if (sTcgMainActionMenu && (gBattleTypeFlags & BATTLE_TYPE_TCG))
-        return 5 * (cursorPosition & 1) + 16;
+    // The TCG main menu uses the old 7-tile column layout again; the transparent
+    // sprite arrow sits immediately left of each column.
     return 7 * (cursorPosition & 1) + 16;
 }
 
