@@ -290,11 +290,22 @@ static bool32 TcgBenchUi_EnsureArrowGraphics(void)
 
     if (!sTcgBenchArrowSheetLoaded)
     {
-        // The selector must be the same arrow used by the battle action menu.
-        // Its two tiles and colours live on BG0 (tiles 1-2, palette bank 1).
+        // The selector uses the original BG cursor arrow shape, but its white
+        // background (colour index 1) is remapped to transparent for the OBJ
+        // sprite, and a private black/grey palette replaces the bluish BG one.
         memcpy(sTcgBenchArrowGfx, (const void *)(BG_CHAR_ADDR(0) + 1 * 32), sizeof(sTcgBenchArrowGfx));
+        for (i = 0; i < sizeof(sTcgBenchArrowGfx); i++)
+        {
+            if ((sTcgBenchArrowGfx[i] & 0x0F) == 1)
+                sTcgBenchArrowGfx[i] &= 0xF0;
+            if ((sTcgBenchArrowGfx[i] >> 4) == 1)
+                sTcgBenchArrowGfx[i] &= 0x0F;
+        }
         for (i = 0; i < 16; i++)
-            sTcgBenchArrowPalette[i] = gPlttBufferUnfaded[BG_PLTT_ID(1) + i];
+            sTcgBenchArrowPalette[i] = RGB(0, 0, 0);
+        sTcgBenchArrowPalette[7] = RGB(26, 26, 26);
+        sTcgBenchArrowPalette[9] = RGB(0, 0, 0);
+        sTcgBenchArrowPalette[10] = RGB(16, 16, 16);
 
         sheet.data = sTcgBenchArrowGfx;
         sheet.size = sizeof(sTcgBenchArrowGfx);
@@ -592,8 +603,8 @@ static void TcgBenchUi_UpdateArrow(void)
     }
 
     TcgBenchUi_GetSlotLayout(side, slot, gSprites[boxId].x, gSprites[boxId].y, &layout);
-    gSprites[sTcgBenchArrowSpriteId].x = layout.iconX - 4;
-    gSprites[sTcgBenchArrowSpriteId].y = layout.iconY + 16;
+    gSprites[sTcgBenchArrowSpriteId].x = layout.iconX - 6;
+    gSprites[sTcgBenchArrowSpriteId].y = layout.iconY + 8;
     gSprites[sTcgBenchArrowSpriteId].oam.priority = 0;
     gSprites[sTcgBenchArrowSpriteId].invisible = FALSE;
 }
