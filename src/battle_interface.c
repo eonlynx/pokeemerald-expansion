@@ -612,50 +612,9 @@ enum BattleCoordTypes GetBattlerCoordsIndex(enum BattlerId battler)
 // the fill/HP pair logic never truncate them.
 static EWRAM_DATA u8 sTcgBenchRightSpriteIds[2];
 
-#define TAG_TCG_BENCH_FRAME_PLAYER   0xD7CE
-#define TAG_TCG_BENCH_FRAME_OPPONENT 0xD7CF
-
-static EWRAM_DATA ALIGNED(4) u8 sTcgBenchFrameGfx[0x800];
-static struct SpriteTemplate sTcgBenchFrameTemplates[2];
-
-// Build a private bench frame sheet from the clean active healthbox tiles. This
-// is the same graphic as the upper box, but the bench owns its tiles, so its
-// fill/text can never corrupt the active box or inherit its rendered text.
-static const struct SpriteTemplate *TcgBenchFrameTemplate(bool8 isPlayer)
-{
-    u16 activeTag = isPlayer ? TAG_HEALTHBOX_PLAYER1_TILE : TAG_HEALTHBOX_OPPONENT1_TILE;
-    u16 frameTag = isPlayer ? TAG_TCG_BENCH_FRAME_PLAYER : TAG_TCG_BENCH_FRAME_OPPONENT;
-    u16 srcTile = GetSpriteTileStartByTag(activeTag);
-    struct SpriteTemplate *tpl = &sTcgBenchFrameTemplates[isPlayer ? 0 : 1];
-    struct SpriteSheet sheet;
-
-    if (srcTile == TAG_NONE)
-        return isPlayer ? &sHealthboxPlayerSpriteTemplates[1] : &sHealthboxOpponentSpriteTemplates[1];
-
-    CpuCopy32((void *)(OBJ_VRAM0 + srcTile * TILE_SIZE_4BPP), sTcgBenchFrameGfx, sizeof(sTcgBenchFrameGfx));
-    FreeSpriteTilesByTag(frameTag);
-
-    sheet.data = sTcgBenchFrameGfx;
-    sheet.size = sizeof(sTcgBenchFrameGfx);
-    sheet.tag = frameTag;
-    LoadSpriteSheet(&sheet);
-
-    if (GetSpriteTileStartByTag(frameTag) == TAG_NONE)
-        return isPlayer ? &sHealthboxPlayerSpriteTemplates[1] : &sHealthboxOpponentSpriteTemplates[1];
-
-    tpl->tileTag = frameTag;
-    tpl->paletteTag = TAG_HEALTHBOX_PAL;
-    tpl->oam = &sOamData_64x32;
-    tpl->anims = NULL;
-    tpl->images = NULL;
-    tpl->affineAnims = NULL;
-    tpl->callback = NULL;
-    return tpl;
-}
-
 static void CreateTcgBenchHealthboxPair(u8 benchIdx, bool8 isPlayer)
 {
-    const struct SpriteTemplate *tpl = TcgBenchFrameTemplate(isPlayer);
+    const struct SpriteTemplate *tpl = isPlayer ? &sHealthboxPlayerSpriteTemplates[1] : &sHealthboxOpponentSpriteTemplates[1];
     u8 leftId;
     u8 rightId;
 
