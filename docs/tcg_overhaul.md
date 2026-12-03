@@ -2507,3 +2507,46 @@ Verificación de esta fase:
 - No se ejecutó `make firered` completo.
 
 Commit: single Fase 3 commit on `tcg`.
+
+### 11.7 Cierre Fase 4
+
+Implementado:
+
+- `src/party_menu.c`: `CursorCb_SendMon()` restaura el campo real con
+  `RestoreTcgFieldPartyForHandAction()` antes de consultar
+  `TcgField_FindBenchSlot()`; si la banca está llena, re-proyecta la mano con
+  `SyncTcgHandToPartyMenu()`. `CursorCb_TcgBenchCancel()` también re-proyecta
+  la mano antes de volver a la lista de cartas.
+- `include/tcg.h` / `src/tcg.c`: nueva transición única
+  `TcgField_CompleteSwitch()`. Sincroniza `gBattleMons`, recarga los tiles con
+  `BattleLoadMonSpriteGfx()`, actualiza la paleta hardware, el nick/healthbox
+  activo y `TcgBenchUi`, y lanza la animación de switch-out
+  `B_ANIM_SMOKEBALL_ESCAPE`.
+- `TcgForceSwitchSide()` ahora termina siempre en `TcgField_CompleteSwitch()`;
+  `TcgReturnSlotToHand()` lo usa cuando la promoción afecta al Active.
+- `src/tcg_trainer_cards.c`: `Switch` y `Gust of Wind` del jugador y del rival
+  usan `TcgForceSwitchSide()` en vez de swaps manuales de `party[0]`.
+- `src/battle_controller_opponent.c`: el retreat rival usa
+  `TcgForceSwitchSide()` y conserva la lógica de Dark Ivysaur Vine Pull.
+- La promoción por KO sigue usando `BattleScript_TcgFaintedMon` /
+  `switchinanim`, que ya ejecuta el ciclo vanilla de entrada.
+- El retreat real del jugador sigue usando `BattleScript_ActionSwitch` y su
+  animación vanilla de return/send-out.
+
+Archivos modificados: `docs/tcg_overhaul.md`, `include/tcg.h`,
+`src/tcg.c`, `src/tcg_trainer_cards.c`, `src/battle_controller_opponent.c`,
+`src/party_menu.c`.
+
+Verificación de esta fase:
+
+- `-fsyntax-only` sobre `tcg.c`, `tcg_trainer_cards.c`,
+  `battle_controller_opponent.c` y `party_menu.c`: **PASS**.
+- `git diff --check`: **PASS**.
+- `make firered -j12`: **EXIT 0**.
+- `pokefirered.gba`: 33,554,432 bytes.
+- EWRAM: 244,560 B / 256 KiB (93.29%).
+- IWRAM: 28,584 B / 32 KiB (87.23%).
+- ROM: 25,236,704 B / 32 MiB (75.21%).
+- Único warning del linker: segmento `LOAD` con permisos RWX, ya conocido.
+
+Commit: single Fase 4 commit on `tcg`.

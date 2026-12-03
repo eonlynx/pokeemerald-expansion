@@ -299,6 +299,7 @@ bool32 Tcg_HandleFaintedMonActions(void);
 void TcgApplyPendingSwitchDamage(void);
 bool8 TcgForceSwitchSide(u8 side, u8 benchSlot);
 bool8 TcgReturnSlotToHand(u8 side, u8 slot);
+void TcgField_CompleteSwitch(u8 side);
 s8 GetTcgPuppetMasterHypnoSlot(u8 side);
 const struct TcgCardInfo *GetTcgEffectiveBattleCard(u8 battler);
 void TcgRefreshPuppetMasterMoves(void);

@@ -4275,8 +4275,14 @@ static void CursorCb_SendMon(u8 taskId)
         // the three Bench sections explicitly instead of taking the first gap.
         if (gTcgBattleState.activeMonPlaced && info->cardType == CARD_TYPE_POKEMON_BASIC)
         {
+            // The hand projection lives in gParties while this menu is open.
+            // Restore the real field before asking TcgField for a free slot;
+            // otherwise the visible hand cards look like occupied Bench slots.
+            RestoreTcgFieldPartyForHandAction();
+
             if (TcgField_FindBenchSlot(B_SIDE_PLAYER) == 0xFF)
             {
+                SyncTcgHandToPartyMenu();
                 PartyMenuRemoveWindow(&sPartyMenuInternal->windowId[1]);
                 DisplayPartyMenuMessage(TCG_TEXT_BENCH_FULL, TRUE);
                 gTasks[taskId].func = Task_ReturnToChooseMonAfterText;
@@ -4429,6 +4435,9 @@ static void CursorCb_TcgBenchCancel(u8 taskId)
     DeactivateTextPrinterOnWindow(WIN_MSG);
     ClearStdWindowAndFrameToTransparent(WIN_MSG, FALSE);
     ClearWindowTilemap(WIN_MSG);
+    // The Bench check restored the real field. Put the hand back before
+    // returning to the card list so the party menu does not show field mons.
+    SyncTcgHandToPartyMenu();
     CursorCb_Cancel1(taskId);
 }
 

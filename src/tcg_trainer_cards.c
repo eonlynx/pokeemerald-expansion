@@ -1004,31 +1004,15 @@ bool8 ExecuteOpponentTrainerCardEffect(u16 cardId)
     case CARD_SWITCH:
         {
             u8 slot = FindOpponentSwitchTarget();
-            if (slot == 0xFF)
+            if (slot == 0xFF || !TcgForceSwitchSide(B_SIDE_OPPONENT, slot))
                 return FALSE;
-            struct Pokemon tmp = oppParty[0];
-            oppParty[0] = oppParty[slot];
-            oppParty[slot] = tmp;
-            SwapSlotEnergies(B_SIDE_OPPONENT, 0, slot);
-            TcgField_SyncSlotFromMon(B_SIDE_OPPONENT, 0);
-            TcgField_SyncSlotFromMon(B_SIDE_OPPONENT, slot);
-            SyncBattlerStructFromPartyMon(oppBattler);
         }
         break;
     case CARD_GUST_OF_WIND:
         {
             u8 slot = FindPlayerGustTarget();
-            if (slot == 0xFF)
+            if (slot == 0xFF || !TcgForceSwitchSide(B_SIDE_PLAYER, slot))
                 return FALSE;
-            enum BattlerId playerBattler = GetBattlerAtPosition(B_POSITION_PLAYER_LEFT);
-            struct Pokemon *playerParty = gParties[B_TRAINER_PLAYER];
-            struct Pokemon tmp = playerParty[0];
-            playerParty[0] = playerParty[slot];
-            playerParty[slot] = tmp;
-            SwapSlotEnergies(B_SIDE_PLAYER, 0, slot);
-            TcgField_SyncSlotFromMon(B_SIDE_PLAYER, 0);
-            TcgField_SyncSlotFromMon(B_SIDE_PLAYER, slot);
-            SyncBattlerStructFromPartyMon(playerBattler);
         }
         break;
     case CARD_SCOOP_UP:
@@ -1468,27 +1452,8 @@ bool8 ExecuteTrainerCardEffect(u16 cardId, u8 battler, u8 targetSlot)
         {
             u32 i = targetSlot;
             if (i > 0 && i < MAX_FIELD_POKEMON
-             && GetMonData(&sPlayerParty[i], MON_DATA_SPECIES) != SPECIES_NONE
-             && GetMonData(&sPlayerParty[i], MON_DATA_HP) > 0)
+             && TcgForceSwitchSide(B_SIDE_PLAYER, i))
             {
-                struct Pokemon temp = sPlayerParty[0];
-                sPlayerParty[0] = sPlayerParty[i];
-                sPlayerParty[i] = temp;
-                SwapSlotEnergies(B_SIDE_PLAYER, 0, i);
-                TcgField_SyncSlotFromMon(B_SIDE_PLAYER, 0);
-                TcgField_SyncSlotFromMon(B_SIDE_PLAYER, i);
-                gBattleMons[battler].species = GetMonData(&sPlayerParty[0], MON_DATA_SPECIES);
-                gBattleMons[battler].hp = GetMonData(&sPlayerParty[0], MON_DATA_HP);
-                gBattleMons[battler].maxHP = GetMonData(&sPlayerParty[0], MON_DATA_MAX_HP);
-                gBattleMons[battler].status1 = 0;
-                gBattleMons[battler].volatiles.confusionTimer = 0;
-                {
-                    u32 zeroStatus = 0;
-                    SetMonData(&sPlayerParty[0], MON_DATA_STATUS, &zeroStatus);
-                    SetMonData(&sPlayerParty[i], MON_DATA_STATUS, &zeroStatus);
-                }
-                for (u8 m = 0; m < MAX_MON_MOVES; m++)
-                    gBattleMons[battler].moves[m] = GetMonData(&sPlayerParty[0], MON_DATA_MOVE1 + m);
                 PlaySE(SE_SELECT);
                 success = TRUE;
             }
@@ -1504,30 +1469,8 @@ bool8 ExecuteTrainerCardEffect(u16 cardId, u8 battler, u8 targetSlot)
         {
             u32 i = targetSlot;
             if (i > 0 && i < MAX_FIELD_POKEMON
-             && GetMonData(&sEnemyParty[i], MON_DATA_SPECIES) != SPECIES_NONE
-             && GetMonData(&sEnemyParty[i], MON_DATA_HP) > 0)
+             && TcgForceSwitchSide(B_SIDE_OPPONENT, i))
             {
-                struct Pokemon temp = sEnemyParty[0];
-                sEnemyParty[0] = sEnemyParty[i];
-                sEnemyParty[i] = temp;
-                SwapSlotEnergies(B_SIDE_OPPONENT, 0, i);
-                TcgField_SyncSlotFromMon(B_SIDE_OPPONENT, 0);
-                TcgField_SyncSlotFromMon(B_SIDE_OPPONENT, i);
-                if (opponent < gBattlersCount)
-                {
-                    gBattleMons[opponent].species = GetMonData(&sEnemyParty[0], MON_DATA_SPECIES);
-                    gBattleMons[opponent].hp = GetMonData(&sEnemyParty[0], MON_DATA_HP);
-                    gBattleMons[opponent].maxHP = GetMonData(&sEnemyParty[0], MON_DATA_MAX_HP);
-                    gBattleMons[opponent].status1 = 0;
-                    gBattleMons[opponent].volatiles.confusionTimer = 0;
-                    {
-                        u32 zeroStatus = 0;
-                        SetMonData(&sEnemyParty[0], MON_DATA_STATUS, &zeroStatus);
-                        SetMonData(&sEnemyParty[i], MON_DATA_STATUS, &zeroStatus);
-                    }
-                    for (u8 m = 0; m < MAX_MON_MOVES; m++)
-                        gBattleMons[opponent].moves[m] = GetMonData(&sEnemyParty[0], MON_DATA_MOVE1 + m);
-                }
                 PlaySE(SE_SELECT);
                 success = TRUE;
             }

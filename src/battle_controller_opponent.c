@@ -1417,27 +1417,10 @@ static void Task_TcgOpponentFieldAction(u8 taskId)
                     u8 cost = GetTcgRetreatCost(B_SIDE_OPPONENT);
                     if (gTcgBattleState.slotEnergyCount[B_SIDE_OPPONENT][0] >= cost)
                     {
-                        u32 zeroStatus = 0;
-                        struct Pokemon temp;
-
                         DiscardEnergyFromSlot(B_SIDE_OPPONENT, 0, cost);
-                        SetMonData(&party[0], MON_DATA_STATUS, &zeroStatus);
-                        SetMonData(&party[slot], MON_DATA_STATUS, &zeroStatus);
-                        temp = party[0];
-                        party[0] = party[slot];
-                        party[slot] = temp;
-                        SwapSlotEnergies(B_SIDE_OPPONENT, 0, slot);
-                        for (u8 c = 0; c < 3; c++)
+                        if (TcgForceSwitchSide(B_SIDE_OPPONENT, slot))
                         {
-                            u16 tmpCard = gTcgBattleState.fieldCardStack[B_SIDE_OPPONENT][0][c];
-                            gTcgBattleState.fieldCardStack[B_SIDE_OPPONENT][0][c] = gTcgBattleState.fieldCardStack[B_SIDE_OPPONENT][slot][c];
-                            gTcgBattleState.fieldCardStack[B_SIDE_OPPONENT][slot][c] = tmpCard;
-                        }
-                        u8 tmpDepth = gTcgBattleState.fieldCardDepth[B_SIDE_OPPONENT][0];
-                        gTcgBattleState.fieldCardDepth[B_SIDE_OPPONENT][0] = gTcgBattleState.fieldCardDepth[B_SIDE_OPPONENT][slot];
-                        gTcgBattleState.fieldCardDepth[B_SIDE_OPPONENT][slot] = tmpDepth;
-                        gTcgBattleState.retreatedThisTurn = TRUE;
-                        TcgField_SyncAllFromParty();
+                            gTcgBattleState.retreatedThisTurn = TRUE;
 
                         // Dark Ivysaur: Vine Pull also drags out a foe
                         // Benched Pokémon when the opponent retreats.
@@ -1458,7 +1441,8 @@ static void Task_TcgOpponentFieldAction(u8 taskId)
                                 }
                             }
                         }
-                        success = TRUE;
+                            success = TRUE;
+                        }
                     }
                 }
                 break;

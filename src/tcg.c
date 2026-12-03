@@ -11,7 +11,10 @@
 #include "pokemon.h"
 #include "data.h"
 #include "battle.h"
+#include "battle_gfx_sfx_util.h"
+#include "battle_interface.h"
 #include "party_menu.h"
+#include "sprite.h"
 #include "battle_message.h"
 #include "battle_scripts.h"
 #include "constants/battle_anim.h"
@@ -1223,10 +1226,42 @@ void SwapSlotEnergies(u8 side, u8 slotA, u8 slotB)
         gTcgBattleState.activeEnergyCount[battler] = gTcgBattleState.slotEnergyCount[side][0];
 }
 
+// Single visual completion for every direct Active change (Switch, Gust,
+// Cowardice, Step In, Vine Pull, Scoop Up of the Active, opponent retreat).
+// The data swap is done by TcgForceSwitchSide() / TcgReturnSlotToHand(); this
+// function reloads the tiles and the hardware palette and plays a switch-out
+// animation so the old sprite can never remain visible with a stale palette.
+void TcgField_CompleteSwitch(u8 side)
+{
+    enum BattlerId battler;
+
+    if (side >= NUM_BATTLE_SIDES)
+        return;
+
+    battler = GetBattlerAtPosition(side == B_SIDE_PLAYER
+        ? B_POSITION_PLAYER_LEFT : B_POSITION_OPPONENT_LEFT);
+    if (battler >= gBattlersCount)
+        return;
+
+    SyncBattlerStructFromPartyMon(battler);
+    if (gBattlerSpriteIds[battler] < MAX_SPRITES
+     && gSprites[gBattlerSpriteIds[battler]].inUse)
+        BattleLoadMonSpriteGfx(GetBattlerMon(battler), battler);
+    if (gHealthboxSpriteIds[battler] < MAX_SPRITES
+     && gSprites[gHealthboxSpriteIds[battler]].inUse)
+    {
+        UpdateNickInHealthbox(gHealthboxSpriteIds[battler], GetBattlerMon(battler));
+        UpdateHealthboxAttribute(gHealthboxSpriteIds[battler], GetBattlerMon(battler), HEALTHBOX_ALL);
+    }
+    UpdateTcgBenchHealthboxes();
+
+    if (gBattleOutcome == 0 && gBattleSpritesDataPtr != NULL)
+        TryHandleLaunchBattleTableAnimation(battler, battler, battler, B_ANIM_SMOKEBALL_ESCAPE, 0);
+}
+
 bool8 TcgForceSwitchSide(u8 side, u8 benchSlot)
 {
     struct Pokemon *party;
-    enum BattlerId battler;
     u32 zeroStatus = 0;
     struct Pokemon temp;
 
@@ -1247,10 +1282,7 @@ bool8 TcgForceSwitchSide(u8 side, u8 benchSlot)
     party[benchSlot] = temp;
     SwapSlotEnergies(side, 0, benchSlot);
     TcgField_SyncAllFromParty();
-
-    battler = GetBattlerAtPosition(side == B_SIDE_PLAYER
-        ? B_POSITION_PLAYER_LEFT : B_POSITION_OPPONENT_LEFT);
-    SyncBattlerStructFromPartyMon(battler);
+    TcgField_CompleteSwitch(side);
     return TRUE;
 }
 
@@ -1337,7 +1369,10 @@ bool8 TcgReturnSlotToHand(u8 side, u8 slot)
         enum BattlerId battler = GetBattlerAtPosition(side == B_SIDE_PLAYER
             ? B_POSITION_PLAYER_LEFT : B_POSITION_OPPONENT_LEFT);
         gTcgBattleState.activeEnergyCount[battler] = gTcgBattleState.slotEnergyCount[side][0];
-        SyncBattlerStructFromPartyMon(battler);
+        if (slot == 0)
+            TcgField_CompleteSwitch(side);
+        else
+            SyncBattlerStructFromPartyMon(battler);
     }
     return TRUE;
 }
