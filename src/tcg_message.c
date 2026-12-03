@@ -99,6 +99,12 @@ void TcgMessage_HideActionWindows(void)
     CopyWindowToVram(B_WIN_ACTION_PROMPT, COPYWIN_FULL);
     ClearWindowTilemap(B_WIN_ACTION_MENU);
     CopyWindowToVram(B_WIN_ACTION_MENU, COPYWIN_FULL);
+
+    // Immediately put the message window back over the area the action menu
+    // occupied. The queued opponent message may not print for several frames;
+    // until then this prevents the stale menu from covering the text.
+    PutWindowTilemap(B_WIN_MSG);
+    CopyWindowToVram(B_WIN_MSG, COPYWIN_FULL);
 }
 
 void TcgMessage_Show(u8 windowId, const u8 *text)
