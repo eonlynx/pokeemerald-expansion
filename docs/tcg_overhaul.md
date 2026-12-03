@@ -2171,10 +2171,12 @@ same OAM cell (`slotOrigin + icon offset`), with `x2 = 0`, `y2 = 0`, the same
 VRAM pixel scanning or per-species offset. Each HP value is a dedicated 32x16
 OBJ text sprite anchored to the lower-right of its icon
 (`BENCH_HP_OFFSET_X/Y = 24/10`), in front of the icon, with enough canvas margin
-to avoid digit clipping. The bench frame keeps its own clean doubles sheet tag
-so its fill/text cannot touch the active healthbox. The right-half sprite ID is
-stored in `sTcgBenchRightSpriteIds[]` because `oam.affineParam` is only 5 bits:
-the bench pair is created late, so IDs >= 32 were truncated and the right half
+to avoid digit clipping. The bench frame loads a private copy of the clean
+active healthbox tiles at creation (`TAG_TCG_BENCH_FRAME_PLAYER/OPPONENT`), so
+its fill/text cannot touch or inherit the rendered active box and the right
+border graphic is identical to the upper box. The right-half sprite ID is stored
+in `sTcgBenchRightSpriteIds[]` because `oam.affineParam` is only 5 bits: the
+bench pair is created late, so IDs >= 32 were truncated and the right half
 stayed invisible (the cut right border). The pair is created in the same order
 as master's doubles healthbox (both halves off-screen, linked, then only the
 left half positioned). `TcgBenchUi` is now the selection helper, action-menu arrow owner
@@ -2192,9 +2194,9 @@ Final build after this hotfix:
 
 - `make firered -j12`: **EXIT 0**
 - `pokefirered.gba` = 33,554,432 bytes
-- EWRAM: 244,544 B / 256 KiB (93.29%)
-- IWRAM: 28,584 B / 32 KiB (87.23%)
-- ROM: 25,236,512 B / 32 MiB (75.21%)
+- EWRAM: 246,592 B / 256 KiB (94.07%)
+- IWRAM: 28,632 B / 32 KiB (87.38%)
+- ROM: 25,236,736 B / 32 MiB (75.21%)
 
 Commit: `8ceac5c8f5` (base hotfix), `95bc59b5d6` (icon/HP layout),
 `e86e5901cf` (sprite cursor and bench alignment), `807ecf1889` (HP label
@@ -2208,7 +2210,7 @@ of each icon), `250fd2447b` (HP nudged up and right), `94cd998364` (HP raised
 slightly again), `e2984d622b` (slots shifted left to fit three icons),
 `33c2327765` (bench right half visibility fixed with stored sprite IDs),
 `6a43a6cfa6` (master-order pair creation), `d1dfb907fd` (stale active-frame
-tile copy removed).
+tile copy removed), `70a6042679` (private clean bench frame sheet).
 
 `8f8d59a2cc` was verified with `-fsyntax-only`; it does not alter the last
 full-build memory figures.
