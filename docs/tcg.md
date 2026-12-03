@@ -64,7 +64,8 @@ The project is 100% English in code, comments, identifiers, data and docs.
 |:--|:--|
 | `src/tcg.c` / `include/tcg.h` | Card database access, deck validation, `TcgBattleState`, turn/Energy flow, prizes, faints, Trainer/Power effects, battle setup. |
 | `src/tcg_turn.c` / `include/tcg_turn.h` | `TcgTurn`: active side, busy lock, side toggle, end-of-turn Energy reset and turn banners. |
-| `src/tcg_message.c` / `include/tcg_message.h` | `TcgMessage`: persistent per-window message queue, printer cancellation, input cooldown and safe automatic advance. |
+| `src/tcg_message.c` / `include/tcg_message.h` | `TcgMessage` / `TcgUi`: persistent per-window message queue, BG0 scroll save/restore, printer cancellation, input cooldown, watchdog and safe automatic advance. |
+| `src/tcg_cursor.c` / `include/tcg_cursor.h` | `TcgCursor`: shared private BG palette for all TCG battle cursors. |
 | `src/tcg_hand.c` / `include/tcg_hand.h` | `TcgHand`: the player's 10-card hand as card IDs. Independent from `struct Pokemon`. |
 | `src/tcg_field.c` / `include/tcg_field.h` | `TcgField`: card identity, evolution stack and per-slot turn metadata for the four field slots per side. |
 | `src/tcg_bench_ui.c` / `include/tcg_bench_ui.h` | `TcgBenchUi`: selection/arrow helper and battle-exit cleanup. The visible bench background is the original healthbox pair from `battle_interface.c`. |
@@ -177,13 +178,16 @@ and the opponent's attachment before the player action menu is built.
 
 ### 4.3. Action menu and field selection
 
-The root menu is `FIGHT / ENERGY / SUMMARY / DONE` for the Active, and
-`POWER / ENERGY / SUMMARY / DONE` for a Bench slot with a manually activatable
-Power (otherwise `----- / ENERGY / SUMMARY / DONE`). Selecting `FIGHT` opens the
-move/retreat list. Selecting `POWER` activates the Bench card's Power after the
-same status, Goop Gas and once-per-turn checks used by the Active. Selecting
-`ENERGY` attaches the turn Energy to the chosen slot. `SUMMARY` opens the card
-summary and returns to battle.
+The root menu is `PLAY / DECK / HAND / END TURN`. `PLAY` opens field
+selection, starting on the player Active. The Active submenu is
+`FIGHT / ENERGY / SUMMARY / DONE`; a Bench slot with a manually activatable
+Power uses `POWER / ENERGY / SUMMARY / DONE` (otherwise
+`----- / ENERGY / SUMMARY / DONE`). Selecting `FIGHT` opens the move/retreat
+list. Selecting `POWER` activates the Bench card's Power after the same status,
+Goop Gas and once-per-turn checks used by the Active. Selecting `ENERGY`
+attaches the turn Energy to the chosen slot. `SUMMARY` opens the card summary
+and returns to battle. `HAND` opens the party-screen hand; `DECK` opens deck
+storage; `END TURN` shows the end-turn message and passes the turn.
 
 Trainer and Supporter cards are played from the party-screen HAND. The hand
 view removes the card and stores it in `pendingTrainerCard`. Targeted cards
@@ -522,8 +526,9 @@ The last audit corrected these concrete content issues:
    not exist.
 2. Enter a wild and a trainer battle: 5-card intro, first-turn coin flip,
    opening Basic through the party-screen HAND, send-out.
-3. Attach Energy to Active and Bench; attack without attaching and verify the
-   auto-attach; verify the once-per-turn restriction.
+3. Attach Energy to Active and Bench; attack without attaching and verify that
+   no Energy is auto-attached and the attack fails if the cost is not paid;
+   verify the once-per-turn restriction.
 4. Play target and non-target Trainers from the party-screen HAND; B cancels
    and returns the card; verify play/result messages.
 5. Activate a manual Pokémon Power once; verify passive/toxic/Goop Gas blocks

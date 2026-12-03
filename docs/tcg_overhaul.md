@@ -2427,7 +2427,8 @@ perdidos. No es un bug específico de Oak.
    hayan quedado inactivas tras las refactorizaciones. Eliminarlas limpiamente
    y dejar cero warnings en los módulos TCG.
 6C. **Fase 6C - Auditoría final de paridad con `poketcg` / `poketcg2-en` y plan de corrección.** Comparar de nuevo todo el sistema (turnos/fases, movimientos, Powers, Items/Supporters, evolución/retirada/estados e IA) contra `poketcg/` y `poketcg2-en/`. Entregar una tabla comparativa completa separando diferencias esperadas de TCG Pocket/interfaz FireRed y diferencias NO esperadas (fallos, simplificaciones o discrepancias reales), con prioridad y corrección concreta para cada una.
-7. **Fase 7 — Validación.** `-fsyntax-only`, `git diff --check`, pruebas mGBA y
+7. **Fase 7 - Validación final. [COMPLETADA]** `-fsyntax-only`,
+   `git diff --check`, validadores Python, `make firered -j12`, checklist mGBA y
    actualización de esta documentación.
 
 ### 11.5 Cierre Fase 1 + Fase 2
@@ -2673,4 +2674,34 @@ Verificación:
 - `git diff --check`: **PASS**.
 - No se ejecutó `make firered` completo en 6B/6C.
 
-Commit: single Fase 6B + 6C commit on `tcg`.
+Commit: `1e842a4fbe` (Fase 6B + 6C).
+
+### 11.10 Cierre Fase 7 - Validación final
+
+Estado: **COMPLETADA** (validación automática; checklist mGBA entregado para la
+pasada manual del usuario).
+
+- `docs/tcg.md` alineado con el estado actual:
+  - menú raíz `PLAY / DECK / HAND / END TURN`;
+  - submenús `FIGHT / ENERGY / SUMMARY / DONE` y `POWER / ...`;
+  - energía estrictamente manual;
+  - ataques TCG sin fallo por precisión RPG;
+  - módulos `TcgUi` y `TcgCursor` documentados.
+- `python tools/audit_tcg_data.py`: **PASS**.
+  - 122 slots / 115 cartas / 72 movimientos.
+  - 22 slots de curación validados a 20 HP.
+- `python tools/validate_all_decks.py`: **PASS** (871 decks).
+- `make firered -j12`: **EXIT 0**.
+- `pokefirered.gba`: 33,554,432 bytes.
+- EWRAM: 244,560 B / 256 KiB (93.29%).
+- IWRAM: 28,584 B / 32 KiB (87.23%).
+- ROM: 25,236,896 B / 32 MiB (75.21%).
+- Único warning del linker: segmento `LOAD` con permisos RWX, ya conocido.
+- `git diff --check`: **PASS**.
+
+Checklist manual mGBA entregado en la respuesta de cierre: END TURN visible,
+energía solo manual, Trainers/Oak sin fin de turno prematuro, cursores sin
+cuadros negros, banca vacía aceptando Básicos, Retreat animado, Leech Seed
+20 daño + 20 curación y ataques TCG sin fallos RPG.
+
+Commit: final Fase 7 commit on `tcg`.
