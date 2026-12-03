@@ -286,7 +286,7 @@ static void TcgResolveDigger(enum BattlerId first, enum BattlerId second)
 
     while (TRUE)
     {
-        if ((Random() & 1) == 0)
+        if (TcgCoinFlip())
         {
             TcgDealTenToActive(flipper);
             return;
@@ -727,7 +727,7 @@ bool8 ExecuteOpponentTrainerCardEffect(u16 cardId)
         DrawCardsToOpponentHand(5);
         break;
     case CARD_BILLS_TELEPORTER:
-        if ((Random() & 1) != 0)
+        if (!TcgCoinFlip())
             return FALSE;
         DrawCardsToOpponentHand(4);
         break;
@@ -738,7 +738,7 @@ bool8 ExecuteOpponentTrainerCardEffect(u16 cardId)
     case CARD_GAMBLER:
         MoveOpponentHandCardsToDeck(gTcgBattleState.opponentHandCount);
         ShuffleOpponentDeckRemaining();
-        DrawCardsToOpponentHand((Random() & 1) == 0 ? 8 : 1);
+        DrawCardsToOpponentHand(TcgCoinFlip() ? 8 : 1);
         break;
     case CARD_MAINTENANCE:
         MoveOpponentHandCardsToDeck(2);
@@ -746,7 +746,7 @@ bool8 ExecuteOpponentTrainerCardEffect(u16 cardId)
         DrawCardsToOpponentHand(1);
         break;
     case CARD_POKE_RECEIVER:
-        if ((Random() & 1) != 0)
+        if (!TcgCoinFlip())
             return FALSE;
         if (!DrawSpecificCardToOpponentHand(TRUE, TRUE, FALSE))
             return FALSE;
@@ -889,7 +889,7 @@ bool8 ExecuteOpponentTrainerCardEffect(u16 cardId)
         }
         break;
     case CARD_RECYCLE:
-        if ((Random() & 1) != 0
+        if (!TcgCoinFlip()
          || gTcgBattleState.opponentDiscardCount == 0
          || gTcgBattleState.opponentDeckRemainingCount >= DECK_SIZE)
             return FALSE;
@@ -1018,7 +1018,7 @@ bool8 ExecuteOpponentTrainerCardEffect(u16 cardId)
         break;
     case CARD_SCOOP_UP:
     case CARD_SUPER_SCOOP_UP:
-        if (cardId == CARD_SUPER_SCOOP_UP && (Random() & 1) != 0)
+        if (cardId == CARD_SUPER_SCOOP_UP && !TcgCoinFlip())
             break;
         {
             u8 slot = FindOpponentScoopTarget();
@@ -1117,7 +1117,7 @@ bool8 ExecuteOpponentTrainerCardEffect(u16 cardId)
         }
         return FALSE;
     case CARD_SLEEP:
-        if ((Random() & 1) != 0)
+        if (!TcgCoinFlip())
             return FALSE;
         {
             enum BattlerId playerBattler = GetBattlerAtPosition(B_POSITION_PLAYER_LEFT);
@@ -1154,7 +1154,7 @@ bool8 ExecuteOpponentTrainerCardEffect(u16 cardId)
         PlaySE(SE_SELECT);
         break;
     case CARD_THE_ROCKETS_TRAP:
-        if ((Random() & 1) == 0)
+        if (TcgCoinFlip())
         {
             MovePlayerHandCardsToDeck(3);
             ShufflePlayerDeckRemaining();
@@ -1244,7 +1244,7 @@ bool8 ExecuteTrainerCardEffect(u16 cardId, u8 battler, u8 targetSlot)
         break;
 
     case CARD_BILLS_TELEPORTER:
-        if ((Random() & 1) != 0)
+        if (!TcgCoinFlip())
         {
             PlaySE(SE_FAILURE);
             success = FALSE;
@@ -1256,7 +1256,7 @@ bool8 ExecuteTrainerCardEffect(u16 cardId, u8 battler, u8 targetSlot)
         break;
 
     case CARD_POKE_RECEIVER:
-        if ((Random() & 1) != 0)
+        if (!TcgCoinFlip())
         {
             PlaySE(SE_FAILURE);
             success = FALSE;
@@ -1577,7 +1577,7 @@ bool8 ExecuteTrainerCardEffect(u16 cardId, u8 battler, u8 targetSlot)
         MovePlayerHandCardsToDeck(TcgHand_GetCount());
         ShufflePlayerDeckRemaining();
         gTcgHand.scroll = 0;
-        if ((Random() & 1) == 0)
+        if (TcgCoinFlip())
             DrawCardsToPlayerHand(8);
         else
             DrawCardsToPlayerHand(1);
@@ -1587,7 +1587,7 @@ bool8 ExecuteTrainerCardEffect(u16 cardId, u8 battler, u8 targetSlot)
 
     case CARD_SCOOP_UP:
     case CARD_SUPER_SCOOP_UP:
-        if (cardId == CARD_SUPER_SCOOP_UP && (Random() & 1) != 0)
+        if (cardId == CARD_SUPER_SCOOP_UP && !TcgCoinFlip())
         {
             PlaySE(SE_FAILURE);
             success = TRUE; // Card consumed on Tails
@@ -1641,7 +1641,7 @@ bool8 ExecuteTrainerCardEffect(u16 cardId, u8 battler, u8 targetSlot)
         break;
 
     case CARD_SLEEP:
-        if ((Random() & 1) != 0 || opponent >= gBattlersCount)
+        if (!TcgCoinFlip() || opponent >= gBattlersCount)
         {
             PlaySE(SE_FAILURE);
             success = FALSE;
@@ -1798,7 +1798,7 @@ bool8 ExecuteTrainerCardEffect(u16 cardId, u8 battler, u8 targetSlot)
         break;
 
     case CARD_RECYCLE:
-        if ((Random() & 1) != 0
+        if (!TcgCoinFlip()
          || gTcgBattleState.playerDiscardCount == 0
          || gTcgBattleState.playerDeckRemainingCount >= DECK_SIZE)
         {
@@ -1927,7 +1927,7 @@ bool8 ExecuteTrainerCardEffect(u16 cardId, u8 battler, u8 targetSlot)
         break;
 
     case CARD_THE_ROCKETS_TRAP:
-        if ((Random() & 1) == 0)
+        if (TcgCoinFlip())
         {
             MoveOpponentHandCardsToDeck(3);
             ShuffleOpponentDeckRemaining();

@@ -297,6 +297,7 @@ bool8 CanPlayerRetreatThisTurn(void);
 u8 GetTcgRetreatCost(u8 side);
 bool8 TcgSideHasPowerOnField(u8 side, u16 powerId);
 bool8 TcgSideCanReceiveStatus(u8 side, u8 slot);
+bool32 TcgCoinFlip(void);
 void BuildTemporaryTrainerDeck(u16 trainerId, struct TcgDeck *destDeck);
 void UnlockGymLeaderDeck(u16 trainerId);
 void GiveStarterDeck(u8 starterNum);

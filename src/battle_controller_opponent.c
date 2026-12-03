@@ -1670,17 +1670,22 @@ static void Task_TcgOpponentFieldAction(u8 taskId)
         TcgOpponent_RefreshField();
         {
             const struct TcgCardInfo *powerInfo = GetTcgCardInfo(cardId);
-            bool8 powerSuccess = ExecutePokemonPower(cardId, slot, battler);
+            bool8 powerSuccess;
+
+            // Announce before resolving so coin flips and results append after
+            // the Power name in the message queue.
+            StringCopy(line, COMPOUND_STRING("The foe used\n"));
+            if (powerInfo != NULL && powerInfo->powerName != NULL)
+                StringCopy(line + StringLength(line), powerInfo->powerName);
+            StringCopy(line + StringLength(line), COMPOUND_STRING("!"));
+            TcgUi_ShowMessage(B_WIN_MSG, line);
+
+            powerSuccess = ExecutePokemonPower(cardId, slot, battler);
 
             if (powerSuccess)
             {
                 TcgHandleDirectFaints();
                 TcgOpponent_RefreshField();
-                StringCopy(line, COMPOUND_STRING("The foe used\n"));
-                if (powerInfo != NULL && powerInfo->powerName != NULL)
-                    StringCopy(line + StringLength(line), powerInfo->powerName);
-                StringCopy(line + StringLength(line), COMPOUND_STRING("!"));
-                TcgUi_ShowMessage(B_WIN_MSG, line);
                 data[5] = 1;
                 data[0] = 1;
             }

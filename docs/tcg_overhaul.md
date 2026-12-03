@@ -2904,3 +2904,26 @@ Perform a state-machine audit of every TCG task:
 - Verification: `-fsyntax-only` PASS on `tcg_visual.c`,
   `battle_controller_player.c` and `pokemon_summary_screen.c`;
   `git diff --check` PASS; no full build.
+
+#### G2.6 - F5: TCG weakness message and coin-flip sweep
+
+- `ApplyModifiersAfterDmgRoll()` now sets
+  `MOVE_RESULT_SUPER_EFFECTIVE` when the attacker's Energy type matches the
+  defender's TCG Weakness and the flat `+20` is applied. The normal move-result
+  script prints `It's super effective!` once after damage; the flag is never
+  set during AI calculation.
+- Added `TcgCoinFlip()`, a single Heads/Tails generator that queues
+  `Coin flip: HEADS!` / `Coin flip: TAILS!` before the caller resolves the
+  effect. It is used by all 15 Trainer-card coin sites and all 13
+  Pokémon-Power/checkup coin sites, including Dark Gyarados, Gengar, Pollen
+  Stench, Heal, Poison Mist, Prehistoric Dream, Fossil Guidance, Quickfreeze,
+  Magnet, Fossilize, Long-Distance Hypnosis, Helping Hand and the Asleep wake
+  check.
+- Also covered `CancelerConfused()`, Dark Dugtrio's Sinkhole and Haunter's
+  Transparency, so a failed confusion/retreat/defense flip is never silent.
+- Pokémon Power activation is queued before `ExecutePokemonPower()`, giving the
+  required `Power -> Coin -> Result` order for both player and opponent.
+- Verification: `-fsyntax-only` PASS on `tcg.c`, `tcg_trainer_cards.c`,
+  `battle_util.c`, `battle_move_resolution.c`,
+  `battle_controller_player.c` and `battle_controller_opponent.c`;
+  `git diff --check` PASS; no full build.

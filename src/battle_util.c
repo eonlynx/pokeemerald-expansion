@@ -650,7 +650,7 @@ void HandleAction_Switch(void)
             // Dark Dugtrio: Sinkhole. Tails deals 20 damage to the Pokémon
             // that just retreated. A Benched Dugtrio's Power is not blocked
             // by the Active Pokémon's Special Conditions.
-            if ((Random() & 1) != 0)
+            if (!TcgCoinFlip())
             {
                 gTcgBattleState.pendingSwitchDamageSide = B_SIDE_PLAYER;
                 gTcgBattleState.pendingSwitchDamageSlot = gBattleStruct->monToSwitchIntoId[gBattlerAttacker];
@@ -7851,7 +7851,11 @@ s32 ApplyModifiersAfterDmgRoll(struct DamageContext *ctx, s32 dmg)
         if (!ignoreWeakness && infoAtk && infoDef && infoDef->weaknessType != NUM_ENERGY_TYPES)
         {
             if (infoAtk->energyType == infoDef->weaknessType)
+            {
                 dmg += 20;
+                if (!ctx->aiCalc)
+                    gBattleStruct->moveResultFlags[ctx->battlerDef] |= MOVE_RESULT_SUPER_EFFECTIVE;
+            }
         }
 
         // TCG Pocket PlusPower: +10 damage on next attack
@@ -7881,7 +7885,7 @@ s32 ApplyModifiersAfterDmgRoll(struct DamageContext *ctx, s32 dmg)
         }
         if (infoDef != NULL)
         {
-            if (infoDef->pokemonPowerId == 40 && (Random() & 1) == 0)
+            if (infoDef->pokemonPowerId == 40 && TcgCoinFlip())
                 dmg = 0; // Haunter: Transparency (heads prevents damage)
             else if (infoDef->pokemonPowerId == 5 && dmg > 0 && !ctx->aiCalc)
             {

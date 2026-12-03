@@ -421,7 +421,7 @@ static enum CancelerResult CancelerConfused(struct BattleCalcValues *cv)
         // never deals the vanilla confusion recoil damage to the attacker.
         // Do not call BattleScript_MoveUsedIsConfused here: that script ends
         // with "return", so it must not be entered as the current script.
-        if (Random() & 1)
+        if (!TcgCoinFlip())
         {
             gBattlescriptCurrInstr = BattleScript_ButItFailed;
             return CANCELER_RESULT_FAILURE;

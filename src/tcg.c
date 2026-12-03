@@ -1519,7 +1519,7 @@ static void TcgDiscardFaintedSlot(u8 side, u8 slot, struct Pokemon *party)
     // Dark Gyarados: Final Beam. The damage is queued and applied after the
     // current faint pass, so it can KO the foe Active without re-entering the
     // resolver from inside the discard step.
-    if (info != NULL && info->pokemonPowerId == 20 && (Random() & 1) == 0)
+    if (info != NULL && info->pokemonPowerId == 20 && TcgCoinFlip())
     {
         u8 foeSide = side ^ 1;
         struct Pokemon *foe = (foeSide == B_SIDE_PLAYER)
@@ -2064,6 +2064,14 @@ bool8 TcgSideCanReceiveStatus(u8 side, u8 slot)
     return info == NULL || info->pokemonPowerId != 54;
 }
 
+bool32 TcgCoinFlip(void)
+{
+    bool32 heads = (Random() % 2) == 0;
+
+    TcgUi_ShowMessage(B_WIN_MSG, heads ? TCG_TEXT_COIN_HEADS : TCG_TEXT_COIN_TAILS);
+    return heads;
+}
+
 u8 GetTcgRetreatCost(u8 side)
 {
     const struct TcgCardInfo *info;
@@ -2336,7 +2344,7 @@ void TcgTriggerOnPlayPower(u8 side, u8 slot, u16 cardId)
         ExecutePokemonPower(cardId, slot, battler);
         return;
     case 42: // Gengar: Power of Darkness
-        if ((Random() & 1) == 0)
+        if (TcgCoinFlip())
         {
             u8 foeSide = side ^ 1;
             struct Pokemon *foe = (foeSide == B_SIDE_PLAYER)
@@ -2456,17 +2464,17 @@ bool8 ExecutePokemonPower(u16 cardId, u8 slot, u8 battler)
         }
         return TRUE;
     case 7: // Pollen Stench: heads confuses the foe, tails confuses this Pokémon
-        if ((Random() & 1) == 0)
+        if (TcgCoinFlip())
             gBattleMons[oppBattler].volatiles.confusionTimer = 3;
         else
             gBattleMons[battler].volatiles.confusionTimer = 3;
         return TRUE;
     case 8: // Heal: heads heals 10 HP
-        if ((Random() & 1) == 0)
+        if (TcgCoinFlip())
             TcgPowerHealSlot(side, slot, 10);
         return TRUE;
     case 13: // Poison Mist: heads poisons the Defending Pokémon
-        if ((Random() & 1) == 0 && TcgSideCanReceiveStatus(otherSide, 0))
+        if (TcgCoinFlip() && TcgSideCanReceiveStatus(otherSide, 0))
             TcgPowerSetStatus(otherSide, STATUS1_POISON);
         return TRUE;
     case 14: // Gather Fire: move 1 Fire Energy from the Bench to the Active
@@ -2536,11 +2544,11 @@ bool8 ExecutePokemonPower(u16 cardId, u8 slot, u8 battler)
         DiscardEnergyFromSlot(side, slot, 99);
         return TRUE;
     case 22: // Prehistoric Dream: heads gives your Fossil Pokémon +10
-        if ((Random() & 1) == 0)
+        if (TcgCoinFlip())
             gTcgBattleState.fossilBonus[side] += 10;
         return TRUE;
     case 23: // Fossil Guidance: heads recovers a Fossil card from the discard
-        if ((Random() & 1) == 0)
+        if (TcgCoinFlip())
         {
             u16 *discard = (side == B_SIDE_PLAYER)
                 ? gTcgBattleState.playerDiscardPile : gTcgBattleState.opponentDiscardPile;
@@ -2568,11 +2576,11 @@ bool8 ExecutePokemonPower(u16 cardId, u8 slot, u8 battler)
         }
         return TRUE;
     case 25: // Quickfreeze: heads paralyzes the Defending Pokémon
-        if ((Random() & 1) == 0 && TcgSideCanReceiveStatus(otherSide, 0))
+        if (TcgCoinFlip() && TcgSideCanReceiveStatus(otherSide, 0))
             TcgPowerSetStatus(otherSide, STATUS1_PARALYSIS);
         return TRUE;
     case 26: // Magnet: heads searches the deck for a Magnemite
-        if ((Random() & 1) == 0)
+        if (TcgCoinFlip())
         {
             if (!TcgPowerDrawMatching(side, 0xFF, SPECIES_MAGNEMITE))
             {
@@ -2598,7 +2606,7 @@ bool8 ExecutePokemonPower(u16 cardId, u8 slot, u8 battler)
         }
         return TRUE;
     case 34: // Fossilize: heads returns all Fossil evolution cards to hand
-        if ((Random() & 1) == 0)
+        if (TcgCoinFlip())
         {
             for (u8 s = 0; s < MAX_FIELD_POKEMON; s++)
             {
@@ -2831,7 +2839,7 @@ bool8 ExecutePokemonPower(u16 cardId, u8 slot, u8 battler)
         }
         return TRUE;
     case 44: // Long-Distance Hypnosis: heads sleeps the foe, tails sleeps this Pokémon
-        if ((Random() & 1) == 0)
+        if (TcgCoinFlip())
         {
             if (TcgSideCanReceiveStatus(otherSide, 0))
                 TcgPowerSetStatus(otherSide, STATUS1_SLEEP);
@@ -2860,7 +2868,7 @@ bool8 ExecutePokemonPower(u16 cardId, u8 slot, u8 battler)
         }
         return TRUE;
     case 52: // Helping Hand: heads cures the Active Pokémon's status
-        if ((Random() & 1) == 0)
+        if (TcgCoinFlip())
         {
             enum BattlerId active = GetBattlerAtPosition(side == B_SIDE_PLAYER
                 ? B_POSITION_PLAYER_LEFT : B_POSITION_OPPONENT_LEFT);
@@ -2995,7 +3003,7 @@ void RunPokemonCheckup(void)
         // 3. Asleep: coin flip (Heads wakes up)
         if (gBattleMons[battler].status1 & STATUS1_SLEEP)
         {
-            if ((Random() & 1) == 0)
+            if (TcgCoinFlip())
             {
                 gBattleMons[battler].status1 &= ~STATUS1_SLEEP;
                 Tcg_ShowBattlerText(battler, TCG_TEXT_CURED_SLEEP);

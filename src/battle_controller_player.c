@@ -1049,13 +1049,9 @@ static bool8 TcgPlayer_TryUsePower(enum BattlerId battler, u8 slot)
         }
     }
 
-    if (!ExecutePokemonPower(cardId, slot, battler))
-    {
-        PlaySE(SE_FAILURE);
-        TcgUi_ShowMessage(B_WIN_MSG, TCG_TEXT_POWER_NO_EFFECT);
-        return FALSE;
-    }
-
+    // Queue the Power announcement before resolving the effect. Coin flips and
+    // the result message are appended after it, so the player reads
+    // Power -> coin -> result in that order.
     PlaySE(SE_USE_ITEM);
     if (info->powerName != NULL && info->powerName[0] != EOS)
     {
@@ -1069,6 +1065,13 @@ static bool8 TcgPlayer_TryUsePower(enum BattlerId battler, u8 slot)
         ptr = StringCopy(ptr, TCG_TEXT_POWER_SUFFIX);
         *ptr = EOS;
         TcgUi_ShowMessage(B_WIN_MSG, line);
+    }
+
+    if (!ExecutePokemonPower(cardId, slot, battler))
+    {
+        PlaySE(SE_FAILURE);
+        TcgUi_ShowMessage(B_WIN_MSG, TCG_TEXT_POWER_NO_EFFECT);
+        return FALSE;
     }
 
     TcgHandleDirectFaints();
@@ -4195,9 +4198,8 @@ static void TcgBenchMoveMenu_HandleInput(enum BattlerId battler)
         if (cursor == 0 && info != NULL && info->pokemonPowerId != 0)
         {
             PlaySE(SE_SELECT);
-            if (TcgPlayer_TryUsePower(battler, sTcgBenchMoveSlot)
-             && gBattlerControllerFuncs[battler] == TcgBenchMoveMenu_HandleInput)
-                TcgFlow_ReturnToMainMenu(battler);
+            TcgPlayer_TryUsePower(battler, sTcgBenchMoveSlot);
+            TcgFlow_ReturnToMainMenu(battler);
         }
         else
         {
