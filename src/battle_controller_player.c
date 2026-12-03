@@ -3379,13 +3379,16 @@ static u8 TcgActionCursorX(u8 cursorPosition)
 // Draw the old tile arrow with a private cursor palette instead.
 static const u16 sTcgActionCursorPalette[16] =
 {
-    [0] = RGB(31, 31, 31),
-    [1] = RGB(0, 0, 0),
-    [2] = RGB(0, 0, 0),
-    [3] = RGB(0, 0, 0),
-    [13] = RGB(0, 0, 0),
+    // The original cursor tile uses index 1 as its white background, index 9
+    // as the dark arrow and indices 7/10 for the drop shadow.
+    [0] = RGB(0, 0, 0),
+    [1] = RGB(31, 31, 31),
+    [5] = RGB(31, 31, 31),
+    [7] = RGB(26, 26, 26),
+    [9] = RGB(9, 9, 9),
+    [10] = RGB(16, 16, 16),
     [14] = RGB(31, 31, 31),
-    [15] = RGB(0, 0, 0),
+    [15] = RGB(31, 31, 31),
 };
 
 void ActionSelectionCreateCursorAt(u8 cursorPosition, u8 baseTileNum)
