@@ -992,7 +992,6 @@ static void Task_TcgPlayerPowerAnimation(u8 taskId)
     s16 *data = gTasks[taskId].data;
     enum BattlerId battler = data[1];
     u8 slot = data[2];
-    u16 cardId = data[3];
 
     switch (data[0])
     {
@@ -3370,13 +3369,23 @@ static u8 TcgActionCursorX(u8 cursorPosition)
     return 7 * (cursorPosition & 1) + 16;
 }
 
+static u8 TcgActionCursorPalette(void)
+{
+    // The TCG main menu uses the white B_WIN_ACTION_MENU palette (5). The
+    // vanilla 0x11 value draws the cursor tiles with palette 0, whose
+    // background is black and produces the bars between the menu columns.
+    if (sTcgMainActionMenu && (gBattleTypeFlags & BATTLE_TYPE_TCG))
+        return 5;
+    return 0x11;
+}
+
 void ActionSelectionCreateCursorAt(u8 cursorPosition, u8 baseTileNum)
 {
     u16 src[2];
     src[0] = 1;
     src[1] = 2;
 
-    CopyToBgTilemapBufferRect_ChangePalette(0, src, TcgActionCursorX(cursorPosition), 35 + (cursorPosition & 2), 1, 2, 0x11);
+    CopyToBgTilemapBufferRect_ChangePalette(0, src, TcgActionCursorX(cursorPosition), 35 + (cursorPosition & 2), 1, 2, TcgActionCursorPalette());
     CopyBgTilemapBufferToVram(0);
 }
 
@@ -3386,7 +3395,7 @@ void ActionSelectionDestroyCursorAt(u8 cursorPosition)
     src[0] = 0x1016;
     src[1] = 0x1016;
 
-    CopyToBgTilemapBufferRect_ChangePalette(0, src, TcgActionCursorX(cursorPosition), 35 + (cursorPosition & 2), 1, 2, 0x11);
+    CopyToBgTilemapBufferRect_ChangePalette(0, src, TcgActionCursorX(cursorPosition), 35 + (cursorPosition & 2), 1, 2, TcgActionCursorPalette());
     CopyBgTilemapBufferToVram(0);
 }
 

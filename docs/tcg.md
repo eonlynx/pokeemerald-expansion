@@ -63,7 +63,7 @@ The project is 100% English in code, comments, identifiers, data and docs.
 | `src/tcg_message.c` / `include/tcg_message.h` | `TcgMessage`: persistent per-window message queue, printer cancellation, input cooldown and safe automatic advance. |
 | `src/tcg_hand.c` / `include/tcg_hand.h` | `TcgHand`: the player's 10-card hand as card IDs. Independent from `struct Pokemon`. |
 | `src/tcg_field.c` / `include/tcg_field.h` | `TcgField`: card identity, evolution stack and per-slot turn metadata for the four field slots per side. |
-| `src/tcg_bench_ui.c` / `include/tcg_bench_ui.h` | `TcgBenchUi`: three-slot Bench panel, icons, HP strips, selection highlight and battle-exit cleanup. |
+| `src/tcg_bench_ui.c` / `include/tcg_bench_ui.h` | `TcgBenchUi`: selection/arrow helper and battle-exit cleanup. The visible bench background is the original healthbox pair from `battle_interface.c`. |
 | `src/party_menu.c` | TCG HAND browser: backs up the real field, projects the six visible `TcgHand` cards into the party screen, and resolves play/evolve/Trainer actions. |
 | `src/tcg_hand_ui.c` / `include/tcg_hand_ui.h` | Removed in Phase 6. The legacy overlay was no longer opened anywhere; HAND and the opening Active use the party screen. |
 | `src/tcg_mon.c` / `include/tcg_mon.h` | `TcgMon`: the single card ↔ `Pokemon` / `BoxPokemon` projection contract. |
@@ -343,12 +343,13 @@ been removed. Deck selection, custom deck editing and card adding remain:
 
 ### 6.3. Bench panel
 
-`TcgBenchUi` owns three slots per side: panel frame, card icon, HP strip and the
-selection highlight used by target selection and the field cursor. It is
-updated after every placement, evolution, Energy attachment, Power, Trainer,
-switch, faint and promotion. `TcgBenchUi_Reset()` is called explicitly when the
-battle ends, freeing sprite tiles, palettes and monster icon palettes before the
-overworld callback takes over.
+The bench uses the original wide healthbox pair per side (the same healthbox
+graphics as before the TcgBenchUi experiment). Three Pokémon icons are drawn
+over that background and the three HP values are printed below/next to them.
+The existing healthbox visibility and fade paths show/hide the whole bar after
+the Poké Ball and during faints. The temporary yellow custom panels are gone.
+`TcgBenchUi` remains only as the selection/arrow helper; `TcgBenchUi_Reset()`
+still runs at battle end before the overworld callback.
 
 ### 6.4. Summary and Bag
 
