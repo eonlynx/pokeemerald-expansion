@@ -1326,6 +1326,14 @@ static void InitPokemonActionSubMenu(enum BattlerId battler)
     bool8 fightGray;
     const u8 *menu;
 
+    // Field prompts now live in the full-width message row. Returning to the
+    // Pokémon action sub-menu must move BG0 back to the menu row and clear the
+    // old message, or FIGHT/ENERGY/SUMMARY/DONE and the left prompt are drawn
+    // off-screen.
+    gBattle_BG0_X = 0;
+    gBattle_BG0_Y = DISPLAY_HEIGHT;
+    TcgUi_ClearWindowWithBattleFill(B_WIN_MSG);
+
     if (slot == 0)
     {
         // The first-turn player cannot attack. FIGHT stays available only to

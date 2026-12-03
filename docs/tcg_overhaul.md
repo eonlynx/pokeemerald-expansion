@@ -3018,7 +3018,7 @@ in the G2 areas.
 - The single authorized build was run only at this gate:
   `make firered -j12` -> **EXIT 0**, `pokefirered.gba` = 33,554,432 bytes.
   EWRAM 93.65% (245,496 B / 256 KiB), IWRAM 87.23% (28,584 B / 32 KiB),
-  ROM 75.26% (25,252,448 B / 32 MiB). Only the standard linker
+  ROM 75.26% (25,252,512 B / 32 MiB). Only the standard linker
   RWX-segment warning remains.
 - Final language/privacy sweep: no Spanish prose remains in repository `.md`
   files, no real username or absolute local user path remains in project text
@@ -3195,6 +3195,12 @@ Full-screen notices and the END TURN confirmation use the same clean-up before
 owning the message row. Errors in field selection show in `B_WIN_MSG` and the
 static field prompt is automatically reprinted after the error queue drains.
 
+When the player confirms a Pokémon from the full-width field selector,
+`InitPokemonActionSubMenu()` now restores `BG0_Y = DISPLAY_HEIGHT`, clears the
+old `B_WIN_MSG` text and redraws the left `Do what with this PKMN?` prompt plus
+the `FIGHT / ENERGY / SUMMARY / DONE` menu. Without that scroll restore the
+sub-menu was drawn on the off-screen menu row after the field prompt change.
+
 ### 17.4 Additional consistency fix
 
 `EFFECT_TCG_SELF_DAMAGE_COIN` printed its Heads/Tails directly to
@@ -3221,5 +3227,5 @@ owner and palette restore path.
 - Elevated `make firered -j12`: **EXIT 0**, ROM timestamp verified.
 - `pokefirered.gba` = 33,554,432 bytes.
 - EWRAM 93.65% (245,496 B / 256 KiB), IWRAM 87.23% (28,584 B / 32 KiB),
-  ROM 75.26% (25,252,448 B / 32 MiB).
+  ROM 75.26% (25,252,512 B / 32 MiB).
 - Only the standard linker RWX warning remains.
