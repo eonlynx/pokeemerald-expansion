@@ -2162,7 +2162,7 @@ Status: **completed**.
 The custom yellow `TcgBenchUi` panel was removed from the visible bench. The
 original wide healthbox pair per side is restored, without changing its height.
 All slot geometry now comes from `TcgBenchUi_GetSlotLayout()`: a fixed 30 px
-slot stride starting at `boxX + 18`, plus independent `BENCH_ICON_OFFSET_X/Y`
+slot stride starting at `boxX + 10`, plus independent `BENCH_ICON_OFFSET_X/Y`
 and `BENCH_HP_OFFSET_X/Y` anchors. Moving or resizing an icon can never move the
 frame or the HP. Every native-size 32x32 species icon is placed at the exact
 same OAM cell (`slotOrigin + icon offset`), with `x2 = 0`, `y2 = 0`, the same
@@ -2170,7 +2170,7 @@ same OAM cell (`slotOrigin + icon offset`), with `x2 = 0`, `y2 = 0`, the same
 `SpriteCallbackDummy`, so no bounce frame can displace a species; there is no
 VRAM pixel scanning or per-species offset. Each HP value is a dedicated 32x16
 OBJ text sprite anchored in the bottom-right corner of its slot
-(`BENCH_HP_OFFSET_X/Y = 19/29`), in front of the icon, with enough canvas margin
+(`BENCH_HP_OFFSET_X/Y = 19/21`), in front of the icon, with enough canvas margin
 to avoid digit clipping. `TcgBenchUi` is now the selection helper, action-menu arrow owner
 and battle-exit cleanup; the healthbox still follows the existing
 show/hide/faint paths.
@@ -2194,6 +2194,7 @@ Commit: `8ceac5c8f5` (base hotfix), `95bc59b5d6` (icon/HP layout),
 `e86e5901cf` (sprite cursor and bench alignment), `807ecf1889` (HP label
 vertical/right nudge), `9fec21d93c` (slot-layout refactor),
 `a769a9e3cb` (fixed OAM cells and 32x16 HP canvas), `8f8d59a2cc` (30 px slot
-stride, centered origin, bottom-right HP anchor). The constant-only
+stride), `286f5618ee` (left-centered origin and raised HP anchor).
+
 `8f8d59a2cc` was verified with `-fsyntax-only`; it does not alter the last
 full-build memory figures.
