@@ -497,7 +497,6 @@ static EWRAM_DATA u8 sTcgBenchMoveSlot;
 static EWRAM_DATA u8 sTcgEndTurnMessage[64];
 static EWRAM_DATA u8 sTcgFieldPrompt[96];
 static EWRAM_DATA u8 sTcgFieldError[96];
-static EWRAM_DATA bool8 sTcgFieldPromptRefresh;
 
 static bool8 TcgPowerSlotAllowed(u16 powerId, u8 slot);
 static void TcgBenchMoveMenu_Open(enum BattlerId battler, u8 slot);

@@ -3017,8 +3017,8 @@ in the G2 areas.
     mappings, 0 evolution/size/basic/copy-limit/mapping errors.
 - The single authorized build was run only at this gate:
   `make firered -j12` -> **EXIT 0**, `pokefirered.gba` = 33,554,432 bytes.
-  EWRAM 93.35% (244,720 B / 256 KiB), IWRAM 87.23% (28,584 B / 32 KiB),
-  ROM 75.24% (25,247,584 B / 32 MiB). Only the standard linker
+  EWRAM 93.65% (245,496 B / 256 KiB), IWRAM 87.23% (28,584 B / 32 KiB),
+  ROM 75.26% (25,251,648 B / 32 MiB). Only the standard linker
   RWX-segment warning remains.
 - Final language/privacy sweep: no Spanish prose remains in repository `.md`
   files, no real username or absolute local user path remains in project text

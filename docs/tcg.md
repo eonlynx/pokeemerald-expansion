@@ -540,8 +540,8 @@ documented in `docs/tcg_overhaul.md` section 15.11 (G2.7).
 - Final G2/F6 build: `make firered -j12` from an elevated prompt (the MSYS2
   `preproc`/`scaninc` tools need global namespace privilege in this
   environment). Result: `EXIT 0`, `pokefirered.gba` = 33,554,432 bytes;
-  EWRAM 93.35% (244,720 B / 256 KiB), IWRAM 87.23% (28,584 B / 32 KiB),
-  ROM 75.24% (25,247,584 B / 32 MiB). Only the standard linker RWX-segment
+  EWRAM 93.65% (245,496 B / 256 KiB), IWRAM 87.23% (28,584 B / 32 KiB),
+  ROM 75.26% (25,251,648 B / 32 MiB). Only the standard linker RWX-segment
   warning remains.
 - Data validators for the same build: `audit_tcg_data.py` **PASS** (463 cards,
   394 moves, 624 Trainers/decks, map bijection true) and
