@@ -2164,12 +2164,13 @@ original wide healthbox pair per side is restored, without changing its height.
 All slot geometry now comes from `TcgBenchUi_GetSlotLayout()`: a fixed 32 px
 slot origin derived from the healthbox corner, plus independent
 `BENCH_ICON_OFFSET_X/Y` and `BENCH_HP_OFFSET_X/Y` anchors. Moving or resizing an
-icon can never move the frame or the HP. The three native-size 32x32 species
-icons are centered in their 32x32 cell by measuring the opaque tile bounds
-(`TcgBenchUi_GetIconVisualYOffset()`), which compensates for species-specific
-top/bottom padding (for example Eevee vs. Charmander). Each HP value is a
-dedicated 32x8 OBJ text sprite anchored in the upper-right of its slot, in front
-of the icon. `TcgBenchUi` is now the selection helper, action-menu arrow owner
+icon can never move the frame or the HP. Every native-size 32x32 species icon is
+placed at the exact same OAM cell (`slotOrigin + icon offset`), with `x2 = 0`,
+`y2 = 0`, the same 32x32 OAM and the same center-to-corner vector. The icon
+callback is `SpriteCallbackDummy`, so no bounce frame can displace a species;
+there is no VRAM pixel scanning or per-species offset. Each HP value is a
+dedicated 32x16 OBJ text sprite anchored in the upper-right of its slot, in
+front of the icon, with enough canvas margin to avoid digit clipping. `TcgBenchUi` is now the selection helper, action-menu arrow owner
 and battle-exit cleanup; the healthbox still follows the existing
 show/hide/faint paths.
 
@@ -2184,10 +2185,11 @@ Final build after this hotfix:
 
 - `make firered -j12`: **EXIT 0**
 - `pokefirered.gba` = 33,554,432 bytes
-- EWRAM: 244,548 B / 256 KiB (93.29%)
+- EWRAM: 244,540 B / 256 KiB (93.28%)
 - IWRAM: 28,584 B / 32 KiB (87.23%)
-- ROM: 25,236,512 B / 32 MiB (75.21%)
+- ROM: 25,236,448 B / 32 MiB (75.21%)
 
 Commit: `8ceac5c8f5` (base hotfix), `95bc59b5d6` (icon/HP layout),
 `e86e5901cf` (sprite cursor and bench alignment), `807ecf1889` (HP label
-vertical/right nudge), `9fec21d93c` (slot-layout refactor and icon centering).
+vertical/right nudge), `9fec21d93c` (slot-layout refactor),
+`a769a9e3cb` (fixed OAM cells and 32x16 HP canvas).
