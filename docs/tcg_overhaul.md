@@ -2200,12 +2200,15 @@ close. `TcgBenchUi` is now the selection helper, action-menu arrow owner
 and battle-exit cleanup; the healthbox still follows the existing
 show/hide/faint paths.
 
-The main action menu was returned to the original 12-tile window and prompt
-base block, with the text column at `CLEAR_TO 40`. The black bars were the BG
-cursor tiles: their background is black on the white TCG window. The TCG main
-menu now uses the transparent 8x16 OBJ arrow from `TcgBenchUi` instead of the
-BG cursor tiles, so the cursor floats over the window without covering `DECK`
-or `END TURN`.
+The main action menu uses the original 12-tile window and prompt base block
+with the old 7-tile column layout (`CLEAR_TO 56`) and the transparent 8x16 OBJ
+arrow from `TcgBenchUi` instead of the BG cursor tiles. The action-menu font is
+`FONT_NARROW`, so `END TURN` fits inside the window without the black cursor
+bars. `TcgActionCursorX()` keeps the arrow aligned to the 7-tile columns.
+
+Known issue: a small right-edge fragment that looks like the end of the HP bar
+can still appear on the bench healthbox; the bench sheet is reloaded explicitly
+but the artifact is still under investigation.
 
 Final build after this hotfix:
 
@@ -2234,7 +2237,8 @@ during intro and opening Active selection), `1cef58d3f0` (engine doubles sheet
 restored after the private copy showed only the right border arc),
 `b0144dae10` (bench pair created lazily in `TCG_PHASE_BATTLE` after sheet
 load), `101730c373` (doubles `[1]` healthbox sheet loaded explicitly for
-singles), `6260d23cf4` (sheet tag freed/reloaded to avoid stale reused tiles).
+singles), `6260d23cf4` (sheet tag freed/reloaded to avoid stale reused tiles),
+`a9a4194ef1` (old 7-tile action-menu columns with `FONT_NARROW`).
 
 `8f8d59a2cc` was verified with `-fsyntax-only`; it does not alter the last
 full-build memory figures.
