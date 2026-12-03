@@ -13,8 +13,9 @@
 #include "constants/characters.h"
 #include "constants/rgb.h"
 
-#define BENCH_SLOT_WIDTH            30
-#define BENCH_SLOT_ORIGIN_OFFSET_X  (-16)
+#define BENCH_SLOT_WIDTH                    30
+#define BENCH_SLOT_ORIGIN_OFFSET_X_PLAYER   0
+#define BENCH_SLOT_ORIGIN_OFFSET_X          (-16)
 #define BENCH_SLOT_ORIGIN_OFFSET_Y  (-6)
 #define BENCH_ICON_OFFSET_X         0
 #define BENCH_ICON_OFFSET_Y         0
@@ -363,7 +364,7 @@ static u8 TcgBenchUi_SlotY(u8 side)
 // never moves the healthbox frame or the other element.
 void TcgBenchUi_GetSlotLayout(u8 side, u8 slot, s16 boxX, s16 boxY, struct TcgBenchSlotLayout *layout)
 {
-    s16 originX = boxX + BENCH_SLOT_ORIGIN_OFFSET_X + (slot - 1) * BENCH_SLOT_WIDTH;
+    s16 originX = boxX + ((side == B_SIDE_PLAYER) ? BENCH_SLOT_ORIGIN_OFFSET_X_PLAYER : BENCH_SLOT_ORIGIN_OFFSET_X) + (slot - 1) * BENCH_SLOT_WIDTH;
     s16 originY = boxY + BENCH_SLOT_ORIGIN_OFFSET_Y;
 
     layout->originX = originX;
