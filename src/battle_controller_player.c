@@ -1316,6 +1316,16 @@ static void InitPokemonActionSubMenu(enum BattlerId battler)
     gBattlerControllerFuncs[battler] = Task_HandlePokemonActionSubMenu;
 }
 
+static void Tcg_HideActionWindows(void)
+{
+    // Remove the prompt/menu windows immediately so the opponent's queued
+    // B_WIN_MSG messages are visible during its turn.
+    ClearWindowTilemap(B_WIN_ACTION_PROMPT);
+    CopyWindowToVram(B_WIN_ACTION_PROMPT, COPYWIN_FULL);
+    ClearWindowTilemap(B_WIN_ACTION_MENU);
+    CopyWindowToVram(B_WIN_ACTION_MENU, COPYWIN_FULL);
+}
+
 static void Tcg_SetBattlerSpriteInvisible(enum BattlerId battler, bool8 invisible)
 {
     if (battler < gBattlersCount
@@ -1612,6 +1622,7 @@ static void HandleInputChooseAction(enum BattlerId battler)
                 return;
             }
             TcgBenchUi_HideActionCursor();
+            Tcg_HideActionWindows();
             if (gTcgBattleState.energyAvailable[B_SIDE_PLAYER])
             {
                 AttachTurnEnergyToSlot(B_SIDE_PLAYER, 0);
