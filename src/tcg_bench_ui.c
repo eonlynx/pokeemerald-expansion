@@ -563,23 +563,38 @@ static void TcgBenchUi_UpdateArrow(void)
 {
     u8 side = sTcgBenchSelectedSide;
     u8 slot = sTcgBenchSelectedSlot;
+    u8 boxId;
+    struct TcgBenchSlotLayout layout;
 
-    if (sTcgBenchArrowSpriteId >= MAX_SPRITES
-     || !gSprites[sTcgBenchArrowSpriteId].inUse
-     || slot < 1 || slot > TCG_BENCH_SLOTS
-     || side >= NUM_BATTLE_SIDES
-     || !sTcgBenchSideCreated[side]
-     || !TcgBenchUi_ActiveHealthboxVisible(side))
+    if (slot < 1 || slot > TCG_BENCH_SLOTS || side >= NUM_BATTLE_SIDES)
     {
         if (sTcgBenchArrowSpriteId < MAX_SPRITES && gSprites[sTcgBenchArrowSpriteId].inUse)
             gSprites[sTcgBenchArrowSpriteId].invisible = TRUE;
         return;
     }
 
-    // Slot 1 uses the left margin; later slots use the 8-pixel gap between
-    // icons so the arrow never covers the previous slot's HP text.
-    gSprites[sTcgBenchArrowSpriteId].x = TcgBenchUi_SlotX(side, slot) - (slot == 1 ? 4 : 0);
-    gSprites[sTcgBenchArrowSpriteId].y = TcgBenchUi_SlotY(side) + 16;
+    if (!TcgBenchUi_EnsureArrowGraphics())
+        return;
+
+    if (sTcgBenchArrowSpriteId >= MAX_SPRITES || !gSprites[sTcgBenchArrowSpriteId].inUse)
+        sTcgBenchArrowSpriteId = CreateSprite(&sTcgBenchArrowTemplate, 0, 0, 0);
+
+    if (sTcgBenchArrowSpriteId >= MAX_SPRITES)
+        return;
+
+    // Position the selector from the live bench healthbox and the deterministic
+    // slot layout. The old custom panel flag is no longer required.
+    boxId = gHealthboxSpriteIds[2 + side];
+    if (boxId >= MAX_SPRITES || !gSprites[boxId].inUse || gSprites[boxId].invisible)
+    {
+        gSprites[sTcgBenchArrowSpriteId].invisible = TRUE;
+        return;
+    }
+
+    TcgBenchUi_GetSlotLayout(side, slot, gSprites[boxId].x, gSprites[boxId].y, &layout);
+    gSprites[sTcgBenchArrowSpriteId].x = layout.iconX - 4;
+    gSprites[sTcgBenchArrowSpriteId].y = layout.iconY + 16;
+    gSprites[sTcgBenchArrowSpriteId].oam.priority = 0;
     gSprites[sTcgBenchArrowSpriteId].invisible = FALSE;
 }
 
