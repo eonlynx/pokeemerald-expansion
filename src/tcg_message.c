@@ -12,29 +12,6 @@
 #include "window.h"
 #include "constants/battle.h"
 #include "constants/characters.h"
-#include "constants/rgb.h"
-
-// FireRed-style message box colors: dark text (1), light shadow (6) and white
-// fill (15). The battle textbox asset in this TCG tree has a teal palette; TCG
-// messages use this dedicated, high-contrast copy instead.
-static const u16 sTcgMessagePalette[16] = {
-    [0] = RGB_BLACK,
-    [1] = RGB(4, 4, 4),
-    [2] = RGB_RED,
-    [3] = RGB(12, 12, 12),
-    [4] = RGB(8, 8, 8),
-    [5] = RGB_WHITE,
-    [6] = RGB(20, 20, 20),
-    [7] = RGB(28, 28, 28),
-    [8] = RGB_GRAY,
-    [9] = RGB(5, 5, 5),
-    [10] = RGB(20, 20, 20),
-    [11] = RGB(10, 10, 10),
-    [12] = RGB(25, 25, 25),
-    [13] = RGB(8, 8, 8),
-    [14] = RGB(16, 16, 16),
-    [15] = RGB_WHITE,
-};
 
 #define TCG_MSG_QUEUE_SIZE      8
 #define TCG_MSG_LENGTH          192
@@ -106,15 +83,15 @@ static void TcgMessage_RestorePalette(u8 windowId)
     {
     case B_WIN_MSG:
     case B_WIN_ACTION_PROMPT:
-        // Palette 0 is the dark-on-white message text; palette 1 is the
-        // user-selected window frame.
-        LoadPalette(sTcgMessagePalette, BG_PLTT_ID(0), PLTT_SIZE_4BPP);
+        // Preserve the project's original battle textbox colors (text 1,
+        // background 15) and the user's window frame at palette 1.
+        LoadPalette(gBattleTextboxPalette, BG_PLTT_ID(0), PLTT_SIZE_4BPP);
         LoadPalette(GetWindowFrameTilesPal(gSaveBlock2Ptr->optionsWindowFrameType)->pal,
                     BG_PLTT_ID(1), PLTT_SIZE_4BPP);
         break;
     case B_WIN_ACTION_MENU:
     case B_WIN_YESNO:
-        LoadPalette(sTcgMessagePalette, BG_PLTT_ID(0), PLTT_SIZE_4BPP);
+        LoadPalette(gBattleTextboxPalette, BG_PLTT_ID(0), PLTT_SIZE_4BPP);
         LoadPalette(GetWindowFrameTilesPal(gSaveBlock2Ptr->optionsWindowFrameType)->pal,
                     BG_PLTT_ID(1), PLTT_SIZE_4BPP);
         LoadPalette(gBattleWindowTextPalette, BG_PLTT_ID(5), PLTT_SIZE_4BPP);
@@ -157,9 +134,9 @@ void TcgUi_ClearWindowWithBattleFill(u8 windowId)
      || windowId == B_WIN_ACTION_MENU
      || windowId == B_WIN_YESNO)
     {
-        // Keep the visible window frame palette and the TCG message colors
-        // intact after partial clears.
-        LoadPalette(sTcgMessagePalette, BG_PLTT_ID(0), PLTT_SIZE_4BPP);
+        // Keep the visible window frame palette and the original textbox
+        // colors intact after partial clears.
+        LoadPalette(gBattleTextboxPalette, BG_PLTT_ID(0), PLTT_SIZE_4BPP);
         LoadPalette(GetWindowFrameTilesPal(gSaveBlock2Ptr->optionsWindowFrameType)->pal,
                     BG_PLTT_ID(1), PLTT_SIZE_4BPP);
         if (windowId == B_WIN_ACTION_MENU || windowId == B_WIN_YESNO)

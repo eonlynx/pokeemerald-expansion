@@ -3018,7 +3018,7 @@ in the G2 areas.
 - The single authorized build was run only at this gate:
   `make firered -j12` -> **EXIT 0**, `pokefirered.gba` = 33,554,432 bytes.
   EWRAM 93.65% (245,496 B / 256 KiB), IWRAM 87.23% (28,584 B / 32 KiB),
-  ROM 75.26% (25,252,384 B / 32 MiB). Only the standard linker
+  ROM 75.26% (25,252,352 B / 32 MiB). Only the standard linker
   RWX-segment warning remains.
 - Final language/privacy sweep: no Spanish prose remains in repository `.md`
   files, no real username or absolute local user path remains in project text
@@ -3161,20 +3161,20 @@ template asked for white/dark text.
 printer it is about to render. The cache still avoids redundant rebuilds, and
 two live printers can no longer bleed colors into each other.
 
-### 17.2 Root cause: the battle textbox palette did not match FireRed message style
+### 17.2 Palette: the original TCG textbox is preserved
 
-`B_WIN_MSG` uses palette 0, colors 1 (foreground), 15 (background) and 6
-(shadow). The TCG tree's `gBattleTextboxPalette` is a teal/white battle asset;
-index 1 is white and index 15 is teal, not the dark-on-white FireRed message
-style. Mixed with the shared lookup table this produced the colored-letter
-screenshots.
+`B_WIN_MSG` uses palette 0 with foreground 1, background 15 and shadow 6. The
+first H3 attempt replaced the project's original `gBattleTextboxPalette`
+(white text on the teal battle textbox) with a hand-built dark-on-white palette.
+That changed **both** the textbox background and the letter color and was
+rejected during the mGBA check.
 
-**Fix:** `tcg_message.c` now owns `sTcgMessagePalette`, a dedicated FireRed
-message palette: dark text at 1, light shadow at 6 and white fill at 15.
-`TcgMessage_RestorePalette()` loads it for `B_WIN_MSG` and
-`B_WIN_ACTION_PROMPT`; the same palette is loaded for partial clears. Palette 1
-is always the user's window frame, and palette 5 remains the action-menu /
-Yes-No text palette.
+The actual corruption was the shared font color lookup table, not the textbox
+palette. H3 now keeps `gBattleTextboxPalette` for `B_WIN_MSG` and
+`B_WIN_ACTION_PROMPT`; palette 1 remains the user's window frame, and palette 5
+remains the action-menu / Yes-No text palette. With `RenderFont()` selecting the
+lookup table per printer, the original white-on-teal text is consistent across
+messages, prompts and Yes/No boxes.
 
 ### 17.3 Root cause: the right menu was filled white instead of being removed
 
@@ -3209,13 +3209,14 @@ owner and palette restore path.
   build below.
 - Manual mGBA check: verify `Foe TERRY played Bill!`, the opening Basic prompt,
   `Actions still available. End the turn?`, and `Foe TERRY played ...` after a
-  trainer animation now use consistent dark text; verify the empty right-hand
-  box is gone while `Where should Oddish go?` is shown.
+  trainer animation now use the original consistent white-on-teal message style;
+  verify the empty right-hand box is gone while `Where should Oddish go?` is
+  shown.
 
 **H3 build:**
 
 - Elevated `make firered -j12`: **EXIT 0**, ROM timestamp verified.
 - `pokefirered.gba` = 33,554,432 bytes.
 - EWRAM 93.65% (245,496 B / 256 KiB), IWRAM 87.23% (28,584 B / 32 KiB),
-  ROM 75.26% (25,252,384 B / 32 MiB).
+  ROM 75.26% (25,252,352 B / 32 MiB).
 - Only the standard linker RWX warning remains.
