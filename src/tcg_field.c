@@ -187,6 +187,54 @@ bool8 TcgField_CanEvolve(u8 side, u8 slot, const struct TcgCardInfo *info)
         && cardId != CARD_CLEFAIRY_DOLL;
 }
 
+u8 TcgField_EvolveFailureReason(u8 side, u8 slot, const struct TcgCardInfo *info)
+{
+    struct TcgFieldSlot *fieldSlot = TcgField_GetSlot(side, slot);
+    struct Pokemon *mon = TcgField_GetMon(side, slot);
+    u16 species, hp, cardId;
+    u8 index;
+
+    if (side >= NUM_BATTLE_SIDES || slot >= PARTY_SIZE
+     || fieldSlot == NULL || mon == NULL || info == NULL)
+        return TCG_EVOLVE_NO_TARGET;
+
+    species = GetMonData(mon, MON_DATA_SPECIES);
+    hp = GetMonData(mon, MON_DATA_HP);
+    cardId = GetMonCardId(mon);
+    if (species == SPECIES_NONE || hp == 0)
+        return TCG_EVOLVE_NO_TARGET;
+
+    // Compatibility first: an invalid target must always read as invalid,
+    // even during the first turn or while another rule blocks evolution.
+    if (cardId == CARD_MYSTERIOUS_FOSSIL)
+    {
+        if (info->species != SPECIES_OMANYTE && info->species != SPECIES_KABUTO
+         && info->species != SPECIES_AERODACTYL)
+            return TCG_EVOLVE_NO_MATCH;
+    }
+    else if (species != info->preEvoSpecies || cardId == CARD_CLEFAIRY_DOLL)
+    {
+        return TCG_EVOLVE_NO_MATCH;
+    }
+
+    if (fieldSlot->depth >= ARRAY_COUNT(fieldSlot->stack))
+        return TCG_EVOLVE_NO_TARGET;
+
+    if (TcgSideActiveHasPower(side ^ 1, 35))
+        return TCG_EVOLVE_POWER_BLOCKED;
+
+    if (gBattleTurnCounter <= 1)
+        return TCG_EVOLVE_FIRST_TURN;
+
+    index = side * PARTY_SIZE + slot;
+    if (gTcgBattleState.turnMonPlaced[index] == gBattleTurnCounter)
+        return TCG_EVOLVE_SAME_TURN;
+    if (gTcgBattleState.turnMonEvolved[index] == gBattleTurnCounter)
+        return TCG_EVOLVE_ALREADY_EVOLVED;
+
+    return TCG_EVOLVE_OK;
+}
+
 u8 TcgField_FindEvolveSlot(u8 side, const struct TcgCardInfo *info)
 {
     u8 slot;

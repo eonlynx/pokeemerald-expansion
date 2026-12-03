@@ -594,9 +594,11 @@ static void TcgBenchUi_UpdateArrow(void)
         return;
 
     // Position the selector from the live bench healthbox and the deterministic
-    // slot layout. The old custom panel flag is no longer required.
+    // slot layout. The box may be hidden during setup/choice phases, but its
+    // position is still valid, so the field selector can point at an empty
+    // Bench slot before a Pokémon is placed there.
     boxId = gHealthboxSpriteIds[2 + side];
-    if (boxId >= MAX_SPRITES || !gSprites[boxId].inUse || gSprites[boxId].invisible)
+    if (boxId >= MAX_SPRITES || !gSprites[boxId].inUse)
     {
         gSprites[sTcgBenchArrowSpriteId].invisible = TRUE;
         return;

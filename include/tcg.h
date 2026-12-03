@@ -43,6 +43,21 @@
 #define EFFECT_TCG_ENERGY_BOOST          EFFECT_TCG_SCALING_ENERGY
 #define EFFECT_TCG_RAGE_DAMAGE_BOOST     EFFECT_TCG_SCALING_DAMAGE_SELF
 
+// Deferred hand actions that must finish through the unified field selector.
+#define TCG_FIELD_ACTION_NONE           0
+#define TCG_FIELD_ACTION_PLACE_BASIC    1
+#define TCG_FIELD_ACTION_EVOLVE         2
+#define TCG_FIELD_ACTION_SETUP_ACTIVE   3
+#define TCG_FIELD_ACTION_TRAINER_TARGET 4
+
+#define TCG_EVOLVE_OK                   0
+#define TCG_EVOLVE_NO_TARGET            1
+#define TCG_EVOLVE_NO_MATCH             2
+#define TCG_EVOLVE_FIRST_TURN           3
+#define TCG_EVOLVE_SAME_TURN            4
+#define TCG_EVOLVE_ALREADY_EVOLVED      5
+#define TCG_EVOLVE_POWER_BLOCKED        6
+
 // 1-to-1 Trainer Item & Supporter Mappings to Existing Vanilla Items
 #define ITEM_TCG_PROF_OAK                ITEM_LINKING_CORD
 #define ITEM_TCG_BILL                    ITEM_EXP_SHARE
@@ -225,6 +240,8 @@ struct TcgBattleState {
     u8 pendingTrainerTarget;
     u16 pendingPlacedCard;
     u8 pendingPlacedSlot;
+    u16 pendingFieldCard;
+    u8 pendingFieldAction;
     u8 pendingSwitchDamageSide;
     u8 pendingSwitchDamageSlot;
     u8 pendingSwitchDamageAmount;

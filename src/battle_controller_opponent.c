@@ -1400,6 +1400,8 @@ static void Task_TcgOpponentFieldAction(u8 taskId)
                 {
                     OpponentRemoveHandCard(cardId);
                     gTcgBattleState.opponentBasicsPlayedThisTurn++;
+                    if (slot > 0)
+                        PlaySE(SE_BALL_THROW);
                 }
                 break;
             case OPP_FIELD_EVOLVE:

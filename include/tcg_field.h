@@ -36,6 +36,7 @@ bool8 TcgField_CanPlayBasic(u8 side, u8 slot);
 u8 TcgField_FindBenchSlot(u8 side);
 bool8 TcgField_PlayBasic(u8 side, u16 cardId, u8 slot);
 bool8 TcgField_CanEvolve(u8 side, u8 slot, const struct TcgCardInfo *info);
+u8 TcgField_EvolveFailureReason(u8 side, u8 slot, const struct TcgCardInfo *info);
 u8 TcgField_FindEvolveSlot(u8 side, const struct TcgCardInfo *info);
 bool8 TcgField_Evolve(u8 side, u8 slot, u16 cardId);
 

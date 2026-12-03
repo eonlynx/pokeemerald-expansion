@@ -118,10 +118,6 @@ enum {
     MENU_CATALOG_MOWER,
     MENU_CHANGE_FORM,
     MENU_CHANGE_ABILITY,
-    MENU_TCG_BENCH1,
-    MENU_TCG_BENCH2,
-    MENU_TCG_BENCH3,
-    MENU_TCG_BENCH_CANCEL,
     MENU_FIELD_MOVES
 };
 
@@ -251,7 +247,6 @@ static EWRAM_DATA u8 sTcgTrainerIconSpriteIds[PARTY_SIZE];
 static void SyncTcgHandToPartyMenu(void);
 static void RestoreTcgFieldFromPartyMenu(void);
 static void RestoreTcgFieldPartyForHandAction(void);
-static void UpdateSavedTcgFieldPartyFromCurrent(void);
 static void CreateTcgHandScrollArrows(void);
 static void RemoveTcgHandScrollArrows(void);
 static void LoadTcgHandIconPalettes(void);
@@ -503,11 +498,6 @@ static void CursorCb_Read(u8);
 static void CursorCb_TakeMail(u8);
 static void CursorCb_Cancel2(u8);
 static void CursorCb_SendMon(u8);
-static void CursorCb_TcgBench1(u8);
-static void CursorCb_TcgBench2(u8);
-static void CursorCb_TcgBench3(u8);
-static void CursorCb_TcgBenchCancel(u8);
-static void Task_TcgBenchSlotMenu(u8 taskId);
 static void CursorCb_Enter(u8);
 static void CursorCb_NoEntry(u8);
 static void CursorCb_Store(u8);
@@ -1025,15 +1015,6 @@ static void RestoreTcgFieldPartyForHandAction(void)
         gParties[B_TRAINER_PLAYER][i] = sTcgFieldPartyBackup[i];
     gPartiesCount[B_TRAINER_PLAYER] = sTcgFieldPartyBackupCount;
     CalculatePlayerPartyCount();
-}
-
-static void UpdateSavedTcgFieldPartyFromCurrent(void)
-{
-    u8 i;
-
-    for (i = 0; i < PARTY_SIZE; i++)
-        sTcgFieldPartyBackup[i] = gParties[B_TRAINER_PLAYER][i];
-    sTcgFieldPartyBackupCount = gPartiesCount[B_TRAINER_PLAYER];
 }
 
 static void CreateTcgHandScrollArrows(void)
@@ -4209,9 +4190,6 @@ static void CursorCb_SendMon(u8 taskId)
         u8 handIndex = gTcgHand.scroll + gPartyMenu.slotId;
         u16 cardId;
         const struct TcgCardInfo *info;
-        u8 fieldSlot = 0xFF;
-        bool8 evolved = FALSE;
-        bool8 success = FALSE;
 
         if (gPartyMenu.slotId >= PARTY_SIZE || handIndex >= gTcgHand.count)
         {
@@ -4271,8 +4249,9 @@ static void CursorCb_SendMon(u8 taskId)
             return;
         }
 
-        // A Basic played while an Active is already in play must choose one of
-        // the three Bench sections explicitly instead of taking the first gap.
+        // A Basic played while an Active is already in play closes the hand
+        // and returns to the battle field, where the unified selector chooses
+        // the Bench slot.
         if (gTcgBattleState.activeMonPlaced && info->cardType == CARD_TYPE_POKEMON_BASIC)
         {
             // The hand projection lives in gParties while this menu is open.
@@ -4289,17 +4268,14 @@ static void CursorCb_SendMon(u8 taskId)
                 return;
             }
 
-            sPartyMenuInternal->numActions = 4;
-            sPartyMenuInternal->actions[0] = MENU_TCG_BENCH1;
-            sPartyMenuInternal->actions[1] = MENU_TCG_BENCH2;
-            sPartyMenuInternal->actions[2] = MENU_TCG_BENCH3;
-            sPartyMenuInternal->actions[3] = MENU_TCG_BENCH_CANCEL;
-
-            PartyMenuRemoveWindow(&sPartyMenuInternal->windowId[1]);
-            DisplaySelectionWindow(SELECTWINDOW_ACTIONS);
-            DisplayPartyMenuMessage(COMPOUND_STRING("Choose a Bench slot."), TRUE);
-            gTasks[taskId].data[0] = 0xFF;
-            gTasks[taskId].func = Task_TcgBenchSlotMenu;
+            // Close the hand and let the unified field selector choose and
+            // confirm the Bench slot over the actual battle screen.
+            TcgHand_RemoveAt(handIndex);
+            gTcgBattleState.pendingFieldCard = cardId;
+            gTcgBattleState.pendingFieldAction = TCG_FIELD_ACTION_PLACE_BASIC;
+            gSelectedMonPartyId = PARTY_SIZE;
+            gPartyMenuUseExitCallback = FALSE;
+            Task_ClosePartyMenu(taskId);
             return;
         }
 
@@ -4314,49 +4290,29 @@ static void CursorCb_SendMon(u8 taskId)
 
         if (info->cardType == CARD_TYPE_POKEMON_BASIC)
         {
-            fieldSlot = gTcgBattleState.activeMonPlaced
-                ? TcgField_FindBenchSlot(B_SIDE_PLAYER)
-                : 0;
-            if (fieldSlot != 0xFF)
-                success = TcgField_PlayBasic(B_SIDE_PLAYER, cardId, fieldSlot);
-        }
-        else if (info->cardType == CARD_TYPE_POKEMON_STAGE1 || info->cardType == CARD_TYPE_POKEMON_STAGE2)
-        {
-            fieldSlot = TcgField_FindEvolveSlot(B_SIDE_PLAYER, info);
-            if (fieldSlot != 0xFF)
-            {
-                success = TcgField_Evolve(B_SIDE_PLAYER, fieldSlot, cardId);
-                evolved = success;
-            }
-        }
-
-        if (success)
-        {
-            UpdateSavedTcgFieldPartyFromCurrent();
-            if (fieldSlot == 0 && !evolved)
-            {
-                gSelectedMonPartyId = 0;
-                gPartyMenuUseExitCallback = TRUE;
-            }
-            else
-            {
-                gSelectedMonPartyId = PARTY_SIZE;
-                gPartyMenuUseExitCallback = FALSE;
-            }
+            gTcgBattleState.pendingFieldCard = cardId;
+            gTcgBattleState.pendingFieldAction = gTcgBattleState.activeMonPlaced
+                ? TCG_FIELD_ACTION_PLACE_BASIC : TCG_FIELD_ACTION_SETUP_ACTIVE;
+            gSelectedMonPartyId = PARTY_SIZE;
+            gPartyMenuUseExitCallback = FALSE;
             Task_ClosePartyMenu(taskId);
             return;
         }
 
-        if (!success)
-            TcgHand_AddCard(cardId);
+        if (info->cardType == CARD_TYPE_POKEMON_STAGE1 || info->cardType == CARD_TYPE_POKEMON_STAGE2)
+        {
+            gTcgBattleState.pendingFieldCard = cardId;
+            gTcgBattleState.pendingFieldAction = TCG_FIELD_ACTION_EVOLVE;
+            gSelectedMonPartyId = PARTY_SIZE;
+            gPartyMenuUseExitCallback = FALSE;
+            Task_ClosePartyMenu(taskId);
+            return;
+        }
+
+        TcgHand_AddCard(cardId);
         SyncTcgHandToPartyMenu();
         PartyMenuRemoveWindow(&sPartyMenuInternal->windowId[1]);
-        if (!gTcgBattleState.activeMonPlaced)
-            DisplayPartyMenuMessage(COMPOUND_STRING("You must select a Basic\n{PKMN} for Active spot!"), TRUE);
-        else if (info->cardType == CARD_TYPE_POKEMON_STAGE1 || info->cardType == CARD_TYPE_POKEMON_STAGE2)
-            DisplayPartyMenuMessage(COMPOUND_STRING("No matching pre-evolution\nin play to evolve!"), TRUE);
-        else
-            DisplayPartyMenuMessage(COMPOUND_STRING("Cannot play this card\nright now!"), TRUE);
+        DisplayPartyMenuMessage(COMPOUND_STRING("Cannot play this card\nright now!"), TRUE);
         gTasks[taskId].func = Task_ReturnToChooseMonAfterText;
         return;
     }
@@ -4372,79 +4328,6 @@ static void CursorCb_SendMon(u8 taskId)
         DisplayPartyMenuMessage(gStringVar4, TRUE);
         gTasks[taskId].func = Task_ReturnToChooseMonAfterText;
     }
-}
-
-static void TcgHandPlaceBasicOnBench(u8 taskId, u8 slot)
-{
-    u8 handIndex = gTcgHand.scroll + gPartyMenu.slotId;
-    u16 cardId;
-
-    if (handIndex >= gTcgHand.count || gPartyMenu.slotId >= PARTY_SIZE)
-    {
-        PartyMenuRemoveWindow(&sPartyMenuInternal->windowId[0]);
-        PartyMenuRemoveWindow(&sPartyMenuInternal->windowId[1]);
-        DisplayPartyMenuMessage(COMPOUND_STRING("Cannot select that card!"), TRUE);
-        gTasks[taskId].func = Task_ReturnToChooseMonAfterText;
-        return;
-    }
-
-    cardId = TcgHand_GetCard(handIndex);
-    RestoreTcgFieldPartyForHandAction();
-
-    // Remove first: an on-play Power may modify the hand while resolving.
-    TcgHand_RemoveAt(handIndex);
-    if (!TcgField_PlayBasic(B_SIDE_PLAYER, cardId, slot))
-    {
-        TcgHand_AddCard(cardId);
-        SyncTcgHandToPartyMenu();
-        PartyMenuRemoveWindow(&sPartyMenuInternal->windowId[0]);
-        PartyMenuRemoveWindow(&sPartyMenuInternal->windowId[1]);
-        PlaySE(SE_FAILURE);
-        DisplayPartyMenuMessage(COMPOUND_STRING("That Bench slot is full!"), TRUE);
-        gTasks[taskId].func = Task_ReturnToChooseMonAfterText;
-        return;
-    }
-
-    UpdateSavedTcgFieldPartyFromCurrent();
-    gTcgBattleState.pendingPlacedCard = cardId;
-    gTcgBattleState.pendingPlacedSlot = slot;
-    PlaySE(SE_BALL_THROW);
-
-    gSelectedMonPartyId = PARTY_SIZE;
-    gPartyMenuUseExitCallback = FALSE;
-    Task_ClosePartyMenu(taskId);
-}
-
-static void CursorCb_TcgBench1(u8 taskId)
-{
-    TcgHandPlaceBasicOnBench(taskId, 1);
-}
-
-static void CursorCb_TcgBench2(u8 taskId)
-{
-    TcgHandPlaceBasicOnBench(taskId, 2);
-}
-
-static void CursorCb_TcgBench3(u8 taskId)
-{
-    TcgHandPlaceBasicOnBench(taskId, 3);
-}
-
-static void CursorCb_TcgBenchCancel(u8 taskId)
-{
-    DeactivateTextPrinterOnWindow(WIN_MSG);
-    ClearStdWindowAndFrameToTransparent(WIN_MSG, FALSE);
-    ClearWindowTilemap(WIN_MSG);
-    // The Bench check restored the real field. Put the hand back before
-    // returning to the card list so the party menu does not show field mons.
-    SyncTcgHandToPartyMenu();
-    CursorCb_Cancel1(taskId);
-}
-
-static void Task_TcgBenchSlotMenu(u8 taskId)
-{
-    if (IsPartyMenuTextPrinterActive() != TRUE)
-        Task_HandleSelectionMenuInput(taskId);
 }
 
 static void CursorCb_Enter(u8 taskId)

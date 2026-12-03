@@ -119,6 +119,7 @@
 #define TCG_TEXT_SELECT_PKMN                COMPOUND_STRING("Select a {PKMN}.\n{B_BUTTON}CANCEL")
 #define TCG_TEXT_ACTION_MENU_MAIN           COMPOUND_STRING("PLAY{CLEAR_TO 56}DECK\nHAND{CLEAR_TO 56}END TURN")
 #define TCG_TEXT_BENCH_EMPTY                COMPOUND_STRING("That Bench slot is\nempty!")
+#define TCG_TEXT_BENCH_OCCUPIED             COMPOUND_STRING("That Bench slot is\nalready occupied!")
 #define TCG_TEXT_BENCH_FULL                 COMPOUND_STRING("The Bench is full!")
 #define TCG_TEXT_ACTION_MENU_ACTIVE         COMPOUND_STRING("FIGHT{CLEAR_TO 56}ENERGY\nSUMMARY{CLEAR_TO 56}DONE")
 #define TCG_TEXT_ACTION_MENU_BENCH          COMPOUND_STRING("-----{CLEAR_TO 56}ENERGY\nSUMMARY{CLEAR_TO 56}DONE")
@@ -163,5 +164,14 @@
 #define TCG_TEXT_INTRO_FIRST_OPPONENT        COMPOUND_STRING("Coin flip: TAILS!\n{B_TRAINER1_NAME} takes the 1st turn!\p")
 #define TCG_TEXT_INTRO_FIRST_WILD            COMPOUND_STRING("Coin flip: TAILS!\pThe wild {B_OPPONENT_MON1_NAME}\ntakes the 1st turn!\p")
 #define TCG_TEXT_INTRO_CHOOSE_BASIC          COMPOUND_STRING("Choose a Basic {PKMN}\nto place in the Arena.\p")
+#define TCG_TEXT_SELECT_BENCH_SLOT           COMPOUND_STRING("Select a Bench slot.")
+#define TCG_TEXT_SELECT_EVOLVE_TARGET        COMPOUND_STRING("Select a {PKMN}\nto evolve.")
+#define TCG_TEXT_SELECT_ACTIVE_SLOT          COMPOUND_STRING("Select your\nActive {PKMN}.")
+#define TCG_TEXT_MUST_PLACE_ACTIVE           COMPOUND_STRING("You must place an\nActive {PKMN} first!")
+#define TCG_TEXT_CANNOT_EVOLVE_TARGET        COMPOUND_STRING("Cannot evolve that\n{PKMN}!")
+#define TCG_TEXT_EVOLVE_FIRST_TURN           COMPOUND_STRING("You cannot evolve\non the first turn!")
+#define TCG_TEXT_EVOLVE_SAME_TURN            COMPOUND_STRING("This {PKMN} cannot evolve\non the turn it was placed!")
+#define TCG_TEXT_EVOLVE_ALREADY              COMPOUND_STRING("This {PKMN} already\nevolved this turn!")
+#define TCG_TEXT_EVOLVE_POWER_BLOCKED        COMPOUND_STRING("Prehistoric Power\nprevents evolution!")
 
 #endif // GUARD_TCG_BATTLE_TEXT_H

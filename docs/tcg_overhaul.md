@@ -2771,8 +2771,8 @@ cualquier uso de `TcgField_CompleteSwitch`, `TcgForceSwitchSide` o
   `TcgAnim_Request()` con cola segura, evolución/devolución animadas.
 - **Fase B - Ventanas/Summary.** `TcgUi_ClearWindowWithBattleFill()`,
   `ClearSummaryInfoWindow()` y revisión de paletas de marcos.
-- **Fase C - Selección de campo unificada.** SEND OUT, setup Active, evolución
-  y Trainer targets sobre el campo con la misma flecha/navegación.
+- **Fase C - Selección de campo unificada. [COMPLETADA]** SEND OUT, setup Active,
+  evolución y Trainer targets sobre el campo con la misma flecha/navegación.
 - **Fase D - FIGHT en banca y gris.** Movimientos normales deshabilitados en
   banca, Powers usables, nombres grises sin energía/bloqueo.
 - **Fase E - Setup/Turno 1.** Ocultar rival hasta revelar ambos Actives.
@@ -2817,3 +2817,73 @@ Verificación de esta fase:
 - No se ejecutó `make firered` completo.
 
 Commit: single Fase A + B commit on `tcg`.
+
+### 12.4 Cierre Fase C
+
+Implementado:
+
+- `src/battle_controller_player.c`:
+  - `Task_HandleFieldSelection()` es la única máquina de selección visual en
+    campo. Los flujos pendientes se guardan en `pendingFieldAction` /
+    `pendingFieldCard` y se resuelven con `TcgFieldSelection_StartPending()`.
+  - Modos cubiertos: colocar Básico en banca, elegir Active inicial, evolucionar
+    y elegir objetivo de Trainer. Todos comparten `TcgBenchUi` y el mismo
+    cursor/arrow del campo.
+  - Navegación: Izquierda/Derecha recorre los huecos de banca del lado
+    correspondiente; Arriba/Abajo sigue moviendo entre Actives y banca en
+    `PLAY`. Los objetivos de Trainer mantienen el cursor en el lado objetivo y
+    permiten activo/banca sin salirse de él.
+  - El selector de banca activa el blink del hueco seleccionado y refresca
+    healthboxes/HP.
+  - `SE_BALL_THROW` se reproduce en el combate al confirmar la colocación del
+    Básico; `B` devuelve la carta a la mano (o cancela el objetivo Trainer) y
+    restaura el menú principal.
+  - Setup inicial: el Básico elegido en la mano cierra la mano y vuelve al
+    campo; el cursor arranca en el Active. `A` sobre banca muestra
+    “You must place an Active Pokémon first!” con `SE_FAILURE`.
+  - Evolución: el cursor arranca en el primer objetivo válido y `A` sobre un
+    objetivo incompatible muestra “Cannot evolve that Pokémon!”. El motivo se
+    resuelve con `TcgField_EvolveFailureReason()` y distingue primer turno,
+    mismo turno de colocación, evolución ya usada y Prehistoric Power.
+- `src/party_menu.c` / `src/data/party_menu.h`:
+  - Eliminado el submenú `BENCH 1/BENCH 2/BENCH 3/CANCEL`, sus callbacks,
+    `Task_TcgBenchSlotMenu`, `TcgHandPlaceBasicOnBench` y las entradas de la
+    tabla de acciones.
+  - `SEND OUT`, evolución y setup Active se difieren al campo mediante
+    `pendingFieldAction`; la carta se quita de la mano antes de cerrar y se
+    devuelve si el jugador cancela.
+  - Se conserva la comprobación de banca llena antes de cerrar la mano.
+- `src/tcg_field.c` / `include/tcg_field.h`:
+  - `TcgField_EvolveFailureReason()` centraliza los motivos. La compatibilidad
+    se valida antes de los bloqueos temporales, de modo que un objetivo sin
+    pre-evolución nunca se etiqueta como problema de turno.
+- `src/battle_controller_opponent.c`:
+  - El rival reproduce `SE_BALL_THROW` al colocar un Básico en banca.
+- `src/tcg_bench_ui.c`:
+  - El cursor de banca sigue usando la posición del healthbox cuando el par ya
+    existe pero está temporalmente invisible, evitando perder la flecha durante
+    transiciones.
+- `include/tcg.h` / `include/tcg_battle_text.h`:
+  - Acciones de campo, códigos de fallo de evolución y textos explícitos de
+    selección, aviso de Active y bloqueos de evolución.
+- `src/battle_main.c` no requiere cambios: `PlayerInitialHandIsOpening()`
+  mantiene la fase `CHOOSE_ACTIVE` durante el hueco entre el cierre de la mano y
+  el selector de campo, evitando que el failsafe reabra la mano.
+
+Archivos modificados: `docs/tcg_overhaul.md`, `include/tcg.h`,
+`include/tcg_battle_text.h`, `include/tcg_field.h`,
+`src/battle_controller_opponent.c`, `src/battle_controller_player.c`,
+`src/data/party_menu.h`, `src/party_menu.c`, `src/tcg_bench_ui.c`,
+`src/tcg_field.c`.
+
+Verificación de esta fase:
+
+- `make firered -j12`: **EXIT 0**, ROM 25,238,304 B (EWRAM 244,636 B,
+  IWRAM 28,584 B, ROM 75.22%). Solo queda el warning de linker del segmento RWX
+  preexistente.
+- `git diff --check`: **PASS**.
+- Checklist manual mGBA pendiente: SEND OUT con `A`/`B`, sonido en banca propia
+  y rival, setup Active con aviso de banca, evolución con los cuatro motivos y
+  objetivo Trainer con Izquierda/Derecha.
+
+Commit: single Fase C commit on `tcg`.
