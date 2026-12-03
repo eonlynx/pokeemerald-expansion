@@ -608,6 +608,10 @@ enum BattleCoordTypes GetBattlerCoordsIndex(enum BattlerId battler)
 }
 
 static EWRAM_DATA ALIGNED(4) u8 sTcgBenchFrameCopy[0x800];
+// oam.affineParam is only 5 bits; bench sprites are created late and their IDs
+// can exceed 31. Store the right-half IDs in normal EWRAM so visibility and
+// the fill/HP pair logic never truncate them.
+static EWRAM_DATA u8 sTcgBenchRightSpriteIds[2];
 
 static void CreateTcgBenchHealthboxPair(u8 benchIdx, bool8 isPlayer)
 {
@@ -618,6 +622,7 @@ static void CreateTcgBenchHealthboxPair(u8 benchIdx, bool8 isPlayer)
     if (gHealthboxSpriteIds[benchIdx] < MAX_SPRITES && gSprites[gHealthboxSpriteIds[benchIdx]].inUse)
         return;
 
+    sTcgBenchRightSpriteIds[benchIdx - 2] = MAX_SPRITES;
     leftId = CreateSprite(tpl, isPlayer ? 171 : 32, isPlayer ? 101 : 44, 1);
 
     gHealthboxSpriteIds[benchIdx] = MAX_SPRITES;
@@ -630,6 +635,8 @@ static void CreateTcgBenchHealthboxPair(u8 benchIdx, bool8 isPlayer)
         DestroySprite(&gSprites[leftId]);
         return;
     }
+
+    sTcgBenchRightSpriteIds[benchIdx - 2] = rightId;
 
     gSprites[leftId].oam.affineParam = rightId;
     gSprites[leftId].hMain_HealthBarSpriteId = SPRITE_NONE;
@@ -777,6 +784,8 @@ void ResetTcgBenchIcons(void)
     // Also initializes the shared action-menu arrow sprite ID and releases the
     // temporary TcgBenchUi resources from the previous battle.
     TcgBenchUi_Reset();
+    sTcgBenchRightSpriteIds[0] = MAX_SPRITES;
+    sTcgBenchRightSpriteIds[1] = MAX_SPRITES;
 
     for (u8 side = 0; side < NUM_BATTLE_SIDES; side++)
     {
@@ -876,7 +885,7 @@ void UpdateTcgBenchHealthboxes(void)
         u8 leftId = gHealthboxSpriteIds[benchIdx];
         if (leftId >= MAX_SPRITES || !gSprites[leftId].inUse)
             continue;
-        u8 rightId = gSprites[leftId].oam.affineParam;
+        u8 rightId = sTcgBenchRightSpriteIds[side];
         if (rightId >= MAX_SPRITES || !gSprites[rightId].inUse)
             continue;
 
@@ -1138,12 +1147,14 @@ void SetHealthboxSpriteInvisible(u8 healthboxSpriteId)
         u8 battler = gSprites[healthboxSpriteId].hMain_Battler;
         if (battler < 2)
         {
-            u8 benchId = gHealthboxSpriteIds[2 + GetBattlerSide(battler)];
+            u8 side = GetBattlerSide(battler);
+            u8 benchId = gHealthboxSpriteIds[2 + side];
+            u8 benchRightId = sTcgBenchRightSpriteIds[side];
+
             if (benchId < MAX_SPRITES && gSprites[benchId].inUse)
-            {
                 gSprites[benchId].invisible = TRUE;
-                gSprites[gSprites[benchId].oam.affineParam].invisible = TRUE;
-            }
+            if (benchRightId < MAX_SPRITES && gSprites[benchRightId].inUse)
+                gSprites[benchRightId].invisible = TRUE;
         }
     }
 
@@ -1164,12 +1175,14 @@ void SetHealthboxSpriteVisible(u8 healthboxSpriteId)
         u8 battler = gSprites[healthboxSpriteId].hMain_Battler;
         if (battler < 2)
         {
-            u8 benchId = gHealthboxSpriteIds[2 + GetBattlerSide(battler)];
+            u8 side = GetBattlerSide(battler);
+            u8 benchId = gHealthboxSpriteIds[2 + side];
+            u8 benchRightId = sTcgBenchRightSpriteIds[side];
+
             if (benchId < MAX_SPRITES && gSprites[benchId].inUse)
-            {
                 gSprites[benchId].invisible = FALSE;
-                gSprites[gSprites[benchId].oam.affineParam].invisible = FALSE;
-            }
+            if (benchRightId < MAX_SPRITES && gSprites[benchRightId].inUse)
+                gSprites[benchRightId].invisible = FALSE;
         }
     }
 
