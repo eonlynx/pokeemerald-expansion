@@ -3715,7 +3715,15 @@ static void TryDoEventsBeforeFirstTurn(void)
         TurnValuesCleanUp(FALSE);
         memset(&gSpecialStatuses, 0, sizeof(gSpecialStatuses));
         memset(gQueuedStatBoosts, 0, sizeof(gQueuedStatBoosts));
-        BattlePutTextOnWindow(gText_EmptyString3, B_WIN_MSG);
+        if (gBattleTypeFlags & BATTLE_TYPE_TCG)
+        {
+            ClearWindowTilemap(B_WIN_MSG);
+            CopyWindowToVram(B_WIN_MSG, COPYWIN_MAP);
+        }
+        else
+        {
+            BattlePutTextOnWindow(gText_EmptyString3, B_WIN_MSG);
+        }
         AssignUsableGimmicks();
         SetShellSideArmCategory();
         SetAiLogicDataForTurn(gAiLogicData); // get assumed abilities, hold effects, etc of all battlers
@@ -3829,7 +3837,15 @@ bool32 EndTurnEvents(void) // Called from Battle Script
 
     gFieldStatuses &= ~STATUS_FIELD_ION_DELUGE;
 
-    BattlePutTextOnWindow(gText_EmptyString3, B_WIN_MSG);
+    if (gBattleTypeFlags & BATTLE_TYPE_TCG)
+    {
+        ClearWindowTilemap(B_WIN_MSG);
+        CopyWindowToVram(B_WIN_MSG, COPYWIN_MAP);
+    }
+    else
+    {
+        BattlePutTextOnWindow(gText_EmptyString3, B_WIN_MSG);
+    }
     AssignUsableGimmicks();
     SetShellSideArmCategory();
     SetAiLogicDataForTurn(gAiLogicData); // get assumed abilities, hold effects, etc of all battlers

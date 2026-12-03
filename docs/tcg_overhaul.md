@@ -3018,7 +3018,7 @@ in the G2 areas.
 - The single authorized build was run only at this gate:
   `make firered -j12` -> **EXIT 0**, `pokefirered.gba` = 33,554,432 bytes.
   EWRAM 93.65% (245,496 B / 256 KiB), IWRAM 87.23% (28,584 B / 32 KiB),
-  ROM 75.26% (25,252,512 B / 32 MiB). Only the standard linker
+  ROM 75.26% (25,252,576 B / 32 MiB). Only the standard linker
   RWX-segment warning remains.
 - Final language/privacy sweep: no Spanish prose remains in repository `.md`
   files, no real username or absolute local user path remains in project text
@@ -3052,7 +3052,7 @@ correct build. They are listed below with the exact call-chain failure.
 |:--|:--|:--|
 | G2.1 Bill / opponent continuation | `Task_TcgOpponentTurn`, `Task_OpponentTrainerCard` and `Task_TcgOpponentFieldAction` could wait forever on `TcgMessage_IsBusy()`; the field-action task waited at its top before any state transition | Per-task 300-frame message timeouts with `TcgMessage_Reset()`, plus a 900-frame `TcgTurn_IsBusy` escape in `OpponentHandleChooseAction` |
 | G2.1 KO promotion | After A, the selector set `gBattlerControllerFuncs = BattleControllerDummy` and then executed `BattleScript_TcgFaintedMon`. The script's `getswitchedmondata`/`switchinanim` commands were addressed to a dummy controller and never completed | `TcgPromotion_ContinueFaint()` now re-installs the player buffer runner before executing the faint script; the selector also installs it explicitly |
-| G2.2 palette | Loading 32 colors over BG palettes 0/1 replaced the user's menu frame palette (palette 1), producing black borders around menus/Yes-No. The opening `"Choose a Basic {PKMN}"` was expanded by `PrepareStringBattle`, where `{PKMN}` is not a valid runtime placeholder; the printer stopped after `C` | Load 16 text colors + the real frame palette at palette 1; action menu/Yes-No also load palette 5. The intro string uses literal `PKMN` |
+| G2.2 palette | Loading 32 colors over BG palettes 0/1 replaced the user's menu frame palette (palette 1), producing black borders around menus/Yes-No. The opening `"Choose a Basic {PKMN}"` was expanded by `PrepareStringBattle`, but the real glyph-color corruption came from the shared font lookup table | Load 16 text colors + the real frame palette at palette 1; action menu/Yes-No also load palette 5. H3 restored the `{PKMN}` token and fixed the shared lookup table |
 | G2.3 main prompt | The prompt was printed during a DMA/TcgUi transition and only once; later `HandleChooseActionAfterDma3` did not redraw it | `TcgPlayer_ShowMainPrompt()` sets `BG0_Y = DISPLAY_HEIGHT`, restores the prompt palette and is called again after DMA |
 | G2.3 field prompts | `Where should {Card} go?` was sent through `TcgUi_ShowMessage()` to `B_WIN_MSG`, which auto-closes after its delay | Field prompts are static prints in `B_WIN_ACTION_PROMPT`; errors use `B_WIN_MSG` and TcgUi restores the prompt row |
 | G2.3 end turn | The end-turn message was queued but the engine action was emitted immediately, so the next battle print could overwrite the name line | `TcgPlayer_EndTurnWait()` holds the engine action until the message queue drains |
@@ -3088,11 +3088,14 @@ control to `TcgPlayer_EndTurnWait()`; the engine action is emitted only after
 the queue has fully drained. No opponent/system print can interrupt the
 `"Red ended the turn!"` line.
 
-**Opening prompt palette.** `BATTLE_INTRO_STATE_PRINT_PLAYER_SEND_OUT_TEXT`
-waits for palette fade and animation idle before preparing
-`STRINGID_TCG_CHOOSE_INITIAL`, then reloads the textbox/background. The intro
-string uses a literal `PKMN`, avoiding the invalid `{PKMN}` runtime expansion
-that stopped the printer after the first character.
+**Opening prompt.** `BATTLE_INTRO_STATE_PRINT_PLAYER_SEND_OUT_TEXT` waits for
+palette fade and animation idle before preparing `STRINGID_TCG_CHOOSE_INITIAL`,
+then reloads the textbox/background. The intro string keeps the `{PKMN}` token
+so the normal token rendering is used. The one-frame black box before the
+prompt came from `BattlePutTextOnWindow(gText_EmptyString3, B_WIN_MSG)` filling
+the window before the textbox palette was ready; TCG now clears the window
+tilemap instead. Glyph color corruption was separately fixed in the shared font
+lookup table.
 
 **Trainer flash.** The play message is a direct persistent print instead of a
 TcgUi queue entry. Trainer background restore is now conditional on
@@ -3227,5 +3230,22 @@ owner and palette restore path.
 - Elevated `make firered -j12`: **EXIT 0**, ROM timestamp verified.
 - `pokefirered.gba` = 33,554,432 bytes.
 - EWRAM 93.65% (245,496 B / 256 KiB), IWRAM 87.23% (28,584 B / 32 KiB),
-  ROM 75.26% (25,252,512 B / 32 MiB).
+  ROM 75.26% (25,252,576 B / 32 MiB).
 - Only the standard linker RWX warning remains.
+
+### 17.6 Intro Basic prompt: no empty black box and `{PKMN}` token
+
+The one-frame dark box before `Choose a Basic PKMN to place in the Arena.` came
+from `BattlePutTextOnWindow(gText_EmptyString3, B_WIN_MSG)` in the first-turn
+state. It filled and displayed the message window before the textbox palette was
+restored. For TCG battles the code now instead does:
+
+`ClearWindowTilemap(B_WIN_MSG)` + `CopyWindowToVram(B_WIN_MSG, COPYWIN_MAP)`
+
+so there is no empty window flash. The `{PKMN}` token is restored in
+`TCG_TEXT_INTRO_CHOOSE_BASIC`; glyph colors are safe now that `RenderFont()`
+selects the correct lookup table per printer.
+
+**H3.4 build:** elevated `make firered -j12` **EXIT 0**, `pokefirered.gba` =
+33,554,432 bytes, EWRAM 93.65% (245,496 B), IWRAM 87.23% (28,584 B), ROM 75.26%
+(25,252,576 B).

@@ -208,7 +208,7 @@
 #define TCG_TEXT_INTRO_FIRST_PLAYER          COMPOUND_STRING("Coin flip: HEADS!\n{B_PLAYER_NAME} takes the 1st turn!\p")
 #define TCG_TEXT_INTRO_FIRST_OPPONENT        COMPOUND_STRING("Coin flip: TAILS!\n{B_TRAINER1_NAME} takes the 1st turn!\p")
 #define TCG_TEXT_INTRO_FIRST_WILD            COMPOUND_STRING("Coin flip: TAILS!\pThe wild {B_OPPONENT_MON1_NAME}\ntakes the 1st turn!\p")
-#define TCG_TEXT_INTRO_CHOOSE_BASIC          COMPOUND_STRING("Choose a Basic PKMN\nto place in the Arena.\p")
+#define TCG_TEXT_INTRO_CHOOSE_BASIC          COMPOUND_STRING("Choose a Basic {PKMN}\nto place in the Arena.\p")
 #define TCG_TEXT_MUST_PLACE_ACTIVE           COMPOUND_STRING("You must place an\nActive {PKMN} first!")
 #define TCG_TEXT_CANNOT_EVOLVE_TARGET        COMPOUND_STRING("Cannot evolve that\n{PKMN}!")
 #define TCG_TEXT_EVOLVE_FIRST_TURN           COMPOUND_STRING("You cannot evolve\non the first turn!")
