@@ -1,6 +1,4 @@
 import re
-import sys
-sys.path.append(r'C:\Users\Felipe\.gemini\antigravity\brain\23c80e6a-9d93-4d61-b44b-991963986a32\scratch')
 from test_cards_pipeline import test_full_pipeline
 
 cards_list, label_to_card = test_full_pipeline()

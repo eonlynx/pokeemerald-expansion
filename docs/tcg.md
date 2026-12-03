@@ -457,7 +457,7 @@ than silently changed:
 The exhaustive `poketcg` / `poketcg2-en` comparison matrix (systems, move
 effects, all 60 Pokémon Powers, the 48 Trainer Cards, AI, UI, decks/prizes and
 battle flow) is maintained in `docs/tcg_overhaul.md` section 10.11. The matrix
-uses explicit `Sí`/`No` rows; only deliberate UI/information simplifications
+uses explicit `Yes`/`No` rows; only deliberate UI/information simplifications
 remain as `No` with Low/Medium priority.
 
 ### 7.3. Phase 9 content audit
