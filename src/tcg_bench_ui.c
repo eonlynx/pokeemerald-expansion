@@ -13,13 +13,13 @@
 #include "constants/characters.h"
 #include "constants/rgb.h"
 
-#define BENCH_SLOT_WIDTH            32
-#define BENCH_SLOT_ORIGIN_OFFSET_X  (-10)
+#define BENCH_SLOT_WIDTH            30
+#define BENCH_SLOT_ORIGIN_OFFSET_X  18
 #define BENCH_SLOT_ORIGIN_OFFSET_Y  (-6)
 #define BENCH_ICON_OFFSET_X         0
 #define BENCH_ICON_OFFSET_Y         0
-#define BENCH_HP_OFFSET_X           17
-#define BENCH_HP_OFFSET_Y           6
+#define BENCH_HP_OFFSET_X           19
+#define BENCH_HP_OFFSET_Y           29
 
 #define TCG_BENCH_SLOTS         3
 #define TCG_BENCH_SLOT_WIDTH    40
