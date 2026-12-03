@@ -647,6 +647,112 @@ static EWRAM_DATA u16 sTcgBenchIconSpecies[NUM_BATTLE_SIDES][3] = {0};
 static EWRAM_DATA u32 sTcgBenchIconPersonality[NUM_BATTLE_SIDES][3] = {0};
 static EWRAM_DATA bool8 sTcgBenchIconsInitialized = FALSE;
 
+#define TAG_TCG_BENCH_HP_TILE_BASE 0xD7C8
+#define TCG_BENCH_HP_TILE_TAG(side, slot) (TAG_TCG_BENCH_HP_TILE_BASE + (side) * 3 + ((slot) - 1))
+
+static const u8 sTcgBenchHpBlankGfx[4 * 32] = {0};
+
+static const struct OamData sTcgBenchHpOam =
+{
+    .y = 0,
+    .affineMode = ST_OAM_AFFINE_OFF,
+    .objMode = ST_OAM_OBJ_NORMAL,
+    .mosaic = FALSE,
+    .bpp = ST_OAM_4BPP,
+    .shape = SPRITE_SHAPE(32x8),
+    .x = 0,
+    .matrixNum = 0,
+    .size = SPRITE_SIZE(32x8),
+    .tileNum = 0,
+    .priority = 0,
+    .paletteNum = 0,
+    .affineParam = 0,
+};
+
+static EWRAM_DATA u8 sTcgBenchHpSpriteIds[NUM_BATTLE_SIDES][3];
+static EWRAM_DATA bool8 sTcgBenchHpSheetLoaded[NUM_BATTLE_SIDES][3];
+static EWRAM_DATA bool8 sTcgBenchHpInitialized = FALSE;
+// CreateSprite keeps a pointer to the template, so these must outlive the call.
+static struct SpriteTemplate sTcgBenchHpSpriteTemplates[NUM_BATTLE_SIDES][3];
+
+static u8 CreateTcgBenchHpSprite(u8 side, u8 slot)
+{
+    u16 tag = TCG_BENCH_HP_TILE_TAG(side, slot);
+    struct SpriteSheet sheet;
+    struct SpriteTemplate *spriteTemplate = &sTcgBenchHpSpriteTemplates[side][slot - 1];
+    u8 spriteId;
+
+    if (!sTcgBenchHpSheetLoaded[side][slot - 1])
+    {
+        sheet.data = sTcgBenchHpBlankGfx;
+        sheet.size = sizeof(sTcgBenchHpBlankGfx);
+        sheet.tag = tag;
+        LoadSpriteSheet(&sheet);
+        sTcgBenchHpSheetLoaded[side][slot - 1] = TRUE;
+    }
+
+    spriteTemplate->tileTag = tag;
+    spriteTemplate->paletteTag = TAG_HEALTHBOX_PAL;
+    spriteTemplate->oam = &sTcgBenchHpOam;
+    spriteTemplate->anims = NULL;
+    spriteTemplate->images = NULL;
+    spriteTemplate->affineAnims = NULL;
+    spriteTemplate->callback = SpriteCallbackDummy;
+
+    spriteId = CreateSprite(spriteTemplate, 0, 0, 0);
+    if (spriteId < MAX_SPRITES)
+    {
+        gSprites[spriteId].oam.priority = 0;
+        gSprites[spriteId].subpriority = 0;
+    }
+    return spriteId;
+}
+
+static void HideTcgBenchHp(u8 side, u8 slot)
+{
+    u8 spriteId = sTcgBenchHpSpriteIds[side][slot - 1];
+
+    if (spriteId < MAX_SPRITES && gSprites[spriteId].inUse)
+        gSprites[spriteId].invisible = TRUE;
+}
+
+static void DrawTcgBenchHp(u8 side, u8 slot, const u8 *text, s16 x, s16 y, bool32 visible)
+{
+    u8 spriteId = sTcgBenchHpSpriteIds[side][slot - 1];
+
+    if (spriteId >= MAX_SPRITES || !gSprites[spriteId].inUse)
+    {
+        spriteId = CreateTcgBenchHpSprite(side, slot);
+        sTcgBenchHpSpriteIds[side][slot - 1] = spriteId;
+    }
+    if (spriteId >= MAX_SPRITES)
+        return;
+
+    gSprites[spriteId].x = x;
+    gSprites[spriteId].y = y;
+    gSprites[spriteId].invisible = !visible;
+    if (!visible)
+        return;
+
+    CpuFill32(0, (void *)(OBJ_VRAM0 + gSprites[spriteId].oam.tileNum * TILE_SIZE_4BPP), 4 * TILE_SIZE_4BPP);
+    AddSpriteTextPrinterParameterized6(spriteId, FONT_SMALL_NARROW, 4, 0, 0, 0, sHealthBoxTextColor, 0, text);
+}
+
+static void DestroyTcgBenchHpSprite(u8 side, u8 slot)
+{
+    u8 spriteId = sTcgBenchHpSpriteIds[side][slot - 1];
+
+    if (spriteId < MAX_SPRITES && gSprites[spriteId].inUse)
+        DestroySprite(&gSprites[spriteId]);
+    sTcgBenchHpSpriteIds[side][slot - 1] = MAX_SPRITES;
+
+    if (sTcgBenchHpSheetLoaded[side][slot - 1])
+    {
+        FreeSpriteTilesByTag(TCG_BENCH_HP_TILE_TAG(side, slot));
+        sTcgBenchHpSheetLoaded[side][slot - 1] = FALSE;
+    }
+}
+
 void ResetTcgBenchIcons(void)
 {
     for (u8 side = 0; side < NUM_BATTLE_SIDES; side++)
@@ -661,8 +767,14 @@ void ResetTcgBenchIcons(void)
             sTcgBenchIconSpriteIds[side][slot] = MAX_SPRITES;
             sTcgBenchIconSpecies[side][slot] = 0;
             sTcgBenchIconPersonality[side][slot] = 0;
+
+            if (sTcgBenchHpInitialized)
+                DestroyTcgBenchHpSprite(side, slot + 1);
+            else
+                sTcgBenchHpSpriteIds[side][slot] = MAX_SPRITES;
         }
     }
+    sTcgBenchHpInitialized = TRUE;
     // The hand/party menu reloads only the icon palettes it actually needs.
     // Releasing the battle icon palettes here prevents the hand's Trainer item
     // icons from running out of OBJ palette slots.
@@ -690,9 +802,10 @@ static void UpdateTcgBenchIcon(u8 side, u8 slot, struct Pokemon *mon, u8 healthb
      && sTcgBenchIconSpecies[side][slot - 1] == species
      && sTcgBenchIconPersonality[side][slot - 1] == personality)
     {
-        // Healthbox sprites are priority 1. Keep the bench icons in front.
+        // Healthbox sprites are priority 1. Keep the bench icons in front,
+        // slightly behind the HP text sprite.
         gSprites[iconId].oam.priority = 0;
-        gSprites[iconId].subpriority = 0;
+        gSprites[iconId].subpriority = 1;
         gSprites[iconId].invisible = gSprites[healthboxId].invisible;
         return;
     }
@@ -700,21 +813,19 @@ static void UpdateTcgBenchIcon(u8 side, u8 slot, struct Pokemon *mon, u8 healthb
     if (iconId < MAX_SPRITES && gSprites[iconId].inUse)
         FreeAndDestroyMonIconSprite(&gSprites[iconId]);
 
-    // One 32-pixel icon per slot, aligned with the healthbox interior. The old
-    // 43-pixel spacing pushed the third icon outside the panel.
-    u8 xStart = (side == B_SIDE_PLAYER) ? 14 : 8;
-    s16 x = gSprites[healthboxId].x + xStart - 8 + (slot - 1) * 32;
-    // Sit the icon on the bench healthbox itself, below the HP row.
-    s16 y = gSprites[healthboxId].y + 8;
+    // Three 32-pixel icons, fully inside the bench healthbox. The opponent
+    // starts slightly left of the box edge so all three fit the 98px interior.
+    s16 x = gSprites[healthboxId].x + ((side == B_SIDE_PLAYER) ? 8 : -6) + (slot - 1) * 32;
+    s16 y = gSprites[healthboxId].y;
     LoadMonIconPalette(species);
-    iconId = CreateMonIcon(species, SpriteCallbackDummy, x, y, 0, personality);
+    iconId = CreateMonIcon(species, SpriteCallbackDummy, x, y, 1, personality);
     sTcgBenchIconSpriteIds[side][slot - 1] = iconId;
     sTcgBenchIconSpecies[side][slot - 1] = species;
     sTcgBenchIconPersonality[side][slot - 1] = personality;
     if (iconId < MAX_SPRITES)
     {
         gSprites[iconId].oam.priority = 0;
-        gSprites[iconId].subpriority = 0;
+        gSprites[iconId].subpriority = 1;
         gSprites[iconId].invisible = gSprites[healthboxId].invisible;
     }
 }
@@ -763,13 +874,17 @@ void UpdateTcgBenchHealthboxes(void)
                 if (species == SPECIES_NONE || hp == 0)
                 {
                     UpdateTcgBenchIcon(side, slot, mon, leftId);
+                    HideTcgBenchHp(side, slot);
                     continue;
                 }
                 UpdateTcgBenchIcon(side, slot, mon, leftId);
                 if (gTcgBattleState.fieldTargetBlinkState
                  && gTcgBattleState.selectedFieldSide == side
                  && gTcgBattleState.selectedFieldSlot == slot)
+                {
+                    HideTcgBenchHp(side, slot);
                     continue;
+                }
 
                 u8 lineBuf[16];
                 u8 *ptr = ConvertIntToDecimalStringN(lineBuf, hp, STR_CONV_MODE_LEFT_ALIGN, 3);
@@ -780,23 +895,10 @@ void UpdateTcgBenchHealthboxes(void)
                 }
                 *ptr = EOS;
 
-                // One HP label per horizontal slot, centered under its icon.
-                u8 hpX = xStart + 8 + (slot - 1) * 32;
-                u8 hpSprite = leftId;
-
-                if (hpX + 12 > 64)
-                {
-                    if (hpX < 64)
-                    {
-                        hpX = 52;
-                    }
-                    else
-                    {
-                        hpSprite = rightId;
-                        hpX -= 64;
-                    }
-                }
-                AddSpriteTextPrinterParameterized6(hpSprite, FONT_SMALL_NARROW, hpX, 3, 0, 0, sHealthBoxTextColor, 0, lineBuf);
+                // The HP label is its own OBJ sprite so it stays readable over
+                // the 32x32 bench icon and never leaves the healthbox.
+                s16 iconX = gSprites[leftId].x + ((side == B_SIDE_PLAYER) ? 8 : -6) + (slot - 1) * 32;
+                DrawTcgBenchHp(side, slot, lineBuf, iconX + 7, gSprites[leftId].y + 24, !gSprites[leftId].invisible);
             }
         }
 
