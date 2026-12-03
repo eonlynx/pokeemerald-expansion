@@ -2202,10 +2202,12 @@ show/hide/faint paths.
 
 The main action menu uses the original 12-tile window and prompt base block
 with the old 7-tile column layout (`CLEAR_TO 56`) and the original BG tile
-cursor arrow (`0x11`). The action-menu font is `FONT_NARROW`, so `END TURN` fits
-inside the window. `TcgActionCursorX()` keeps the cursor aligned to the 7-tile
-columns. The transparent OBJ arrow experiment was reverted because the user
-preferred the original cursor.
+cursor arrow. The action-menu font is `FONT_NARROW`, so `END TURN` fits inside
+the window. `TcgActionCursorX()` keeps the cursor aligned to the 7-tile columns.
+The TCG textbox palette maps the cursor tile's colour 0 to black, so the cursor
+is drawn with a private BG palette at bank 6 (white background, black arrow);
+this restores the old arrow without black bars. The transparent OBJ arrow
+experiment was reverted.
 
 Known issue: a small right-edge fragment that looks like the end of the HP bar
 can still appear on the bench healthbox; the bench sheet is reloaded explicitly
@@ -2217,7 +2219,7 @@ Final build after this hotfix:
 - `pokefirered.gba` = 33,554,432 bytes
 - EWRAM: 244,544 B / 256 KiB (93.29%)
 - IWRAM: 28,584 B / 32 KiB (87.23%)
-- ROM: 25,236,704 B / 32 MiB (75.21%)
+- ROM: 25,236,544 B / 32 MiB (75.21%)
 
 Commit: `8ceac5c8f5` (base hotfix), `95bc59b5d6` (icon/HP layout),
 `e86e5901cf` (sprite cursor and bench alignment), `807ecf1889` (HP label
@@ -2240,7 +2242,8 @@ restored after the private copy showed only the right border arc),
 load), `101730c373` (doubles `[1]` healthbox sheet loaded explicitly for
 singles), `6260d23cf4` (sheet tag freed/reloaded to avoid stale reused tiles),
 `a9a4194ef1` (old 7-tile action-menu columns with `FONT_NARROW`),
-`a83b33ae5f` (original BG tile cursor restored).
+`a83b33ae5f` (original BG tile cursor restored), `c4dd715f92` (cursor drawn
+with a private white-background palette).
 
 `8f8d59a2cc` was verified with `-fsyntax-only`; it does not alter the last
 full-build memory figures.
