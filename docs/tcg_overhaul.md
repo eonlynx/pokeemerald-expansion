@@ -2154,3 +2154,30 @@ The exhaustive case-by-case audit lives in
   - ROM: 25,233,600 B / 32 MiB (75.20%).
 
 Commit: `41f69a2979`.
+
+### 10.15 Bench and action-menu hotfix
+
+Status: **completed**.
+
+The custom yellow `TcgBenchUi` panel was removed from the visible bench. The
+original wide healthbox pair per side is restored. Three species icons are
+drawn with OAM priority 0 (in front of the healthbox), spaced 32 px on the
+bench row; the HP labels use the top row of the same healthbox so they stay
+inside the box. `TcgBenchUi` is now only the selection helper / cleanup owner;
+the healthbox still follows the existing show/hide/faint paths.
+
+The main action menu was returned to the original 12-tile window and prompt
+base block, with the text column at `CLEAR_TO 28`. The black bars were the
+action cursor tiles drawn with palette 0; the TCG main menu now draws and
+erases them with palette 5 (`B_WIN_ACTION_MENU`), so the cursor blends with the
+white window while `END TURN` remains visible.
+
+Final build after this hotfix:
+
+- `make firered -j12`: **EXIT 0**
+- `pokefirered.gba` = 33,554,432 bytes
+- EWRAM: 244,528 B / 256 KiB (93.28%)
+- IWRAM: 28,440 B / 32 KiB (86.79%)
+- ROM: 25,235,328 B / 32 MiB (75.21%)
+
+Commit: `8ceac5c8f5`.
