@@ -2174,10 +2174,12 @@ OBJ text sprite anchored to the lower-right of its icon
 to avoid digit clipping. The bench frame uses the doubles healthbox sheet under
 its own tag `[1]`, so it never touches the active `[0]` tiles. TCG singles only
 has two battlers, so the battle gfx loader never loads the `[1]` sheets;
-`EnsureTcgBenchHealthboxSheet()` loads the matching compressed doubles sheet
-explicitly before the pair is created. Without it the sprites pointed at
-uninitialized VRAM and showed fragments such as the HP bar end. A private
-runtime copy was also tried and removed because it captured the sheet mid-load. The legacy
+`EnsureTcgBenchHealthboxSheet()` reloads the matching compressed doubles sheet
+explicitly before the pair is created (freeing the tag first). Without it the
+sprites pointed at uninitialized VRAM, and a stale `[1]` tag from the singles
+gfx loader could point at tiles later reused by healthbars, showing HP-bar
+fragments inside the bench frame. A private runtime copy was also tried and
+removed because it captured the sheet mid-load. The legacy
 `FillSpriteRectColor()` interior fill and the `(L) BAG`/`(R) RUN` labels were
 removed from the bench: they were painted over the frame and hid the right
 border. Only the original frame graphic remains, with icons and HP as
@@ -2211,7 +2213,7 @@ Final build after this hotfix:
 - `pokefirered.gba` = 33,554,432 bytes
 - EWRAM: 244,544 B / 256 KiB (93.29%)
 - IWRAM: 28,584 B / 32 KiB (87.23%)
-- ROM: 25,236,576 B / 32 MiB (75.21%)
+- ROM: 25,236,512 B / 32 MiB (75.21%)
 
 Commit: `8ceac5c8f5` (base hotfix), `95bc59b5d6` (icon/HP layout),
 `e86e5901cf` (sprite cursor and bench alignment), `807ecf1889` (HP label
@@ -2232,7 +2234,7 @@ during intro and opening Active selection), `1cef58d3f0` (engine doubles sheet
 restored after the private copy showed only the right border arc),
 `b0144dae10` (bench pair created lazily in `TCG_PHASE_BATTLE` after sheet
 load), `101730c373` (doubles `[1]` healthbox sheet loaded explicitly for
-singles).
+singles), `6260d23cf4` (sheet tag freed/reloaded to avoid stale reused tiles).
 
 `8f8d59a2cc` was verified with `-fsyntax-only`; it does not alter the last
 full-build memory figures.
