@@ -630,7 +630,6 @@ static void MultiMove_DeselectColumn(u8, u8, u8);
 // Cursor
 static void CreateCursorSprites(void);
 static void ToggleCursorAutoAction(void);
-static u8 GetCursorPosition(void);
 static void StartCursorAnim(u8);
 static void InitCursor(void);
 static void InitCursorOnReopen(void);
@@ -4514,12 +4513,6 @@ static void DestroyBoxMonIconAtPosition(u8 boxPosition)
     }
 }
 
-static void SetBoxMonIconObjMode(u8 boxPosition, u8 objMode)
-{
-    if (sStorage->boxMonsSprites[boxPosition] != NULL)
-        sStorage->boxMonsSprites[boxPosition]->oam.objMode = objMode;
-}
-
 static void  CreatePartyMonSprite(u8 partyPosition, bool8 visible)
 {
     struct Pokemon *partyPokemon = &gParties[B_TRAINER_PLAYER][partyPosition];
@@ -4729,14 +4722,6 @@ static void DestroyAllPartyMonIcons(void)
             DestroyBoxMonIcon(sStorage->partySprites[i]);
             sStorage->partySprites[i] = NULL;
         }
-    }
-}
-
-static void SetPartyMonIconObjMode(u8 partyId, u8 objMode)
-{
-    if (sStorage->partySprites[partyId] != NULL)
-    {
-        sStorage->partySprites[partyId]->oam.objMode = objMode;
     }
 }
 
@@ -7806,11 +7791,6 @@ static void ToggleCursorAutoAction(void)
 {
     sAutoActionOn = !sAutoActionOn;
     sStorage->cursorSprite->oam.paletteNum = sStorage->cursorPalNums[sAutoActionOn];
-}
-
-static u8 GetCursorPosition(void)
-{
-    return sCursorPosition;
 }
 
 static void GetCursorBoxColumnAndRow(u8 *column, u8 *row)

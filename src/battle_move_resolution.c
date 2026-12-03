@@ -2468,6 +2468,14 @@ static bool32 ShouldSkipFRLGAccuracyCheck(void)
 
 static enum CancelerResult CancelerAccuracyCheck(struct BattleCalcValues *cv)
 {
+    // Pokémon TCG attacks never miss because of an RPG accuracy stat. TCG
+    // failure must come from the card's own coin flip/effect, from status
+    // cancelers earlier in this chain, or from TCG blind/protection effects in
+    // ApplyModifiersAfterDmgRoll().
+    if ((gBattleTypeFlags & BATTLE_TYPE_TCG)
+     && TcgMoveBypassesStatusPath(cv->battlerAtk, cv->move))
+        return CANCELER_RESULT_SUCCESS;
+
     // Zero-damage TCG effects are card effects, not vanilla status moves.
     // Their own effect switch performs any coin flip or condition check.
     if (TcgMove_HasTcgEffect(cv->battlerAtk, cv->move)

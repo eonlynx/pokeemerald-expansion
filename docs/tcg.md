@@ -24,8 +24,9 @@ The project is 100% English in code, comments, identifiers, data and docs.
 - **First turn.** The player going first cannot attack and receives no Energy.
   The player going second has a normal first turn with Energy and may attack.
 - **Energy attachment.** The generated Energy may be attached to any Pokémon in
-  play (Active or Bench) once per turn. If the player attacks or retreats
-  without attaching it manually, it is attached to the Active Pokémon.
+  play (Active or Bench) once per turn, and only through the manual ENERGY
+  action. Attacking or retreating never consumes or auto-attaches the Energy
+  Zone energy.
 - **Retreat.** One retreat per turn. The retreat cost is paid when the switch
   actually executes, not when the party menu is opened. A zero-cost retreat
   still consumes the once-per-turn retreat.
@@ -33,7 +34,10 @@ The project is 100% English in code, comments, identifiers, data and docs.
   evolve on either player's first turn, and can evolve at most once per turn.
   Evolution preserves accumulated damage and clears Special Conditions.
 - **Damage.** Card attacks use flat printed damage. Weakness is a flat +20 only
-  for the Active Pokémon. Bench damage is never modified by weakness.
+  for the Active Pokémon. Bench damage is never modified by weakness. TCG
+  attacks never miss because of an RPG accuracy stat; failure comes only from
+  the card's own coin flip/effect, a TCG blind/protection effect, or a Special
+  Condition such as Sleep, Paralysis or Confusion.
 - **Special Conditions.** Poison deals 10 HP during checkup; Burn deals 20 HP
   and has a 50% coin flip to cure; Sleep has a 50% coin flip to wake; Paralysis
   lasts through the owner's next turn; Confusion is a 50% attack failure with no

@@ -2594,3 +2594,83 @@ Verificación de esta fase:
 - Único warning del linker: segmento `LOAD` con permisos RWX, ya conocido.
 
 Commit: single Fase 5 commit on `tcg`.
+
+### 11.9 Cierre Fase 6B + Fase 6C
+
+#### 6B - Limpieza de código y precisión TCG
+
+- **Precisión global:** `CancelerAccuracyCheck()` devuelve éxito directo para
+  cualquier ataque TCG cuando `BATTLE_TYPE_TCG` y la carta tiene daño o efecto
+  propio. Los ataques TCG ya no pueden fallar por el `accuracy` RPG heredado de
+  `moves_info.h`. El fallo queda solo en coin flips/efectos de carta,
+  `blindTarget` (Smokescreen/Sand Attack/Transparency) o estados especiales.
+- **Curación hardcodeada:** auditoría de `EFFECT_TCG_HEAL_USER`: las 22
+  apariciones actuales (Leech Seed, Mega Drain, Leech Life, First Aid, Rest,
+  Regeneration, Absorb, Spacing Out, etc.) usan exactamente “Heals 20 HP”.
+  `tools/audit_tcg_data.py` ahora valida ese texto para evitar futuras
+  divergencias. El valor sigue siendo 20 en el efecto; si se añade una carta
+  con otra cantidad habrá que moverlo a datos de carta.
+- **Código muerto:** eliminadas tres funciones estáticas huérfanas de
+  `src/pokemon_storage_system.c` que generaban warnings:
+  `GetCursorPosition()`, `SetBoxMonIconObjMode()` y
+  `SetPartyMonIconObjMode()`. El build previo era el único que las reportaba.
+- `docs/tcg.md` corregido: la energía ya no se auto-adjunta al atacar/retirarse
+  y se documenta la regla de precisión TCG.
+
+#### 6C - Paridad con `poketcg/` y `poketcg2-en/`
+
+Fuentes revisadas: `poketcg/src/engine/duel/core.asm` (`MainDuelLoop`),
+`effect_commands.asm`, `effect_functions.asm`,
+`poketcg/src/engine/duel/ai/retreat.asm`, `attacks.asm`,
+`trainer_cards.asm`, `decks/*.asm`; y
+`poketcg2-en/src/engine/duel/effect_commands.asm`,
+`effect_functions1.asm`, `effect_functions2.asm`,
+`special_evolutions.asm`, `special_attacks.asm`.
+
+##### Diferencias esperadas
+
+| Área | Referencia GB/GB2 | Nuestro TCG Pocket / FireRed | Motivo |
+|:--|:--|:--|:--|
+| Colección | Cartas y expansiones GB/GB2 | 463 cartas del set TCG Pocket | Reglas y contenido Pocket |
+| Mazos | Mazos temáticos fijos del juego | 20 cartas, máximo 2 copias, 624 mazos de entrenador | Construcción Pocket + interfaz RPG |
+| Energía | Cartas de Energía en mano | Energy Zone automática, attachment manual una vez por turno | Regla Pocket |
+| Daño de ataque | Cálculo RPG con niveles/tipos | Daño impreso plano + Weakness +20 | Regla Pocket |
+| Precisión | Accuracy RPG de la tabla de ataques | Ataque TCG siempre conecta salvo coin flip/efecto/estado | Regla Pocket |
+| Estados | Poison/Double Poison, Burn, Sleep, Paralysis, Confusion GB | Poison 10, Burn 20 + cura 50%, Sleep 50%, Paralysis, Confusion 50% sin recoil | Regla Pocket |
+| Evolución | Evolución GB/GB2 | No el turno de colocación, no primer turno, una por turno | Regla Pocket |
+| Retirada | Coste de Energía GB | Coste de Energía, una retirada por turno | Regla Pocket |
+| Precios | 6 premios clásicos | Puntos de premio 1/2/0 según carta y objetivo por campo | Regla Pocket |
+| Deck-out | Derrota al quedarse sin deck | Sin derrota por deck vacío | Regla Pocket |
+| Mano | Límite GB | Límite 10, sin cartas de Energía | Regla Pocket |
+| Interfaz | Menús GB/GB2 | Menús FireRed, HAND party screen, bench UI | Adaptación RPG |
+| Pokémon Powers | Lista GB/GB2 | 60 powers del set Pocket | Contenido Pocket |
+| Entrenadores | Lista GB/GB2 | 48 Items/Supporters del set Pocket | Contenido Pocket |
+| Imposter Oak | Roba 7 en GB2 | Roba 5 | Regla/colección Pocket |
+| Computer Error | Efecto GB2 | Roba 5 a ambos y termina el turno | Texto/adaptación Pocket |
+| Here Comes Team Rocket | Premios boca arriba GB2 | Adaptado a la interfaz de premios actual | Interfaz RPG |
+
+##### Diferencias NO esperadas o simplificaciones
+
+| Prioridad | Diferencia | Impacto | Corrección concreta |
+|:--|:--|:--|:--|
+| **Alta** | Ya corregida en esta fase: ataques TCG heredaban `accuracy` vanilla (p. ej. Leech Seed 90%). | Ataques TCG podían fallar sin coin flip/efecto, violando Pocket. | `CancelerAccuracyCheck()` ahora sale con éxito para ataques TCG; documentado en `docs/tcg.md`. |
+| **Media** | La IA es heurística y no replica la puntuación específica por deck de `poketcg/src/engine/duel/ai/*` (retreat scoring, hand-energy-for-retreat, deck-specific plans). | La IA puede tomar decisiones legales pero menos óptimas que GB/GB2. | Portar por fases: score de retirada, valor de ataques/KO, uso de Energía desde mano y planes por arquetipo. |
+| **Media** | Curación `EFFECT_TCG_HEAL_USER` fija 20 HP en código. | Hoy todas las cartas que lo usan curan 20, pero una carta futura con otra cantidad quedaría mal. | Añadir `healAmount` a `TcgCardInfo` y leerlo en el efecto; el validador ya detecta textos distintos de 20. |
+| **Baja** | El borde derecho de la healthbox de banca conserva el remate de HP del asset. | Cosmético; no afecta reglas. | Fase 6 opcional: asset/tilemap limpio sin el remate. |
+| **Baja** | Algunos efectos TCG se implementan con aliases vanilla y comparten animación/efecto base. | Riesgo de que un cambio futuro en `moves_info.h` active lógica vanilla no deseada. | Mantener `TcgMoveBypassesStatusPath()` y ampliar el validador cuando se añada un efecto nuevo. |
+| **Baja** | La IA usa todos los Trainers que puntúan alto, sin la selección contextual completa de GB2. | Menor paridad táctica, sin bloqueo de reglas. | Misma fase de IA: prioridad por estado de campo, no solo por índice/score. |
+
+No se detectaron diferencias no esperadas en: precisión TCG (corregida), daño
+plano, Weakness +20, Bench sin Weakness, estados especiales, límite de mano,
+retirada, evolución, Deck-out, Bench Out, ni en los 122 slots de movimiento
+mapeados a STATUS.
+
+Verificación:
+
+- `python tools/audit_tcg_data.py`: **PASS** (incluye 122/115/72 y 22 curas).
+- `python tools/validate_all_decks.py`: **PASS** (871 decks).
+- `-fsyntax-only`: **PASS** en los módulos modificados.
+- `git diff --check`: **PASS**.
+- No se ejecutó `make firered` completo en 6B/6C.
+
+Commit: single Fase 6B + 6C commit on `tcg`.

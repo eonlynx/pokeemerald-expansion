@@ -93,6 +93,8 @@ def parse_cards():
             "move2": field("move2"),
             "move1Name": move_name_field(1),
             "move2Name": move_name_field(2),
+            "move1Description": string_field("move1Description"),
+            "move2Description": string_field("move2Description"),
             "move1Damage": field("move1Damage"),
             "move2Damage": field("move2Damage"),
             "move1Effect": field("move1Effect"),
@@ -301,6 +303,21 @@ def check_tcg_damage_mapping(cards, moves):
     return affected
 
 
+def check_tcg_heal_effect(cards):
+    healers = []
+    for cid, card in cards.items():
+        for slot in (1, 2):
+            if card[f"move{slot}Effect"] != "EFFECT_TCG_HEAL_USER":
+                continue
+            description = card[f"move{slot}Description"]
+            if "Heals 20 HP" not in description:
+                error(f"Card {cid} slot {slot} uses EFFECT_TCG_HEAL_USER "
+                      f"but its text is {description!r}")
+            healers.append((cid, slot))
+    print(f"TCG heal-user moves: {len(healers)} slots, all validated at 20 HP")
+    return healers
+
+
 def check_species_coverage(cards, trainers):
     card_species = {card["species"] for card in cards.values()}
     missing = set()
@@ -388,6 +405,7 @@ def main():
     check_cards(cards, item_pockets)
     check_moves(cards, moves)
     check_tcg_damage_mapping(cards, moves)
+    check_tcg_heal_effect(cards)
     check_species_coverage(cards, trainers)
     check_surrogates(cards)
     check_trainer_decks(cards, trainers, decks, trainer_map)
