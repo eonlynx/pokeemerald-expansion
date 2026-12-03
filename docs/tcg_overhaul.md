@@ -2217,6 +2217,10 @@ from the live bench healthbox (`gHealthboxSpriteIds[2 + side]`) plus
 `TcgBenchUi_GetSlotLayout()`, so target/field selection shows the selector. The
 arrow's background colour index is remapped to transparent and it uses a
 private black/grey palette; it is anchored at `iconX - 6`, `iconY + 8`.
+Field selection now starts on the player Active. Right walks the player Bench
+1→2→3; Left/Up/Down on the player Active jump to the opponent Active. On the
+opponent Active, Left walks its Bench 3→2→1, while Up/Down/Right return to the
+player Active. Up/Down on any Bench slot do nothing.
 
 Known issue: a small right-edge fragment that looks like the end of the HP bar
 can still appear on the bench healthbox; the bench sheet is reloaded explicitly
@@ -2228,7 +2232,7 @@ Final build after this hotfix:
 - `pokefirered.gba` = 33,554,432 bytes
 - EWRAM: 244,544 B / 256 KiB (93.29%)
 - IWRAM: 28,584 B / 32 KiB (87.23%)
-- ROM: 25,236,608 B / 32 MiB (75.21%)
+- ROM: 25,236,736 B / 32 MiB (75.21%)
 
 Commit: `8ceac5c8f5` (base hotfix), `95bc59b5d6` (icon/HP layout),
 `e86e5901cf` (sprite cursor and bench alignment), `807ecf1889` (HP label
@@ -2255,7 +2259,8 @@ singles), `6260d23cf4` (sheet tag freed/reloaded to avoid stale reused tiles),
 with a private white-background palette), `2a9aea5073` (exact cursor palette
 indices 1/9/7/10 fixed), `f2799f8314` (bench selection arrow positioned from the
 live healthbox layout), `6323a5e51e` (selector transparent background,
-black/grey palette, up-left position).
+black/grey palette, up-left position), `abdf3bf392` (grid-like field selection
+navigation).
 
 `8f8d59a2cc` was verified with `-fsyntax-only`; it does not alter the last
 full-build memory figures.
