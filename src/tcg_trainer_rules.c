@@ -263,6 +263,21 @@ static bool8 RuleHasDamagedPokemon(u8 side)
     return FALSE;
 }
 
+static bool8 RuleHasLivingTarget(u8 side, u8 targetType)
+{
+    u8 start = (targetType == TCG_TRAINER_TARGET_OWN_BENCH
+             || targetType == TCG_TRAINER_TARGET_OPP_BENCH) ? 1 : 0;
+    u8 trainer = RuleTrainerForSide(side);
+
+    for (u8 slot = start; slot < MAX_FIELD_POKEMON; slot++)
+    {
+        if (GetMonData(&gParties[trainer][slot], MON_DATA_SPECIES) != SPECIES_NONE
+         && GetMonData(&gParties[trainer][slot], MON_DATA_HP) > 0)
+            return TRUE;
+    }
+    return FALSE;
+}
+
 static u8 RuleSlotEnergy(u8 side, u8 slot)
 {
     return (side < NUM_BATTLE_SIDES && slot < PARTY_SIZE)
@@ -450,12 +465,17 @@ static bool8 TcgTrainerRules_CommonCanUse(u16 cardId, u8 side)
     switch (targetType)
     {
     case TCG_TRAINER_TARGET_OWN_ACTIVE:
-    case TCG_TRAINER_TARGET_OWN_BENCH:
-    case TCG_TRAINER_TARGET_OWN_ANY:
     case TCG_TRAINER_TARGET_OPP_ACTIVE:
-    case TCG_TRAINER_TARGET_OPP_BENCH:
+        // Fixed-target cards have no selector; validate the sole target now.
+        return TcgTrainerRules_IsValidTargetForOwner(cardId, side, 0);
+    case TCG_TRAINER_TARGET_OWN_ANY:
+    case TCG_TRAINER_TARGET_OWN_BENCH:
+        // Selector cards open whenever a living target exists. The effect
+        // condition is checked on the confirmed slot, after the field screen.
+        return RuleHasLivingTarget(side, targetType);
     case TCG_TRAINER_TARGET_OPP_ANY:
-        return TcgTrainerRules_FindTargetForOwner(cardId, side) != 0xFF;
+    case TCG_TRAINER_TARGET_OPP_BENCH:
+        return RuleHasLivingTarget(side ^ 1, targetType);
     case TCG_TRAINER_TARGET_NONE:
     case TCG_TRAINER_TARGET_DECK:
     case TCG_TRAINER_TARGET_DISCARD:
@@ -600,6 +620,126 @@ u8 TcgTrainerRules_TargetSide(u16 cardId)
     default:
         return B_SIDE_PLAYER;
     }
+}
+
+u8 TcgTrainerRules_FindFirstSelectableTarget(u16 cardId, u8 side)
+{
+    u8 targetType = TcgTrainerRules_TargetType(cardId);
+    u8 targetSide;
+    u8 start;
+
+    switch (targetType)
+    {
+    case TCG_TRAINER_TARGET_OWN_ANY:
+    case TCG_TRAINER_TARGET_OWN_BENCH:
+        targetSide = side;
+        break;
+    case TCG_TRAINER_TARGET_OPP_ANY:
+    case TCG_TRAINER_TARGET_OPP_BENCH:
+        targetSide = side ^ 1;
+        break;
+    default:
+        return 0xFF;
+    }
+
+    start = (targetType == TCG_TRAINER_TARGET_OWN_BENCH
+          || targetType == TCG_TRAINER_TARGET_OPP_BENCH) ? 1 : 0;
+
+    for (u8 slot = start; slot < MAX_FIELD_POKEMON; slot++)
+    {
+        struct Pokemon *mon = &gParties[RuleTrainerForSide(targetSide)][slot];
+
+        if (GetMonData(mon, MON_DATA_SPECIES) != SPECIES_NONE
+         && GetMonData(mon, MON_DATA_HP) > 0)
+            return slot;
+    }
+
+    return 0xFF;
+}
+
+const u8 *TcgTrainerRules_GetTargetFailureText(u16 cardId, u8 ownerSide, u8 slot)
+{
+    u8 targetType = TcgTrainerRules_TargetType(cardId);
+    u8 side;
+    struct Pokemon *mon;
+    const struct TcgCardInfo *info;
+    u16 hp;
+    u16 maxHp;
+
+    if ((targetType == TCG_TRAINER_TARGET_OWN_ACTIVE
+      || targetType == TCG_TRAINER_TARGET_OPP_ACTIVE) && slot != 0)
+        return TCG_TEXT_TRAINER_NO_TARGET;
+    if ((targetType == TCG_TRAINER_TARGET_OWN_BENCH
+      || targetType == TCG_TRAINER_TARGET_OPP_BENCH) && (slot == 0 || slot >= MAX_FIELD_POKEMON))
+        return TCG_TEXT_TRAINER_NO_TARGET;
+    if (slot >= MAX_FIELD_POKEMON)
+        return TCG_TEXT_TRAINER_NO_TARGET;
+
+    switch (targetType)
+    {
+    case TCG_TRAINER_TARGET_OWN_ACTIVE:
+    case TCG_TRAINER_TARGET_OWN_BENCH:
+    case TCG_TRAINER_TARGET_OWN_ANY:
+        side = ownerSide;
+        break;
+    case TCG_TRAINER_TARGET_OPP_ACTIVE:
+    case TCG_TRAINER_TARGET_OPP_BENCH:
+    case TCG_TRAINER_TARGET_OPP_ANY:
+        side = ownerSide ^ 1;
+        break;
+    default:
+        return TCG_TEXT_TRAINER_NO_TARGET;
+    }
+
+    mon = &gParties[RuleTrainerForSide(side)][slot];
+    if (GetMonData(mon, MON_DATA_SPECIES) == SPECIES_NONE
+     || GetMonData(mon, MON_DATA_HP) == 0)
+        return (slot == 0) ? TCG_TEXT_TRAINER_NO_TARGET : TCG_TEXT_BENCH_EMPTY;
+
+    hp = GetMonData(mon, MON_DATA_HP);
+    maxHp = GetMonData(mon, MON_DATA_MAX_HP);
+
+    switch (cardId)
+    {
+    case CARD_POTION:
+    case CARD_SUPER_POTION:
+        if (hp >= maxHp)
+            return TCG_TEXT_TRAINER_NO_DAMAGE;
+        if (cardId == CARD_SUPER_POTION && RuleSlotEnergy(side, slot) == 0)
+            return TCG_TEXT_TRAINER_NO_ENERGY;
+        break;
+    case CARD_FULL_HEAL:
+        if (GetMonData(mon, MON_DATA_STATUS) == 0
+         && gBattleMons[GetBattlerAtPosition(side == B_SIDE_PLAYER
+                ? B_POSITION_PLAYER_LEFT : B_POSITION_OPPONENT_LEFT)].volatiles.confusionTimer == 0)
+            return TCG_TEXT_TRAINER_NO_STATUS;
+        break;
+    case CARD_ENERGY_REMOVAL:
+    case CARD_SUPER_ENERGY_REMOVAL:
+        if (RuleSlotEnergy(side, slot) == 0)
+            return TCG_TEXT_TRAINER_NO_ENERGY;
+        break;
+    case CARD_DEVOLUTION_SPRAY:
+        info = GetTcgCardInfo(GetMonCardId(mon));
+        if (info == NULL
+         || (info->cardType != CARD_TYPE_POKEMON_STAGE1
+          && info->cardType != CARD_TYPE_POKEMON_STAGE2)
+         || info->preEvoSpecies == SPECIES_NONE)
+            return TCG_TEXT_TRAINER_NO_EVOLUTION;
+        break;
+    case CARD_POKEMON_BREEDER:
+        info = GetTcgCardInfo(GetMonCardId(mon));
+        if (info == NULL
+         || info->cardType != CARD_TYPE_POKEMON_BASIC
+         || info->species == SPECIES_NONE
+         || !RuleHandHasStage2ForBasic(ownerSide, info->species))
+            return TCG_TEXT_TRAINER_NO_EVOLUTION;
+        break;
+    default:
+        break;
+    }
+
+    return NULL;
 }
 
 bool8 TcgTrainerRules_IsFirstTurnSupporterBlock(u16 cardId, u8 side)

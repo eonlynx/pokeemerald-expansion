@@ -2864,3 +2864,25 @@ Perform a state-machine audit of every TCG task:
 - Verification: `-fsyntax-only` PASS on `battle_controller_player.c`,
   `battle_controller_opponent.c`, `tcg_trainer_rules.c` and `tcg_message.c`;
   `git diff --check` PASS; no full build.
+
+#### G2.4 - Selector preflight and Turn 1 FIGHT
+
+- Split Trainer validation into two layers. `TcgTrainerRules_CommonCanUse()`
+  now only requires a living target for `OWN_ANY`, `OWN_BENCH`, `OPP_ANY` and
+  `OPP_BENCH`; fixed-target cards (`OWN_ACTIVE`/`OPP_ACTIVE`) still validate
+  their sole target immediately.
+- Added `TcgTrainerRules_FindFirstSelectableTarget()` and
+  `TcgTrainerRules_GetTargetFailureText()`. Selector cards now open on the
+  first living slot even when the effect condition fails for every Pokémon.
+  Pressing A on a specific target shows the exact reason (no damage, no
+  Energy, no condition, invalid evolution) and repeats the selector prompt;
+  B returns the card to the hand.
+- `FIGHT` is gray on the first player's Turn 1 when the Active has no manually
+  usable Power. A usable Power keeps `FIGHT` enabled so the move list can be
+  opened, and attacks remain individually gray/unavailable.
+- Bench submenu action is labelled `POWER` (not `FIGHT`) and is gray when the
+  Bench Pokémon has no usable manual Power. Pressing A on it shows
+  `This PKMN has no usable Power!` full-screen and restores the main menu.
+- Verification: `-fsyntax-only` PASS on `battle_controller_player.c`,
+  `tcg_trainer_rules.c` and `party_menu.c`; `git diff --check` PASS; no full
+  build.

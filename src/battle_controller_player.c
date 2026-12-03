@@ -96,9 +96,10 @@ static void TcgPlayer_ShowEndTurnConfirm(enum BattlerId battler);
 static void TcgPlayer_EndTurnConfirmInput(enum BattlerId battler);
 static void TcgPlayer_EndTurn(enum BattlerId battler);
 static void TcgPlayer_RebuildActionSubMenuAfterMessage(enum BattlerId battler);
-static void TcgPlayer_ShowFullScreenMessage(enum BattlerId battler, const u8 *text, u8 returnMode);
+static void TcgPlayer_ShowFullScreenMessage(enum BattlerId battler, const u8 *text);
 static void TcgPlayer_FullScreenMessageWait(enum BattlerId battler);
 static void TcgPlayer_ShowMainPrompt(enum BattlerId battler);
+static bool8 TcgPlayer_PowerUsableAtSlot(u8 slot);
 static void MoveSelectionDisplayPPNumber(enum BattlerId battler);
 static void MoveSelectionDisplayPPString(enum BattlerId battler);
 static void MoveSelectionDisplayMoveType(enum BattlerId battler);
@@ -495,10 +496,6 @@ static EWRAM_DATA u8 sTcgEndTurnMessage[64];
 static EWRAM_DATA u8 sTcgFieldPrompt[96];
 static EWRAM_DATA u8 sTcgFieldError[96];
 static EWRAM_DATA bool8 sTcgFieldPromptRefresh;
-static EWRAM_DATA u8 sTcgFullScreenReturn;
-
-#define TCG_FULLSCREEN_RETURN_MAIN    0
-#define TCG_FULLSCREEN_RETURN_SUBMENU 1
 
 static bool8 TcgPowerSlotAllowed(u16 powerId, u8 slot);
 static void TcgBenchMoveMenu_Open(enum BattlerId battler, u8 slot);
@@ -530,7 +527,14 @@ static bool8 Tcg_TrainerTargetIsValid(u16 cardId, u8 slot)
 
 static u8 Tcg_FindFirstTrainerTarget(u16 cardId)
 {
-    return TcgTrainerRules_FindFirstTarget(cardId);
+    u8 slot = TcgTrainerRules_FindFirstTarget(cardId);
+
+    if (slot != 0xFF)
+        return slot;
+
+    // Selector cards must open even when no target currently satisfies the
+    // effect condition. Per-target validation runs when A is pressed.
+    return TcgTrainerRules_FindFirstSelectableTarget(cardId, B_SIDE_PLAYER);
 }
 
 static void Tcg_ReturnPendingCardToHand(void)
@@ -1144,23 +1148,28 @@ static void Task_HandlePokemonActionSubMenu(enum BattlerId battler)
             if (side == B_SIDE_OPPONENT)
             {
                 PlaySE(SE_FAILURE);
-                TcgPlayer_ShowFullScreenMessage(battler, TCG_TEXT_FOE_FIELD,
-                                                TCG_FULLSCREEN_RETURN_SUBMENU);
+                TcgPlayer_ShowFullScreenMessage(battler, TCG_TEXT_FOE_FIELD);
                 return;
             }
             if (slot > 0)
             {
+                if (!TcgPlayer_PowerUsableAtSlot(slot))
+                {
+                    PlaySE(SE_FAILURE);
+                    TcgPlayer_ShowFullScreenMessage(battler, TCG_TEXT_NO_USABLE_POWER);
+                    return;
+                }
                 PlaySE(SE_SELECT);
                 ActionSelectionDestroyCursorAt(gActionSelectionCursor[battler]);
                 TcgBenchUi_HideSelection();
                 TcgBenchMoveMenu_Open(battler, slot);
                 return;
             }
-            if (gBattleTurnCounter == 0 && gTcgBattleState.firstTurnFirstPlayer)
+            if (gBattleTurnCounter == 0 && gTcgBattleState.firstTurnFirstPlayer
+             && !TcgPlayer_PowerUsableAtSlot(0))
             {
                 PlaySE(SE_FAILURE);
-                TcgPlayer_ShowFullScreenMessage(battler, TCG_TEXT_TURN1_NO_ATTACK,
-                                                TCG_FULLSCREEN_RETURN_SUBMENU);
+                TcgPlayer_ShowFullScreenMessage(battler, TCG_TEXT_TURN1_NO_ATTACK);
                 return;
             }
             PlaySE(SE_SELECT);
@@ -1174,29 +1183,25 @@ static void Task_HandlePokemonActionSubMenu(enum BattlerId battler)
             if (side == B_SIDE_OPPONENT)
             {
                 PlaySE(SE_FAILURE);
-                TcgPlayer_ShowFullScreenMessage(battler, TCG_TEXT_FOE_FIELD,
-                                                TCG_FULLSCREEN_RETURN_SUBMENU);
+                TcgPlayer_ShowFullScreenMessage(battler, TCG_TEXT_FOE_FIELD);
                 return;
             }
             if (gBattleTurnCounter == 0 && gTcgBattleState.firstTurnFirstPlayer)
             {
                 PlaySE(SE_FAILURE);
-                TcgPlayer_ShowFullScreenMessage(battler, TCG_TEXT_TURN1_NO_ENERGY,
-                                                TCG_FULLSCREEN_RETURN_SUBMENU);
+                TcgPlayer_ShowFullScreenMessage(battler, TCG_TEXT_TURN1_NO_ENERGY);
                 return;
             }
             if (gTcgBattleState.energyAttachedSide == B_SIDE_PLAYER)
             {
                 PlaySE(SE_FAILURE);
-                TcgPlayer_ShowFullScreenMessage(battler, TCG_TEXT_ENERGY_ALREADY,
-                                                TCG_FULLSCREEN_RETURN_SUBMENU);
+                TcgPlayer_ShowFullScreenMessage(battler, TCG_TEXT_ENERGY_ALREADY);
                 return;
             }
             if (!gTcgBattleState.energyAvailable[B_SIDE_PLAYER])
             {
                 PlaySE(SE_FAILURE);
-                TcgPlayer_ShowFullScreenMessage(battler, TCG_TEXT_NO_ENERGY_AVAILABLE,
-                                                TCG_FULLSCREEN_RETURN_SUBMENU);
+                TcgPlayer_ShowFullScreenMessage(battler, TCG_TEXT_NO_ENERGY_AVAILABLE);
                 return;
             }
             AttachTurnEnergyToSlot(B_SIDE_PLAYER, slot);
@@ -1255,22 +1260,50 @@ static void InitPokemonActionSubMenu(enum BattlerId battler)
     u8 side = gTcgBattleState.selectedFieldSide;
     u8 slot = gTcgBattleState.selectedFieldSlot;
     bool8 canAttachEnergy = TcgPlayer_CanAttachEnergyNow();
+    bool8 energyGray = !canAttachEnergy;
+    bool8 fightGray;
+    const u8 *menu;
+
+    if (slot == 0)
+    {
+        // The first-turn player cannot attack. FIGHT stays available only to
+        // reach a manually activatable Power.
+        fightGray = (gBattleTurnCounter == 0 && gTcgBattleState.firstTurnFirstPlayer
+                  && !TcgPlayer_PowerUsableAtSlot(0));
+    }
+    else
+    {
+        // A Bench slot can only use its Power; there are no legal attacks.
+        fightGray = !TcgPlayer_PowerUsableAtSlot(slot);
+    }
 
     if (side == B_SIDE_PLAYER)
     {
         TcgMessage_Show(B_WIN_ACTION_PROMPT, TCG_TEXT_DO_WHAT_WITH);
         if (slot == 0)
         {
-            TcgMessage_Show(B_WIN_ACTION_MENU, canAttachEnergy
-                ? TCG_TEXT_ACTION_MENU_ACTIVE : TCG_TEXT_ACTION_MENU_ACTIVE_GRAY);
-            gActionSelectionCursor[battler] = 0;
+            if (fightGray && energyGray)
+                menu = TCG_TEXT_ACTION_MENU_ACTIVE_BOTH_GRAY;
+            else if (fightGray)
+                menu = TCG_TEXT_ACTION_MENU_ACTIVE_FIGHT_GRAY;
+            else if (energyGray)
+                menu = TCG_TEXT_ACTION_MENU_ACTIVE_GRAY;
+            else
+                menu = TCG_TEXT_ACTION_MENU_ACTIVE;
         }
         else
         {
-            TcgMessage_Show(B_WIN_ACTION_MENU, canAttachEnergy
-                ? TCG_TEXT_ACTION_MENU_BENCH : TCG_TEXT_ACTION_MENU_BENCH_GRAY);
-            gActionSelectionCursor[battler] = 0;
+            if (fightGray && energyGray)
+                menu = TCG_TEXT_ACTION_MENU_BENCH_BOTH_GRAY;
+            else if (fightGray)
+                menu = TCG_TEXT_ACTION_MENU_BENCH_FIGHT_GRAY;
+            else if (energyGray)
+                menu = TCG_TEXT_ACTION_MENU_BENCH_GRAY;
+            else
+                menu = TCG_TEXT_ACTION_MENU_BENCH;
         }
+        TcgMessage_Show(B_WIN_ACTION_MENU, menu);
+        gActionSelectionCursor[battler] = 0;
     }
     else
     {
@@ -1294,9 +1327,8 @@ static void TcgPlayer_RebuildActionSubMenuAfterMessage(enum BattlerId battler)
     InitPokemonActionSubMenu(battler);
 }
 
-static void TcgPlayer_ShowFullScreenMessage(enum BattlerId battler, const u8 *text, u8 returnMode)
+static void TcgPlayer_ShowFullScreenMessage(enum BattlerId battler, const u8 *text)
 {
-    sTcgFullScreenReturn = returnMode;
     sTcgMainActionMenu = FALSE;
 
     TcgBenchUi_HideActionCursor();
@@ -1318,10 +1350,7 @@ static void TcgPlayer_FullScreenMessageWait(enum BattlerId battler)
         return;
 
     TcgUi_ClearWindowWithBattleFill(B_WIN_MSG);
-    if (sTcgFullScreenReturn == TCG_FULLSCREEN_RETURN_SUBMENU)
-        InitPokemonActionSubMenu(battler);
-    else
-        PlayerHandleChooseAction(battler);
+    PlayerHandleChooseAction(battler);
 }
 
 static void Tcg_SetBattlerSpriteInvisible(enum BattlerId battler, bool8 invisible)
@@ -1988,9 +2017,12 @@ static void Task_HandleFieldSelection(enum BattlerId battler)
         {
             if (!Tcg_TrainerTargetIsValid(gTcgBattleState.pendingTrainerCard, slot))
             {
+                const u8 *failure = TcgTrainerRules_GetTargetFailureText(
+                    gTcgBattleState.pendingTrainerCard, B_SIDE_PLAYER, slot);
+
                 PlaySE(SE_FAILURE);
-                TcgFieldSelection_ShowErrorAndPrompt(TcgTrainerRules_GetFailureText(
-                    gTcgBattleState.pendingTrainerCard, B_SIDE_PLAYER));
+                TcgFieldSelection_ShowErrorAndPrompt(failure != NULL
+                    ? failure : TCG_TEXT_TRAINER_GENERIC);
                 return;
             }
 
@@ -2051,8 +2083,7 @@ static void InitFieldSelection(enum BattlerId battler)
      || gBattleMons[battler].hp == 0)
     {
         PlaySE(SE_FAILURE);
-        TcgPlayer_ShowFullScreenMessage(battler, TCG_TEXT_NO_ACTIVE,
-                                        TCG_FULLSCREEN_RETURN_MAIN);
+        TcgPlayer_ShowFullScreenMessage(battler, TCG_TEXT_NO_ACTIVE);
         return;
     }
 
@@ -2287,8 +2318,7 @@ static void HandleInputChooseAction(enum BattlerId battler)
             if (GetMonData(&gParties[B_TRAINER_PLAYER][0], MON_DATA_SPECIES) == SPECIES_NONE || gBattleMons[battler].hp == 0)
             {
                 PlaySE(SE_FAILURE);
-                TcgPlayer_ShowFullScreenMessage(battler, TCG_TEXT_NO_ACTIVE,
-                                                TCG_FULLSCREEN_RETURN_MAIN);
+                TcgPlayer_ShowFullScreenMessage(battler, TCG_TEXT_NO_ACTIVE);
                 return;
             }
             if (TcgPlayer_HasUsefulActions(battler))
