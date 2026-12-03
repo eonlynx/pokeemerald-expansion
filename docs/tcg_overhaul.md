@@ -2214,8 +2214,10 @@ END TURN now follows the same path as using a move: it destroys the action
 cursor (`ActionSelectionDestroyCursorAt`), hides the bench selection and
 completes the controller. The earlier manual `TcgMessage_HideActionWindows`
 experiments were removed because clearing/re-putting the windows produced black
-boxes instead of revealing the message. The transparent OBJ arrow experiment
-was reverted.
+boxes instead of revealing the message. Opponent field-play and Power result
+messages now use `TcgMessage_Show()` immediately instead of the queue: queuing
+left `The foe played X` behind the previous Trainer result while the field
+animation had already run. The transparent OBJ arrow experiment was reverted.
 
 The bench selection arrow no longer depends on the removed custom panel:
 `TcgBenchUi_UpdateArrow()` creates the arrow sprite on demand and positions it
@@ -2270,7 +2272,8 @@ navigation), `d1cdc52333` (white-background cursor palette in all TCG action
 submenus), `3fc16fbce5` (END TURN hides the action prompt/menu windows
 immediately), `53b7f38612` (all player/opponent paths hide the tilemaps instead
 of re-putting the menu window), `a28a717234` and `a2f9c65b88` (superseded window-hide/empty-box experiments),
-`2b3c3dbe2e` (END TURN follows the move-selection cursor-close path).
+`2b3c3dbe2e` (END TURN follows the move-selection cursor-close path),
+`afdced62e0` (opponent field-play/Power messages shown immediately).
 
 `8f8d59a2cc` was verified with `-fsyntax-only`; it does not alter the last
 full-build memory figures.
