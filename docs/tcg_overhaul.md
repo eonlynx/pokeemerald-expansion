@@ -2214,7 +2214,9 @@ experiment was reverted.
 The bench selection arrow no longer depends on the removed custom panel:
 `TcgBenchUi_UpdateArrow()` creates the arrow sprite on demand and positions it
 from the live bench healthbox (`gHealthboxSpriteIds[2 + side]`) plus
-`TcgBenchUi_GetSlotLayout()`, so target/field selection shows the selector.
+`TcgBenchUi_GetSlotLayout()`, so target/field selection shows the selector. The
+arrow's background colour index is remapped to transparent and it uses a
+private black/grey palette; it is anchored at `iconX - 6`, `iconY + 8`.
 
 Known issue: a small right-edge fragment that looks like the end of the HP bar
 can still appear on the bench healthbox; the bench sheet is reloaded explicitly
@@ -2226,7 +2228,7 @@ Final build after this hotfix:
 - `pokefirered.gba` = 33,554,432 bytes
 - EWRAM: 244,544 B / 256 KiB (93.29%)
 - IWRAM: 28,584 B / 32 KiB (87.23%)
-- ROM: 25,236,576 B / 32 MiB (75.21%)
+- ROM: 25,236,608 B / 32 MiB (75.21%)
 
 Commit: `8ceac5c8f5` (base hotfix), `95bc59b5d6` (icon/HP layout),
 `e86e5901cf` (sprite cursor and bench alignment), `807ecf1889` (HP label
@@ -2252,7 +2254,8 @@ singles), `6260d23cf4` (sheet tag freed/reloaded to avoid stale reused tiles),
 `a83b33ae5f` (original BG tile cursor restored), `c4dd715f92` (cursor drawn
 with a private white-background palette), `2a9aea5073` (exact cursor palette
 indices 1/9/7/10 fixed), `f2799f8314` (bench selection arrow positioned from the
-live healthbox layout).
+live healthbox layout), `6323a5e51e` (selector transparent background,
+black/grey palette, up-left position).
 
 `8f8d59a2cc` was verified with `-fsyntax-only`; it does not alter the last
 full-build memory figures.
