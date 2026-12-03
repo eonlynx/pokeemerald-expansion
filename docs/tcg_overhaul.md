@@ -2216,8 +2216,9 @@ turn. `TcgMessage_HideActionWindows()` clears both window tilemaps; the
 previous `BattlePutTextOnWindow("", B_WIN_ACTION_MENU)` calls in the opponent
 Trainer/turn tasks only cleared the text and re-put the window, covering the
 `B_WIN_MSG` text during the rival's first turn. After clearing both action
-windows, `TcgMessage_HideActionWindows()` immediately re-puts `B_WIN_MSG`, so
-the message box is visible even before the next queued message starts printing. The transparent OBJ arrow
+windows, `TcgMessage_HideActionWindows()` restores `B_WIN_MSG`'s palette and
+draws an empty message box over the area, so the box is visible immediately.
+Re-putting only the tilemap showed an uninitialised black box. The transparent OBJ arrow
 experiment was reverted.
 
 The bench selection arrow no longer depends on the removed custom panel:
@@ -2272,8 +2273,9 @@ black/grey palette, up-left position), `abdf3bf392` (grid-like field selection
 navigation), `d1cdc52333` (white-background cursor palette in all TCG action
 submenus), `3fc16fbce5` (END TURN hides the action prompt/menu windows
 immediately), `53b7f38612` (all player/opponent paths hide the tilemaps instead
-of re-putting the menu window), `a28a717234` (`B_WIN_MSG` re-put immediately
-after hiding the action windows).
+of re-putting the menu window), `a28a717234` (`B_WIN_MSG` re-put after hiding the action windows),
+`a2f9c65b88` (palette restored and an empty message box drawn instead of a raw
+tilemap copy).
 
 `8f8d59a2cc` was verified with `-fsyntax-only`; it does not alter the last
 full-build memory figures.
