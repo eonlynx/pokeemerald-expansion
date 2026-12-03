@@ -2179,7 +2179,10 @@ in `sTcgBenchRightSpriteIds[]` because `oam.affineParam` is only 5 bits: the
 bench pair is created late, so IDs >= 32 were truncated and the right half
 stayed invisible (the cut right border). The pair is created in the same order
 as master's doubles healthbox (both halves off-screen, linked, then only the
-left half positioned). `TcgBenchUi` is now the selection helper, action-menu arrow owner
+left half positioned). `CloseMainBattleScreen()` calls `ResetTcgBenchIcons()`
+when opening HAND/DECK/PC, so the right-half IDs must survive that call; they
+are only written when the pair is created, never cleared by the temporary menu
+close. `TcgBenchUi` is now the selection helper, action-menu arrow owner
 and battle-exit cleanup; the healthbox still follows the existing
 show/hide/faint paths.
 
@@ -2210,7 +2213,8 @@ of each icon), `250fd2447b` (HP nudged up and right), `94cd998364` (HP raised
 slightly again), `e2984d622b` (slots shifted left to fit three icons),
 `33c2327765` (bench right half visibility fixed with stored sprite IDs),
 `6a43a6cfa6` (master-order pair creation), `d1dfb907fd` (stale active-frame
-tile copy removed), `70a6042679` (private clean bench frame sheet).
+tile copy removed), `70a6042679` (private clean bench frame sheet),
+`d8cbbed8bf` (right-half IDs preserved across menu closes).
 
 `8f8d59a2cc` was verified with `-fsyntax-only`; it does not alter the last
 full-build memory figures.
