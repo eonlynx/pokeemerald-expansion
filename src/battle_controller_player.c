@@ -3446,7 +3446,7 @@ void ActionSelectionCreateCursorAt(u8 cursorPosition, u8 baseTileNum)
     src[0] = 1;
     src[1] = 2;
 
-    if (sTcgMainActionMenu && (gBattleTypeFlags & BATTLE_TYPE_TCG))
+    if (gBattleTypeFlags & BATTLE_TYPE_TCG)
     {
         LoadPalette(sTcgActionCursorPalette, BG_PLTT_ID(6), PLTT_SIZE_4BPP);
         palette = 6;
@@ -3464,7 +3464,7 @@ void ActionSelectionDestroyCursorAt(u8 cursorPosition)
     src[0] = 0x1016;
     src[1] = 0x1016;
 
-    if (sTcgMainActionMenu && (gBattleTypeFlags & BATTLE_TYPE_TCG))
+    if (gBattleTypeFlags & BATTLE_TYPE_TCG)
     {
         LoadPalette(sTcgActionCursorPalette, BG_PLTT_ID(6), PLTT_SIZE_4BPP);
         palette = 6;
