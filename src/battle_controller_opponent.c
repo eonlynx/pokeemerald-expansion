@@ -855,8 +855,7 @@ static void Task_OpponentTrainerCard(u8 taskId)
             *ptr++ = CHAR_EXCL_MARK;
             *ptr = EOS;
             TcgMessage_Queue(B_WIN_MSG, line, 90);
-            BattlePutTextOnWindow(COMPOUND_STRING(""), B_WIN_ACTION_PROMPT);
-            BattlePutTextOnWindow(COMPOUND_STRING(""), B_WIN_ACTION_MENU);
+            TcgMessage_HideActionWindows();
             data[0]++;
         }
         break;

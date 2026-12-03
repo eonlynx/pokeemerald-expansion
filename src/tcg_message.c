@@ -91,6 +91,16 @@ void TcgMessage_Reset(void)
     DeactivateAllTextPrinters();
 }
 
+void TcgMessage_HideActionWindows(void)
+{
+    // Clear the tilemaps, not just the text: BattlePutTextOnWindow("") would
+    // re-put the menu window and cover the B_WIN_MSG text underneath it.
+    ClearWindowTilemap(B_WIN_ACTION_PROMPT);
+    CopyWindowToVram(B_WIN_ACTION_PROMPT, COPYWIN_FULL);
+    ClearWindowTilemap(B_WIN_ACTION_MENU);
+    CopyWindowToVram(B_WIN_ACTION_MENU, COPYWIN_FULL);
+}
+
 void TcgMessage_Show(u8 windowId, const u8 *text)
 {
     TcgMessage_RestorePalette(windowId);

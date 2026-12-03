@@ -744,7 +744,7 @@ static void Task_TcgTrainerActivate(u8 taskId)
             *ptr++ = CHAR_EXCL_MARK;
             *ptr = EOS;
             TcgMessage_Queue(B_WIN_MSG, line, 90);
-            BattlePutTextOnWindow(COMPOUND_STRING(""), B_WIN_ACTION_PROMPT);
+            TcgMessage_HideActionWindows();
             data[0]++;
         }
         break;
@@ -899,7 +899,8 @@ static void Tcg_StartTrainerCardFlow(enum BattlerId battler)
         ptr = StringCopy(ptr, cardInfo->name);
         *ptr = EOS;
         TcgMessage_Show(B_WIN_ACTION_PROMPT, prompt);
-        BattlePutTextOnWindow(COMPOUND_STRING(""), B_WIN_ACTION_MENU);
+        ClearWindowTilemap(B_WIN_ACTION_MENU);
+        CopyWindowToVram(B_WIN_ACTION_MENU, COPYWIN_FULL);
     }
     else
     {
@@ -1316,16 +1317,6 @@ static void InitPokemonActionSubMenu(enum BattlerId battler)
     gBattlerControllerFuncs[battler] = Task_HandlePokemonActionSubMenu;
 }
 
-static void Tcg_HideActionWindows(void)
-{
-    // Remove the prompt/menu windows immediately so the opponent's queued
-    // B_WIN_MSG messages are visible during its turn.
-    ClearWindowTilemap(B_WIN_ACTION_PROMPT);
-    CopyWindowToVram(B_WIN_ACTION_PROMPT, COPYWIN_FULL);
-    ClearWindowTilemap(B_WIN_ACTION_MENU);
-    CopyWindowToVram(B_WIN_ACTION_MENU, COPYWIN_FULL);
-}
-
 static void Tcg_SetBattlerSpriteInvisible(enum BattlerId battler, bool8 invisible)
 {
     if (battler < gBattlersCount
@@ -1622,7 +1613,7 @@ static void HandleInputChooseAction(enum BattlerId battler)
                 return;
             }
             TcgBenchUi_HideActionCursor();
-            Tcg_HideActionWindows();
+            TcgMessage_HideActionWindows();
             if (gTcgBattleState.energyAvailable[B_SIDE_PLAYER])
             {
                 AttachTurnEnergyToSlot(B_SIDE_PLAYER, 0);
@@ -3719,8 +3710,7 @@ static void Task_TcgTurnStartMessage(u8 taskId)
         {
             Tcg_FormatPrizeMessage(line);
             TcgMessage_Queue(B_WIN_MSG, line, 70);
-            BattlePutTextOnWindow(COMPOUND_STRING(""), B_WIN_ACTION_PROMPT);
-            BattlePutTextOnWindow(COMPOUND_STRING(""), B_WIN_ACTION_MENU);
+            TcgMessage_HideActionWindows();
             data[6] = 1;
             data[0] = 1;
             break;
@@ -3746,8 +3736,7 @@ static void Task_TcgTurnStartMessage(u8 taskId)
             PlaySE(SE_M_STAT_INCREASE);
             DoBounceEffect(0, BOUNCE_MON, 7, 1);
         }
-        BattlePutTextOnWindow(COMPOUND_STRING(""), B_WIN_ACTION_PROMPT);
-        BattlePutTextOnWindow(COMPOUND_STRING(""), B_WIN_ACTION_MENU);
+        TcgMessage_HideActionWindows();
         data[0] = 1;
         break;
     case 1:

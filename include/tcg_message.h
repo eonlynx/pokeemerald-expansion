@@ -7,6 +7,7 @@
 // persistent storage, printed one at a time, and advanced by A or a readable
 // fallback timer. Callers must not process battle input while this is busy.
 void TcgMessage_Reset(void);
+void TcgMessage_HideActionWindows(void);
 void TcgMessage_Show(u8 windowId, const u8 *text);
 bool32 TcgMessage_Queue(u8 windowId, const u8 *text, u16 autoDelay);
 bool32 TcgMessage_IsBusy(void);
