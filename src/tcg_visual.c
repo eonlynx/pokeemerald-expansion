@@ -20,6 +20,7 @@ struct TcgAnimRequest
     enum BattlerId attacker;
     enum BattlerId target;
     u16 animId;
+    u16 argument;
     u16 frames;
 };
 
@@ -87,14 +88,23 @@ void TcgAnim_Reset(void)
     sTcgEnergySettleTaskId = TASK_NONE;
     sTcgEnergySettleMask = 0;
     sTcgEnergySettleFrames = 0;
+
+    // The queue watchdog must also release a battle animation whose owner
+    // task was lost; otherwise gAnimScriptActive can block the engine forever.
+    gAnimScriptActive = FALSE;
 }
 
 bool32 TcgAnim_Request(enum BattlerId battler, u16 animId)
 {
-    return TcgAnim_RequestPair(battler, battler, animId);
+    return TcgAnim_RequestPairWithArg(battler, battler, animId, 0);
 }
 
 bool32 TcgAnim_RequestPair(enum BattlerId attacker, enum BattlerId target, u16 animId)
+{
+    return TcgAnim_RequestPairWithArg(attacker, target, animId, 0);
+}
+
+bool32 TcgAnim_RequestPairWithArg(enum BattlerId attacker, enum BattlerId target, u16 animId, u16 argument)
 {
     struct TcgAnimRequest *request;
 
@@ -115,6 +125,7 @@ bool32 TcgAnim_RequestPair(enum BattlerId attacker, enum BattlerId target, u16 a
     request->attacker = attacker;
     request->target = target;
     request->animId = animId;
+    request->argument = argument;
     request->frames = 0;
     sTcgAnimTail = (sTcgAnimTail + 1) % TCG_ANIM_QUEUE_SIZE;
     sTcgAnimCount++;
@@ -171,7 +182,7 @@ static void Task_TcgAnimQueue(u8 taskId)
     sTcgAnimWaitFrames = 0;
 
     TryHandleLaunchBattleTableAnimation(request.target, request.attacker,
-                                        request.target, request.animId, 0);
+                                        request.target, request.animId, request.argument);
 }
 
 static bool8 TcgRecreateBattlerSprite(enum BattlerId battler, struct Pokemon *mon)
@@ -341,7 +352,7 @@ u8 TcgEnergy_GetAnimation(u8 energyType)
         [ENERGY_LIGHTNING] = B_ANIM_TOTEM_FLARE,
         [ENERGY_PSYCHIC]   = B_ANIM_HELD_ITEM_EFFECT,
         [ENERGY_FIGHTING]  = B_ANIM_FOCUS_PUNCH_SETUP,
-        [ENERGY_DARKNESS]  = B_ANIM_SNATCH_MOVE,
+        [ENERGY_DARKNESS]  = B_ANIM_SMOKEBALL_ESCAPE,
         [ENERGY_METAL]     = B_ANIM_PROTECTED_ITSELF,
         [ENERGY_COLORLESS] = B_ANIM_STATS_CHANGE,
         [NUM_ENERGY_TYPES] = B_ANIM_SALT_CURE_DAMAGE, // Dragon visual (reserved)
@@ -374,8 +385,9 @@ static void Task_TcgEnergySettle(u8 taskId)
         if (sTcgEnergySettleFrames < TCG_ENERGY_SETTLE_MAX_FRAMES)
             return;
 
-        // Timeout: fall through and restore the palette anyway instead of
-        // letting a foreign animation block the settle forever.
+        // Timeout: clear the stuck animation and restore the palette anyway
+        // instead of letting a foreign animation block the settle forever.
+        gAnimScriptActive = FALSE;
     }
 
     for (side = 0; side < NUM_BATTLE_SIDES; side++)
@@ -391,7 +403,16 @@ static void Task_TcgEnergySettle(u8 taskId)
     DestroyTask(taskId);
 }
 
-static void TcgEnergy_StartThemedAnimation(u8 side, u16 animationId)
+static u16 TcgEnergy_GetAnimationArgument(u8 energyType)
+{
+    // StatsChange is a no-op with argument 0; Colorless uses a real stat
+    // sparkle so the attachment is always visible.
+    if (energyType == ENERGY_COLORLESS || energyType > NUM_ENERGY_TYPES)
+        return STAT_ANIM_PLUS1 + STAT_SPEED;
+    return 0;
+}
+
+static void TcgEnergy_StartThemedAnimation(u8 side, u16 animationId, u16 argument)
 {
     enum BattlerId battler;
     u8 taskId;
@@ -404,7 +425,7 @@ static void TcgEnergy_StartThemedAnimation(u8 side, u16 animationId)
     if (battler >= gBattlersCount)
         return;
 
-    if (!TcgAnim_Request(battler, animationId))
+    if (!TcgAnim_RequestPairWithArg(battler, battler, animationId, argument))
     {
         TcgBattlerVisual_Settle(side);
         return;
@@ -454,16 +475,26 @@ void TcgEnergy_PlayAttachAnimation(u8 side, u8 slot, u8 energyType)
         return;
     }
 
-    TcgEnergy_StartThemedAnimation(side, TcgEnergy_GetAnimation(energyType));
+    if (side == B_SIDE_OPPONENT)
+    {
+        // The AI turn must never depend on a long/foreign table animation.
+        // Use the short, self-contained stat sparkle for rival attachments.
+        TcgEnergy_StartThemedAnimation(side, B_ANIM_STATS_CHANGE,
+                                       STAT_ANIM_PLUS1 + STAT_SPEED);
+        return;
+    }
+
+    TcgEnergy_StartThemedAnimation(side, TcgEnergy_GetAnimation(energyType),
+                                   TcgEnergy_GetAnimationArgument(energyType));
 }
 
 void TcgEnergy_PlayGenerateAnimation(u8 side, u8 energyType)
 {
-    // Generation is announced from the Energy Zone, not from an attachment.
-    // Use a neutral charge sparkle so the type-themed attachment animation
-    // remains a distinct, later event.
+    // Generation is announced from the Energy Zone. Totem Flare is a real,
+    // self-contained general animation (StatsChange with no argument is a
+    // no-op), so the announcement always has visible feedback.
     (void)energyType;
-    TcgEnergy_StartThemedAnimation(side, B_ANIM_STATS_CHANGE);
+    TcgEnergy_StartThemedAnimation(side, B_ANIM_TOTEM_FLARE, 0);
 }
 
 void TcgBattlerVisual_SwitchTransition(u8 side)
@@ -571,6 +602,31 @@ static void Task_TcgSwitchTransition(u8 taskId)
     sTcgSwitchFrames = 0;
     sTcgSwitchTaskId = TASK_NONE;
     DestroyTask(taskId);
+}
+
+bool32 TcgAnim_ChangesBackground(u16 animId)
+{
+    switch (animId)
+    {
+    case B_ANIM_RAIN_CONTINUES:
+    case B_ANIM_SUN_CONTINUES:
+    case B_ANIM_SANDSTORM_CONTINUES:
+    case B_ANIM_HAIL_CONTINUES:
+    case B_ANIM_SNOW_CONTINUES:
+    case B_ANIM_FOG_CONTINUES:
+    case B_ANIM_RESTORE_BG:
+    case B_ANIM_TRICK_ROOM:
+    case B_ANIM_WONDER_ROOM:
+    case B_ANIM_MAGIC_ROOM:
+    case B_ANIM_SWAMP:
+    case B_ANIM_SEA_OF_FIRE:
+    case B_ANIM_RAINBOW:
+    case B_ANIM_ULTRA_BURST:
+    case B_ANIM_MAX_SET_WEATHER:
+        return TRUE;
+    default:
+        return FALSE;
+    }
 }
 
 void TcgBattlerVisual_Refresh(u8 side, u8 mode)

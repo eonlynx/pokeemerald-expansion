@@ -541,7 +541,7 @@ documented in `docs/tcg_overhaul.md` section 15.11 (G2.7).
   `preproc`/`scaninc` tools need global namespace privilege in this
   environment). Result: `EXIT 0`, `pokefirered.gba` = 33,554,432 bytes;
   EWRAM 93.65% (245,496 B / 256 KiB), IWRAM 87.23% (28,584 B / 32 KiB),
-  ROM 75.26% (25,251,648 B / 32 MiB). Only the standard linker RWX-segment
+  ROM 75.26% (25,252,160 B / 32 MiB). Only the standard linker RWX-segment
   warning remains.
 - Data validators for the same build: `audit_tcg_data.py` **PASS** (463 cards,
   394 moves, 624 Trainers/decks, map bijection true) and
@@ -659,6 +659,22 @@ documented in `docs/tcg_overhaul.md` section 15.11 (G2.7).
     Active change; use rival Potion and confirm the animation is on the rival
     side; apply an Item/Power/Energy to the Bench and confirm only the bench slot
     reacts.
+21. **H2 rival energy:** let the rival attach Energy; confirm the attachment
+    message appears, the turn continues and input returns. The H2 build must be
+    the elevated one (check the ROM timestamp).
+22. **H2 static prompts:** while the field selector is open, move the cursor
+    across Active/Bench and confirm `Where should {Card} go?` stays visible;
+    cancel with B and confirm the main menu shows `What will {PLAYER} do?`.
+23. **H2 opening prompt:** win the coin flip as the rival, let the rival play
+    its opening turn, then choose your opening Basic; the whole
+    `Choose a Basic PKMN to place in the Arena.` line must be white/readable.
+24. **H2 text/menus:** use Poké Receiver and confirm there is no dark flash
+    between the play message and the coin flip; open END TURN and confirm the
+    Yes/No box and cursor have normal colors; verify `{PLAYER} ended the turn!`
+    keeps the name fully visible; verify the main menu has no black frame bands.
+25. **H2 stat/generation animations:** trigger a stat up/down and confirm the
+    FireRed stat sparkle plays on the affected Pokémon; start a turn with
+    generated Energy and confirm a visible generation animation.
 13. Bench Powers: select a Benched card with `Helping Hand` and use
     `PLAY → Bench → POWER`; verify the Active status is cured and the Bench
     Power is consumed once per turn. Repeat with `Step In`.

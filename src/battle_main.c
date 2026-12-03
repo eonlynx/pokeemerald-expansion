@@ -3432,6 +3432,20 @@ static void DoBattleIntro(void)
 
         if (!(gBattleTypeFlags & BATTLE_TYPE_SAFARI) && !gTcgBattleState.activeMonPlaced)
         {
+            // Rival-first opening turns can leave a palette blend or animation
+            // active. Wait until the field is stable before printing the
+            // opening Basic prompt, then restore the textbox colors.
+            if ((gBattleTypeFlags & BATTLE_TYPE_TCG)
+             && !gTcgBattleState.firstTurnFirstPlayer
+             && (gPaletteFade.active || gAnimScriptActive))
+                break;
+
+            if (gBattleTypeFlags & BATTLE_TYPE_TCG)
+            {
+                LoadBattleTextboxAndBackground();
+                FillAroundBattleWindows();
+            }
+
             battler = GetBattlerAtPosition(B_POSITION_PLAYER_LEFT);
             PrepareStringBattle(STRINGID_TCG_CHOOSE_INITIAL, battler);
             gBattleStruct->eventState.battleIntro = BATTLE_INTRO_STATE_TCG_CHOOSE_ACTIVE;

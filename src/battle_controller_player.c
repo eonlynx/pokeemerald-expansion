@@ -95,6 +95,7 @@ static bool8 TcgPlayer_HasUsefulActions(enum BattlerId battler);
 static void TcgPlayer_ShowEndTurnConfirm(enum BattlerId battler);
 static void TcgPlayer_EndTurnConfirmInput(enum BattlerId battler);
 static void TcgPlayer_EndTurn(enum BattlerId battler);
+static void TcgPlayer_EndTurnWait(enum BattlerId battler);
 static void TcgPlayer_RebuildActionSubMenuAfterMessage(enum BattlerId battler);
 static void TcgPlayer_ShowFullScreenMessage(enum BattlerId battler, const u8 *text);
 static void TcgPlayer_FullScreenMessageWait(enum BattlerId battler);
@@ -222,6 +223,12 @@ void Tcg_PlayerBufferRunCommand(enum BattlerId battler)
     PlayerBufferRunCommand(battler);
 }
 
+void TcgPlayer_ResumeController(enum BattlerId battler)
+{
+    if (battler < gBattlersCount)
+        gBattlerControllerFuncs[battler] = PlayerBufferRunCommand;
+}
+
 static void CompleteOnBattlerSpritePosX_0(enum BattlerId battler)
 {
     if (gSprites[gBattlerSpriteIds[battler]].x2 == 0)
@@ -284,9 +291,17 @@ static bool32 TcgTableAnimationActive(enum BattlerId battler)
 
 static void TcgStartTableAnimationPair(enum BattlerId attacker, enum BattlerId target, u16 animationId)
 {
+    u16 argument = 0;
+
     if (target >= gBattlersCount)
         target = attacker;
-    TryHandleLaunchBattleTableAnimation(target, attacker, target, animationId, 0);
+
+    // StatsChange is a no-op with argument 0. Use the standard attack-up
+    // sparkle for generic Trainer/Power visuals that request it.
+    if (animationId == B_ANIM_STATS_CHANGE)
+        argument = STAT_ANIM_PLUS1 + STAT_ATK;
+
+    TryHandleLaunchBattleTableAnimation(target, attacker, target, animationId, argument);
 }
 
 static void TcgFlow_ReturnToMainMenu(enum BattlerId battler);
@@ -733,7 +748,11 @@ static void Task_TcgTrainerActivate(u8 taskId)
             ptr = StringCopy(ptr, info ? info->name : TCG_TEXT_A_CARD);
             *ptr++ = CHAR_EXCL_MARK;
             *ptr = EOS;
-            TcgUi_ShowMessageEx(B_WIN_MSG, line, 90);
+            gBattle_BG0_X = 0;
+            gBattle_BG0_Y = 0;
+            // Keep the play text visible through the animation instead of
+            // letting TcgUi clear the window before the coin/result message.
+            TcgMessage_Show(B_WIN_MSG, line);
             BattlePutTextOnWindow(COMPOUND_STRING(""), B_WIN_ACTION_PROMPT);
             data[0]++;
         }
@@ -754,12 +773,22 @@ static void Task_TcgTrainerActivate(u8 taskId)
     case 5:
         if (!TcgTableAnimationActive(0) || ++data[3] > 180)
         {
-            // Trainer animations must never leave a weather/terrain background,
-            // window palette or scrolled BG behind.
+            u16 animId = TcgTrainerRules_GetAnimation(cardId);
+
+            if (data[3] > 180)
+                TcgAnim_Reset();
             gBattle_BG0_X = 0;
             gBattle_BG0_Y = 0;
-            LoadBattleTextboxAndBackground();
-            FillAroundBattleWindows();
+            if (TcgAnim_ChangesBackground(animId))
+            {
+                // Weather/room effects replace the background; restore it only
+                // when the chosen animation actually changed it.
+                LoadBattleTextboxAndBackground();
+                FillAroundBattleWindows();
+            }
+            TcgBattlerVisual_Settle(B_SIDE_PLAYER);
+            TcgBattlerVisual_Settle(B_SIDE_OPPONENT);
+            TcgMessage_PrepareWindow(B_WIN_MSG);
             data[0] = 2;
         }
         break;
@@ -991,7 +1020,12 @@ static void Task_TcgPlayerPowerAnimation(u8 taskId)
         break;
     case 1:
         if (TcgTableAnimationActive(0))
-            return;
+        {
+            if (++data[5] < 180)
+                return;
+            TcgAnim_Reset();
+            data[5] = 0;
+        }
         // Restore the battle presentation after potentially decorative
         // general animations (weather/form/room variants included).
         gBattle_BG0_X = 0;
@@ -1400,13 +1434,24 @@ static void Tcg_SetTrainerSpriteInvisible(enum BattlerId battler, bool8 invisibl
         gSprites[spriteId].invisible = invisible;
 }
 
+static void TcgFieldSelection_ShowStaticPrompt(void)
+{
+    if (sTcgFieldPrompt[0] == EOS)
+        return;
+
+    // The field prompt lives in the left half of the bottom bar and must stay
+    // visible while the player moves the target cursor.
+    gBattle_BG0_X = 0;
+    gBattle_BG0_Y = DISPLAY_HEIGHT;
+    TcgMessage_PrepareWindow(B_WIN_ACTION_PROMPT);
+    BattlePutTextOnWindow(COMPOUND_STRING(""), B_WIN_ACTION_MENU);
+    BattlePutTextOnWindow(sTcgFieldPrompt, B_WIN_ACTION_PROMPT);
+}
+
 static void TcgFieldSelection_ShowMessage(u8 windowId, const u8 *text)
 {
-    // Direct prints during field selection must reset the BG0 scroll left by
-    // the action menu; otherwise the message box is off-screen. Queue through
-    // TcgUi so an error followed by the repeated prompt is read in order.
-    gBattle_BG0_X = 0;
-    gBattle_BG0_Y = 0;
+    // Full-screen error/informative notice. TcgUi saves the current BG0 scroll
+    // (the prompt row), moves to the message row and restores it afterwards.
     TcgUi_ShowMessageEx(windowId, text, 70);
 }
 
@@ -1422,16 +1467,11 @@ static void TcgFieldSelection_SetCardPrompt(u16 cardId, const u8 *prefix, const 
     *ptr = EOS;
 }
 
-static void TcgFieldSelection_RepeatPrompt(void)
-{
-    if (sTcgFieldPrompt[0] != EOS)
-        TcgFieldSelection_ShowMessage(B_WIN_MSG, sTcgFieldPrompt);
-}
-
 static void TcgFieldSelection_ShowErrorAndPrompt(const u8 *text)
 {
+    // The static prompt is already visible in B_WIN_ACTION_PROMPT; show the
+    // error in B_WIN_MSG and let TcgUi restore the prompt row on close.
     TcgFieldSelection_ShowMessage(B_WIN_MSG, text);
-    TcgFieldSelection_RepeatPrompt();
 }
 
 static void TcgFieldSelection_ShowEvolveError(u8 slot, u16 cardId)
@@ -1555,8 +1595,8 @@ bool8 TcgPlayer_StartFaintPromotionSelection(void)
     for (u32 i = 0; i < 4; i++)
         ActionSelectionDestroyCursorAt(i);
 
-    TcgFieldSelection_ShowMessage(B_WIN_MSG, TCG_TEXT_CHOOSE_NEW_ACTIVE);
-    BattlePutTextOnWindow(COMPOUND_STRING(""), B_WIN_ACTION_MENU);
+    StringCopy(sTcgFieldPrompt, TCG_TEXT_CHOOSE_NEW_ACTIVE);
+    TcgFieldSelection_ShowStaticPrompt();
     TcgFieldSelection_RefreshCursor(B_SIDE_PLAYER, slot);
     gBattlerControllerFuncs[battler] = Task_HandleFieldSelection;
 
@@ -1632,11 +1672,9 @@ static void TcgFieldSelection_StartPending(enum BattlerId battler)
     TcgBenchUi_HideSelection();
     for (i = 0; i < 4; i++)
         ActionSelectionDestroyCursorAt(i);
-    // Field selection prompts are full-screen; the right-hand action menu is
-    // not meaningful while a target is being chosen.
-    BattlePutTextOnWindow(COMPOUND_STRING(""), B_WIN_ACTION_MENU);
-    BattlePutTextOnWindow(COMPOUND_STRING(""), B_WIN_ACTION_PROMPT);
-    TcgFieldSelection_ShowMessage(B_WIN_MSG, sTcgFieldPrompt);
+    // Field selection prompts stay in the left bottom prompt window; the
+    // right-hand action menu is not meaningful while a target is chosen.
+    TcgFieldSelection_ShowStaticPrompt();
     TcgFieldSelection_RefreshCursor(targetSide, slot);
     gBattlerControllerFuncs[battler] = Task_HandleFieldSelection;
 }
@@ -1921,8 +1959,11 @@ static void Task_HandleFieldSelection(enum BattlerId battler)
             UpdateTcgBenchHealthboxes();
 
             // Let BattleScript_TcgFaintedMon own the switch-in presentation.
+            // The controller must be able to answer the getswitchedmondata /
+            // switchinanim commands emitted by that script; BattleControllerDummy
+            // would drop them and leave the battle waiting forever.
             TcgMessage_Reset();
-            gBattlerControllerFuncs[battler] = BattleControllerDummy;
+            gBattlerControllerFuncs[battler] = PlayerBufferRunCommand;
             TcgPromotion_ContinueFaint();
             return;
         }
@@ -2139,12 +2180,21 @@ static void TcgPlayer_EndTurn(enum BattlerId battler)
     ptr = StringCopy(ptr, COMPOUND_STRING(" ended\nthe turn!"));
     *ptr = EOS;
 
-    // The menu lives on scrolled BG0. Move to the message box before printing;
-    // TcgUi will restore this scroll afterwards.
+    // Keep the message on screen until it is fully read; only then release the
+    // engine action. This prevents the next battle print from overwriting the
+    // player-name line mid-print.
     gBattle_BG0_X = 0;
     gBattle_BG0_Y = 0;
-    TcgUi_ShowMessage(B_WIN_MSG, sTcgEndTurnMessage);
+    TcgUi_ShowMessageEx(B_WIN_MSG, sTcgEndTurnMessage, 70);
+    gBattlerControllerFuncs[battler] = TcgPlayer_EndTurnWait;
+}
 
+static void TcgPlayer_EndTurnWait(enum BattlerId battler)
+{
+    if (TcgMessage_IsBusy())
+        return;
+
+    TcgUi_ClearWindowWithBattleFill(B_WIN_MSG);
     BtlController_EmitTwoReturnValues(battler, B_COMM_TO_ENGINE,
                                       B_ACTION_NOTHING_FAINTED, 0);
     BtlController_Complete(battler);
@@ -2158,6 +2208,8 @@ static void TcgPlayer_ShowEndTurnConfirm(enum BattlerId battler)
 
     gBattle_BG0_X = 0;
     gBattle_BG0_Y = 0;
+    TcgMessage_PrepareWindow(B_WIN_YESNO);
+    TcgCursor_LoadPalette();
     TcgMessage_Show(B_WIN_MSG, TCG_TEXT_END_TURN_CONFIRM);
 
     HandleBattleWindow(YESNOBOX_X_Y, 0);
@@ -4692,6 +4744,10 @@ static void HandleChooseActionAfterDma3(enum BattlerId battler)
             gBattleStruct->aiDelayTimer = 0;
             gBattleStruct->aiDelayFrames = 0;
         }
+
+        if (sTcgMainActionMenu)
+            TcgPlayer_ShowMainPrompt(battler);
+
         gBattlerControllerFuncs[battler] = HandleInputChooseAction;
     }
 }
@@ -4790,7 +4846,6 @@ static void Task_TcgTurnStartMessage(u8 taskId)
             data[0] = 2;
             break;
         }
-        TcgUi_ShowMessageEx(B_WIN_MSG, line, 70);
         if (gBattleTurnCounter != 0 && gTcgBattleState.lastGeneratedEnergyType[B_SIDE_PLAYER] < NUM_ENERGY_TYPES)
         {
             PlaySE(SE_M_STAT_INCREASE);
@@ -4798,6 +4853,7 @@ static void Task_TcgTurnStartMessage(u8 taskId)
             TcgEnergy_PlayGenerateAnimation(B_SIDE_PLAYER,
                 gTcgBattleState.lastGeneratedEnergyType[B_SIDE_PLAYER]);
         }
+        TcgUi_ShowMessageEx(B_WIN_MSG, line, 70);
         BattlePutTextOnWindow(COMPOUND_STRING(""), B_WIN_ACTION_PROMPT);
         BattlePutTextOnWindow(COMPOUND_STRING(""), B_WIN_ACTION_MENU);
         data[0] = 1;
@@ -4852,8 +4908,9 @@ static void Task_TcgTurnStartMessage(u8 taskId)
 static void TcgPlayer_ShowMainPrompt(enum BattlerId battler)
 {
     enum BattlerId partner = GetBattlerAtPosition(B_POSITION_PLAYER_RIGHT);
-    u8 *ptr;
 
+    gBattle_BG0_X = 0;
+    gBattle_BG0_Y = DISPLAY_HEIGHT;
     TcgMessage_PrepareWindow(B_WIN_ACTION_PROMPT);
 
     if (B_SHOW_PARTNER_TARGET && gBattleTypeFlags & BATTLE_TYPE_INGAME_PARTNER && IsBattlerAlive(partner))
@@ -4893,13 +4950,10 @@ static void TcgPlayer_ShowMainPrompt(enum BattlerId battler)
         return;
     }
 
-    ptr = gDisplayedStringBattle;
-    ptr = StringCopy(ptr, TCG_TEXT_WHAT_WILL);
-    ptr = StringCopy(ptr, gSaveBlock2Ptr->playerName);
-    ptr = StringCopy(ptr, TCG_TEXT_DO);
-    *ptr = EOS;
-    BattleStringExpandPlaceholdersToDisplayedString(gDisplayedStringBattle);
-    BattlePutTextOnWindow(gDisplayedStringBattle, B_WIN_ACTION_PROMPT);
+    StringCopy(gStringVar4, TCG_TEXT_WHAT_WILL);
+    StringAppend(gStringVar4, gSaveBlock2Ptr->playerName);
+    StringAppend(gStringVar4, TCG_TEXT_DO);
+    BattlePutTextOnWindow(gStringVar4, B_WIN_ACTION_PROMPT);
 }
 
 static void TcgFlow_ReturnToMainMenu(enum BattlerId battler)

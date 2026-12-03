@@ -83,13 +83,16 @@ static void TcgMessage_RestorePalette(u8 windowId)
     {
     case B_WIN_MSG:
     case B_WIN_ACTION_PROMPT:
-        // The normal battle loader writes both textbox palettes (text + frame).
-        // Keep the full 32-color copy so a partially stale palette cannot make
-        // the first glyph use field/menu colors.
-        LoadPalette(gBattleTextboxPalette, BG_PLTT_ID(0), 2 * PLTT_SIZE_4BPP);
-        break;
     case B_WIN_ACTION_MENU:
-        LoadPalette(gBattleWindowTextPalette, BG_PLTT_ID(5), PLTT_SIZE_4BPP);
+    case B_WIN_YESNO:
+        // Palette 0 is the text; palette 1 is the user-selected window frame.
+        // Loading 32 colors over both would replace the frame palette and can
+        // leave black borders around menus and the Yes/No box.
+        LoadPalette(gBattleTextboxPalette, BG_PLTT_ID(0), PLTT_SIZE_4BPP);
+        LoadPalette(GetWindowFrameTilesPal(gSaveBlock2Ptr->optionsWindowFrameType)->pal,
+                    BG_PLTT_ID(1), PLTT_SIZE_4BPP);
+        if (windowId == B_WIN_ACTION_MENU || windowId == B_WIN_YESNO)
+            LoadPalette(gBattleWindowTextPalette, BG_PLTT_ID(5), PLTT_SIZE_4BPP);
         break;
     default:
         break;

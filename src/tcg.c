@@ -1643,6 +1643,11 @@ bool8 TcgPromotion_ContinueFaint(void)
             // not yet occupying party slot 0 so getswitchedmondata accepts the
             // promotion without swapping the Bench again.
             gBattlerPartyIndexes[battler] = PARTY_SIZE;
+            // The faint script emits getswitchedmondata/switchinanim commands.
+            // Make sure the player controller owns them even when the selector
+            // was opened outside the normal faint poll.
+            if (GetBattlerSide(battler) == B_SIDE_PLAYER)
+                TcgPlayer_ResumeController(battler);
             BattleScriptExecute(BattleScript_TcgFaintedMon);
             return TRUE;
         }

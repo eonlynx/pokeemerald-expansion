@@ -9,6 +9,7 @@
 #include "battle_ai_util.h"
 #include "item.h"
 #include "move.h"
+#include "tcg_visual.h"
 
 // Stat change
 static enum StatChangeResult CanDecreaseStat(struct BattleCalcValues *cv, struct StatChange *st);
@@ -531,6 +532,16 @@ static void TryPlayStatChangeAnimation(struct BattleCalcValues *cv, struct StatC
 
         if (numPositiveStats > 1)
             statAnimId = isStatChangeByTwo ? STAT_ANIM_MULTIPLE_PLUS2 : STAT_ANIM_MULTIPLE_PLUS1;
+    }
+
+    if (gBattleTypeFlags & BATTLE_TYPE_TCG)
+    {
+        // TCG controllers are often BattleControllerDummy during task-driven
+        // effects, so a controller animation command can be dropped. Route
+        // the exact FireRed stat sparkle through the TCG animation owner.
+        TcgAnim_RequestPairWithArg(cv->battlerDef, cv->battlerDef,
+                                   B_ANIM_STATS_CHANGE, statAnimId);
+        return;
     }
 
     BtlController_EmitBattleAnimation(cv->battlerDef, B_COMM_TO_CONTROLLER, B_ANIM_STATS_CHANGE, statAnimId);

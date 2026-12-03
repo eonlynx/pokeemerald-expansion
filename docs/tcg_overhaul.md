@@ -3018,10 +3018,119 @@ in the G2 areas.
 - The single authorized build was run only at this gate:
   `make firered -j12` -> **EXIT 0**, `pokefirered.gba` = 33,554,432 bytes.
   EWRAM 93.65% (245,496 B / 256 KiB), IWRAM 87.23% (28,584 B / 32 KiB),
-  ROM 75.26% (25,251,648 B / 32 MiB). Only the standard linker
+  ROM 75.26% (25,252,160 B / 32 MiB). Only the standard linker
   RWX-segment warning remains.
 - Final language/privacy sweep: no Spanish prose remains in repository `.md`
   files, no real username or absolute local user path remains in project text
   files, and generic `<user>` install-doc placeholders are unchanged.
 - Manual verification is delegated to the mGBA smoke checklist in
   `docs/tcg.md` section 10 (items 13-20 cover the G2 changes).
+
+---
+
+## 16. H2 runtime audit (2026-12-04): G2 line review and regression fixes
+
+### 16.1 Why G2 appeared ineffective
+
+The tree delivered for the first mGBA pass (`d7b1095d30`) was not the ROM that
+had been built successfully. The non-elevated `make firered -j12` invocation
+failed inside MSYS2:
+
+`preproc.exe: fatal error - NtCreateDirectoryObject(...): 0xC0000022`
+
+The build log/ROM still belonged to F4 (21:20), so the G2 sources were never in
+the tested `.gba`. H2 rebuilds from an elevated shell and verifies the ROM
+timestamp. This is a build-process root cause, not a code fix, and is recorded
+here so it is not mistaken for a G2 regression.
+
+The line review also found real source defects that would have survived a
+correct build. They are listed below with the exact call-chain failure.
+
+### 16.2 G2 commit line review
+
+| G2 area | Runtime finding | H2 correction |
+|:--|:--|:--|
+| G2.1 Bill / opponent continuation | `Task_TcgOpponentTurn`, `Task_OpponentTrainerCard` and `Task_TcgOpponentFieldAction` could wait forever on `TcgMessage_IsBusy()`; the field-action task waited at its top before any state transition | Per-task 300-frame message timeouts with `TcgMessage_Reset()`, plus a 900-frame `TcgTurn_IsBusy` escape in `OpponentHandleChooseAction` |
+| G2.1 KO promotion | After A, the selector set `gBattlerControllerFuncs = BattleControllerDummy` and then executed `BattleScript_TcgFaintedMon`. The script's `getswitchedmondata`/`switchinanim` commands were addressed to a dummy controller and never completed | `TcgPromotion_ContinueFaint()` now re-installs the player buffer runner before executing the faint script; the selector also installs it explicitly |
+| G2.2 palette | Loading 32 colors over BG palettes 0/1 replaced the user's menu frame palette (palette 1), producing black borders around menus/Yes-No. The opening `"Choose a Basic {PKMN}"` was expanded by `PrepareStringBattle`, where `{PKMN}` is not a valid runtime placeholder; the printer stopped after `C` | Load 16 text colors + the real frame palette at palette 1; action menu/Yes-No also load palette 5. The intro string uses literal `PKMN` |
+| G2.3 main prompt | The prompt was printed during a DMA/TcgUi transition and only once; later `HandleChooseActionAfterDma3` did not redraw it | `TcgPlayer_ShowMainPrompt()` sets `BG0_Y = DISPLAY_HEIGHT`, restores the prompt palette and is called again after DMA |
+| G2.3 field prompts | `Where should {Card} go?` was sent through `TcgUi_ShowMessage()` to `B_WIN_MSG`, which auto-closes after its delay | Field prompts are static prints in `B_WIN_ACTION_PROMPT`; errors use `B_WIN_MSG` and TcgUi restores the prompt row |
+| G2.3 end turn | The end-turn message was queued but the engine action was emitted immediately, so the next battle print could overwrite the name line | `TcgPlayer_EndTurnWait()` holds the engine action until the message queue drains |
+| G2.5 energy generation | `TcgEnergy_PlayGenerateAnimation()` used `B_ANIM_STATS_CHANGE` with argument 0; `AnimTask_StatsChange` treats that as invalid and destroys itself, so nothing was visible | Generation now uses `B_ANIM_TOTEM_FLARE`, a self-contained general animation |
+| G2.5/G2.7 Trainer/Power stat animations | `TcgStartTableAnimationPair()` also passed argument 0 to `B_ANIM_STATS_CHANGE`; those effects were silent | Generic StatsChange calls default to a valid attack-up argument; actual stat changes request the exact `STAT_ANIM_*` argument |
+| G2.6 coin flips | `TcgCoinFlip()` itself was correct, but the surrounding message queue could still be affected by the missing timeouts | Coin messages remain queued through `TcgCoinFlip()`; opponent waits now time out deterministically |
+| G2.7 animation routing | Trainer/energy animations used target-sensitive or invalid general animations (`B_ANIM_SNATCH_MOVE` for Darkness, StatsChange with 0); rival attachment could leave a stuck animation | Darkness uses the safe smoke puff; rival Energy attachment uses a short StatsChange sparkle with a valid argument; the animation queue clears a lost owner after its watchdog |
+
+### 16.3 H2 corrections in detail
+
+**Opponent turn determinism.** `Task_TcgOpponentTurn`,
+`Task_OpponentTrainerCard` and `Task_TcgOpponentFieldAction` now have explicit
+message-wait counters. If the message owner is lost, the task clears the queue
+and continues to the next action instead of returning forever. The AI action
+watchdog remains 24 actions, and `OpponentHandleChooseAction` has an additional
+900-frame busy escape that clears the message/animation owners, releases
+`TcgTurn`, and completes the controller.
+
+**Promotion.** The manual promotion selector now installs
+`PlayerBufferRunCommand` before `TcgPromotion_ContinueFaint()`. The latter also
+re-installs it for player-side promotions. The faint script can therefore answer
+`getswitchedmondata` and `switchinanim`, rebuild the sprite and finish the
+switch.
+
+**Prompt ownership.** `TcgPlayer_ShowMainPrompt()` is the only writer of
+`What will {PLAYER} do?`; it sets the menu-row scroll and is called after the
+menu is built and after the DMA transition. Field selection prompts are static
+`B_WIN_ACTION_PROMPT` text. Error notices use `B_WIN_MSG`; no TcgUi timer can
+remove the field prompt.
+
+**End-turn message.** `TcgPlayer_EndTurn()` now displays the message and hands
+control to `TcgPlayer_EndTurnWait()`; the engine action is emitted only after
+the queue has fully drained. No opponent/system print can interrupt the
+`"Red ended the turn!"` line.
+
+**Opening prompt palette.** `BATTLE_INTRO_STATE_PRINT_PLAYER_SEND_OUT_TEXT`
+waits for palette fade and animation idle before preparing
+`STRINGID_TCG_CHOOSE_INITIAL`, then reloads the textbox/background. The intro
+string uses a literal `PKMN`, avoiding the invalid `{PKMN}` runtime expansion
+that stopped the printer after the first character.
+
+**Trainer flash.** The play message is a direct persistent print instead of a
+TcgUi queue entry. Trainer background restore is now conditional on
+`TcgAnim_ChangesBackground()`. Poké Receiver was moved from `MAGIC_ROOM` to the
+safe `HELD_ITEM_EFFECT`, so the play message remains visible until the coin
+message replaces it without a dark background flash.
+
+**Yes/No palette.** `TcgMessage_PrepareWindow(B_WIN_YESNO)` loads the text,
+user frame (palette 1) and window text palette (5); `TcgCursor_LoadPalette()`
+is called before drawing the Yes/No cursor. The border and fill no longer use
+black/uninitialised palettes.
+
+**Generation and stats.** `TcgAnim_RequestPairWithArg()` carries the animation
+argument. Generation uses Totem Flare. Stat changes from attacks, Trainers and
+Powers route the exact FireRed `B_ANIM_STATS_CHANGE` argument
+(`STAT_ANIM_PLUS/MINUS`, stat id and multiple-stat color) to the affected
+battler through the TCG animation owner instead of a controller command that a
+`BattleControllerDummy` would drop.
+
+**Black menu borders.** The 32-color palette load was reverted to the correct
+split: 16 text colors at palette 0 and the user frame palette at palette 1;
+palette 5 is loaded for the action menu and Yes/No text. This also preserves
+the TCG cursor palette at 6.
+
+### 16.4 H2 verification
+
+- `-fsyntax-only` PASS for all touched TCG/battle files.
+- `git diff --check` PASS.
+- Validators remain PASS (`audit_tcg_data.py`, `validate_all_decks.py`).
+- Final elevated `make firered -j12` and memory figures are recorded in the
+  G2.8/H2 closure below.
+
+### 16.5 H2 build closure
+
+- Elevated `make firered -j12`: **EXIT 0**.
+- `pokefirered.gba` = 33,554,432 bytes; ROM timestamp verified after the build.
+- EWRAM 93.65% (245,496 B / 256 KiB), IWRAM 87.23% (28,584 B / 32 KiB),
+  ROM 75.26% (25,252,160 B / 32 MiB).
+- Only the standard linker RWX warning remains.
+- The test ROM must be the repository-root `pokefirered.gba` built after this
+  H2 commit; the stale F4 ROM from 21:20 must not be used.

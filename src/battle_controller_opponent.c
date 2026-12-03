@@ -57,6 +57,7 @@ void Tcg_PlayerBufferRunCommand(enum BattlerId battler);
 
 #define TCG_OPPONENT_MAX_ACTIONS 24
 static EWRAM_DATA u8 sTcgOpponentActionCount;
+static EWRAM_DATA u16 sTcgOpponentBusyFrames;
 
 // See battle_controller_player.c: TCG cosmetic animations must not complete a
 // pending CHOOSEACTION controller command. These helpers keep the animation in
@@ -72,9 +73,15 @@ static bool32 TcgTableAnimationActive(enum BattlerId battler)
 
 static void TcgStartTableAnimationPair(enum BattlerId attacker, enum BattlerId target, u16 animationId)
 {
+    u16 argument = 0;
+
     if (target >= gBattlersCount)
         target = attacker;
-    TryHandleLaunchBattleTableAnimation(target, attacker, target, animationId, 0);
+
+    if (animationId == B_ANIM_STATS_CHANGE)
+        argument = STAT_ANIM_PLUS1 + STAT_ATK;
+
+    TryHandleLaunchBattleTableAnimation(target, attacker, target, animationId, argument);
 }
 
 static u8 Tcg_TrainerAnimationTarget(u16 cardId, enum BattlerId user, u8 exactSlot)
@@ -487,7 +494,13 @@ static void TcgOpponent_FinishOpeningTurn(enum BattlerId battler)
     if (!gTcgBattleState.activeMonPlaced)
     {
         // Return to the opening hand phase; the player still has to choose an
-        // Active before the normal battle loop can start.
+        // Active before the normal battle loop can start. Restore the textbox
+        // and BG palettes after the rival's opening animation/messages.
+        gBattle_BG0_X = 0;
+        gBattle_BG0_Y = 0;
+        LoadBattleTextboxAndBackground();
+        FillAroundBattleWindows();
+        TcgMessage_PrepareWindow(B_WIN_MSG);
         gTcgBattleState.phase = TCG_PHASE_INTRO;
         UpdateTcgBenchHealthboxes();
     }
@@ -528,6 +541,7 @@ void TcgOpponent_StartOpeningTurn(enum BattlerId battler)
 
     gTasks[task].data[0] = battler;
     gTasks[task].data[1] = 0;
+    gTasks[task].data[7] = 0;
 }
 
 bool32 TcgOpponent_OpeningTurnDone(void)
@@ -984,7 +998,9 @@ static void Task_OpponentTrainerCard(u8 taskId)
     case 0:
         {
             Tcg_BuildOpponentPlayMessage(cardId, line);
-            TcgUi_ShowMessageEx(B_WIN_MSG, line, 90);
+            gBattle_BG0_X = 0;
+            gBattle_BG0_Y = 0;
+            TcgMessage_Show(B_WIN_MSG, line);
             BattlePutTextOnWindow(COMPOUND_STRING(""), B_WIN_ACTION_PROMPT);
             BattlePutTextOnWindow(COMPOUND_STRING(""), B_WIN_ACTION_MENU);
             data[0]++;
@@ -992,7 +1008,18 @@ static void Task_OpponentTrainerCard(u8 taskId)
         break;
     case 1:
         if (TcgMessage_IsBusy())
-            return;
+        {
+            if (++data[6] > 300)
+            {
+                TcgMessage_Reset();
+                data[6] = 0;
+            }
+            else
+            {
+                return;
+            }
+        }
+        data[6] = 0;
         {
             u8 animTarget = Tcg_TrainerAnimationTarget(cardId, B_BATTLER_1, 0xFF);
 
@@ -1020,10 +1047,20 @@ static void Task_OpponentTrainerCard(u8 taskId)
     case 5:
         if (!TcgTableAnimationActive(0) || ++data[4] > 180)
         {
+            u16 animId = TcgTrainerRules_GetAnimation(cardId);
+
+            if (data[4] > 180)
+                TcgAnim_Reset();
             gBattle_BG0_X = 0;
             gBattle_BG0_Y = 0;
-            LoadBattleTextboxAndBackground();
-            FillAroundBattleWindows();
+            if (TcgAnim_ChangesBackground(animId))
+            {
+                LoadBattleTextboxAndBackground();
+                FillAroundBattleWindows();
+            }
+            TcgBattlerVisual_Settle(B_SIDE_PLAYER);
+            TcgBattlerVisual_Settle(B_SIDE_OPPONENT);
+            TcgMessage_PrepareWindow(B_WIN_MSG);
             gBattlerControllerFuncs[0] = Tcg_PlayerBufferRunCommand;
             data[0] = 2;
         }
@@ -1067,7 +1104,18 @@ static void Task_OpponentTrainerCard(u8 taskId)
         break;
     case 3:
         if (TcgMessage_IsBusy())
-            return;
+        {
+            if (++data[6] > 300)
+            {
+                TcgMessage_Reset();
+                data[6] = 0;
+            }
+            else
+            {
+                return;
+            }
+        }
+        data[6] = 0;
         if (gBattleOutcome != 0)
         {
             if (gTcgBattleState.opponentOpeningTurnActive)
@@ -1587,9 +1635,21 @@ static void Task_TcgOpponentFieldAction(u8 taskId)
 
     // Let any previous queued message (for example a Trainer result) finish
     // before executing and printing this field action; otherwise the field
-    // message is immediately overwritten by the older queue entry.
+    // message is immediately overwritten by the older queue entry. The timeout
+    // is a last-resort escape if a printer/task ever loses its owner.
     if (TcgMessage_IsBusy())
-        return;
+    {
+        if (++data[6] > 300)
+        {
+            TcgMessage_Reset();
+            data[6] = 0;
+        }
+        else
+        {
+            return;
+        }
+    }
+    data[6] = 0;
 
     switch (data[0])
     {
@@ -1708,7 +1768,12 @@ static void Task_TcgOpponentFieldAction(u8 taskId)
         break;
     case 6:
         if (TcgTableAnimationActive(0))
-            return;
+        {
+            if (++data[7] < 180)
+                return;
+            TcgAnim_Reset();
+            data[7] = 0;
+        }
         gBattle_BG0_X = 0;
         gBattle_BG0_Y = 0;
         LoadBattleTextboxAndBackground();
@@ -1810,6 +1875,8 @@ static bool8 TcgOpponent_ScheduleFieldAction(enum BattlerId battler, u8 action, 
     gTasks[task].data[2] = battler;
     gTasks[task].data[3] = cardId;
     gTasks[task].data[4] = slot;
+    gTasks[task].data[6] = 0;
+    gTasks[task].data[7] = 0;
     return TRUE;
 }
 
@@ -1886,6 +1953,7 @@ static void TcgOpponent_ContinueTurn(enum BattlerId battler)
             gTasks[task].data[1] = 0;
             gTasks[task].data[2] = battler;
             gTasks[task].data[3] = cardId;
+            gTasks[task].data[6] = 0;
             return;
         }
     }
@@ -1922,7 +1990,18 @@ static void Task_TcgOpponentTurn(u8 taskId)
     {
     case 0:
         if (TcgMessage_IsBusy())
-            return;
+        {
+            if (++data[7] > 300)
+            {
+                TcgMessage_Reset();
+                data[7] = 0;
+            }
+            else
+            {
+                return;
+            }
+        }
+        data[7] = 0;
         if (!gTcgBattleState.opponentActiveRevealed)
         {
             TcgOpponent_BeginActiveReveal(battler);
@@ -1947,7 +2026,18 @@ static void Task_TcgOpponentTurn(u8 taskId)
         break;
     case 1:
         if (TcgMessage_IsBusy())
-            return;
+        {
+            if (++data[7] > 300)
+            {
+                TcgMessage_Reset();
+                data[7] = 0;
+            }
+            else
+            {
+                return;
+            }
+        }
+        data[7] = 0;
         TcgOpponent_ContinueTurn(battler);
         DestroyTask(taskId);
         break;
@@ -1966,9 +2056,23 @@ static void OpponentHandleChooseAction(enum BattlerId battler)
 
     if (TcgTurn_IsBusy())
     {
+        if (++sTcgOpponentBusyFrames > 900)
+        {
+            // Last-resort escape: a lost animation/message owner must never
+            // leave the duel permanently busy.
+            sTcgOpponentBusyFrames = 0;
+            TcgMessage_Reset();
+            TcgAnim_Reset();
+            TcgTurn_SetBusy(FALSE);
+            BtlController_EmitTwoReturnValues(battler, B_COMM_TO_ENGINE,
+                                              B_ACTION_NOTHING_FAINTED, 0);
+            BtlController_Complete(battler);
+            return;
+        }
         gBattlerControllerFuncs[battler] = OpponentHandleChooseAction;
         return;
     }
+    sTcgOpponentBusyFrames = 0;
 
     TcgTurn_SetBusy(TRUE);
     sTcgOpponentActionCount = 0;
@@ -1984,6 +2088,7 @@ static void OpponentHandleChooseAction(enum BattlerId battler)
     }
     gTasks[task].data[0] = battler;
     gTasks[task].data[1] = 0;
+    gTasks[task].data[7] = 0;
 }
 
 static void OpponentHandleChooseMove(enum BattlerId battler)

@@ -327,6 +327,7 @@ bool8 TcgPromotion_ContinueFaint(void);
 bool8 TcgPlayer_StartFaintPromotionSelection(void);
 void TcgApplyPendingSwitchDamage(void);
 bool8 TcgForceSwitchSide(u8 side, u8 benchSlot);
+void TcgPlayer_ResumeController(enum BattlerId battler);
 void TcgOpponent_StartOpeningTurn(enum BattlerId battler);
 bool32 TcgOpponent_OpeningTurnDone(void);
 bool8 TcgReturnSlotToHand(u8 side, u8 slot);

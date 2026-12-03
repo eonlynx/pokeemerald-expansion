@@ -529,6 +529,13 @@ bool8 TryHandleLaunchBattleTableAnimation(u8 activeBattler, u8 atkBattler, u8 de
     gBattleSpritesDataPtr->animationData->animArg = argument;
     LaunchBattleAnimation(ANIM_TYPE_GENERAL, tableId);
     taskId = CreateTask(Task_ClearBitWhenBattleTableAnimDone, 10);
+    if (taskId >= NUM_TASKS || !gTasks[taskId].isActive)
+    {
+        // No task slot to advance/end the script: fail open instead of
+        // leaving gAnimScriptActive stuck forever.
+        gAnimScriptActive = FALSE;
+        return TRUE;
+    }
     gTasks[taskId].tBattlerId = activeBattler;
     gBattleSpritesDataPtr->healthBoxesData[gTasks[taskId].tBattlerId].animFromTableActive = 1;
 
