@@ -386,6 +386,12 @@ void TcgBenchUi_GetSlotLayout(u8 side, u8 slot, s16 boxX, s16 boxY, struct TcgBe
     s16 originX = boxX + BENCH_SLOT_ORIGIN_OFFSET_X + (slot - 1) * BENCH_SLOT_WIDTH;
     s16 originY = boxY + BENCH_SLOT_ORIGIN_OFFSET_Y;
 
+    // Wild battles replace the rival's three bench slots with two shortcut
+    // icons (Berry Pouch and Escape Rope). Shift the two virtual slots right
+    // so they are centred in the three-slot frame.
+    if (Tcg_IsWildBattle() && side == B_SIDE_OPPONENT && slot >= 1 && slot <= 2)
+        originX += 15;
+
     layout->originX = originX;
     layout->originY = originY;
     layout->iconX = originX + BENCH_ICON_OFFSET_X;

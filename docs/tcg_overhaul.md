@@ -4960,3 +4960,211 @@ visual.
   warning remains.
 - ROM SHA-256: `DEF5076DD1D29D2B859FFFC2A8DEAA6DD5BE903130E165F6F0BC0CF48CAD0B46`.
 - No move animation, animation table or animation script was changed.
+
+---
+
+## 30. H3.22: UI recovery, wild battles, PC boxes and Trainer mapping
+
+H3.22 addresses the issues found during the first post-H3.21 mGBA pass. The
+changes are limited to UI recovery, wild-battle flow, storage navigation,
+Pokémon Center healing and the Trainer-card item mapping; the duel rules fixed
+in H3.21 remain unchanged.
+
+### 30.1 Healthbox recovery after Trainer Items
+
+Opening the Bag, PC or hand tears the battle screen down with
+`CloseMainBattleScreen()`. The return path rebuilt the battler sprites and
+healthbox attributes but never called `SetHealthboxSpriteVisible()`. The
+Active healthbox therefore stayed hidden after Potion or any other Trainer
+Item, and `UpdateTcgBenchHealthboxes()` also kept the Bench hidden because its
+visibility is gated on the Active box.
+
+Both field-refresh paths now restore visibility explicitly:
+
+- `TcgPlayer_RefreshFieldGraphics()` calls
+  `SetHealthboxSpriteVisible()` for every living battler whose side is already
+  revealed. The opponent is skipped while the player-first trainer intro has
+  not sent it out, so the H3.18 reveal timing is preserved.
+- `TcgOpponent_RefreshField()` performs the same restore after AI Trainer/Power
+  effects.
+- `TcgFlow_ReturnToMainMenu()` repeats the restore on every menu, target and
+  cancel path before rebuilding the action menu.
+- `UpdateTcgBenchHealthboxes()` then sees a visible Active box and restores the
+  Bench frame, icons and HP labels.
+
+The fix covers every Item/Trainer/Power path that uses the shared refresh
+functions, not only Potion.
+
+### 30.2 Prize targets rechecked
+
+The prize targets are:
+
+- **Trainer:** player `N` (the number of Pokémon on that trainer's vanilla
+  team); opponent `min(3, N)`.
+- **Wild:** player 1 (KO the wild Pokémon); opponent 3.
+- **Bench Out:** a side with no living Pokémon loses immediately; a
+  simultaneous double Bench Out is a draw, and Bench Out still takes priority
+  over prize completion in the same faint pass.
+
+The wild path was already correct. The trainer opponent target was changed
+from `max(3, N)` to `min(3, N)` in `InitTcgBattleState()` so it matches the
+intended rule.
+
+### 30.3 Wild controls and rival-bench shortcuts
+
+The custom wild `L` (Bag) and `R` (Run) shortcuts in
+`HandleInputChooseAction()` were removed, restoring the vanilla button
+behavior.
+
+Wild battles now render two selectable shortcut icons in the **rival bench**
+area, which is otherwise empty because a wild Pokémon has no bench:
+
+- slot 1: Berry Pouch (`ITEM_BERRY_POUCH`), opens the Bag on
+  `POCKET_POKE_BALLS`;
+- slot 2: Escape Rope (`ITEM_ESCAPE_ROPE`), emits `B_ACTION_RUN`.
+
+The two virtual slots are shifted right by 15 pixels in
+`TcgBenchUi_GetSlotLayout()` so they are centred within the three-slot rival
+bench frame. Navigation follows the existing bench rules: select the rival
+Active, press Left to enter the shortcut row, Left/Right to move between the
+two icons, A to use the selected shortcut, and Right from slot 2 to return to
+the rival Active. `TcgPlayer_UseWildShortcut()` performs the same bag/run handoff as the
+old shortcuts but from the field selector, without opening the menu again.
+`UpdateTcgBenchHealthboxes()` owns creation, positioning and teardown of the
+two item-icon sprites.
+
+### 30.4 Wild encounter confirmation
+
+A new intro state runs only for TCG wild battles, after
+`You encountered a wild <POKÉMON>!`:
+
+- `BATTLE_INTRO_STATE_TCG_WILD_CONFIRM` builds
+  `Do you want to battle wild <name>?` and shows the normal Yes/No box.
+- `BATTLE_INTRO_STATE_WAIT_FOR_TCG_WILD_CONFIRM` handles D-Pad/A/B.
+- **Yes** continues with the normal TCG draw/placement intro.
+- **No** sets `B_OUTCOME_RAN` and hands control to the normal
+  `HandleEndTurn_RanFromBattle()` path, which prints `You got away safely!`
+  and exits the battle. No card, hand, deck or turn state is spent.
+
+### 30.5 Independent PC box indices
+
+`TcgBattleState` now stores `pcDefaultBox` and `pcCustomBox`. Entering the
+Default Decks view restores the Default box, entering Custom Decks restores the
+Custom box, and `CB2_ExitPokeStorage()` writes the current storage box back to
+the matching field. Changing boxes in one section no longer moves the other
+section's cursor.
+
+### 30.6 Nurse Joy and the six Poké Balls
+
+The TCG mode has no conventional RPG party in the player slots, so
+`CalculatePlayerPartyCount()` can return zero. `FldEff_PokecenterHeal()` passed
+that zero to the Poké Ball placement animation, which overran the six-entry
+coordinate table and failed. A zero count is now treated as six balls for the
+machine animation, and the Hall of Fame machine uses the same guard. The
+actual party/deck data is not modified by the animation.
+
+### 30.7 Trainer-card item mapping
+
+The field items `Repel`, `Super Repel`, `Max Repel` and `Escape Rope` are
+restored to their vanilla names, descriptions, pockets, icons and field-use
+functions. The four Trainer cards that occupied their IDs were remapped to
+unique, non-field, non-key items:
+
+| Trainer card | Old item | New item |
+|:--|:--|:--|
+| Switch | `ITEM_ESCAPE_ROPE` | `ITEM_EJECT_BUTTON` |
+| Gust of Wind | `ITEM_EJECT_BUTTON` | `ITEM_FLOAT_STONE` |
+| Energy Removal | `ITEM_REPEL` | `ITEM_ENERGY_ROOT` |
+| Super Energy Removal | `ITEM_SUPER_REPEL` | `ITEM_ENERGY_POWDER` |
+
+Energy Root and Energy Powder are not field-use items. They are ordinary
+healing items sold in the Lavaridge herb shop and exchanged for Berry Powder in
+Cerulean City and Slateport City. Those IDs are reused deliberately: the bag's
+existing item-to-card conversion turns those counters into card vendors, while
+the Repel family and Escape Rope remain fully vanilla.
+
+The previous Professor Oak/Pokémon Trader name swap was fixed by swapping
+their item assignments. Challenge!, Sleep!, Pokémon Breeder, The Boss's Way and
+Nightly Garbage Run now have item entries whose names and descriptions match
+their cards. Every one of the 48 Trainer cards keeps a unique item ID and a
+unique icon; none uses a Poké Ball, FRLG key-item pocket or an overworld field
+item. All TCG item entries are `ITEM_USE_BAG_MENU` with
+`ItemUseOutOfBattle_CannotUse`, so they cannot accidentally run a vanilla field
+effect.
+
+The complete mapping is:
+
+| Card ID | Card | Item ID | Icon |
+|:--|:--|:--|:--|
+| 382 | Super Potion | `ITEM_SUPER_POTION` | `gItemIcon_LargePotion` |
+| 383 | Imakuni? | `ITEM_FOCUS_BAND` | `gItemIcon_FocusBand` |
+| 384 | Energy Removal | `ITEM_ENERGY_ROOT` | `gItemIcon_EnergyRoot` |
+| 385 | Professor Oak | `ITEM_LINKING_CORD` | `gItemIcon_LinkingCord` |
+| 386 | Fossil Excavation | `ITEM_CLAW_FOSSIL` | `gItemIcon_ClawFossil` |
+| 387 | Potion | `ITEM_POTION` | `gItemIcon_Potion` |
+| 388 | Gambler | `ITEM_LUCKY_EGG` | `gItemIcon_LuckyEgg` |
+| 389 | Revive | `ITEM_REVIVE` | `gItemIcon_Revive` |
+| 390 | Max Revive | `ITEM_MAX_REVIVE` | `gItemIcon_MaxRevive` |
+| 391 | Super Scoop Up | `ITEM_AIR_BALLOON` | `gItemIcon_AirBalloon` |
+| 392 | Devolution Spray | `ITEM_EVERSTONE` | `gItemIcon_Everstone` |
+| 393 | Item Finder | `ITEM_SCOPE_LENS` | `gItemIcon_ScopeLens` |
+| 394 | Challenge! | `ITEM_BLACK_BELT` | `gItemIcon_BlackBelt` |
+| 395 | Super Energy Rem. | `ITEM_ENERGY_POWDER` | `gItemIcon_Powder` |
+| 396 | Moon Stone | `ITEM_MOON_STONE` | `gItemIcon_MoonStone` |
+| 397 | Defender | `ITEM_X_DEFENSE` | `gItemIcon_Protector` |
+| 398 | Gust of Wind | `ITEM_FLOAT_STONE` | `gItemIcon_FloatStone` |
+| 400 | Full Heal | `ITEM_FULL_HEAL` | `gItemIcon_FullHeal` |
+| 401 | Imposter Revenge | `ITEM_SMOKE_BALL` | `gItemIcon_SmokeBall` |
+| 402 | Imposter Prof Oak | `ITEM_ODD_INCENSE` | `gItemIcon_OddIncense` |
+| 403 | Sleep! | `ITEM_AWAKENING` | `gItemIcon_StatusHeal` |
+| 404 | Computer Error | `ITEM_RED_CARD` | `gItemIcon_RedCard` |
+| 405 | Computer Search | `ITEM_UPGRADE` | `gItemIcon_Upgrade` |
+| 406 | Digger | `ITEM_SOFT_SAND` | `gItemIcon_Sand` |
+| 408 | Mr. Fuji | `ITEM_SACRED_ASH` | `gItemIcon_DittoPowder` |
+| 409 | PlusPower | `ITEM_X_ATTACK` | `gItemIcon_BattleStatItem` |
+| 410 | Switch | `ITEM_EJECT_BUTTON` | `gItemIcon_EjectButton` |
+| 411 | Scoop Up | `ITEM_EJECT_PACK` | `gItemIcon_EjectPack` |
+| 412 | Pokémon Trader | `ITEM_CLEANSE_TAG` | `gItemIcon_CleanseTag` |
+| 413 | Pokémon Retransfer | `ITEM_METAL_COAT` | `gItemIcon_MetalCoat` |
+| 414 | Pokédex | `ITEM_DEEP_SEA_TOOTH` | `gItemIcon_DeepSeaTooth` |
+| 415 | Pokémon Center | `ITEM_FULL_RESTORE` | `gItemIcon_MoomooMilk` |
+| 416 | Pokémon Breeder | `ITEM_RARE_CANDY` | `gItemIcon_RareCandy` |
+| 417 | Pokémon Flute | `ITEM_BLUE_FLUTE` | `gItemIcon_Flute` |
+| 418 | The Boss's Way | `ITEM_DARK_MEMORY` | `gItemIcon_DarkMemory` |
+| 419 | Goop Gas Attack | `ITEM_TOXIC_ORB` | `gItemIcon_ToxicOrb` |
+| 420 | Bill | `ITEM_EXP_SHARE` | `gItemIcon_ExpShare` |
+| 421 | Bill's Teleporter | `ITEM_AMULET_COIN` | `gItemIcon_AmuletCoin` |
+| 422 | Bill's PC | `ITEM_DUBIOUS_DISC` | `gItemIcon_DubiousDisc` |
+| 423 | Master Receiver | `ITEM_DEEP_SEA_SCALE` | `gItemIcon_DeepSeaScale` |
+| 424 | Lass | `ITEM_DESTINY_KNOT` | `gItemIcon_DestinyKnot` |
+| 425 | Maintenance | `ITEM_LEFTOVERS` | `gItemIcon_Leftovers` |
+| 426 | Poké Receiver | `ITEM_LIGHT_BALL` | `gItemIcon_LightBall` |
+| 427 | Nightly Garbage Run | `ITEM_RELIC_VASE` | `gItemIcon_RelicVase` |
+| 428 | Recycle | `ITEM_ETHER` | `gItemIcon_Ether` |
+| 429 | Rocket Sneak Atk | `ITEM_BLACK_GLASSES` | `gItemIcon_BlackGlasses` |
+| 430 | Team Rocket! | `ITEM_RAZOR_CLAW` | `gItemIcon_RazorClaw` |
+| 431 | The Rocket's Trap | `ITEM_IRON_BALL` | `gItemIcon_IronBall` |
+
+### 30.8 Shop card numbers
+
+`BuyMenuSetListEntry()` now appends the printed card code to every Trainer
+card sold through its mapped item: for example, `Potion NoB53`. The code is
+`No` + set letter + two-digit set number. The existing list-menu font-fit
+logic (`textNarrowWidth`) shrinks the narrow font when necessary, so the name
+does not overlap the right-aligned price. The item-name buffer was enlarged for
+the suffix; vanilla items and non-card shop goods are unchanged.
+
+### 30.9 H3.22 build (2026-12-05)
+
+- The full `make firered -j12` build compiled every touched translation unit;
+  `git diff --check` PASS.
+- `py -3 tools/audit_tcg_data.py`: **PASS**.
+- `py -3 tools/validate_all_decks.py`: **PASS** (871 decks).
+- `make firered -j12`: **EXIT 0**.
+- `pokefirered.gba` timestamp verified after the final link:
+  **2026-12-05 00:20:31**.
+- EWRAM 93.68% (245,580 B / 256 KiB), IWRAM 87.23% (28,584 B / 32 KiB),
+  ROM 75.28% (25,259,168 B / 32 MiB). Only the standard linker RWX-segment
+  warning remains.
+- ROM SHA-256: `63D550EAC037D73B3109006C20E8F760CD5FB0A46C6BAF5638232F9E9416C77C`.
+- No move animation, animation table or animation script was changed.

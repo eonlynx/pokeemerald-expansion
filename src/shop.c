@@ -33,6 +33,8 @@
 #include "string_util.h"
 #include "strings.h"
 #include "text_window.h"
+#include "tcg.h"
+#include "constants/characters.h"
 #include "tv.h"
 #include "shop_criteria.h"
 #include "constants/decorations.h"
@@ -111,7 +113,7 @@ struct ShopData
 static EWRAM_DATA struct MartInfo sMartInfo = {0};
 static EWRAM_DATA struct ShopData *sShopData = NULL;
 static EWRAM_DATA struct ListMenuItem *sListMenuItems = NULL;
-static EWRAM_DATA u8 (*sItemNames)[ITEM_NAME_LENGTH + 2] = {0};
+static EWRAM_DATA u8 (*sItemNames)[ITEM_NAME_LENGTH + 8] = {0};
 static EWRAM_DATA u8 sPurchaseHistoryId = 0;
 EWRAM_DATA struct ItemSlot gMartPurchaseHistory[SMARTSHOPPER_NUM_ITEMS] = {0};
 
@@ -597,9 +599,30 @@ static void BuyMenuBuildListMenuTemplate(void)
 static void BuyMenuSetListEntry(struct ListMenuItem *menuItem, enum Item item, u8 *name)
 {
     if (sMartInfo.martType == MART_TYPE_NORMAL)
+    {
+        const struct TcgCardInfo *card = GetTcgTrainerCardForItem(item);
+        u8 *ptr;
+
         CopyItemName(item, name);
+        if (card != NULL)
+        {
+            // TCG cards are sold through their mapped vanilla item entry.
+            // Append the printed card number (e.g. Potion NoB53) so the
+            // player can identify the exact card being bought.
+            ptr = name + StringLength(name);
+            ptr = StringCopy(ptr, COMPOUND_STRING(" No"));
+            if (card->setCode >= 'A' && card->setCode <= 'Z')
+                *ptr++ = CHAR_A + (card->setCode - 'A');
+            else
+                *ptr++ = CHAR_QUESTION_MARK;
+            ptr = ConvertIntToDecimalStringN(ptr, card->setNumber, STR_CONV_MODE_LEADING_ZEROS, 2);
+            *ptr = EOS;
+        }
+    }
     else
+    {
         StringCopy(name, gDecorations[item].name);
+    }
 
     menuItem->name = name;
     menuItem->id = item;

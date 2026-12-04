@@ -1130,6 +1130,11 @@ bool8 FldEff_PokecenterHeal(void)
     struct Task *task;
 
     nPokemon = (OW_IGNORE_EGGS_ON_HEAL <= GEN_3) ? CalculatePlayerPartyCount() : CountPartyNonEggMons();
+    // TCG battles do not keep a conventional RPG party in the player slots.
+    // The healing machine still mirrors FireRed by placing six Poké Balls; a
+    // zero count would also overrun the ball coordinate table and crash.
+    if (nPokemon == 0)
+        nPokemon = PARTY_SIZE;
     task = &gTasks[CreateTask(Task_PokecenterHeal, 0xff)];
     task->tNumMons = nPokemon;
     task->tFirstBallX = 93;
@@ -1186,6 +1191,8 @@ bool8 FldEff_HallOfFameRecord(void)
     struct Task *task;
 
     nPokemon = CalculatePlayerPartyCount();
+    if (nPokemon == 0)
+        nPokemon = PARTY_SIZE;
     task = &gTasks[CreateTask(Task_HallOfFameRecord, 0xff)];
     task->tNumMons = nPokemon;
     task->tFirstBallX = 117;

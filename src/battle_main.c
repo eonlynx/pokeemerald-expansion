@@ -36,6 +36,8 @@
 #include "tcg_turn.h"
 #include "tcg_mon.h"
 #include "tcg_message.h"
+#include "tcg_battle_text.h"
+#include "tcg_cursor.h"
 #include "link.h"
 #include "link_rfu.h"
 #include "load_save.h"
@@ -203,6 +205,7 @@ EWRAM_DATA u16 gPauseCounterBattle = 0;
 EWRAM_DATA u16 gPaydayMoney = 0;
 EWRAM_DATA u8 gBattleCommunication[BATTLE_COMMUNICATION_ENTRIES_COUNT] = {0};
 EWRAM_DATA u8 gBattleOutcome = 0;
+static EWRAM_DATA u8 sTcgWildConfirmText[64];
 EWRAM_DATA struct ProtectStruct gProtectStructs[MAX_BATTLERS_COUNT] = {0};
 EWRAM_DATA struct SpecialStatus gSpecialStatuses[MAX_BATTLERS_COUNT] = {0};
 EWRAM_DATA u16 gBattleWeather = 0;
@@ -3299,7 +3302,68 @@ static void DoBattleIntro(void)
     case BATTLE_INTRO_STATE_WAIT_FOR_INTRO_TEXT:
         if (!IsBattlerMarkedForControllerExec(GetBattlerAtPosition(B_POSITION_PLAYER_LEFT)))
         {
+            if ((gBattleTypeFlags & BATTLE_TYPE_TCG)
+             && !(gBattleTypeFlags & BATTLE_TYPE_TRAINER))
+                gBattleStruct->eventState.battleIntro = BATTLE_INTRO_STATE_TCG_WILD_CONFIRM;
+            else
+                gBattleStruct->eventState.battleIntro++;
+        }
+        break;
+    case BATTLE_INTRO_STATE_TCG_WILD_CONFIRM:
+        {
+            u8 nickname[POKEMON_NAME_LENGTH + 1];
+            u8 *ptr = StringCopy(sTcgWildConfirmText, TCG_TEXT_WILD_CONFIRM_PREFIX);
+
+            GetMonData(&gParties[B_TRAINER_OPPONENT_A][0], MON_DATA_NICKNAME, nickname);
+            StringGet_Nickname(nickname);
+            ptr = StringCopy(ptr, nickname);
+            ptr = StringCopy(ptr, TCG_TEXT_WILD_CONFIRM_SUFFIX);
+            *ptr = EOS;
+
+            TcgMessage_PrepareWindow(B_WIN_YESNO);
+            TcgCursor_LoadPalette();
+            TcgMessage_Show(B_WIN_MSG, sTcgWildConfirmText);
+            HandleBattleWindow(YESNOBOX_X_Y, 0);
+            BattlePutTextOnWindow(gText_BattleYesNoChoice, B_WIN_YESNO);
+            gMultiUsePlayerCursor = 0;
+            BattleCreateYesNoCursorAt(0);
             gBattleStruct->eventState.battleIntro++;
+        }
+        break;
+    case BATTLE_INTRO_STATE_WAIT_FOR_TCG_WILD_CONFIRM:
+        if (TcgMessage_IsBusy())
+            return;
+        if (JOY_NEW(DPAD_UP) && gMultiUsePlayerCursor != 0)
+        {
+            PlaySE(SE_SELECT);
+            BattleDestroyYesNoCursorAt(gMultiUsePlayerCursor);
+            gMultiUsePlayerCursor = 0;
+            BattleCreateYesNoCursorAt(0);
+        }
+        if (JOY_NEW(DPAD_DOWN) && gMultiUsePlayerCursor == 0)
+        {
+            PlaySE(SE_SELECT);
+            BattleDestroyYesNoCursorAt(gMultiUsePlayerCursor);
+            gMultiUsePlayerCursor = 1;
+            BattleCreateYesNoCursorAt(1);
+        }
+        if (JOY_NEW(A_BUTTON) || JOY_NEW(B_BUTTON))
+        {
+            u8 choice = JOY_NEW(B_BUTTON) ? 1 : gMultiUsePlayerCursor;
+
+            HandleBattleWindow(YESNOBOX_X_Y, WINDOW_CLEAR);
+            PlaySE(SE_SELECT);
+            TcgMessage_Reset();
+            if (choice == 0)
+            {
+                TcgUi_ClearWindowWithBattleFill(B_WIN_MSG);
+                gBattleStruct->eventState.battleIntro = BATTLE_INTRO_STATE_TCG_DREW_CARDS_TEXT;
+            }
+            else
+            {
+                gBattleOutcome = B_OUTCOME_RAN;
+                gBattleMainFunc = HandleEndTurn_RanFromBattle;
+            }
         }
         break;
     case BATTLE_INTRO_STATE_TCG_DREW_CARDS_TEXT:

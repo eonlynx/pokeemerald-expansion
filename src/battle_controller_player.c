@@ -985,7 +985,16 @@ static void TcgPlayer_RefreshFieldGraphics(void)
             gSprites[gBattlerSpriteIds[b]].y2 = 0;
         }
         if (gHealthboxSpriteIds[b] < MAX_SPRITES && gSprites[gHealthboxSpriteIds[b]].inUse)
+        {
             UpdateHealthboxAttribute(gHealthboxSpriteIds[b], GetBattlerMon(b), HEALTHBOX_ALL);
+            // Opening the Bag/PC/hand tears the battle screen down and hides
+            // the healthboxes. Returning from a Trainer Item must explicitly
+            // restore the Active box; otherwise the bench pairing stays hidden
+            // because it is gated on the Active box being visible.
+            if (IsBattlerAlive(b)
+             && (GetBattlerSide(b) == B_SIDE_PLAYER || gTcgBattleState.opponentActiveRevealed))
+                SetHealthboxSpriteVisible(gHealthboxSpriteIds[b]);
+        }
     }
 
     // Palette reload is deferred until the animation's tags are released.
@@ -1724,6 +1733,38 @@ static void TcgFieldSelection_StartPending(enum BattlerId battler)
     gBattlerControllerFuncs[battler] = Task_HandleFieldSelection;
 }
 
+static void TcgPlayer_UseWildShortcut(enum BattlerId battler, u8 slot)
+{
+    gTcgBattleState.fieldTargetBlinkState = 0;
+    Tcg_SetBattlerSpriteInvisible(B_BATTLER_0, FALSE);
+    Tcg_SetBattlerSpriteInvisible(B_BATTLER_1, FALSE);
+    Tcg_SetTrainerSpriteInvisible(B_BATTLER_0, FALSE);
+    TcgBenchUi_HideSelection();
+    TcgBenchUi_HideActionCursor();
+    TcgMessage_Reset();
+
+    sTcgFieldSelectAction = TCG_FIELD_ACTION_NONE;
+    sTcgFieldSelectCard = 0;
+    sPlayerInitialFieldSelectionActive = FALSE;
+    gTcgBattleState.pendingFieldCard = 0;
+    gTcgBattleState.pendingFieldAction = TCG_FIELD_ACTION_NONE;
+
+    PlaySE(SE_SELECT);
+    TryHideLastUsedBall();
+    if (slot == 1)
+    {
+        // Berry Pouch opens the Bag directly on the Poké Balls pocket.
+        gBagPosition.pocket = POCKET_POKE_BALLS;
+        BtlController_EmitTwoReturnValues(battler, B_COMM_TO_ENGINE, B_ACTION_USE_ITEM, 0);
+    }
+    else
+    {
+        // Escape Rope is a direct Run action.
+        BtlController_EmitTwoReturnValues(battler, B_COMM_TO_ENGINE, B_ACTION_RUN, 0);
+    }
+    BtlController_Complete(battler);
+}
+
 static void Task_HandleFieldSelection(enum BattlerId battler)
 {
     u8 side = gTcgBattleState.selectedFieldSide;
@@ -1887,6 +1928,57 @@ static void Task_HandleFieldSelection(enum BattlerId battler)
             PlaySE(SE_SELECT);
         }
     }
+    else if (sTcgFieldSelectAction == TCG_FIELD_ACTION_NONE
+          && Tcg_IsWildBattle()
+          && side == B_SIDE_OPPONENT
+          && JOY_NEW(DPAD_LEFT | DPAD_RIGHT | DPAD_UP | DPAD_DOWN))
+    {
+        u8 newSide = side;
+        u8 newSlot = slot;
+        bool32 moved = FALSE;
+
+        if (slot == 0)
+        {
+            if (JOY_NEW(DPAD_LEFT))
+            {
+                // The wild rival has no bench; Left moves onto its two
+                // shortcut icons (Berry Pouch at slot 1, Escape Rope at 2).
+                newSlot = 2;
+                moved = TRUE;
+            }
+            else if (JOY_NEW(DPAD_RIGHT | DPAD_UP | DPAD_DOWN))
+            {
+                newSide = B_SIDE_PLAYER;
+                newSlot = 0;
+                moved = TRUE;
+            }
+        }
+        else if (JOY_NEW(DPAD_LEFT))
+        {
+            newSlot = (slot > 1) ? 1 : 0;
+            moved = TRUE;
+        }
+        else if (JOY_NEW(DPAD_RIGHT))
+        {
+            newSlot = (slot < 2) ? 2 : 0;
+            moved = TRUE;
+        }
+
+        if (moved)
+        {
+            side = newSide;
+            slot = newSlot;
+            gTcgBattleState.selectedFieldSide = side;
+            gTcgBattleState.selectedFieldSlot = slot;
+            Tcg_SetBattlerSpriteInvisible(B_BATTLER_0, FALSE);
+            Tcg_SetBattlerSpriteInvisible(B_BATTLER_1, FALSE);
+            sTcgFieldBlinkTimer = 0;
+            gTcgBattleState.fieldTargetBlinkState = 0;
+            UpdateTcgBenchHealthboxes();
+            TcgFieldSelection_RefreshCursor(side, slot);
+            PlaySE(SE_SELECT);
+        }
+    }
     else if (JOY_NEW(DPAD_LEFT | DPAD_RIGHT | DPAD_UP | DPAD_DOWN))
     {
         u8 newSide = side;
@@ -1974,6 +2066,15 @@ static void Task_HandleFieldSelection(enum BattlerId battler)
     }
     else if (JOY_NEW(A_BUTTON))
     {
+        if (sTcgFieldSelectAction == TCG_FIELD_ACTION_NONE
+         && Tcg_IsWildBattle()
+         && side == B_SIDE_OPPONENT
+         && (slot == 1 || slot == 2))
+        {
+            TcgPlayer_UseWildShortcut(battler, slot);
+            return;
+        }
+
         if (sTcgFieldSelectAction == TCG_FIELD_ACTION_RETREAT)
         {
             u8 cost = GetTcgPlayerRetreatCost();
@@ -2403,27 +2504,6 @@ static void HandleInputChooseAction(enum BattlerId battler)
 
     DoBounceEffect(battler, BOUNCE_HEALTHBOX, 7, 1);
     DoBounceEffect(battler, BOUNCE_MON, 7, 1);
-
-    if (!(gBattleTypeFlags & BATTLE_TYPE_TRAINER))
-    {
-        if (JOY_NEW(L_BUTTON))
-        {
-            PlaySE(SE_SELECT);
-            TryHideLastUsedBall();
-            gBagPosition.pocket = POCKET_POKE_BALLS;
-            BtlController_EmitTwoReturnValues(battler, B_COMM_TO_ENGINE, B_ACTION_USE_ITEM, 0);
-            BtlController_Complete(battler);
-            return;
-        }
-        if (JOY_NEW(R_BUTTON))
-        {
-            PlaySE(SE_SELECT);
-            TryHideLastUsedBall();
-            BtlController_EmitTwoReturnValues(battler, B_COMM_TO_ENGINE, B_ACTION_RUN, 0);
-            BtlController_Complete(battler);
-            return;
-        }
-    }
 
     if (JOY_REPEAT(DPAD_ANY) && gSaveBlock2Ptr->optionsButtonMode == OPTIONS_BUTTON_MODE_L_EQUALS_A)
         gPlayerDpadHoldFrames++;
@@ -5083,6 +5163,17 @@ static void TcgFlow_ReturnToMainMenu(enum BattlerId battler)
     TcgBenchUi_HideSelection();
     TcgBenchUi_HideActionCursor();
     gTcgBattleState.fieldTargetBlinkState = 0;
+    // Menus tear the battle screen down and leave the Active healthbox
+    // invisible. Every return path (Hand/Bag/PC cancel included) must restore
+    // it before the bench pairing can become visible again.
+    for (u8 b = 0; b < gBattlersCount; b++)
+    {
+        if (gHealthboxSpriteIds[b] < MAX_SPRITES
+         && gSprites[gHealthboxSpriteIds[b]].inUse
+         && IsBattlerAlive(b)
+         && (GetBattlerSide(b) == B_SIDE_PLAYER || gTcgBattleState.opponentActiveRevealed))
+            SetHealthboxSpriteVisible(gHealthboxSpriteIds[b]);
+    }
     UpdateTcgBenchHealthboxes();
     PlayerHandleChooseAction(battler);
 }

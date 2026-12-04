@@ -63,10 +63,10 @@
 // 1-to-1 Trainer Item & Supporter Mappings to Existing Vanilla Items
 #define ITEM_TCG_PROF_OAK                ITEM_LINKING_CORD
 #define ITEM_TCG_BILL                    ITEM_EXP_SHARE
-#define ITEM_TCG_SWITCH                  ITEM_ESCAPE_ROPE
-#define ITEM_TCG_GUST_OF_WIND            ITEM_EJECT_BUTTON
-#define ITEM_TCG_ENERGY_REMOVAL          ITEM_REPEL
-#define ITEM_TCG_SUPER_ENERGY_REMOVAL    ITEM_SUPER_REPEL
+#define ITEM_TCG_SWITCH                  ITEM_EJECT_BUTTON
+#define ITEM_TCG_GUST_OF_WIND            ITEM_FLOAT_STONE
+#define ITEM_TCG_ENERGY_REMOVAL          ITEM_ENERGY_ROOT
+#define ITEM_TCG_SUPER_ENERGY_REMOVAL    ITEM_ENERGY_POWDER
 #define ITEM_TCG_PLUSPOWER               ITEM_X_ATTACK
 #define ITEM_TCG_DEFENDER                ITEM_X_DEFENSE
 #define ITEM_TCG_SCOOP_UP                ITEM_EJECT_PACK
@@ -79,23 +79,23 @@
 #define ITEM_TCG_CLEFAIRY_DOLL           ITEM_POKE_DOLL
 #define ITEM_TCG_MYSTERIOUS_FOSSIL       ITEM_ROOT_FOSSIL
 #define ITEM_TCG_POKEMON_TRADER          ITEM_CLEANSE_TAG
-#define ITEM_TCG_POKEMON_BREEDER         ITEM_SOOTHE_BELL
-#define ITEM_TCG_POKEMON_CENTER          ITEM_MOOMOO_MILK
+#define ITEM_TCG_POKEMON_BREEDER         ITEM_RARE_CANDY
+#define ITEM_TCG_POKEMON_CENTER          ITEM_FULL_RESTORE
 #define ITEM_TCG_LASS                    ITEM_DESTINY_KNOT
 #define ITEM_TCG_MR_FUJI                 ITEM_SACRED_ASH
 #define ITEM_TCG_IMPOSTER_PROF_OAK       ITEM_ODD_INCENSE
 #define ITEM_TCG_IMPOSTER_OAK_REVENGE    ITEM_SMOKE_BALL
 #define ITEM_TCG_RECYCLE                 ITEM_ETHER
-#define ITEM_TCG_NIGHTLY_GARBAGE_RUN     ITEM_FULL_RESTORE
+#define ITEM_TCG_NIGHTLY_GARBAGE_RUN     ITEM_RELIC_VASE
 #define ITEM_TCG_ROCKET_SNEAK_ATTACK     ITEM_BLACK_GLASSES
 #define ITEM_TCG_HERE_COMES_TEAM_ROCKET  ITEM_RAZOR_CLAW
 #define ITEM_TCG_ROCKET_TRAP             ITEM_IRON_BALL
-#define ITEM_TCG_BOSS_WAY                ITEM_KINGS_ROCK
+#define ITEM_TCG_BOSS_WAY                ITEM_DARK_MEMORY
 #define ITEM_TCG_GOOP_GAS_ATTACK         ITEM_TOXIC_ORB
 #define ITEM_TCG_BILLS_TELEPORTER        ITEM_AMULET_COIN
 #define ITEM_TCG_BILLS_PC                ITEM_DUBIOUS_DISC
-#define ITEM_TCG_CHALLENGE               ITEM_CHOICE_BAND
-#define ITEM_TCG_SLEEP                   ITEM_FLAME_ORB
+#define ITEM_TCG_CHALLENGE               ITEM_BLACK_BELT
+#define ITEM_TCG_SLEEP                   ITEM_AWAKENING
 #define ITEM_TCG_COMPUTER_ERROR          ITEM_RED_CARD
 #define ITEM_TCG_DIGGER                  ITEM_SOFT_SAND
 #define ITEM_TCG_FOSSIL_EXCAVATION       ITEM_CLAW_FOSSIL
@@ -260,6 +260,8 @@ struct TcgBattleState {
     u8 pendingPlayerAllPrizes;   // Player reached the prize target
     u8 pendingOpponentAllPrizes; // Opponent reached the prize target
     u8 pcStorageMode;
+    u8 pcDefaultBox;             // Independently remembered Default Decks box
+    u8 pcCustomBox;              // Independently remembered Custom Decks box
     u8 selectedFieldSide;
     u8 selectedFieldSlot;
     u8 fieldTargetBlinkState;
@@ -274,6 +276,8 @@ extern const struct TcgDeck gThematicDecks[];
 extern const u16 gThematicDeckCount;
 
 const struct TcgCardInfo *GetTcgCardInfo(u16 cardId);
+const struct TcgCardInfo *GetTcgTrainerCardForItem(u16 itemId);
+bool8 Tcg_IsWildBattle(void);
 void CreateTempMonFromCardId(struct Pokemon *mon, u16 cardId);
 u16 GetMonCardId(const struct Pokemon *mon);
 void SetMonCardId(struct Pokemon *mon, u16 cardId);

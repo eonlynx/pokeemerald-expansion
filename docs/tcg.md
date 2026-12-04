@@ -48,8 +48,9 @@ The project is 100% English in code, comments, identifiers, data and docs.
 - **Prizes.** Standard Pokémon award 1 prize point; explicitly flagged rare
   shiny cards award 2; Clefairy Doll and Mysterious Fossil award 0.
   - Trainer battles: the player needs `N` prizes (the trainer's fielded cards),
-    while the trainer needs `max(3, N)`.
-  - Wild battles: the player needs 1 prize; the wild Pokémon needs 3.
+    while the trainer needs `min(3, N)`.
+  - Wild battles: the player needs 1 prize (KO the wild Pokémon); the wild
+    Pokémon needs 3.
 - **Bench Out.** If the Active Pokémon is Knocked Out and there is no living
   Bench Pokémon, that side loses immediately. The battle text system reports it
   as a Bench Out. A simultaneous double Bench Out is a draw, and Bench Out takes
@@ -574,6 +575,14 @@ documented in `docs/tcg_overhaul.md` section 15.11 (G2.7).
   Bench Out take priority over prizes, reports local draws as draws, lets the
   AI respect Snorlax Guard, and runs Sinkhole/Vine Pull for both sides after
   every manual retreat. See `docs/tcg_overhaul.md` section 29.
+- H3.22 restores healthbox visibility after Bag/PC/hand teardown, keeps the
+  trainer target at `min(3, N)` and wild targets at 1/3, removes the custom
+  wild L/R shortcuts in favor of two rival-bench icons (Berry Pouch and Escape
+  Rope), adds the wild Yes/No encounter confirmation, separates Default/Custom
+  PC box indices, clamps the zero-party healing machine to six Poké Balls, and
+  restores Repel/Super Repel/Max Repel/Escape Rope while remapping the affected
+  Trainer cards to unique non-field items. Poké Mart entries now append the
+  printed card code, e.g. `Potion NoB53`. See `docs/tcg_overhaul.md` section 30.
 - The final ROM contains **no** `MGBA_LOG_ERROR` instrumentation and no
   `TCGINTRO`/`TCGBG`/`TCGCTRL`/`TCGMSG`/`TCGOPP`/`TCGVIS` strings. The H3.15-
   H3.17 logs, counters and helpers were removed in H3.18/H3.18b.
@@ -663,7 +672,7 @@ documented in `docs/tcg_overhaul.md` section 15.11 (G2.7).
 8. Retreat: one per turn, zero-cost retreat consumes the turn, cost paid on
    confirmation, `retreated to the Bench` or `Unable to Retreat`/`No Pokémon on
    the Bench`.
-9. Faints: prize notices for 1/2/all prizes, shiny 2, Clefairy Doll 0, Bench
+9. Faints: prize notices for 1/2/all prizes, shiny 2, Clefairy Doll/Mysterious Fossil 0, Bench
    Out, no vanilla party screen.
 10. Phase H cards: Recycle and Recall put the card on top of the deck;
     Imposter Oak draws 5; Computer Error draws 5 and ends the turn; Digger
@@ -850,3 +859,21 @@ documented in `docs/tcg_overhaul.md` section 15.11 (G2.7).
     `audit_tcg_data.py` PASS (463 cards, 394 moves, 624 trainers/decks) and
     `validate_all_decks.py` PASS (871 decks, 0 errors). ROM SHA-256
     `DEF5076DD1D29D2B859FFFC2A8DEAA6DD5BE903130E165F6F0BC0CF48CAD0B46`.
+30. **H3.22 UI/wild/mapping acceptance:** use Potion and a status Trainer Item
+    in battle; after the animation and message the player and rival healthboxes
+    and the Bench icons must be visible again. Verify trainer prize targets
+    (`N` for the player, `min(3, N)` for the rival) and wild targets (1 for the
+    player, 3 for the wild Pokémon). In a wild battle, confirm the Yes/No
+    question after `You encountered a wild ...!`; No must print
+    `You got away safely!` and exit without menus. Confirm L/R behave as
+    vanilla. Select the rival Active in the PLAY field cursor, press Left, and
+    verify the two centered icons: Berry Pouch opens the Poké Balls pocket and
+    Escape Rope runs. Check Default/Custom PC boxes independently, Nurse Joy's
+    six-ball heal, Repel/Super Repel/Max Repel/Escape Rope in the overworld, all
+    48 Trainer icons, and `Potion NoB53` formatting in shops.
+31. **H3.22 final build (2026-12-05):** `make firered -j12` **EXIT 0**, ROM
+    timestamp **2026-12-05 00:20:31**, EWRAM 93.68% (245,580 B / 256 KiB),
+    IWRAM 87.23% (28,584 B / 32 KiB), used ROM 75.28% (25,259,168 B / 32 MiB).
+    `audit_tcg_data.py` PASS (463 cards, 394 moves, 624 trainers/decks) and
+    `validate_all_decks.py` PASS (871 decks, 0 errors). ROM SHA-256
+    `63D550EAC037D73B3109006C20E8F760CD5FB0A46C6BAF5638232F9E9416C77C`.

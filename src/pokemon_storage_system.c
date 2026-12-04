@@ -1476,12 +1476,14 @@ static void Task_PCMainMenu(u8 taskId)
             {
                 gTcgBattleState.pcStorageMode = TCG_PC_MODE_DEFAULT_DECKS;
                 SyncDefaultDecksToBoxes();
+                SetCurrentBox(gTcgBattleState.pcDefaultBox);
                 EnterPokeStorage(OPTION_SELECT_MON);
             }
             else if (task->tInput == OPTION_DEPOSIT)
             {
                 gTcgBattleState.pcStorageMode = TCG_PC_MODE_CUSTOM_DECKS;
                 SyncCustomDecksToBoxes();
+                SetCurrentBox(gTcgBattleState.pcCustomBox);
                 EnterPokeStorage(OPTION_MOVE_MONS);
             }
             else if (task->tInput == OPTION_MOVE_MONS)
@@ -1556,13 +1558,23 @@ static void CreateMainMenu(u8 whichMenu, s16 *windowIdPtr)
 static void CB2_ExitPokeStorage(void)
 {
     if (gTcgBattleState.pcStorageMode == TCG_PC_MODE_DEFAULT_DECKS)
+    {
+        gTcgBattleState.pcDefaultBox = gPokemonStoragePtr->currentBox;
         sPreviousBoxOption = OPTION_WITHDRAW;
+    }
     else if (gTcgBattleState.pcStorageMode == TCG_PC_MODE_CUSTOM_DECKS)
+    {
+        gTcgBattleState.pcCustomBox = gPokemonStoragePtr->currentBox;
         sPreviousBoxOption = OPTION_DEPOSIT;
+    }
     else if (gTcgBattleState.pcStorageMode == TCG_PC_MODE_VIEW_ONLY)
+    {
         sPreviousBoxOption = OPTION_MOVE_MONS;
+    }
     else
+    {
         sPreviousBoxOption = 0;
+    }
     gFieldCallback = FieldTask_ReturnToPcMenu;
     SetMainCallback2(CB2_ReturnToField);
 }

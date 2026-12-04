@@ -53,6 +53,26 @@ const struct TcgCardInfo *GetTcgCardInfo(u16 cardId)
     return &gTcgCards[cardId];
 }
 
+bool8 Tcg_IsWildBattle(void)
+{
+    return (gBattleTypeFlags & BATTLE_TYPE_TCG)
+        && !(gBattleTypeFlags & BATTLE_TYPE_TRAINER);
+}
+
+const struct TcgCardInfo *GetTcgTrainerCardForItem(u16 itemId)
+{
+    for (u16 cardId = 1; cardId <= gTcgCardCount; cardId++)
+    {
+        const struct TcgCardInfo *info = &gTcgCards[cardId];
+        if (info->equivItemId != itemId)
+            continue;
+        if (info->cardType == CARD_TYPE_TRAINER_ITEM
+         || info->cardType == CARD_TYPE_TRAINER_SUPPORTER)
+            return info;
+    }
+    return NULL;
+}
+
 u8 *TcgFormatCardNumber(u16 cardId, u8 *dest)
 {
     const struct TcgCardInfo *info = GetTcgCardInfo(cardId);
@@ -943,10 +963,16 @@ void InitTcgBattleState(void)
         if (gTcgBattleState.numOpponentDeckEnergyTypes == 0)
             gTcgBattleState.opponentDeckEnergyTypes[gTcgBattleState.numOpponentDeckEnergyTypes++] = ENERGY_GRASS;
 
+        // Slots beyond the trainer's vanilla team may contain stale Pokémon
+        // from a previous battle. Clear them so the Bench UI cannot draw old
+        // cards behind a shorter team.
+        for (u32 m = oppCount; m < PARTY_SIZE; m++)
+            ZeroMonData(&gParties[B_TRAINER_OPPONENT_A][m]);
+
         gTcgBattleState.playerPrizeTarget = oppCount;
-        // TCG Pocket asymmetric victory: the trainer must KO max(3, N) player
-        // Pokémon, while the player only needs to KO the trainer's N cards.
-        gTcgBattleState.opponentPrizeTarget = (oppCount > 3) ? oppCount : 3;
+        // TCG Pocket asymmetric victory: the player must KO the trainer's N
+        // cards, while the trainer only needs min(3, N) prize points.
+        gTcgBattleState.opponentPrizeTarget = (oppCount < 3) ? oppCount : 3;
     }
     else
     {
@@ -960,6 +986,8 @@ void InitTcgBattleState(void)
         }
         if (wildHeldItem != ITEM_NONE)
             SetMonData(&gParties[B_TRAINER_OPPONENT_A][0], MON_DATA_HELD_ITEM, &wildHeldItem);
+        for (u32 m = 1; m < PARTY_SIZE; m++)
+            ZeroMonData(&gParties[B_TRAINER_OPPONENT_A][m]);
         gPartiesCount[B_TRAINER_OPPONENT_A] = 1;
 
         const struct TcgCardInfo *info = GetTcgCardInfo(cardId);

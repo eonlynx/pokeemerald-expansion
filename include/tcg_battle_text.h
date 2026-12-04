@@ -206,6 +206,8 @@
 #define TCG_TEXT_TURN_OPPONENT               COMPOUND_STRING("The foe's turn!")
 #define TCG_TEXT_NO_ENERGY_AVAILABLE         COMPOUND_STRING("No Energy is available\nthis turn!")
 
+#define TCG_TEXT_WILD_CONFIRM_PREFIX         COMPOUND_STRING("Do you want to battle\nwild ")
+#define TCG_TEXT_WILD_CONFIRM_SUFFIX         COMPOUND_STRING("?")
 #define TCG_TEXT_INTRO_DRAW_TRAINER          COMPOUND_STRING("{B_PLAYER_NAME} and {B_TRAINER1_NAME}\ndrew 5 cards!\p")
 #define TCG_TEXT_INTRO_DRAW_WILD             COMPOUND_STRING("{B_PLAYER_NAME} drew 5 cards!\p")
 #define TCG_TEXT_INTRO_FIRST_PLAYER          COMPOUND_STRING("Coin flip: HEADS!\n{B_PLAYER_NAME} takes the 1st turn!\p")

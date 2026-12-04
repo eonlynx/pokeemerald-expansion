@@ -684,6 +684,79 @@ static EWRAM_DATA u16 sTcgBenchIconSpecies[NUM_BATTLE_SIDES][3] = {0};
 static EWRAM_DATA u32 sTcgBenchIconPersonality[NUM_BATTLE_SIDES][3] = {0};
 static EWRAM_DATA bool8 sTcgBenchIconsInitialized = FALSE;
 
+#define TAG_TCG_WILD_BERRY_ICON   55250
+#define TAG_TCG_WILD_ESCAPE_ICON  55251
+static EWRAM_DATA u8 sTcgWildShortcutSpriteIds[2] = {0, 0};
+static EWRAM_DATA bool8 sTcgWildShortcutInitialized = FALSE;
+
+static void DestroyTcgWildShortcutIcons(void)
+{
+    if (!sTcgWildShortcutInitialized)
+    {
+        sTcgWildShortcutSpriteIds[0] = MAX_SPRITES;
+        sTcgWildShortcutSpriteIds[1] = MAX_SPRITES;
+        sTcgWildShortcutInitialized = TRUE;
+        return;
+    }
+
+    if (sTcgWildShortcutSpriteIds[0] >= MAX_SPRITES
+     && sTcgWildShortcutSpriteIds[1] >= MAX_SPRITES)
+        return;
+
+    for (u8 i = 0; i < 2; i++)
+    {
+        if (sTcgWildShortcutSpriteIds[i] < MAX_SPRITES
+         && gSprites[sTcgWildShortcutSpriteIds[i]].inUse)
+            DestroySprite(&gSprites[sTcgWildShortcutSpriteIds[i]]);
+        sTcgWildShortcutSpriteIds[i] = MAX_SPRITES;
+    }
+    FreeSpriteTilesByTag(TAG_TCG_WILD_BERRY_ICON);
+    FreeSpriteTilesByTag(TAG_TCG_WILD_ESCAPE_ICON);
+    FreeSpritePaletteByTag(TAG_TCG_WILD_BERRY_ICON);
+    FreeSpritePaletteByTag(TAG_TCG_WILD_ESCAPE_ICON);
+}
+
+static void UpdateTcgWildShortcutIcons(bool8 visible, s16 boxX, s16 boxY)
+{
+    static const u16 items[2] = {ITEM_BERRY_POUCH, ITEM_ESCAPE_ROPE};
+    static const u16 tags[2] = {TAG_TCG_WILD_BERRY_ICON, TAG_TCG_WILD_ESCAPE_ICON};
+    struct TcgBenchSlotLayout layout;
+
+    if (!sTcgWildShortcutInitialized)
+        DestroyTcgWildShortcutIcons();
+    if (!Tcg_IsWildBattle())
+    {
+        DestroyTcgWildShortcutIcons();
+        return;
+    }
+
+    for (u8 i = 0; i < 2; i++)
+    {
+        u8 spriteId = sTcgWildShortcutSpriteIds[i];
+
+        if (spriteId >= MAX_SPRITES || !gSprites[spriteId].inUse)
+        {
+            // CloseMainBattleScreen() can free the sprite without clearing
+            // our cached id. Release any stale tag before loading it again.
+            FreeSpriteTilesByTag(tags[i]);
+            FreeSpritePaletteByTag(tags[i]);
+            spriteId = AddItemIconSprite(tags[i], tags[i], items[i]);
+            sTcgWildShortcutSpriteIds[i] = spriteId;
+            if (spriteId >= MAX_SPRITES)
+                continue;
+        }
+
+        TcgBenchUi_GetSlotLayout(B_SIDE_OPPONENT, i + 1, boxX, boxY, &layout);
+        gSprites[spriteId].x = layout.iconX;
+        gSprites[spriteId].y = layout.iconY;
+        gSprites[spriteId].x2 = 0;
+        gSprites[spriteId].y2 = 0;
+        gSprites[spriteId].oam.priority = 0;
+        gSprites[spriteId].subpriority = 1;
+        gSprites[spriteId].invisible = !visible;
+    }
+}
+
 #define TAG_TCG_BENCH_HP_TILE_BASE 0xD7C8
 #define TCG_BENCH_HP_TILE_TAG(side, slot) (TAG_TCG_BENCH_HP_TILE_BASE + (side) * 3 + ((slot) - 1))
 
@@ -819,6 +892,7 @@ void ResetTcgBenchIcons(void)
         }
     }
     sTcgBenchHpInitialized = TRUE;
+    DestroyTcgWildShortcutIcons();
     // The hand/party menu reloads only the icon palettes it actually needs.
     // Releasing the battle icon palettes here prevents the hand's Trainer item
     // icons from running out of OBJ palette slots.
@@ -891,6 +965,9 @@ void UpdateTcgBenchHealthboxes(void)
     if (IsDoubleBattle() || (gBattleTypeFlags & BATTLE_TYPE_SAFARI))
         return;
 
+    if (!Tcg_IsWildBattle())
+        DestroyTcgWildShortcutIcons();
+
     for (u8 side = 0; side < 2; side++)
     {
         u8 benchIdx = 2 + side;
@@ -913,6 +990,8 @@ void UpdateTcgBenchHealthboxes(void)
                 if (rightId < MAX_SPRITES && gSprites[rightId].inUse)
                     gSprites[rightId].invisible = TRUE;
             }
+            if (side == B_SIDE_OPPONENT)
+                UpdateTcgWildShortcutIcons(FALSE, 0, 0);
             continue;
         }
 
@@ -933,6 +1012,19 @@ void UpdateTcgBenchHealthboxes(void)
 
         gSprites[leftId].invisible = FALSE;
         gSprites[rightId].invisible = FALSE;
+
+        if (side == B_SIDE_OPPONENT && Tcg_IsWildBattle())
+        {
+            // Wild Pokémon have no bench. The rival bench frame instead hosts
+            // the two shortcut icons, selectable exactly like bench Pokémon.
+            UpdateTcgWildShortcutIcons(TRUE, gSprites[leftId].x, gSprites[leftId].y);
+            for (u8 slot = 1; slot <= 3; slot++)
+            {
+                UpdateTcgBenchIcon(side, slot, &gParties[trainer][slot], leftId);
+                HideTcgBenchHp(side, slot);
+            }
+            continue;
+        }
 
         bool8 showMaxHp = (gBattleSpritesDataPtr != NULL)
             ? gBattleSpritesDataPtr->battlerData[activeBattler].hpNumbersNoBars

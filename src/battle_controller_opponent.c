@@ -1242,7 +1242,10 @@ static void TcgOpponent_RefreshField(void)
             gSprites[gBattlerSpriteIds[b]].y2 = 0;
         }
         if (gHealthboxSpriteIds[b] < MAX_SPRITES && gSprites[gHealthboxSpriteIds[b]].inUse)
+        {
             UpdateHealthboxAttribute(gHealthboxSpriteIds[b], mon, HEALTHBOX_ALL);
+            SetHealthboxSpriteVisible(gHealthboxSpriteIds[b]);
+        }
     }
 
     // Let the animation release its palette tags before reloading battler
