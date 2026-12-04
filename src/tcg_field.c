@@ -268,6 +268,9 @@ bool8 TcgField_Evolve(u8 side, u8 slot, u16 cardId)
     newHp = (newMaxHp > damage) ? (newMaxHp - damage) : 0;
     SetMonData(mon, MON_DATA_HP, &newHp);
     SetMonData(mon, MON_DATA_STATUS, &zeroStatus);
+    // Evolution changes the card and therefore resets the once-per-turn
+    // Pokémon Power flag, exactly like the decomp's ARENA_CARD_FLAGS reset.
+    gTcgBattleState.powerUsedThisTurn[side * PARTY_SIZE + slot] = FALSE;
 
     MarkMonEvolved(side, slot);
     fieldSlot->turnEvolved = gTcgBattleState.turnMonEvolved[side * PARTY_SIZE + slot];
@@ -278,9 +281,17 @@ bool8 TcgField_Evolve(u8 side, u8 slot, u16 cardId)
         Tcg_ResolveFaints(FALSE);
 
     if (slot == 0)
-        TcgBattlerVisual_Refresh(side, TCG_VISUAL_EVOLVE);
+    {
+        // A fainting evolution clears party[0] and may leave a promotion
+        // pending. Do not rebuild the Active sprite from an empty slot; the
+        // faint/promotion flow owns the replacement visuals.
+        if (GetMonData(mon, MON_DATA_SPECIES) != SPECIES_NONE)
+            TcgBattlerVisual_Refresh(side, TCG_VISUAL_EVOLVE);
+    }
     else
+    {
         UpdateTcgBenchHealthboxes();
+    }
 
     if (side == B_SIDE_PLAYER)
     {

@@ -334,15 +334,18 @@ static bool8 RuleCanUseBreeder(u8 side)
     for (u8 slot = 0; slot < MAX_FIELD_POKEMON; slot++)
     {
         struct Pokemon *mon = &gParties[trainer][slot];
-        u16 species = GetMonData(mon, MON_DATA_SPECIES);
+        const struct TcgCardInfo *info = GetTcgCardInfo(GetMonCardId(mon));
 
-        if (species == SPECIES_NONE || GetMonData(mon, MON_DATA_HP) == 0)
+        if (info == NULL
+         || info->cardType != CARD_TYPE_POKEMON_BASIC
+         || info->species == SPECIES_NONE
+         || GetMonData(mon, MON_DATA_HP) == 0)
             continue;
         if (!CanMonEvolveThisTurn(side, slot))
             continue;
         if (gTcgBattleState.fieldCardDepth[side][slot] >= 3)
             continue;
-        if (RuleHandHasStage2ForBasic(side, species))
+        if (RuleHandHasStage2ForBasic(side, info->species))
             return TRUE;
     }
     return FALSE;
@@ -458,6 +461,16 @@ static bool8 TcgTrainerRules_CommonCanUse(u16 cardId, u8 side)
     u8 targetType = TcgTrainerRules_TargetType(cardId);
 
     if (cardId == CARD_SUPER_ENERGY_REMOVAL && !RuleHasEnergy(side))
+        return FALSE;
+
+    // These cards move a card to hand (Scoop Up/Super Scoop Up, Devolution
+    // Spray) or back to the deck (Mr. Fuji). Refuse when the destination is
+    // full so the source card can never vanish during the move.
+    if ((cardId == CARD_SCOOP_UP || cardId == CARD_SUPER_SCOOP_UP
+      || cardId == CARD_DEVOLUTION_SPRAY)
+     && RuleHandCount(side) >= TCG_HAND_MAX)
+        return FALSE;
+    if (cardId == CARD_MR_FUJI && RuleDeckCount(side) >= DECK_SIZE)
         return FALSE;
 
     switch (targetType)

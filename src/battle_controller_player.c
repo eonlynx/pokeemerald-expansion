@@ -2020,6 +2020,7 @@ static void Task_HandleFieldSelection(enum BattlerId battler)
             }
 
             gTcgBattleState.retreatedThisTurn = TRUE;
+            TcgHandleManualRetreatTriggers(B_SIDE_PLAYER, slot);
             PlaySE(SE_SELECT);
             sTcgFieldSelectAction = TCG_FIELD_ACTION_NONE;
             sTcgFieldSelectCard = 0;
@@ -4086,11 +4087,8 @@ static bool8 TcgPlayer_PowerUsableAtSlot(u8 slot)
      || gTcgBattleState.goopGasActive[B_SIDE_OPPONENT])
         return FALSE;
 
-    for (u8 b = 0; b < gBattlersCount; b++)
-    {
-        if (IsBattlerAlive(b) && GetMonCardId(GetBattlerMon(b)) == CARD_MUK)
-            return FALSE;
-    }
+    if (TcgToxicGasActive())
+        return FALSE;
 
     if (gTcgBattleState.powerUsedThisTurn[B_SIDE_PLAYER * PARTY_SIZE + slot])
         return FALSE;

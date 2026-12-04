@@ -1145,11 +1145,20 @@ void DiscardEnergyFromSlot(u8 side, u8 slot, u8 count)
 
 void TcgSetFieldCardStack(u8 side, u8 slot, u16 cardId)
 {
+    u8 index;
+
     if (side >= NUM_BATTLE_SIDES || slot >= MAX_FIELD_POKEMON)
         return;
     memset(gTcgBattleState.fieldCardStack[side][slot], 0, sizeof(gTcgBattleState.fieldCardStack[side][slot]));
     gTcgBattleState.fieldCardStack[side][slot][0] = cardId;
     gTcgBattleState.fieldCardDepth[side][slot] = (cardId != 0) ? 1 : 0;
+
+    // A new card stack is a new in-play Pokémon: it has not evolved yet and
+    // its Pokémon Power has not been used, even if it reuses a slot that was
+    // vacated earlier in the same turn (KO, Scoop Up, Mr. Fuji).
+    index = side * PARTY_SIZE + slot;
+    gTcgBattleState.turnMonEvolved[index] = 0;
+    gTcgBattleState.powerUsedThisTurn[index] = FALSE;
 }
 
 void TcgPushFieldCard(u8 side, u8 slot, u16 cardId)
@@ -1234,6 +1243,13 @@ void SwapSlotEnergies(u8 side, u8 slotA, u8 slotB)
     gTcgBattleState.turnMonEvolved[indexA] = gTcgBattleState.turnMonEvolved[indexB];
     gTcgBattleState.turnMonEvolved[indexB] = tmpEvolved;
 
+    // Per-Pokémon Power usage must travel with the card. Without this swap the
+    // incoming Active inherits the outgoing Active's used-Power flag and the
+    // Bench card incorrectly becomes usable again.
+    bool8 tmpPowerUsed = gTcgBattleState.powerUsedThisTurn[indexA];
+    gTcgBattleState.powerUsedThisTurn[indexA] = gTcgBattleState.powerUsedThisTurn[indexB];
+    gTcgBattleState.powerUsedThisTurn[indexB] = tmpPowerUsed;
+
     u8 battler = GetBattlerAtPosition(side == B_SIDE_PLAYER ? B_POSITION_PLAYER_LEFT : B_POSITION_OPPONENT_LEFT);
     if (battler < gBattlersCount)
         gTcgBattleState.activeEnergyCount[battler] = gTcgBattleState.slotEnergyCount[side][0];
@@ -1265,7 +1281,8 @@ void TcgField_CompleteSwitch(u8 side)
     if (battler < gBattlersCount)
     {
         SyncBattlerStructFromPartyMon(battler);
-        TcgStatus_ClearAll(battler);
+        TcgClearBattlerEffects(battler);
+        gBattleStruct->battlerState[battler].hpOnSwitchout = gBattleMons[battler].hp;
     }
     TcgBattlerVisual_PlaySwitchTransition(side);
 }
@@ -1369,10 +1386,18 @@ bool8 TcgReturnSlotToHand(u8 side, u8 slot)
             gTcgBattleState.turnMonPlaced[side * PARTY_SIZE + benchSlot];
         gTcgBattleState.turnMonEvolved[side * PARTY_SIZE] =
             gTcgBattleState.turnMonEvolved[side * PARTY_SIZE + benchSlot];
+        gTcgBattleState.powerUsedThisTurn[side * PARTY_SIZE] =
+            gTcgBattleState.powerUsedThisTurn[side * PARTY_SIZE + benchSlot];
+        gTcgBattleState.turnMonPlaced[side * PARTY_SIZE + benchSlot] = 0;
+        gTcgBattleState.turnMonEvolved[side * PARTY_SIZE + benchSlot] = 0;
+        gTcgBattleState.powerUsedThisTurn[side * PARTY_SIZE + benchSlot] = FALSE;
     }
     else
     {
         ZeroMonData(&party[slot]);
+        gTcgBattleState.turnMonPlaced[side * PARTY_SIZE + slot] = 0;
+        gTcgBattleState.turnMonEvolved[side * PARTY_SIZE + slot] = 0;
+        gTcgBattleState.powerUsedThisTurn[side * PARTY_SIZE + slot] = FALSE;
     }
 
     TcgField_SyncAllFromParty();
@@ -1496,7 +1521,8 @@ static void TcgDiscardFaintedSlot(u8 side, u8 slot, struct Pokemon *party)
 {
     u16 cardId = GetMonCardId(&party[slot]);
     const struct TcgCardInfo *info = GetTcgCardInfo(cardId);
-    u8 points = (cardId == CARD_CLEFAIRY_DOLL) ? 0 : ((info != NULL && info->isRareShiny) ? 2 : 1);
+    u8 points = (cardId == CARD_CLEFAIRY_DOLL || cardId == CARD_MYSTERIOUS_FOSSIL)
+        ? 0 : ((info != NULL && info->isRareShiny) ? 2 : 1);
     u8 nickname[POKEMON_NAME_LENGTH + 1];
     u8 line[40];
     u8 *ptr;
@@ -1559,6 +1585,20 @@ static void TcgDiscardFaintedSlot(u8 side, u8 slot, struct Pokemon *party)
     TcgField_SyncSlotFromMon(side, slot);
 }
 
+static bool8 TcgSideHasLivingPokemon(u8 side)
+{
+    struct Pokemon *party = (side == B_SIDE_PLAYER)
+        ? gParties[B_TRAINER_PLAYER] : gParties[B_TRAINER_OPPONENT_A];
+
+    for (u8 slot = 0; slot < MAX_FIELD_POKEMON; slot++)
+    {
+        if (GetMonData(&party[slot], MON_DATA_SPECIES) != SPECIES_NONE
+         && GetMonData(&party[slot], MON_DATA_HP) > 0)
+            return TRUE;
+    }
+    return FALSE;
+}
+
 static u8 TcgChoosePromotionSlot(u8 side)
 {
     struct Pokemon *party = (side == B_SIDE_PLAYER)
@@ -1613,6 +1653,7 @@ static void TcgPromoteBenchToActive(u8 side, u8 benchSlot)
         gBattleStruct->monToSwitchIntoId[activeBattler] = 0;
         gBattlerPartyIndexes[activeBattler] = 0;
         gAbsentBattlerFlags &= ~(1u << activeBattler);
+        TcgClearBattlerEffects(activeBattler);
     }
 }
 
@@ -1723,10 +1764,12 @@ static bool8 TcgResolveFaintSlot(u8 side, u8 slot, bool8 queueAnimation)
     }
     else
     {
-        // No Benched Pokémon: this is the TCG Pocket "Bench Out" loss.
+        // No Benched Pokémon: this side is "Bench Out". The outcome is decided
+        // after both sides have resolved every faint so a simultaneous KO
+        // cannot turn a Bench Out into a draw merely because the other side
+        // also reached its prize target in the same pass.
         TcgUi_ShowMessage(B_WIN_MSG, (side == B_SIDE_PLAYER)
             ? TCG_TEXT_PLAYER_BENCH_OUT : TCG_TEXT_OPPONENT_BENCH_OUT);
-        gBattleOutcome |= (side == B_SIDE_PLAYER) ? B_OUTCOME_LOST : B_OUTCOME_WON;
         if (activeBattler < gBattlersCount)
         {
             gBattleMons[activeBattler].species = SPECIES_NONE;
@@ -1769,15 +1812,33 @@ bool8 Tcg_ResolveFaints(bool8 queueAnimation)
         *partyCount = count;
     }
 
-    if (gTcgBattleState.playerPrizePoints >= gTcgBattleState.playerPrizeTarget)
+    // Bench Out has priority over the prize count. If both sides are out the
+    // duel is a draw; if only one side is out, the other side wins. Prize
+    // completion is only evaluated while both sides still have a Pokémon.
+    bool8 playerOut = !TcgSideHasLivingPokemon(B_SIDE_PLAYER);
+    bool8 opponentOut = !TcgSideHasLivingPokemon(B_SIDE_OPPONENT);
+
+    if (playerOut || opponentOut)
     {
-        gTcgBattleState.pendingPlayerAllPrizes = TRUE;
-        gBattleOutcome |= B_OUTCOME_WON;
+        if (playerOut && opponentOut)
+            gBattleOutcome |= B_OUTCOME_DREW;
+        else if (playerOut)
+            gBattleOutcome |= B_OUTCOME_LOST;
+        else
+            gBattleOutcome |= B_OUTCOME_WON;
     }
-    if (gTcgBattleState.opponentPrizePoints >= gTcgBattleState.opponentPrizeTarget)
+    else
     {
-        gTcgBattleState.pendingOpponentAllPrizes = TRUE;
-        gBattleOutcome |= B_OUTCOME_LOST;
+        if (gTcgBattleState.playerPrizePoints >= gTcgBattleState.playerPrizeTarget)
+        {
+            gTcgBattleState.pendingPlayerAllPrizes = TRUE;
+            gBattleOutcome |= B_OUTCOME_WON;
+        }
+        if (gTcgBattleState.opponentPrizePoints >= gTcgBattleState.opponentPrizeTarget)
+        {
+            gTcgBattleState.pendingOpponentAllPrizes = TRUE;
+            gBattleOutcome |= B_OUTCOME_LOST;
+        }
     }
 
     // Dark Gyarados: Final Beam pending damage is applied only after the main
@@ -2071,6 +2132,26 @@ void TcgStatus_SetConfusion(enum BattlerId battler, u8 turns)
     gBattleMons[battler].volatiles.confusionTimer = turns;
 }
 
+void TcgClearBattlerEffects(enum BattlerId battler)
+{
+    if (battler >= gBattlersCount)
+        return;
+
+    // Clear the conditions and the card-attack residuals tied to this Active.
+    // The TCG engine has no Baton Pass: switching, evolving or promoting a
+    // replacement never carries these effects to the incoming Pokémon.
+    TcgStatus_ClearAll(battler);
+    gBattleMons[battler].volatiles.disabledMove = MOVE_NONE;
+    gBattleMons[battler].volatiles.disableTimer = 0;
+    gTcgBattleState.blindTarget[battler] = 0;
+    gTcgBattleState.defenderBonus[battler] = 0;
+    gTcgBattleState.plusPowerBonus[battler] = 0;
+    // Paralysis bookkeeping is scoped to the condition owner. The condition
+    // itself is gone, so a stale "applied this turn" marker must not leak into
+    // the next Pokémon that occupies this battler.
+    sTcgParalysisAppliedSide[battler] = 0xFF;
+}
+
 static void TcgPowerSetStatus(u8 side, u32 status)
 {
     enum BattlerId b = (side == B_SIDE_PLAYER) ? GetBattlerAtPosition(B_POSITION_PLAYER_LEFT) : GetBattlerAtPosition(B_POSITION_OPPONENT_LEFT);
@@ -2112,13 +2193,57 @@ static bool8 TcgPowerDrawMatching(u8 side, u8 cardType, u16 species)
 }
 
 
+bool8 TcgToxicGasActive(void)
+{
+    // Toxic Gas is a passive Power on the base Muk card. It stops working
+    // while Goop Gas nullifies all Powers.
+    if (gTcgBattleState.goopGasActive[B_SIDE_PLAYER]
+     || gTcgBattleState.goopGasActive[B_SIDE_OPPONENT])
+        return FALSE;
+
+    for (u8 battler = 0; battler < gBattlersCount; battler++)
+    {
+        if (!IsBattlerAlive(battler)
+         || GetMonCardId(GetBattlerMon(battler)) != CARD_MUK)
+            continue;
+        // Muk's Toxic Gas stops while Muk is Asleep, Confused or Paralyzed.
+        if (gBattleMons[battler].status1 & (STATUS1_SLEEP | STATUS1_PARALYSIS))
+            continue;
+        if (gBattleMons[battler].volatiles.confusionTimer > 0)
+            continue;
+        return TRUE;
+    }
+    return FALSE;
+}
+
 bool8 TcgSideActiveHasPower(u8 side, u16 powerId)
 {
-    enum BattlerId battler = GetBattlerAtPosition(side == B_SIDE_PLAYER
+    enum BattlerId battler;
+    struct Pokemon *party;
+    const struct TcgCardInfo *info;
+
+    if (side >= NUM_BATTLE_SIDES)
+        return FALSE;
+
+    // Goop Gas Attack nullifies every Pokémon Power while it is active.
+    if (gTcgBattleState.goopGasActive[side] || gTcgBattleState.goopGasActive[side ^ 1])
+        return FALSE;
+    // Toxic Gas nullifies every other Pokémon Power while Muk is Active.
+    if (powerId != 11 && TcgToxicGasActive())
+        return FALSE;
+
+    battler = GetBattlerAtPosition(side == B_SIDE_PLAYER
         ? B_POSITION_PLAYER_LEFT : B_POSITION_OPPONENT_LEFT);
     if (battler >= gBattlersCount)
         return FALSE;
-    const struct TcgCardInfo *info = GetTcgCardInfo(GetMonCardId(GetBattlerMon(battler)));
+    party = (side == B_SIDE_PLAYER) ? gParties[B_TRAINER_PLAYER] : gParties[B_TRAINER_OPPONENT_A];
+    // A fainted Active is no longer a Pokémon in play and cannot keep a
+    // passive Power running while the promotion is pending.
+    if (GetMonData(&party[0], MON_DATA_SPECIES) == SPECIES_NONE
+     || GetMonData(&party[0], MON_DATA_HP) == 0)
+        return FALSE;
+
+    info = GetTcgCardInfo(GetMonCardId(&party[0]));
     return info != NULL && info->pokemonPowerId == powerId;
 }
 
@@ -2127,6 +2252,12 @@ bool8 TcgSideHasPowerOnField(u8 side, u16 powerId)
     struct Pokemon *party;
 
     if (side >= NUM_BATTLE_SIDES)
+        return FALSE;
+    // Goop Gas Attack and Toxic Gas nullify every other Pokémon Power while
+    // they are active.
+    if (gTcgBattleState.goopGasActive[side] || gTcgBattleState.goopGasActive[side ^ 1])
+        return FALSE;
+    if (TcgToxicGasActive())
         return FALSE;
     party = (side == B_SIDE_PLAYER) ? gParties[B_TRAINER_PLAYER] : gParties[B_TRAINER_OPPONENT_A];
 
@@ -2165,6 +2296,57 @@ bool32 TcgCoinFlip(void)
 
     TcgUi_ShowMessage(B_WIN_MSG, heads ? TCG_TEXT_COIN_HEADS : TCG_TEXT_COIN_TAILS);
     return heads;
+}
+
+void TcgHandleManualRetreatTriggers(u8 side, u8 retreatedSlot)
+{
+    u8 foeSide;
+    struct Pokemon *ownParty;
+    struct Pokemon *foeParty;
+    const struct TcgCardInfo *retreatedInfo;
+
+    if (side >= NUM_BATTLE_SIDES || retreatedSlot >= MAX_FIELD_POKEMON)
+        return;
+
+    foeSide = side ^ 1;
+    ownParty = (side == B_SIDE_PLAYER) ? gParties[B_TRAINER_PLAYER] : gParties[B_TRAINER_OPPONENT_A];
+
+    // Dark Dugtrio: Sinkhole. Tails damages the Pokémon that just retreated.
+    // This is Power damage, not attack damage, so Go Underground does not
+    // prevent it.
+    if (TcgSideActiveHasPower(foeSide, 29) && !TcgCoinFlip())
+    {
+        u16 hp = GetMonData(&ownParty[retreatedSlot], MON_DATA_HP);
+        if (hp > 0)
+        {
+            hp = (hp > 20) ? hp - 20 : 0;
+            SetMonData(&ownParty[retreatedSlot], MON_DATA_HP, &hp);
+            TcgUi_ShowMessage(B_WIN_MSG, TCG_TEXT_SINKHOLE);
+            Tcg_ResolveFaints(FALSE);
+        }
+    }
+
+    // Dark Ivysaur: Vine Pull. The Power belongs to the Pokémon that retreated
+    // and is therefore read from its new Bench slot. It is still a Pokémon
+    // Power, so Goop Gas/Toxic Gas nullify it.
+    if (gTcgBattleState.goopGasActive[side] || gTcgBattleState.goopGasActive[foeSide]
+     || TcgToxicGasActive())
+        return;
+    retreatedInfo = GetTcgCardInfo(GetMonCardId(&ownParty[retreatedSlot]));
+    if (retreatedInfo == NULL || retreatedInfo->pokemonPowerId != 1)
+        return;
+
+    foeParty = (foeSide == B_SIDE_PLAYER) ? gParties[B_TRAINER_PLAYER] : gParties[B_TRAINER_OPPONENT_A];
+    for (u8 s = 1; s < MAX_FIELD_POKEMON; s++)
+    {
+        if (GetMonData(&foeParty[s], MON_DATA_SPECIES) != SPECIES_NONE
+         && GetMonData(&foeParty[s], MON_DATA_HP) > 0)
+        {
+            if (TcgForceSwitchSide(foeSide, s))
+                TcgUi_ShowMessageEx(B_WIN_MSG, COMPOUND_STRING("Vine Pull dragged out\na foe Pokemon!"), 60);
+            break;
+        }
+    }
 }
 
 u8 GetTcgRetreatCost(u8 side)
@@ -2447,6 +2629,12 @@ void TcgTriggerOnPlayPower(u8 side, u8 slot, u16 cardId)
 
     if (info == NULL || info->pokemonPowerId == 0 || slot >= MAX_FIELD_POKEMON)
         return;
+    // Goop Gas Attack and Toxic Gas nullify on-play triggers as well as
+    // manually activated Pokémon Powers.
+    if (gTcgBattleState.goopGasActive[side] || gTcgBattleState.goopGasActive[side ^ 1])
+        return;
+    if (TcgToxicGasActive())
+        return;
     battler = GetBattlerAtPosition(side == B_SIDE_PLAYER
         ? B_POSITION_PLAYER_LEFT : B_POSITION_OPPONENT_LEFT);
 
@@ -2520,12 +2708,9 @@ bool8 ExecutePokemonPower(u16 cardId, u8 slot, u8 battler)
     if (gTcgBattleState.goopGasActive[side] || gTcgBattleState.goopGasActive[side ^ 1])
         return FALSE;
 
-    // Check Muk's Toxic Gas on either Active Pokémon
-    for (u8 b = 0; b < gBattlersCount; b++)
-    {
-        if (IsBattlerAlive(b) && GetMonCardId(GetBattlerMon(b)) == CARD_MUK)
-            return FALSE;
-    }
+    // Check Muk's Toxic Gas on either Active Pokémon.
+    if (TcgToxicGasActive())
+        return FALSE;
 
     // Active Pokémon cannot use Pokémon Powers while Asleep, Paralyzed, or Confused
     if (slot == 0)
@@ -3067,8 +3252,12 @@ bool8 ExecutePokemonPower(u16 cardId, u8 slot, u8 battler)
             for (u32 i = deckIndex; i + 1 < *deckCount; i++)
                 deck[i] = deck[i + 1];
             (*deckCount)--;
+            DiscardEnergyFromSlot(side, benchSlot, 99);
             CreateTempMonFromCardId(&ownParty[benchSlot], cid);
             TcgSetFieldCardStack(side, benchSlot, cid);
+            MarkMonPlaced(side, benchSlot);
+            TcgField_SyncSlotFromMon(side, benchSlot);
+            UpdateTcgBenchHealthboxes();
             if (benchSlot >= gPartiesCount[ownTrainer])
                 gPartiesCount[ownTrainer] = benchSlot + 1;
         }
@@ -3152,6 +3341,13 @@ void RunPokemonCheckup(void)
         SetMonData(GetBattlerMon(battler), MON_DATA_HP, &gBattleMons[battler].hp);
         SetMonData(GetBattlerMon(battler), MON_DATA_STATUS, &gBattleMons[battler].status1);
 
+        // Disable Move lasts through the affected side's next turn.
+        if (GetBattlerSide(battler) == gTcgBattleState.currentTurnSide)
+        {
+            gBattleMons[battler].volatiles.disabledMove = MOVE_NONE;
+            gBattleMons[battler].volatiles.disableTimer = 0;
+        }
+
         // Defender reduces damage during the opponent's next turn, then expires.
         if (GetBattlerSide(battler) != gTcgBattleState.currentTurnSide)
             gTcgBattleState.defenderBonus[battler] = 0;
@@ -3212,25 +3408,36 @@ void MarkMonPlaced(u8 side, u8 slot)
         gTcgBattleState.turnMonPlaced[index] = gBattleTurnCounter;
 }
 
-bool8 CanPlayerRetreatThisTurn(void)
+bool8 CanSideRetreatThisTurn(u8 side)
 {
+    struct Pokemon *party;
+
+    if (side >= NUM_BATTLE_SIDES)
+        return FALSE;
     if (gTcgBattleState.retreatedThisTurn)
         return FALSE;
 
-    if (TcgSideActiveHasPower(B_SIDE_OPPONENT, 55)) // Snorlax: Guard
+    // Snorlax: Guard prevents the opponent's Active from retreating.
+    if (TcgSideActiveHasPower(side ^ 1, 55))
         return FALSE;
 
-    // Must have at least 1 alive bench mon
+    // Must have at least 1 alive Bench Pokémon.
+    party = (side == B_SIDE_PLAYER) ? gParties[B_TRAINER_PLAYER] : gParties[B_TRAINER_OPPONENT_A];
     for (u32 i = 1; i < MAX_FIELD_POKEMON; i++)
     {
-        if (GetMonData(&gParties[B_TRAINER_PLAYER][i], MON_DATA_SPECIES) != SPECIES_NONE
-         && GetMonData(&gParties[B_TRAINER_PLAYER][i], MON_DATA_HP) > 0)
+        if (GetMonData(&party[i], MON_DATA_SPECIES) != SPECIES_NONE
+         && GetMonData(&party[i], MON_DATA_HP) > 0)
         {
             return TRUE;
         }
     }
 
     return FALSE;
+}
+
+bool8 CanPlayerRetreatThisTurn(void)
+{
+    return CanSideRetreatThisTurn(B_SIDE_PLAYER);
 }
 
 void BuildTemporaryTrainerDeck(u16 trainerId, struct TcgDeck *destDeck)

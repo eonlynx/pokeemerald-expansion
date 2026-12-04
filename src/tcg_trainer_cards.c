@@ -965,8 +965,12 @@ bool8 ExecuteOpponentTrainerCardEffect(u16 cardId)
                 if (GetMonData(&oppParty[slot], MON_DATA_SPECIES) == SPECIES_NONE
                  || GetMonData(&oppParty[slot], MON_DATA_HP) == 0)
                 {
+                    // A revived Basic enters play this turn: its old slot
+                    // state must not leak into the new card.
+                    DiscardEnergyFromSlot(B_SIDE_OPPONENT, slot, 99);
                     CreateTempMonFromCardId(&oppParty[slot], cid);
                     TcgSetFieldCardStack(B_SIDE_OPPONENT, slot, cid);
+                    MarkMonPlaced(B_SIDE_OPPONENT, slot);
                     TcgField_SyncSlotFromMon(B_SIDE_OPPONENT, slot);
                     if (cardId == CARD_REVIVE)
                     {
@@ -1027,6 +1031,9 @@ bool8 ExecuteOpponentTrainerCardEffect(u16 cardId)
     case CARD_SUPER_SCOOP_UP:
         if (cardId == CARD_SUPER_SCOOP_UP && !TcgCoinFlip())
             break;
+        // Never remove the Pokémon when its card cannot enter the hand.
+        if (gTcgBattleState.opponentHandCount >= 10)
+            return FALSE;
         {
             u8 slot = FindOpponentScoopTarget();
             if (slot == 0xFF)
@@ -1042,10 +1049,15 @@ bool8 ExecuteOpponentTrainerCardEffect(u16 cardId)
         break;
     case CARD_MR_FUJI:
         {
-            u8 slot = FindOpponentScoopTarget();
+            u8 slot;
+            u16 benchCid;
+
+            if (gTcgBattleState.opponentDeckRemainingCount >= DECK_SIZE)
+                return FALSE;
+            slot = FindOpponentScoopTarget();
             if (slot == 0xFF)
                 return FALSE;
-            u16 benchCid = GetMonCardId(&oppParty[slot]);
+            benchCid = GetMonCardId(&oppParty[slot]);
             if (benchCid != 0 && gTcgBattleState.opponentDeckRemainingCount < DECK_SIZE)
             {
                 gTcgBattleState.opponentDeckRemaining[gTcgBattleState.opponentDeckRemainingCount++] = benchCid;
@@ -1060,6 +1072,8 @@ bool8 ExecuteOpponentTrainerCardEffect(u16 cardId)
     case CARD_DEVOLUTION_SPRAY:
         {
             u8 slot = 0xFF;
+            if (gTcgBattleState.opponentHandCount >= 10)
+                return FALSE;
             for (u8 s = 0; s < MAX_FIELD_POKEMON; s++)
             {
                 const struct TcgCardInfo *curInfo = GetTcgCardInfo(GetMonCardId(&oppParty[s]));
@@ -1081,6 +1095,7 @@ bool8 ExecuteOpponentTrainerCardEffect(u16 cardId)
             if (preCard == 0)
                 return FALSE;
             ApplyCardToSlotPreservingDamage(&oppParty[slot], preCard, TRUE);
+            gTcgBattleState.powerUsedThisTurn[B_SIDE_OPPONENT * PARTY_SIZE + slot] = FALSE;
             TcgPopFieldCard(B_SIDE_OPPONENT, slot);
             TcgField_SyncSlotFromMon(B_SIDE_OPPONENT, slot);
             if (gTcgBattleState.opponentHandCount < 10)
@@ -1093,9 +1108,15 @@ bool8 ExecuteOpponentTrainerCardEffect(u16 cardId)
         {
             for (u8 slot = 0; slot < MAX_FIELD_POKEMON; slot++)
             {
-                u16 basicSpecies = GetMonData(&oppParty[slot], MON_DATA_SPECIES);
-                if (basicSpecies == SPECIES_NONE || GetMonData(&oppParty[slot], MON_DATA_HP) == 0)
+                const struct TcgCardInfo *basicInfo = GetTcgCardInfo(GetMonCardId(&oppParty[slot]));
+                u16 basicSpecies;
+
+                if (basicInfo == NULL
+                 || basicInfo->cardType != CARD_TYPE_POKEMON_BASIC
+                 || basicInfo->species == SPECIES_NONE
+                 || GetMonData(&oppParty[slot], MON_DATA_HP) == 0)
                     continue;
+                basicSpecies = basicInfo->species;
                 if (TcgSideActiveHasPower(B_SIDE_PLAYER, 35)
                  || !CanMonEvolveThisTurn(B_SIDE_OPPONENT, slot))
                     continue;
@@ -1112,6 +1133,7 @@ bool8 ExecuteOpponentTrainerCardEffect(u16 cardId)
                         gTcgBattleState.opponentHand[k] = gTcgBattleState.opponentHand[k + 1];
                     gTcgBattleState.opponentHand[--gTcgBattleState.opponentHandCount] = 0;
                     ApplyCardToSlotPreservingDamage(&oppParty[slot], handCard, TRUE);
+                    gTcgBattleState.powerUsedThisTurn[B_SIDE_OPPONENT * PARTY_SIZE + slot] = FALSE;
                     TcgPushFieldCard(B_SIDE_OPPONENT, slot, handCard);
                     TcgField_SyncSlotFromMon(B_SIDE_OPPONENT, slot);
                     MarkMonEvolved(B_SIDE_OPPONENT, slot);
@@ -1181,8 +1203,12 @@ bool8 ExecuteOpponentTrainerCardEffect(u16 cardId)
                 if (GetMonData(&gParties[B_TRAINER_PLAYER][slot], MON_DATA_SPECIES) == SPECIES_NONE
                  || GetMonData(&gParties[B_TRAINER_PLAYER][slot], MON_DATA_HP) == 0)
                 {
+                    DiscardEnergyFromSlot(B_SIDE_PLAYER, slot, 99);
                     CreateTempMonFromCardId(&gParties[B_TRAINER_PLAYER][slot], cid);
                     TcgSetFieldCardStack(B_SIDE_PLAYER, slot, cid);
+                    MarkMonPlaced(B_SIDE_PLAYER, slot);
+                    TcgField_SyncSlotFromMon(B_SIDE_PLAYER, slot);
+                    UpdateTcgBenchHealthboxes();
                     if (slot >= gPartiesCount[B_TRAINER_PLAYER])
                         gPartiesCount[B_TRAINER_PLAYER] = slot + 1;
                     for (u32 j = i - 1; j + 1 < gTcgBattleState.playerDiscardCount; j++)
@@ -1507,8 +1533,10 @@ bool8 ExecuteTrainerCardEffect(u16 cardId, u8 battler, u8 targetSlot)
                     if (GetMonData(&sPlayerParty[slot], MON_DATA_SPECIES) == SPECIES_NONE
                      || GetMonData(&sPlayerParty[slot], MON_DATA_HP) == 0)
                     {
+                        DiscardEnergyFromSlot(B_SIDE_PLAYER, slot, 99);
                         CreateTempMonFromCardId(&sPlayerParty[slot], discCid);
                         TcgSetFieldCardStack(B_SIDE_PLAYER, slot, discCid);
+                        MarkMonPlaced(B_SIDE_PLAYER, slot);
                         if (cardId == CARD_REVIVE)
                         {
                             u16 halfHp = GetMonData(&sPlayerParty[slot], MON_DATA_MAX_HP) / 2;
@@ -1555,9 +1583,12 @@ bool8 ExecuteTrainerCardEffect(u16 cardId, u8 battler, u8 targetSlot)
                         if (GetMonData(&sEnemyParty[slot], MON_DATA_SPECIES) == SPECIES_NONE
                          || GetMonData(&sEnemyParty[slot], MON_DATA_HP) == 0)
                         {
+                            DiscardEnergyFromSlot(B_SIDE_OPPONENT, slot, 99);
                             CreateTempMonFromCardId(&sEnemyParty[slot], cid);
                             TcgSetFieldCardStack(B_SIDE_OPPONENT, slot, cid);
+                            MarkMonPlaced(B_SIDE_OPPONENT, slot);
                             TcgField_SyncSlotFromMon(B_SIDE_OPPONENT, slot);
+                            UpdateTcgBenchHealthboxes();
                             if (slot >= gPartiesCount[B_TRAINER_OPPONENT_A])
                                 gPartiesCount[B_TRAINER_OPPONENT_A] = slot + 1;
                             for (u32 j = i - 1; j + 1 < gTcgBattleState.opponentDiscardCount; j++)
@@ -1600,6 +1631,11 @@ bool8 ExecuteTrainerCardEffect(u16 cardId, u8 battler, u8 targetSlot)
             PlaySE(SE_FAILURE);
             success = TRUE; // Card consumed on Tails
             break;
+        }
+        if (TcgHand_GetCount() >= TCG_HAND_MAX)
+        {
+            PlaySE(SE_FAILURE);
+            return FALSE;
         }
         {
             u32 i = targetSlot;
@@ -1663,6 +1699,11 @@ bool8 ExecuteTrainerCardEffect(u16 cardId, u8 battler, u8 targetSlot)
     case CARD_DEVOLUTION_SPRAY:
         {
             u32 i = targetSlot;
+            if (TcgHand_GetCount() >= TCG_HAND_MAX)
+            {
+                PlaySE(SE_FAILURE);
+                return FALSE;
+            }
             if (i < MAX_FIELD_POKEMON)
             {
                 u16 curCard = GetMonCardId(&sPlayerParty[i]);
@@ -1675,6 +1716,7 @@ bool8 ExecuteTrainerCardEffect(u16 cardId, u8 battler, u8 targetSlot)
                     if (preCard != 0)
                     {
                         ApplyCardToSlotPreservingDamage(&sPlayerParty[i], preCard, TRUE);
+                        gTcgBattleState.powerUsedThisTurn[B_SIDE_PLAYER * PARTY_SIZE + i] = FALSE;
                         TcgPopFieldCard(B_SIDE_PLAYER, i);
                         TcgField_SyncSlotFromMon(B_SIDE_PLAYER, i);
                         if (i == 0)
@@ -1701,8 +1743,13 @@ bool8 ExecuteTrainerCardEffect(u16 cardId, u8 battler, u8 targetSlot)
              && !TcgSideActiveHasPower(B_SIDE_OPPONENT, 35)
              && CanMonEvolveThisTurn(B_SIDE_PLAYER, i))
             {
-                u16 basicSpecies = GetMonData(&sPlayerParty[i], MON_DATA_SPECIES);
-                u16 stage1Species = FindStage1SpeciesForBasic(basicSpecies);
+                const struct TcgCardInfo *basicInfo = GetTcgCardInfo(GetMonCardId(&sPlayerParty[i]));
+                u16 stage1Species = SPECIES_NONE;
+
+                if (basicInfo != NULL
+                 && basicInfo->cardType == CARD_TYPE_POKEMON_BASIC
+                 && basicInfo->species != SPECIES_NONE)
+                    stage1Species = FindStage1SpeciesForBasic(basicInfo->species);
                 if (stage1Species != SPECIES_NONE)
                 {
                     for (u32 h = 0; h < TcgHand_GetCount(); h++)
@@ -1716,6 +1763,7 @@ bool8 ExecuteTrainerCardEffect(u16 cardId, u8 battler, u8 targetSlot)
 
                         TcgHand_RemoveAt(h);
                         ApplyCardToSlotPreservingDamage(&sPlayerParty[i], handCard, TRUE);
+                        gTcgBattleState.powerUsedThisTurn[B_SIDE_PLAYER * PARTY_SIZE + i] = FALSE;
                         TcgPushFieldCard(B_SIDE_PLAYER, i, handCard);
                         TcgField_SyncSlotFromMon(B_SIDE_PLAYER, i);
                         MarkMonEvolved(B_SIDE_PLAYER, i);
@@ -1868,7 +1916,12 @@ bool8 ExecuteTrainerCardEffect(u16 cardId, u8 battler, u8 targetSlot)
              && GetMonData(&sPlayerParty[i], MON_DATA_HP) > 0)
             {
                 u16 benchCid = GetMonCardId(&sPlayerParty[i]);
-                if (benchCid != 0 && gTcgBattleState.playerDeckRemainingCount < DECK_SIZE)
+                if (gTcgBattleState.playerDeckRemainingCount >= DECK_SIZE)
+                {
+                    PlaySE(SE_FAILURE);
+                    return FALSE;
+                }
+                if (benchCid != 0)
                 {
                     gTcgBattleState.playerDeckRemaining[gTcgBattleState.playerDeckRemainingCount++] = benchCid;
                     ShufflePlayerDeckRemaining();

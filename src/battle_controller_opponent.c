@@ -1466,7 +1466,7 @@ static s8 TcgOpponent_ChooseRetreatSlot(void)
     s16 bestScore = -1000;
     s8 bestSlot = -1;
 
-    if (gTcgBattleState.retreatedThisTurn || OpponentCountBenchPokemon() == 0)
+    if (!CanSideRetreatThisTurn(B_SIDE_OPPONENT))
         return -1;
     if ((gBattleMons[GetBattlerAtPosition(B_POSITION_OPPONENT_LEFT)].status1
        | GetMonData(&party[0], MON_DATA_STATUS)) & (STATUS1_SLEEP | STATUS1_PARALYSIS))
@@ -1656,8 +1656,7 @@ static bool8 TcgOpponent_TryPower(enum BattlerId battler, u8 *outSlot, u16 *outC
         return FALSE;
 
     // Muk: Toxic Gas nullifies every other Power while either Active is Muk.
-    if (GetMonCardId(GetBattlerMon(GetBattlerAtPosition(B_POSITION_PLAYER_LEFT))) == CARD_MUK
-     || GetMonCardId(GetBattlerMon(GetBattlerAtPosition(B_POSITION_OPPONENT_LEFT))) == CARD_MUK)
+    if (TcgToxicGasActive())
         return FALSE;
 
     for (u8 slot = 0; slot < MAX_FIELD_POKEMON; slot++)
@@ -1755,34 +1754,15 @@ static void Task_TcgOpponentFieldAction(u8 taskId)
                 break;
             case OPP_FIELD_RETREAT:
                 {
-                    struct Pokemon *party = OpponentParty();
                     u8 cost = GetTcgRetreatCost(B_SIDE_OPPONENT);
-                    if (gTcgBattleState.slotEnergyCount[B_SIDE_OPPONENT][0] >= cost)
+                    if (CanSideRetreatThisTurn(B_SIDE_OPPONENT)
+                     && gTcgBattleState.slotEnergyCount[B_SIDE_OPPONENT][0] >= cost)
                     {
                         DiscardEnergyFromSlot(B_SIDE_OPPONENT, 0, cost);
                         if (TcgForceSwitchSide(B_SIDE_OPPONENT, slot))
                         {
                             gTcgBattleState.retreatedThisTurn = TRUE;
-
-                        // Dark Ivysaur: Vine Pull also drags out a foe
-                        // Benched Pokémon when the opponent retreats.
-                        {
-                            const struct TcgCardInfo *oldInfo =
-                                GetTcgCardInfo(GetMonCardId(&party[slot]));
-                            if (oldInfo != NULL && oldInfo->pokemonPowerId == 1)
-                            {
-                                struct Pokemon *foe = gParties[B_TRAINER_PLAYER];
-                                for (u8 s = 1; s < MAX_FIELD_POKEMON; s++)
-                                {
-                                    if (GetMonData(&foe[s], MON_DATA_SPECIES) != SPECIES_NONE
-                                     && GetMonData(&foe[s], MON_DATA_HP) > 0)
-                                    {
-                                        TcgForceSwitchSide(B_SIDE_PLAYER, s);
-                                        break;
-                                    }
-                                }
-                            }
-                        }
+                            TcgHandleManualRetreatTriggers(B_SIDE_OPPONENT, slot);
                             success = TRUE;
                         }
                     }

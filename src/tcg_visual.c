@@ -765,7 +765,7 @@ void TcgBattlerVisual_Refresh(u8 side, u8 mode)
 
     SyncBattlerStructFromPartyMon(battler);
     if (mode == TCG_VISUAL_EVOLVE || mode == TCG_VISUAL_DEVOLVE)
-        TcgStatus_ClearAll(battler);
+        TcgClearBattlerEffects(battler);
     mon = GetBattlerMon(battler);
 
     // The hand/party menu frees the battle sprite buffers. If we are not on

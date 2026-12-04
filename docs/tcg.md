@@ -29,10 +29,13 @@ The project is 100% English in code, comments, identifiers, data and docs.
   Zone energy.
 - **Retreat.** One retreat per turn. The retreat cost is paid when the switch
   actually executes, not when the party menu is opened. A zero-cost retreat
-  still consumes the once-per-turn retreat.
+  still consumes the once-per-turn retreat. A manual retreat is forbidden while
+  the Active is Asleep or Paralyzed or while the opponent's Active has Guard;
+  Switch, Gust of Wind and attack-driven switches still work.
 - **Evolution.** A Pokémon cannot evolve on the turn it was placed, cannot
   evolve on either player's first turn, and can evolve at most once per turn.
-  Evolution preserves accumulated damage and clears Special Conditions.
+  Evolution preserves accumulated damage and Energy, clears Special Conditions
+  and all attack residuals, and resets the card's once-per-turn Power flag.
 - **Damage.** Card attacks use flat printed damage. Weakness is a flat +20 only
   for the Active Pokémon. Bench damage is never modified by weakness. TCG
   attacks never miss because of an RPG accuracy stat; failure comes only from
@@ -43,15 +46,18 @@ The project is 100% English in code, comments, identifiers, data and docs.
   lasts through the owner's next turn; Confusion is a 50% attack failure with no
   recoil.
 - **Prizes.** Standard Pokémon award 1 prize point; explicitly flagged rare
-  shiny cards award 2; Clefairy Doll awards 0.
+  shiny cards award 2; Clefairy Doll and Mysterious Fossil award 0.
   - Trainer battles: the player needs `N` prizes (the trainer's fielded cards),
     while the trainer needs `max(3, N)`.
   - Wild battles: the player needs 1 prize; the wild Pokémon needs 3.
 - **Bench Out.** If the Active Pokémon is Knocked Out and there is no living
   Bench Pokémon, that side loses immediately. The battle text system reports it
-  as a Bench Out.
+  as a Bench Out. A simultaneous double Bench Out is a draw, and Bench Out takes
+  priority over prize completion in the same faint pass.
 - **Hand and deck limits.** The hand holds up to 10 cards. There is no
-  deck-out loss; a draw from an empty deck simply does nothing.
+  deck-out loss; a draw from an empty deck simply does nothing. Effects that
+  return a card to hand or deck refuse to remove the source card when the
+  destination is full, so no card can disappear.
 - **Deck construction.** Maximum 2 copies per card and per species, at least
   one real Basic Pokémon, and no evolution orphans. This is intentionally
   stricter than a raw per-card-name reading.
@@ -537,7 +543,7 @@ documented in `docs/tcg_overhaul.md` section 15.11 (G2.7).
 
 ## 8. Build and Verification
 
-- **H3.20 final clean build:** `make firered -j12` without elevation (the
+- **H3.20 clean build:** `make firered -j12` without elevation (the
   in-tree `scaninc`, `preproc` and `gbafix` binaries were rebuilt from source
   with the MinGW64 toolchain as self-contained static executables). Result:
   `EXIT 0`, `pokefirered.gba` = 33,554,432 bytes (the image is padded by
@@ -559,6 +565,15 @@ documented in `docs/tcg_overhaul.md` section 15.11 (G2.7).
   lasts exactly one owner turn, confusion does not cure on checkup and is
   removed by switch/evolve, and Poison has no automatic cure. The opponent AI
   cannot retreat while Asleep or Paralyzed.
+- H3.21 adds `TcgClearBattlerEffects()` as the single switch/retreat/forced
+  switch/promotion/evolution cleanup: status, confusion, Disable Move, blind,
+  Defender and PlusPower never follow a Pokémon across a zone change. The same
+  pass makes per-Pokémon Power usage travel with the card, resets it for a new
+  or evolved card, marks Revive/Pokémon Flute/Summon Minions placements, fixes
+  Breeder's special-card target bug, gives Mysterious Fossil 0 prizes, makes
+  Bench Out take priority over prizes, reports local draws as draws, lets the
+  AI respect Snorlax Guard, and runs Sinkhole/Vine Pull for both sides after
+  every manual retreat. See `docs/tcg_overhaul.md` section 29.
 - The final ROM contains **no** `MGBA_LOG_ERROR` instrumentation and no
   `TCGINTRO`/`TCGBG`/`TCGCTRL`/`TCGMSG`/`TCGOPP`/`TCGVIS` strings. The H3.15-
   H3.17 logs, counters and helpers were removed in H3.18/H3.18b.
@@ -611,6 +626,11 @@ documented in `docs/tcg_overhaul.md` section 15.11 (G2.7).
 - After direct damage from a Trainer/Power call `TcgHandleDirectFaints()`.
 - Use `TcgForceSwitchSide()` / `TcgReturnSlotToHand()` for switches/returns;
   they keep card stacks, Energy and per-side turn metadata aligned.
+- Every Active change (switch, forced switch, promotion, evolution,
+  devolution) must go through `TcgClearBattlerEffects()` so status, confusion,
+  Disable Move, blind, Defender and PlusPower cannot leak into the next card.
+- Use `CanSideRetreatThisTurn()` for both the player and the AI; it owns the
+  once-per-turn flag, Guard and the living-Bench check.
 - Remove a played card from HAND before resolving an on-play Power.
 - Delay `Final Beam` damage until the current faint pass finishes.
 - Always bounds-check bench healthbox and sprite IDs against `MAX_SPRITES`.
@@ -810,3 +830,23 @@ documented in `docs/tcg_overhaul.md` section 15.11 (G2.7).
     does not cure at checkup and clears on switch/evolve, and Poison deals 10
     with no automatic cure. Verify the opponent cannot retreat while Asleep or
     Paralyzed.
+28. **H3.21 zone/state transitions:** apply Disable Move, Sandslash blind,
+    Defender and PlusPower to the Active, then switch it out, force it out with
+    Gust of Wind, return it with Scoop Up/Cowardice, evolve it and promote it
+    after a KO. In every case the incoming/evolved Pokémon must keep its HP and
+    Energy, while the outgoing effects disappear. Confirm a Pokémon revived or
+    placed by Pokémon Flute/Summon Minions cannot evolve that turn, and that
+    Pokémon Breeder cannot use a Mysterious Fossil or Clefairy Doll as an
+    unrelated evolution base. Check a full Bench with Basics, Revive, Pokémon
+    Flute and Mysterious Fossil. Check a double KO with one empty Bench (loss),
+    both empty (draw) and both prize targets reached (draw). Confirm Mysterious
+    Fossil and Clefairy Doll award 0 prizes, the AI cannot retreat through
+    Snorlax Guard, a player retreat still triggers Dark Dugtrio's Sinkhole and
+    Dark Ivysaur's Vine Pull, and Scoop Up/Devolution Spray/Mr. Fuji do not
+    remove a card when the hand or deck is full.
+29. **H3.21 final build (2026-12-04):** `make firered -j12` **EXIT 0**, ROM
+    timestamp **2026-12-04 22:48:45**, EWRAM 93.65% (245,508 B / 256 KiB),
+    IWRAM 87.23% (28,584 B / 32 KiB), used ROM 75.27% (25,257,152 B / 32 MiB).
+    `audit_tcg_data.py` PASS (463 cards, 394 moves, 624 trainers/decks) and
+    `validate_all_decks.py` PASS (871 decks, 0 errors). ROM SHA-256
+    `DEF5076DD1D29D2B859FFFC2A8DEAA6DD5BE903130E165F6F0BC0CF48CAD0B46`.

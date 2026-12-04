@@ -199,6 +199,7 @@
 #define TCG_TEXT_SINKHOLE                   COMPOUND_STRING("Sinkhole: 20 damage!")
 #define TCG_TEXT_PLAYER_BENCH_OUT           COMPOUND_STRING("No Benched {PKMN}!\nYou lose!")
 #define TCG_TEXT_OPPONENT_BENCH_OUT         COMPOUND_STRING("The foe has no\nBenched {PKMN}!")
+#define TCG_TEXT_BATTLE_DRAW                COMPOUND_STRING("The battle ended\nin a draw!")
 
 // --- Intro strings (expanded by PrepareStringBattle) -------------------------
 #define TCG_TEXT_TURN_PLAYER_SUFFIX          COMPOUND_STRING("'s turn!")

@@ -4799,3 +4799,164 @@ does not block retreat.
   warning remains.
 - No move animation was changed; the fix is limited to status storage,
   healthbox refresh and checkup scripts.
+
+---
+
+## 29. H3.21: zone/state transitions and core rules
+
+H3.21 audited every rule that depends on where a Pokémon is and how it got
+there: moving to the Bench, forced switching, promotion after a KO, evolution
+and devolution. The same matrix was checked for the player and the AI. The
+reference behavior comes from `poketcg/src/home/duel.asm`,
+`poketcg/src/home/substatus.asm`, `poketcg/src/engine/duel/core.asm` and the
+second-generation equivalents in `poketcg2-en/src/`.
+
+### 29.1 Bench versus evolution matrix
+
+| Property | Move to Bench (retreat, Switch, Gust, Whirlwind, promotion) | Evolution (hand, Breeder, devolution opposite) |
+|:--|:--|:--|
+| **Accumulated damage** | Preserved by swapping the whole `struct Pokemon`. | Preserved: `damage = oldMaxHp - oldHp`, then `newHp = newMaxHp - damage` (clamped to 0). |
+| **Special Conditions** | Cleared on the outgoing and incoming Pokémon; icons refreshed. | Cleared through `MON_DATA_STATUS` + healthbox refresh. |
+| **Attack/card residuals** | Now cleared by `TcgClearBattlerEffects()`: Disable Move/timer, Sandslash blind, Defender and PlusPower. | Same helper runs after the evolution/devolution visual refresh. |
+| **Energy** | All Energy moves with the card. Only a manual retreat pays its retreat cost; Switch/forced switches pay nothing. | Every attached Energy stays in the slot; evolution never touches the Energy arrays. |
+| **Execution restrictions** | Manual retreat is refused while Asleep/Paralyzed or while the opposing Active has Guard. Switch/forced switch effects bypass those restrictions. | No evolution on either player's first turn, on the placement turn, or twice on the same Pokémon in one turn. Aerodactyl's Prehistoric Power blocks both sides. |
+
+The matrix was already correct for damage, Special Conditions, Energy
+preservation and the turn restrictions. The leaks were in the residual effects
+and in per-card bookkeeping; they are listed below.
+
+### 29.2 Decomp rules already covered
+
+These behaviors were verified as already implemented:
+
+- `SwapArenaWithBenchPokemon` clears status/substatuses before swapping and
+  keeps the whole card, damage and attached Energy together.
+- `EvolvePokemonCard` keeps accumulated damage, resets the old card flags and
+  clears the arena status after a successful evolution.
+- `PutHandPokemonCardInPlayArea` refuses a fourth field Pokémon; the project's
+  active + three Bench slots match the TCG Pocket limit.
+- `ReplaceKnockedOutPokemon` reports a loss when the Bench is empty; the
+  project's `TcgResolveFaintSlot()` already had the Bench Out path.
+- `CountKnockedOutPokemon` skips Trainer-type Clefairy Doll and Mysterious
+  Fossil when counting prizes.
+- Status conditions are not inherited by a replacement Active, and the
+  automatic evolution restrictions are side-indexed for the AI as well.
+- The 20-card deck builder already enforces two copies per card ID and per
+  species, and every draw/search path is bounded by the 10-card hand.
+- Empty-deck draws do nothing (no deck-out loss), which is the TCG Pocket rule.
+- Attack recoil, Poison/Burn checkup damage and Final Beam all converge on the
+  same idempotent faint resolver, so a double KO cannot award a slot twice.
+
+### 29.3 Structural leaks corrected
+
+**Residual effects survived switching, promotion and evolution.** Switch and
+promotion only called `TcgStatus_ClearAll()`. Disable Move, the Sandslash blind
+flag, Defender and PlusPower lived in separate stores and stayed on the battler.
+`TcgClearBattlerEffects()` now clears all of them together and resets the
+per-battler paralysis bookkeeping. It is used by:
+
+- `TcgField_CompleteSwitch()` (manual retreat, Switch, Gust, Whirlwind, Vine
+  Pull, Step In and every direct Active change);
+- `TcgPromoteBenchToActive()` (KO promotion for player and AI);
+- `TcgBattlerVisual_Refresh()` for evolution and devolution;
+- `TcgReturnSlotToHand()` through the same switch-completion path.
+
+**Disable Move expired at the wrong point.** It is now cleared at the end of the
+affected side's turn in `RunPokemonCheckup()`, after that side had its full next
+turn, and immediately on switch/evolution. This matches the card text and the
+decomp's temporary-duelvar cleanup, without the old double-decrement window.
+
+**Per-Pokémon Power usage did not follow the card.** `SwapSlotEnergies()` now
+swaps `powerUsedThisTurn` with the other per-slot markers. A new placement
+clears the slot's evolved/power markers, evolution and devolution reset the
+Power flag, and returning the Active to hand transfers the incoming Bench
+card's flag instead of inheriting the outgoing one. The same pass fixed Scoop Up
+of the Active, which manually moved Energy, stacks and turn markers but not the
+Power flag.
+
+**Revive, Pokémon Flute and Summon Minions bypassed placement bookkeeping.**
+They created a Pokémon but did not mark it as placed this turn, did not clear a
+stale Energy slot, did not synchronise `struct TcgFieldSlot`, and did not
+refresh Bench healthboxes. A revived/fluted Basic could therefore evolve on the
+same turn, and the field/UI could keep the previous card. All three now clear
+the slot, set the card stack, call `MarkMonPlaced()`, sync the field slot and
+refresh the Bench UI. The same fix was applied to both sides.
+
+**Pokémon Breeder could evolve special trainer cards.** Mysterious Fossil and
+Clefairy Doll are stored internally with a placeholder species because their
+card data has `SPECIES_NONE`. Breeder read `MON_DATA_SPECIES` directly, so a
+Mysterious Fossil could be treated as a Bulbasaur line and evolved into an
+unrelated Stage 2. Breeder now validates the actual card data
+(`CARD_TYPE_POKEMON_BASIC` and a real `species`) before searching for the Stage
+1/Stage 2 line. The AI and player paths both use this check.
+
+**Mysterious Fossil awarded a prize.** `TcgDiscardFaintedSlot()` skipped prizes
+for Clefairy Doll only. Both special trainer cards now award 0 prize points, as
+in `CountKnockedOutPokemon`.
+
+**Bench Out could be downgraded to a draw by prize completion.** The old code
+set LOST/WON immediately when a side had no Bench, then ORed the prize result.
+A simultaneous KO could therefore produce `LOST | WON` (draw) even though one
+side had no Pokémon left. The faint pass now resolves every slot first, then
+applies this priority:
+
+1. both sides have no living Pokémon -> draw;
+2. only one side has no living Pokémon -> that side loses;
+3. otherwise, compare both prize totals (both complete -> draw).
+
+A local draw also printed the trainer-victory text because the stock script only
+special-cased the Battle Dome. `BattleScript_TcgBattleDrew` now prints
+`The battle ended in a draw!` for non-Dome local draws, so a double KO or
+simultaneous prize completion is not reported as a loss.
+
+**The AI ignored Snorlax Guard.** The player's manual retreat checked Guard, but
+the AI retreat selector and executor did not. A shared
+`CanSideRetreatThisTurn(side)` now owns the once-per-turn flag, the Guard check,
+and the living-Bench check for both sides. Sleep/Paralysis and Energy are still
+checked separately because they are not "retreat has already happened" state.
+
+**Retreat exit triggers were asymmetric.** Sinkhole lived only in the vanilla
+switch command and Vine Pull only in the AI retreat path, so a player retreat
+could skip both and an AI retreat could skip Sinkhole. A shared
+`TcgHandleManualRetreatTriggers(side, retreatedSlot)` now runs after every
+manual retreat for both sides. It applies Sinkhole's tails damage to the
+retreated Bench card (Power damage, so Go Underground does not block it), then
+resolves Vine Pull from the retreated card's new Bench slot. Both triggers are
+suppressed by Goop Gas/Toxic Gas where the Power would be nullified.
+
+**Goop Gas and Toxic Gas only blocked manual Powers.** The passive Power helpers
+(`TcgSideActiveHasPower()`, `TcgSideHasPowerOnField()`) and the on-play trigger
+path did not consult the global Goop Gas flag or Muk's Toxic Gas. Passives such
+as Guard, Prehistoric Power, Hay Fever, Sticky Goo, Retreat Aid, Dark Wave and
+Darkness Veil could therefore keep working. Both helpers and
+`TcgTriggerOnPlayPower()` now return false while either nullifier is active.
+Toxic Gas also stops while Muk is Asleep, Confused or Paralyzed, matching the
+card text. A fainted Active no longer keeps a passive Power running while its
+replacement is pending.
+
+**Card destinations could lose the moved card.** Scoop Up/Super Scoop Up,
+Devolution Spray and Mr. Fuji removed the field/deck card before confirming
+that the hand or deck had room. With a full hand/deck the Pokémon (or the
+evolution card) could vanish. The preflight now refuses these cards when the
+destination is full, and the execution paths re-check before removing anything.
+The player and AI paths are both covered.
+
+**Evolution KO could rebuild the Active from an empty slot.** When an evolution
+pushed damage above the new maximum, `TcgField_Evolve()` resolved the faint and
+then refreshed the Active sprite from a possibly cleared `party[0]`. The refresh
+is now skipped for an empty slot; the promotion/faint flow owns the replacement
+visual.
+
+### 29.4 H3.21 build (2026-12-04)
+
+- `-fsyntax-only` PASS for every touched file; `git diff --check` PASS.
+- `py -3 tools/audit_tcg_data.py`: **PASS**.
+- `py -3 tools/validate_all_decks.py`: **PASS** (871 decks).
+- `make firered -j12`: **EXIT 0**.
+- `pokefirered.gba` timestamp verified after the final link:
+  **2026-12-04 22:48:45**.
+- EWRAM 93.65% (245,508 B / 256 KiB), IWRAM 87.23% (28,584 B / 32 KiB),
+  ROM 75.27% (25,257,152 B / 32 MiB). Only the standard linker RWX-segment
+  warning remains.
+- ROM SHA-256: `DEF5076DD1D29D2B859FFFC2A8DEAA6DD5BE903130E165F6F0BC0CF48CAD0B46`.
+- No move animation, animation table or animation script was changed.

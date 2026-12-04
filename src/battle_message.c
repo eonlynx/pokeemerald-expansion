@@ -919,6 +919,7 @@ const u8 *const gBattleStringsTable[STRINGID_COUNT] =
     [STRINGID_TCG_FIRST_TURN_OPPONENT]              = TCG_TEXT_INTRO_FIRST_OPPONENT,
     [STRINGID_TCG_FIRST_TURN_WILD]                  = TCG_TEXT_INTRO_FIRST_WILD,
     [STRINGID_TCG_CHOOSE_INITIAL]                   = TCG_TEXT_INTRO_CHOOSE_BASIC,
+    [STRINGID_TCG_BATTLE_DRAW]                      = TCG_TEXT_BATTLE_DRAW,
 };
 
 const u16 gTrainerUsedItemStringIds[] =
