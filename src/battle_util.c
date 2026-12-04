@@ -603,7 +603,7 @@ void HandleAction_UseMove(void)
     }
     else
     {
-        gBattlescriptCurrInstr = GetMoveBattleScript(gCurrentMove);
+        gBattlescriptCurrInstr = TcgMove_GetBattleScript(gBattlerAttacker, gCurrentMove);
     }
 
     if (gBattleTypeFlags & BATTLE_TYPE_ARENA)
@@ -7817,6 +7817,106 @@ static s8 TcgMoveCoinRequirement(struct DamageContext *ctx, const struct TcgCard
     return 0;
 }
 
+// Status riders are resolved after the attack animation, so the player sees
+// "used move" -> animation -> coin flip -> condition. Keeping them out of the
+// damage roll also prevents a shared vanilla move script from applying the
+// same condition a second time.
+void TcgMove_ApplyPostAnimationEffect(enum BattlerId battlerAtk, enum BattlerId battlerDef, enum Move move)
+{
+    const struct TcgCardInfo *infoAtk = GetTcgEffectiveBattleCard(battlerAtk);
+    struct DamageContext ctx = {
+        .battlerAtk = battlerAtk,
+        .battlerDef = battlerDef,
+        .move = move,
+    };
+    u16 tcgEffect = 0;
+    s8 coin;
+    bool8 flips;
+
+    if (infoAtk == NULL || !TcgMove_IsCardMove(battlerAtk, move))
+        return;
+    if (gBattleMons[battlerDef].hp == 0)
+        return;
+    if (gBattleStruct->moveResultFlags[battlerDef]
+     & (MOVE_RESULT_MISSED | MOVE_RESULT_FAILED | MOVE_RESULT_DOESNT_AFFECT_FOE | MOVE_RESULT_PROTECTED))
+        return;
+
+    if (move == infoAtk->move1)
+        tcgEffect = infoAtk->move1Effect;
+    else
+        tcgEffect = infoAtk->move2Effect;
+
+    switch (tcgEffect)
+    {
+    case EFFECT_TCG_INFLICT_POISON:
+        coin = TcgMoveCoinRequirement(&ctx, infoAtk);
+        flips = (coin == 1);
+        if (flips && !TcgCoinFlip())
+            return;
+        if (gBattleMons[battlerDef].status1 == 0
+         && TcgSideCanReceiveStatus(GetBattlerSide(battlerDef), 0))
+        {
+            gBattleMons[battlerDef].status1 = STATUS1_POISON;
+            SetMonData(GetBattlerMon(battlerDef), MON_DATA_STATUS, &gBattleMons[battlerDef].status1);
+            Tcg_ShowStatusMessage(battlerDef, TCG_TEXT_POISONED);
+        }
+        break;
+    case EFFECT_TCG_INFLICT_SLEEP:
+        coin = TcgMoveCoinRequirement(&ctx, infoAtk);
+        flips = (coin == 1);
+        if (flips && !TcgCoinFlip())
+            return;
+        if (gBattleMons[battlerDef].status1 == 0
+         && TcgSideCanReceiveStatus(GetBattlerSide(battlerDef), 0))
+        {
+            gBattleMons[battlerDef].status1 = STATUS1_SLEEP_TURN(2);
+            SetMonData(GetBattlerMon(battlerDef), MON_DATA_STATUS, &gBattleMons[battlerDef].status1);
+            Tcg_ShowStatusMessage(battlerDef, TCG_TEXT_ASLEEP);
+        }
+        break;
+    case EFFECT_TCG_INFLICT_PARALYSIS:
+        coin = TcgMoveCoinRequirement(&ctx, infoAtk);
+        flips = (coin != 0);
+        if (flips && !TcgCoinFlip())
+            return;
+        if (gBattleMons[battlerDef].status1 == 0
+         && TcgSideCanReceiveStatus(GetBattlerSide(battlerDef), 0))
+        {
+            gBattleMons[battlerDef].status1 = STATUS1_PARALYSIS;
+            SetMonData(GetBattlerMon(battlerDef), MON_DATA_STATUS, &gBattleMons[battlerDef].status1);
+            Tcg_ShowStatusMessage(battlerDef, TCG_TEXT_PARALYZED);
+        }
+        break;
+    case EFFECT_TCG_INFLICT_CONFUSION:
+        coin = TcgMoveCoinRequirement(&ctx, infoAtk);
+        flips = (coin != 0);
+        if (flips && !TcgCoinFlip())
+            return;
+        if (gBattleMons[battlerDef].volatiles.confusionTimer == 0
+         && TcgSideCanReceiveStatus(GetBattlerSide(battlerDef), 0))
+        {
+            gBattleMons[battlerDef].volatiles.confusionTimer = 3;
+            Tcg_ShowStatusMessage(battlerDef, TCG_TEXT_CONFUSED);
+        }
+        break;
+    case EFFECT_TCG_INFLICT_BURN:
+        coin = TcgMoveCoinRequirement(&ctx, infoAtk);
+        flips = (coin != 0);
+        if (flips && !TcgCoinFlip())
+            return;
+        if (gBattleMons[battlerDef].status1 == 0
+         && TcgSideCanReceiveStatus(GetBattlerSide(battlerDef), 0))
+        {
+            gBattleMons[battlerDef].status1 = STATUS1_BURN;
+            SetMonData(GetBattlerMon(battlerDef), MON_DATA_STATUS, &gBattleMons[battlerDef].status1);
+            Tcg_ShowStatusMessage(battlerDef, TCG_TEXT_BURNED);
+        }
+        break;
+    default:
+        break;
+    }
+}
+
 s32 ApplyModifiersAfterDmgRoll(struct DamageContext *ctx, s32 dmg)
 {
     u16 cardIdDef = GetMonCardId(GetBattlerMon(ctx->battlerDef));
@@ -7827,10 +7927,9 @@ s32 ApplyModifiersAfterDmgRoll(struct DamageContext *ctx, s32 dmg)
     // the attack do nothing. The flag is one-shot and also expires at checkup.
     if (!ctx->aiCalc && gTcgBattleState.blindTarget[ctx->battlerAtk])
     {
-        bool8 tails = ((Random() & 1) != 0);
+        bool8 heads = TcgCoinFlip();
         gTcgBattleState.blindTarget[ctx->battlerAtk] = 0;
-        TcgUi_ShowMessage(B_WIN_ACTION_PROMPT, tails ? TCG_TEXT_COIN_TAILS : TCG_TEXT_COIN_HEADS);
-        if (tails)
+        if (!heads)
             return 0;
     }
 
@@ -7945,15 +8044,8 @@ s32 ApplyModifiersAfterDmgRoll(struct DamageContext *ctx, s32 dmg)
     switch (tcgEffect)
     {
     case EFFECT_TCG_COIN_DAMAGE_BONUS:
-        if (Random() % 2 == 0)
-        {
+        if (TcgCoinFlip())
             dmg += 20;
-            TcgUi_ShowMessage(B_WIN_ACTION_PROMPT, TCG_TEXT_COIN_HEADS);
-        }
-        else
-        {
-            TcgUi_ShowMessage(B_WIN_ACTION_PROMPT, TCG_TEXT_COIN_TAILS);
-        }
         break;
     case EFFECT_TCG_SELF_DAMAGE_COIN:
         {
@@ -7963,8 +8055,7 @@ s32 ApplyModifiersAfterDmgRoll(struct DamageContext *ctx, s32 dmg)
 
             if (flips)
             {
-                recoil = ((Random() & 1) != 0);
-                TcgUi_ShowMessage(B_WIN_MSG, recoil ? TCG_TEXT_COIN_TAILS : TCG_TEXT_COIN_HEADS);
+                recoil = !TcgCoinFlip();
             }
             else
             {
@@ -8094,109 +8185,6 @@ s32 ApplyModifiersAfterDmgRoll(struct DamageContext *ctx, s32 dmg)
         // attack. The flag is consumed by the damage calculation and cleared
         // at the end of that side's turn.
         gTcgBattleState.blindTarget[ctx->battlerDef] = 1;
-        break;
-    case EFFECT_TCG_INFLICT_POISON:
-        {
-            s8 coin = TcgMoveCoinRequirement(ctx, infoAtk);
-            bool8 flips = (coin == 1);
-
-            if (flips && (Random() & 1) != 0)
-            {
-                TcgUi_ShowMessage(B_WIN_ACTION_PROMPT, TCG_TEXT_COIN_TAILS);
-                break;
-            }
-            if (flips)
-                TcgUi_ShowMessage(B_WIN_ACTION_PROMPT, TCG_TEXT_COIN_HEADS);
-            if (gBattleMons[ctx->battlerDef].status1 == 0
-             && TcgSideCanReceiveStatus(GetBattlerSide(ctx->battlerDef), 0))
-            {
-                gBattleMons[ctx->battlerDef].status1 = STATUS1_POISON;
-                SetMonData(GetBattlerMon(ctx->battlerDef), MON_DATA_STATUS, &gBattleMons[ctx->battlerDef].status1);
-                Tcg_ShowStatusMessage(ctx->battlerDef, TCG_TEXT_POISONED);
-            }
-        }
-        break;
-    case EFFECT_TCG_INFLICT_SLEEP:
-        {
-            s8 coin = TcgMoveCoinRequirement(ctx, infoAtk);
-            bool8 flips = (coin == 1);
-
-            if (flips && (Random() & 1) != 0)
-            {
-                TcgUi_ShowMessage(B_WIN_ACTION_PROMPT, TCG_TEXT_COIN_TAILS);
-                break;
-            }
-            if (flips)
-                TcgUi_ShowMessage(B_WIN_ACTION_PROMPT, TCG_TEXT_COIN_HEADS);
-            if (gBattleMons[ctx->battlerDef].status1 == 0
-             && TcgSideCanReceiveStatus(GetBattlerSide(ctx->battlerDef), 0))
-            {
-                gBattleMons[ctx->battlerDef].status1 = STATUS1_SLEEP_TURN(2);
-                SetMonData(GetBattlerMon(ctx->battlerDef), MON_DATA_STATUS, &gBattleMons[ctx->battlerDef].status1);
-                Tcg_ShowStatusMessage(ctx->battlerDef, TCG_TEXT_ASLEEP);
-            }
-        }
-        break;
-    case EFFECT_TCG_INFLICT_PARALYSIS:
-        {
-            s8 coin = TcgMoveCoinRequirement(ctx, infoAtk);
-            bool8 flips = (coin != 0);
-
-            if (flips && (Random() & 1) != 0)
-            {
-                TcgUi_ShowMessage(B_WIN_ACTION_PROMPT, TCG_TEXT_COIN_TAILS);
-                break;
-            }
-            if (flips)
-                TcgUi_ShowMessage(B_WIN_ACTION_PROMPT, TCG_TEXT_COIN_HEADS);
-            if (gBattleMons[ctx->battlerDef].status1 == 0
-             && TcgSideCanReceiveStatus(GetBattlerSide(ctx->battlerDef), 0))
-            {
-                gBattleMons[ctx->battlerDef].status1 = STATUS1_PARALYSIS;
-                SetMonData(GetBattlerMon(ctx->battlerDef), MON_DATA_STATUS, &gBattleMons[ctx->battlerDef].status1);
-                Tcg_ShowStatusMessage(ctx->battlerDef, TCG_TEXT_PARALYZED);
-            }
-        }
-        break;
-    case EFFECT_TCG_INFLICT_CONFUSION:
-        {
-            s8 coin = TcgMoveCoinRequirement(ctx, infoAtk);
-            bool8 flips = (coin != 0);
-
-            if (flips && (Random() & 1) != 0)
-            {
-                TcgUi_ShowMessage(B_WIN_ACTION_PROMPT, TCG_TEXT_COIN_TAILS);
-                break;
-            }
-            if (flips)
-                TcgUi_ShowMessage(B_WIN_ACTION_PROMPT, TCG_TEXT_COIN_HEADS);
-            if (TcgSideCanReceiveStatus(GetBattlerSide(ctx->battlerDef), 0))
-            {
-                gBattleMons[ctx->battlerDef].volatiles.confusionTimer = 3;
-                Tcg_ShowStatusMessage(ctx->battlerDef, TCG_TEXT_CONFUSED);
-            }
-        }
-        break;
-    case EFFECT_TCG_INFLICT_BURN:
-        {
-            s8 coin = TcgMoveCoinRequirement(ctx, infoAtk);
-            bool8 flips = (coin != 0);
-
-            if (flips && (Random() & 1) != 0)
-            {
-                TcgUi_ShowMessage(B_WIN_ACTION_PROMPT, TCG_TEXT_COIN_TAILS);
-                break;
-            }
-            if (flips)
-                TcgUi_ShowMessage(B_WIN_ACTION_PROMPT, TCG_TEXT_COIN_HEADS);
-            if (gBattleMons[ctx->battlerDef].status1 == 0
-             && TcgSideCanReceiveStatus(GetBattlerSide(ctx->battlerDef), 0))
-            {
-                gBattleMons[ctx->battlerDef].status1 = STATUS1_BURN;
-                SetMonData(GetBattlerMon(ctx->battlerDef), MON_DATA_STATUS, &gBattleMons[ctx->battlerDef].status1);
-                Tcg_ShowStatusMessage(ctx->battlerDef, TCG_TEXT_BURNED);
-            }
-        }
         break;
     case EFFECT_TCG_DRAW_CARD:
         if (GetBattlerSide(ctx->battlerAtk) == B_SIDE_PLAYER)

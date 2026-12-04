@@ -537,21 +537,29 @@ documented in `docs/tcg_overhaul.md` section 15.11 (G2.7).
 
 ## 8. Build and Verification
 
-- **H3.18b final clean build:** `make firered -j12` without elevation (the
+- **H3.19 final clean build:** `make firered -j12` without elevation (the
   in-tree `scaninc`, `preproc` and `gbafix` binaries were rebuilt from source
   with the MinGW64 toolchain as self-contained static executables). Result:
   `EXIT 0`, `pokefirered.gba` = 33,554,432 bytes (the image is padded by
-  `gbafix -p`), timestamp **2026-12-04 19:19:59**; EWRAM 93.65%
-  (245,500 B / 256 KiB), IWRAM 87.23% (28,584 B / 32 KiB), used ROM 75.27%
-  (25,255,296 B / 32 MiB). Only the standard linker RWX-segment warning
+  `gbafix -p`), timestamp **2026-12-04 19:44:25**; EWRAM 93.65%
+  (245,504 B / 256 KiB), IWRAM 87.23% (28,584 B / 32 KiB), used ROM 75.26%
+  (25,254,368 B / 32 MiB). Only the standard linker RWX-segment warning
   remains.
+- H3.19 fixes the move pipeline without changing any animation:
+  every TCG card move selects `BattleScript_EffectHit` through
+  `TcgMove_GetBattleScript()`, vanilla additional effects are suppressed for
+  card moves, and Poison/Sleep/Paralysis/Confusion/Burn riders resolve in the
+  post-animation canceler via `TcgCoinFlip()` before the condition is applied
+  once. This covers all 394 moves and removes the String Shot/Bind/Stun Spore
+  softlock and the Sing double-sleep/coin-order bug.
 - The final ROM contains **no** `MGBA_LOG_ERROR` instrumentation and no
   `TCGINTRO`/`TCGBG`/`TCGCTRL`/`TCGMSG`/`TCGOPP`/`TCGVIS` strings. The H3.15-
   H3.17 logs, counters and helpers were removed in H3.18/H3.18b.
-- The manual mGBA pass was completed on 2026-12-04. It confirmed the first-turn
-  generated-Energy animation, rival turns without the
-  `The foe attached Energy.` softlock, the clean rival-first intro textbox, and
-  the Switch/Retreat/Gust smoke transition with clean incoming sprites.
+- The H3.18b manual mGBA pass confirmed the first-turn generated-Energy
+  animation, rival turns without the `The foe attached Energy.` softlock, the
+  clean rival-first intro textbox, and the Switch/Retreat/Gust smoke transition
+  with clean incoming sprites. H3.19 changes only move-script selection and
+  status timing; the animation tables are untouched.
 - All Phase 9C animations remain restored (Grass `B_ANIM_INGRAIN_HEAL`,
   Darkness `B_ANIM_SMOKEBALL_ESCAPE`, Power 37/52 and Full Heal
   `B_ANIM_INGRAIN_HEAL`).
@@ -780,3 +788,10 @@ documented in `docs/tcg_overhaul.md` section 15.11 (G2.7).
     animates on the first player turn, rival turns complete without the
     attached-Energy softlock, the rival-first intro has no black row, and
     Switch/Retreat/Gust keep the smoke-first transition and clean sprites.
+26. **H3.19 move pipeline:** use String Shot (Caterpie), Bind (Tangela) and
+    Stun Spore (Oddish) and confirm the attack animation plays, damage resolves
+    and the turn continues without a softlock. Use Sing (Lapras) and confirm the
+    order is `used move` -> animation -> `Coin flip: HEADS!`/`TAILS!` ->
+    `fell asleep!` at most once; no vanilla "already asleep" line. Check a
+    damage-bonus coin move and a self-damage coin move for the same
+    coin-before-result order. Animations must remain the existing ones.

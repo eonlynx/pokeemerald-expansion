@@ -4615,3 +4615,109 @@ The `-Wall -Werror` build reports only the standard linker RWX-segment warning.
   warning remains.
 - No `TCGINTRO`, `TCGBG`, `TCGCTRL`, `TCGMSG`, `TCGOPP` or `TCGVIS` string is
   present in the ROM.
+
+---
+
+## 27. H3.19: TCG move-pipeline root fix (status/damage and coin order)
+
+Two reports shared one root cause: card attacks were still selecting vanilla
+battle scripts from their shared move IDs, and TCG status riders were applied a
+second time by those scripts.
+
+### 27.1 String Shot / Bind / Stun Spore softlock
+
+`GetMoveBattleScript()` selected the script from
+`gBattleMoveEffects[GetMoveEffect(move)]`. Several TCG effect aliases point at
+vanilla effects whose scripts are not `BattleScript_EffectHit`:
+
+- `EFFECT_TCG_INFLICT_SLEEP` -> `EFFECT_DARK_VOID` ->
+  `BattleScript_EffectNonVolatileStatus`
+- `EFFECT_TCG_INFLICT_PARALYSIS` -> `EFFECT_TAR_SHOT` ->
+  `BattleScript_EffectStatChange`
+- `EFFECT_TCG_INFLICT_POISON` -> `EFFECT_CORROSIVE_GAS` ->
+  `BattleScript_EffectCorrosiveGas`
+- `EFFECT_TCG_INFLICT_CONFUSION` -> `EFFECT_CONFUSE` ->
+  `BattleScript_EffectConfuse`
+
+String Shot, Bind and Stun Spore are TCG card attacks: they deal card damage
+and then resolve a TCG Special Condition. The TCG damage was calculated and
+animated, but the engine then entered the vanilla stat-change/status/trap
+script. That script expected the vanilla move state, attempted to re-apply the
+condition and left the turn waiting on a transition the TCG pipeline never
+created.
+
+The fix is script selection, not animation replacement:
+
+- `TcgMove_IsCardMove()` identifies whether the active move belongs to the
+  battler's card data.
+- `TcgMove_GetBattleScript()` returns `BattleScript_EffectHit` for every TCG
+  card move. Card damage and effects are owned by the TCG effect switch; a
+  shared vanilla move ID can no longer select a vanilla status, stat-change,
+  trap or secondary-effect script.
+- `Cmd_setadditionaleffects()` skips vanilla additional effects for card moves.
+  This blocks a second paralysis/sleep/poison/confusion/burn application from
+  the shared `moves_info.h` entry.
+- `GetMoveAnimationScript()` and every animation table are untouched. String
+  Shot, Bind, Stun Spore and all other moves keep their existing animations.
+
+All call sites that previously used `GetMoveBattleScript()` now use
+`TcgMove_GetBattleScript()` with the actual attacker, including called moves,
+Magic Bounce/Coat and the multi-target move-end paths.
+
+### 27.2 Sing: coin order and duplicate sleep
+
+The previous pipeline applied TCG status riders inside
+`ApplyModifiersAfterDmgRoll()`, during damage calculation and before the move
+animation. The vanilla `EFFECT_DARK_VOID` script then ran `trynonvolatilestatus`
+and `setnonvolatilestatus` as well. That produced the observed sequence:
+
+1. TCG sleep message
+2. vanilla "already asleep" message
+3. the queued coin-flip message
+
+H3.19 separates the two phases:
+
+- Damage-only effects still run in `ApplyModifiersAfterDmgRoll()`.
+- Poison, Sleep, Paralysis, Confusion and Burn now run from the new
+  `CANCELER_TCG_POST_ANIMATION` canceler, after `CANCELER_MOVE_ANIMATION` and
+  before the hit/HP update.
+- `TcgMove_ApplyPostAnimationEffect()` resolves the card's coin requirement
+  through `TcgCoinFlip()` first, then applies the condition exactly once. If the
+  target already has the condition, no second message is printed.
+- `TcgCoinFlip()` is the single Heads/Tails source and queues the message on
+  `B_WIN_MSG`. The same helper is used for status riders, recoil, damage-bonus
+  coins and the blind-target check, so the coin is always queued before the
+  result it modifies.
+
+The order is now:
+
+```text
+{Lapras} used Sing!
+(move animation)
+Coin flip: HEADS!
+{Pidgey} fell asleep!
+```
+
+If tails, the coin message is queued and no condition is applied.
+
+### 27.3 394-move audit
+
+The card database was scanned across both move slots. Every card move effect is
+either `EFFECT_HIT` or one of the `EFFECT_TCG_*` effects; no card move depends on
+a vanilla status/stat-change/trap script. Therefore the generic
+`BattleScript_EffectHit` override covers all 394 moves and all 463 cards,
+including Poison/Sleep/Paralysis/Confusion/Burn riders, coin damage bonuses,
+self-damage coins, multi-coin attacks and the existing Trainer/Power checks.
+The animation pipeline was not changed.
+
+### 27.4 H3.19 build (2026-12-04)
+
+- `-fsyntax-only` PASS for every touched file; `git diff --check` PASS.
+- `py -3 tools/audit_tcg_data.py`: **PASS**.
+- `py -3 tools/validate_all_decks.py`: **PASS** (871 decks).
+- `make firered -j12`: **EXIT 0**.
+- `pokefirered.gba` timestamp verified after the final link:
+  **2026-12-04 19:44:25**.
+- EWRAM 93.65% (245,504 B / 256 KiB), IWRAM 87.23% (28,584 B / 32 KiB),
+  ROM 75.26% (25,254,368 B / 32 MiB). Only the standard linker RWX-segment
+  warning remains.

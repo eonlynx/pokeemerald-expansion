@@ -2184,6 +2184,34 @@ bool8 TcgMove_HasTcgEffect(enum BattlerId battler, enum Move move)
     return FALSE;
 }
 
+bool8 TcgMove_IsCardMove(enum BattlerId battler, enum Move move)
+{
+    const struct TcgCardInfo *info = GetTcgEffectiveBattleCard(battler);
+
+    if (info == NULL)
+        return FALSE;
+    return move == info->move1 || move == info->move2;
+}
+
+bool8 TcgMove_UsesCardEffect(enum BattlerId battler, enum Move move)
+{
+    return TcgMove_IsDamaging(battler, move) || TcgMove_HasTcgEffect(battler, move);
+}
+
+const u8 *TcgMove_GetBattleScript(enum BattlerId battler, enum Move move)
+{
+    // Card attacks own their damage, coin flips and Special Conditions through
+    // the TCG effect switch. Never let a shared vanilla move id select a
+    // vanilla status/stat-change/trap script for a card attack: those scripts
+    // re-apply the effect, duplicate the message, or expect a state transition
+    // that the TCG pipeline never entered.
+    if ((gBattleTypeFlags & BATTLE_TYPE_TCG)
+     && TcgMove_IsCardMove(battler, move))
+        return BattleScript_EffectHit;
+
+    return GetMoveBattleScript(move);
+}
+
 void TcgRefreshPuppetMasterMoves(void)
 {
     enum BattlerId battler = GetBattlerAtPosition(B_POSITION_PLAYER_LEFT);

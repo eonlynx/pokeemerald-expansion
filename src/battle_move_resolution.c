@@ -23,7 +23,7 @@ static void ValidateBattlers(void);
 static enum Move GetOriginallyUsedMove(enum Move chosenMove);
 static bool32 TcgMoveBypassesStatusPath(enum BattlerId battler, enum Move move)
 {
-    return TcgMove_IsDamaging(battler, move) || TcgMove_HasTcgEffect(battler, move);
+    return TcgMove_UsesCardEffect(battler, move);
 }
 static void SetSameMoveTurnValues(enum BattleMoveEffects moveEffect);
 static void TryClearChargeVolatile(enum Type moveType);
@@ -36,6 +36,7 @@ static bool32 TryActivatePowderStatus(enum Move move);
 static void CalculateMagnitudeDamage(void);
 static void UpdateStallMons(struct BattleCalcValues *cv);
 static void SetDamageContextValues(struct DamageContext *ctx, struct BattleCalcValues *cv);
+static EWRAM_DATA bool8 sTcgPostAnimationEffectDone;
 
 // Submoves
 static enum Move GetMirrorMoveMove(void);
@@ -60,6 +61,7 @@ static enum CancelerResult CancelerClearFlags(struct BattleCalcValues *cv)
     gBattleMons[cv->battlerAtk].volatiles.glaiveRush = FALSE;
     gBattleStruct->eventState.atkCancelerBattler = 0;
     gBattleStruct->eventState.moveEndBlock = 0;
+    sTcgPostAnimationEffectDone = FALSE;
     return CANCELER_RESULT_SUCCESS;
 }
 
@@ -256,7 +258,7 @@ static enum CancelerResult CancelerObedience(struct BattleCalcValues *cv)
             return CANCELER_RESULT_FAILURE;
         case DISOBEYS_RANDOM_MOVE:
             gCurrentMove = gCalledMove = gBattleMons[cv->battlerAtk].moves[gCurrMovePos];
-            gBattlescriptCurrInstr = GetMoveBattleScript(gCalledMove);
+            gBattlescriptCurrInstr = TcgMove_GetBattleScript(cv->battlerAtk, gCalledMove);
             BattleScriptCall(BattleScript_IgnoresAndUsesRandomMove);
             gBattlerTarget = GetBattleMoveTarget(gCalledMove, TARGET_NONE);
             return CANCELER_RESULT_RUN_SCRIPT_AND_INCREMENT;
@@ -659,7 +661,7 @@ static enum CancelerResult CancelerPledgeAttack(struct BattleCalcValues *cv)
             gCurrentMove = GetPledgeResultMove(partnerMove);
 
         gBattleStruct->pledgeState = PLEDGE_COMBO_ATTACK;
-        gBattlescriptCurrInstr = GetMoveBattleScript(gCurrentMove);
+        gBattlescriptCurrInstr = TcgMove_GetBattleScript(cv->battlerAtk, gCurrentMove);
         BattleScriptCall(BattleScript_EffectHitCombinedPledge);
         return CANCELER_RESULT_RUN_SCRIPT_AND_INCREMENT;
     }
@@ -1062,7 +1064,7 @@ static enum CancelerResult CancelerPPDeduction(struct BattleCalcValues *cv)
 
             // Possibly better to just move type setting and redirection to attackcanceler as a new case at this point
             SetTypeBeforeUsingMove(cv->move, cv->battlerAtk, cv->abilities[cv->battlerAtk], cv->holdEffects[cv->battlerAtk]);
-            gBattlescriptCurrInstr = GetMoveBattleScript(cv->move);
+            gBattlescriptCurrInstr = TcgMove_GetBattleScript(cv->battlerAtk, cv->move);
             return CANCELER_RESULT_RUN_SCRIPT_AND_INCREMENT;
         }
     }
@@ -2840,6 +2842,18 @@ static enum CancelerResult CancelerMoveAnimation(struct BattleCalcValues *cv)
     return CANCELER_RESULT_RUN_SCRIPT_AND_INCREMENT;
 }
 
+static enum CancelerResult CancelerTcgPostAnimation(struct BattleCalcValues *cv)
+{
+    if ((gBattleTypeFlags & BATTLE_TYPE_TCG)
+     && cv->battlerDef == gBattlerTarget
+     && !sTcgPostAnimationEffectDone)
+    {
+        sTcgPostAnimationEffectDone = TRUE;
+        TcgMove_ApplyPostAnimationEffect(cv->battlerAtk, cv->battlerDef, cv->move);
+    }
+    return CANCELER_RESULT_SUCCESS;
+}
+
 static inline bool32 DoesBattlerNegateDamage(enum BattlerId battler, enum Ability ability, enum Move move)
 {
     enum Species species = gBattleMons[battler].species;
@@ -3182,6 +3196,7 @@ static enum CancelerResult (*const sMoveSuccessOrderCancelers[])(struct BattleCa
     [CANCELER_DAMAGE_CALC] = CancelerDamageCalc,
     [CANCELER_PRE_ANIM_ACTIVATIONS] = CancelerPreAnimActivations,
     [CANCELER_MOVE_ANIMATION] = CancelerMoveAnimation,
+    [CANCELER_TCG_POST_ANIMATION] = CancelerTcgPostAnimation,
     [CANCELER_EFFECTIVENESS_SOUND] = CancelerEffectivenessSound,
     [CANCELER_HIT_ANIMATION] = CancelerHitAnimation,
     [CANCELER_SKIP_FRAME] = CancelerSkipFrame,
@@ -3925,7 +3940,7 @@ static enum MoveEndResult MoveEndNextTarget(struct BattleCalcValues *cv)
             if (IsStatChangeMove(cv->move))
                 return MOVEEND_RESULT_CONTINUE;
             else
-                BattleScriptPush(GetMoveBattleScript(cv->move));
+                BattleScriptPush(TcgMove_GetBattleScript(cv->battlerAtk, cv->move));
 
             gBattlescriptCurrInstr = BattleScript_FlushMessageBox;
             return MOVEEND_RESULT_BREAK;
@@ -3944,7 +3959,7 @@ static enum MoveEndResult MoveEndNextTarget(struct BattleCalcValues *cv)
             if (IsStatChangeMove(cv->move))
                 return MOVEEND_RESULT_CONTINUE;
             else
-                BattleScriptPush(GetMoveBattleScript(cv->move));
+                BattleScriptPush(TcgMove_GetBattleScript(cv->battlerAtk, cv->move));
 
             gBattlescriptCurrInstr = BattleScript_FlushMessageBox;
             return MOVEEND_RESULT_BREAK;
@@ -3975,12 +3990,12 @@ static enum MoveEndResult MoveEndBouncedMove(struct BattleCalcValues *cv)
             if (gBattleStruct->magicBouncePending & 1u << bounceBattler)
             {
                 gBattlerAbility = bounceBattler;
-                gBattlescriptCurrInstr = GetMoveBattleScript(gCurrentMove);
+                gBattlescriptCurrInstr = TcgMove_GetBattleScript(cv->battlerAtk, gCurrentMove);
                 BattleScriptCall(BattleScript_MagicBounce);
             }
             else if (gBattleStruct->magicCoatPending & 1u << bounceBattler)
             {
-                gBattlescriptCurrInstr = GetMoveBattleScript(gCurrentMove);
+                gBattlescriptCurrInstr = TcgMove_GetBattleScript(cv->battlerAtk, gCurrentMove);
                 BattleScriptCall(BattleScript_MagicCoat);
             }
             else
@@ -4087,7 +4102,7 @@ static enum MoveEndResult MoveEndMultihitMove(struct BattleCalcValues *cv)
                 gBattleScripting.animTargetsHit = 0;
                 gBattleScripting.moveendState = 0;
                 gSpecialStatuses[cv->battlerAtk].multiHitOn = TRUE;
-                BattleScriptPush(GetMoveBattleScript(cv->move));
+                BattleScriptPush(TcgMove_GetBattleScript(cv->battlerAtk, cv->move));
                 gBattlescriptCurrInstr = BattleScript_FlushMessageBox;
                 return MOVEEND_RESULT_BREAK;
             }

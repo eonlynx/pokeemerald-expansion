@@ -1799,6 +1799,17 @@ static void Cmd_setadditionaleffects(void)
 {
     CMD_ARGS();
 
+    // A TCG card attack owns its effect through the TCG effect switch. The
+    // shared vanilla move id must not add its own secondary effect on top.
+    if ((gBattleTypeFlags & BATTLE_TYPE_TCG)
+     && TcgMove_IsCardMove(gBattlerAttacker, gCurrentMove))
+    {
+        gBattleStruct->additionalEffectsCounter = 0;
+        gBattleScripting.moveEffect = 0;
+        gBattlescriptCurrInstr = cmd->nextInstr;
+        return;
+    }
+
     if (!IsBattlerUnaffectedByMove(gBattlerTarget))
     {
         struct BattleCalcValues cv = {0};
@@ -4264,7 +4275,7 @@ static void Cmd_jumptocalledmove(void)
     gBattleStruct->baseMove = gCurrentMove;
     ResetValuesForCalledMove();
 
-    gBattlescriptCurrInstr = GetMoveBattleScript(gCurrentMove);
+    gBattlescriptCurrInstr = TcgMove_GetBattleScript(gBattlerAttacker, gCurrentMove);
 }
 
 static void Cmd_statusanimation(void)
