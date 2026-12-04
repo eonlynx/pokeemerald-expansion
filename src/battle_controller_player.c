@@ -1955,8 +1955,13 @@ static void Task_HandleFieldSelection(enum BattlerId battler)
         }
         else if (JOY_NEW(DPAD_LEFT))
         {
-            newSlot = (slot > 1) ? 1 : 0;
-            moved = TRUE;
+            // Clamp at Berry Pouch: Left must not wrap back to the wild
+            // Active. Right still walks back towards the wild Active.
+            if (slot > 1)
+            {
+                newSlot = 1;
+                moved = TRUE;
+            }
         }
         else if (JOY_NEW(DPAD_RIGHT))
         {

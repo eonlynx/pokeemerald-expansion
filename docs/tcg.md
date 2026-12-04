@@ -872,8 +872,8 @@ documented in `docs/tcg_overhaul.md` section 15.11 (G2.7).
     six-ball heal, Repel/Super Repel/Max Repel/Escape Rope in the overworld, all
     48 Trainer icons, and `Potion NoB53` formatting in shops.
 31. **H3.22 final build (2026-12-05):** `make firered -j12` **EXIT 0**, ROM
-    timestamp **2026-12-05 00:27:07**, EWRAM 93.68% (245,580 B / 256 KiB),
+    timestamp **2026-12-05 00:36:19**, EWRAM 93.68% (245,580 B / 256 KiB),
     IWRAM 87.23% (28,584 B / 32 KiB), used ROM 75.28% (25,259,168 B / 32 MiB).
     `audit_tcg_data.py` PASS (463 cards, 394 moves, 624 trainers/decks) and
     `validate_all_decks.py` PASS (871 decks, 0 errors). ROM SHA-256
-    `AECF8BFD3AB51FA26D66FC902C4A3FDEBDC2D5AEE6B09031AEDCD69E052B78DC`.
+    `7AB9E541D78236BE8C340D3209908A3A1B23B94513CECC4B28E0C487249AF716`.

@@ -5027,9 +5027,11 @@ area, which is otherwise empty because a wild Pokémon has no bench:
 The two virtual slots are shifted right by 15 pixels in
 `TcgBenchUi_GetSlotLayout()` so they are centred within the three-slot rival
 bench frame. Navigation follows the existing bench rules: select the rival
-Active, press Left to enter the shortcut row, Left/Right to move between the
-two icons, A to use the selected shortcut, and Right from slot 2 to return to
-the rival Active. `TcgPlayer_UseWildShortcut()` performs the same bag/run handoff as the
+Active, press Left to enter the shortcut row (Escape Rope), then Left again for
+Berry Pouch; Left is clamped at Berry Pouch and does nothing, while Right walks
+back to the rival Active. A uses the selected shortcut. The two item-icon
+sprites are nudged +10 px right and +8 px down inside the frame; the selection
+arrows keep the original slot anchors. `TcgPlayer_UseWildShortcut()` performs the same bag/run handoff as the
 old shortcuts but from the field selector, without opening the menu again.
 `UpdateTcgBenchHealthboxes()` owns creation, positioning and teardown of the
 two item-icon sprites.
@@ -5170,9 +5172,9 @@ the suffix; vanilla items and non-card shop goods are unchanged.
 - `py -3 tools/validate_all_decks.py`: **PASS** (871 decks).
 - `make firered -j12`: **EXIT 0**.
 - `pokefirered.gba` timestamp verified after the final link:
-  **2026-12-05 00:27:07**.
+  **2026-12-05 00:36:19**.
 - EWRAM 93.68% (245,580 B / 256 KiB), IWRAM 87.23% (28,584 B / 32 KiB),
   ROM 75.28% (25,259,168 B / 32 MiB). Only the standard linker RWX-segment
   warning remains.
-- ROM SHA-256: `AECF8BFD3AB51FA26D66FC902C4A3FDEBDC2D5AEE6B09031AEDCD69E052B78DC`.
+- ROM SHA-256: `7AB9E541D78236BE8C340D3209908A3A1B23B94513CECC4B28E0C487249AF716`.
 - No move animation, animation table or animation script was changed.
