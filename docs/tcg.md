@@ -690,8 +690,8 @@ documented in `docs/tcg_overhaul.md` section 15.11 (G2.7).
     shown must be `Choose a Basic {PKMN} to place in the Arena.` with no empty
     black textbox flashed first.
 30. **H3.5 rival Energy:** let the rival attach Fire and Water Energy; after
-    `The foe attached Energy.` the AI must continue and return control, with no
-    permanent wait.
+    `The foe attached Energy.` the AI must continue and return control, while a
+    short type-themed attachment animation is visible.
 13. Bench Powers: select a Benched card with `Helping Hand` and use
     `PLAY → Bench → POWER`; verify the Active status is cured and the Bench
     Power is consumed once per turn. Repeat with `Step In`.

@@ -3250,27 +3250,30 @@ selects the correct lookup table per printer.
 33,554,432 bytes, EWRAM 93.65% (245,496 B), IWRAM 87.23% (28,584 B), ROM 75.26%
 (25,252,576 B).
 
-### 17.7 Rival Energy attachment: no battle-table animation
+### 17.7 Rival Energy attachment: safe type-themed animation
 
 The recurring stall after `"The foe attached Energy."` was triggered by the
-rival attachment path. Even the supposedly safe `B_ANIM_STATS_CHANGE` uses the
-battle animation system's BG1/OBJ-window setup; when started from the AI field
-task it can leave the animation/task chain owning the turn until the engine
-stops advancing. The exact frame where it stalled was after the attachment
-message, before the next AI action or the pass.
+rival attachment path. `B_ANIM_STATS_CHANGE` uses the battle animation system's
+BG1/OBJ-window setup; when started from the AI field task it can leave the
+animation/task chain owning the turn until the engine stops advancing. The exact
+frame where it stalled was after the attachment message, before the next AI
+action or the pass.
 
 **Fix:**
-- Rival Energy attachment no longer starts any `TcgAnim_Request` or
-  `TryHandleLaunchBattleTableAnimation`; it only uses the battler/healthbox
-  bounce. Player attachment keeps the themed animation.
+- Rival Energy attachment keeps a visible **type-themed** animation, but uses
+  `TcgEnergy_GetSafeAnimation()`: Ingrain Heal (Grass), Beak Blast Setup (Fire),
+  Aqua Ring Heal (Water), Totem Flare (Lightning), Held Item Effect (Psychic),
+  Focus Punch Setup (Fighting), Smokescreen (Darkness), Protected (Metal),
+  Simple Heal (Colorless) and Salt Cure (Dragon).
+- `B_ANIM_STATS_CHANGE` is excluded from the rival path. The energy settle task
+  clears a lost animation owner after 180 frames.
 - The rival attachment message is printed directly through `TcgMessage_Show()`
   instead of the queued owner, with the existing fallback watchdog.
 - A 900-frame `Task_TcgOpponentTurnWatchdog` now monitors `TcgTurn_IsBusy()`; if
   any message/task/animation chain loses its owner, it clears the TCG owners and
   emits a deterministic pass action (or finishes the opening turn).
 
-This is specifically the case seen with Fire and Water Energy; the fix is
-applied to every rival Energy type.
+This covers the Fire and Water cases and every other rival Energy type.
 
-**H3.5 build:** elevated `make firered -j12` **EXIT 0**, EWRAM 93.65%
+**H3.5/H3.6 build:** elevated `make firered -j12` **EXIT 0**, EWRAM 93.65%
 (245,500 B), IWRAM 87.23% (28,584 B), ROM 75.26% (25,252,896 B).
