@@ -537,17 +537,18 @@ documented in `docs/tcg_overhaul.md` section 15.11 (G2.7).
 
 ## 8. Build and Verification
 
-- Final G2/F6/H3.13 build: `make firered -j12` without elevation (the in-tree
+- Final G2/F6/H3.14 build: `make firered -j12` without elevation (the in-tree
   `scaninc`, `preproc` and `gbafix` binaries were rebuilt from source with the
   MinGW64 toolchain as self-contained static executables). Result: `EXIT 0`,
-  `pokefirered.gba` = 33,554,432 bytes; EWRAM 93.65% (245,504 B / 256 KiB),
-  IWRAM 87.23% (28,584 B / 32 KiB), ROM 75.27% (25,255,488 B / 32 MiB). Only
+  `pokefirered.gba` = 33,554,432 bytes; EWRAM 93.72% (245,692 B / 256 KiB),
+  IWRAM 87.23% (28,584 B / 32 KiB), ROM 75.27% (25,256,192 B / 32 MiB). Only
   the standard linker RWX-segment warning remains.
 - TCG message/rendering API: `TcgMessage_Print()` is the single palette → fill →
-  place → print path. Before the Basic prompt, the intro prepares `B_WIN_MSG`
-  and waits for `IsDma3ManagerBusyWithBgCopy()` to drain; only then does
-  `BtlController_HandlePrintString()` scroll BG0 and print. Side windows stay
-  on their own off-screen BG0 row.
+  place → print path. `B_WIN_MSG` is filled/placed from
+  `BattleInitBgsAndWindows()` and after every `LoadBattleTextboxAndBackground()`,
+  so the intro has no empty black window before the Basic prompt. Transient
+  `B_WIN_MSG` lines use the sanitized queue; action-prompt/menu windows stay
+  immediate. Side windows stay on their own off-screen BG0 row.
 - Data validators for the same build: `audit_tcg_data.py` **PASS** (463 cards,
   394 moves, 624 Trainers/decks, map bijection true) and
   `validate_all_decks.py` **PASS** (871 decks, 0 errors).
@@ -691,25 +692,25 @@ documented in `docs/tcg_overhaul.md` section 15.11 (G2.7).
 28. **H3 submenu return:** choose a Pokémon from the PLAY full-width selector;
     the left `Do what with this PKMN?` prompt and the
     `FIGHT / ENERGY / SUMMARY / DONE` menu must appear on the normal bottom bar.
-29. **H3.13 intro prompt / window hides:** after the rival's opening turn, the
+29. **H3.14 intro prompt / window hides:** after the rival's opening turn, the
     only opening text shown must be `Choose a Basic {PKMN} to place in the
-    Arena.` with no black textbox flashed first. The intro must prepare
-    `B_WIN_MSG` and wait for its VRAM DMA before BG0 scrolls. Side-window
-    notices and field-selection prompts must show the teal band, never a black
-    or white empty box.
-30. **H3.13 rival Energy and action handshake:** let the rival attach Fire and
-    Water Energy; `The foe attached Energy.` must clear within about one second,
-    then the linear AI must evaluate evolve/bench/power/trainers/energy/retreat/
-    trainers/attack in order and always return control. The attachment
-    animation must remain visible and must not overlap the next step. If no
-    attack is possible, the rival must still return a deterministic pass; the
-    duel must never remain frozen.
-31. **H3.13 Switch / Retreat / forced switch:** use Switch, Retreat, Gust of
+    Arena.` with no black textbox flashed first. `B_WIN_MSG` must be filled and
+    placed from `BattleInitBgsAndWindows()` and again after every
+    `LoadBattleTextboxAndBackground()`. Side-window notices and field-selection
+    prompts must show the teal band, never a black or white empty box.
+30. **H3.14 rival messages and animations:** let the rival use a draw card, a
+    played card and Grass/Fire/Water Energy. `The foe drew...`, `Foe ...
+    played...` and `The foe attached Energy.` must always advance without
+    leaving `TcgMessage_IsBusy()` stuck. The Grass attachment must show the
+    simple heal sparkle, never the green Ingrain BG tint, and the rival must
+    return a deterministic attack or pass. The duel must never remain frozen.
+31. **H3.14 Switch / Retreat / forced switch:** use Switch, Retreat, Gust of
     Wind, Step In, Vine Pull, Cowardice and Scoop Up of the Active on both
-    sides. The incoming sprite must replace the old one with its own palette,
-    the smoke transition must play, and the rival trainer/fire animation must
-    never turn black. No blue `Task_UpdateMonBg` / `Task_UpdateMonGfx` assert
-    may appear.
+    sides. The smoke must play **first**, covering the outgoing sprite; only
+    after it ends may the new tiles/palette appear, and the incoming Pokémon
+    must remain visible (`invisible = FALSE`). The rival trainer/fire animation
+    must never turn black. No blue `Task_UpdateMonBg` / `Task_UpdateMonGfx`
+    assert may appear.
 32. **H3.11 Retreat field selector:** choose Retreat and verify no party menu
     opens. The TCG field selector must show only living Bench slots; `B` must
     cancel without cost, and `A` must perform one swap, keep each Pokémon's

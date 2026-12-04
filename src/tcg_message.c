@@ -27,6 +27,7 @@ struct TcgQueuedMessage
 
 static EWRAM_DATA struct TcgQueuedMessage sTcgMessageQueue[TCG_MSG_QUEUE_SIZE];
 static EWRAM_DATA struct TcgQueuedMessage sTcgCurrentMessage;
+static EWRAM_DATA u8 sTcgImmediateText[TCG_MSG_LENGTH];
 static EWRAM_DATA u8 sTcgMessageHead;
 static EWRAM_DATA u8 sTcgMessageTail;
 static EWRAM_DATA u8 sTcgMessageCount;
@@ -59,7 +60,7 @@ static void TcgMessage_TouchProgress(void);
 
 static void TcgMessage_Copy(u8 *dest, const u8 *src)
 {
-    u32 i;
+    u32 i, j = 0;
 
     if (src == NULL)
     {
@@ -67,14 +68,16 @@ static void TcgMessage_Copy(u8 *dest, const u8 *src)
         return;
     }
 
+    // The queue owns the A/timer advance. Remove every page wait, not only a
+    // trailing one: a mid-message \p leaves the battle printer waiting for
+    // input forever and TcgMessage_IsBusy() keeps the whole rival turn frozen.
     for (i = 0; i < TCG_MSG_LENGTH - 1 && src[i] != EOS; i++)
-        dest[i] = src[i];
-
-    // The queue owns the A/timer advance. Strip a trailing page wait so the
-    // battle text printer cannot block the sequence waiting for input.
-    while (i > 0 && (dest[i - 1] == CHAR_PROMPT_CLEAR || dest[i - 1] == CHAR_PROMPT_SCROLL))
-        i--;
-    dest[i] = EOS;
+    {
+        if (src[i] == CHAR_PROMPT_CLEAR || src[i] == CHAR_PROMPT_SCROLL)
+            continue;
+        dest[j++] = src[i];
+    }
+    dest[j] = EOS;
 }
 
 static void TcgMessage_RestorePalette(u8 windowId)
@@ -216,7 +219,23 @@ void TcgMessage_Reset(void)
 
 void TcgMessage_Show(u8 windowId, const u8 *text)
 {
-    TcgMessage_PrintNow(windowId, text);
+    if (text == NULL)
+        return;
+
+    // Transient battle lines (drew/played/attached) go through the queue: it
+    // strips page waits and has its own progress watchdog, so a stalled
+    // printer can never leave TcgMessage_IsBusy() TRUE. Persistent action
+    // menus must not be queued because TcgUi_End() would clear them.
+    if (windowId == B_WIN_MSG && TcgMessage_Queue(windowId, text, 90))
+        return;
+
+    // No task slot (or a persistent menu window): print immediately, but
+    // sanitize first and keep the fallback deadline so a stuck printer still
+    // releases the caller.
+    TcgMessage_Copy(sTcgImmediateText, text);
+    if (windowId == B_WIN_MSG)
+        TcgUi_Begin(windowId);
+    TcgMessage_PrintNow(windowId, sTcgImmediateText);
     sTcgFallbackWindow = windowId;
     sTcgFallbackActive = TRUE;
     sTcgFallbackDeadlineFrame = gMain.vblankCounter1 + TCG_MSG_WATCHDOG_FRAMES;
@@ -381,15 +400,28 @@ static void Task_TcgMessage(u8 taskId)
         data[1] = 0;
         data[2] = (sTcgCurrentMessage.autoDelay != 0)
             ? sTcgCurrentMessage.autoDelay : TCG_MSG_MAX_WAIT;
+        data[3] = 0;
         TcgUi_Begin(sTcgCurrentMessage.windowId);
         TcgMessage_PrintNow(sTcgCurrentMessage.windowId, sTcgCurrentMessage.text);
         TcgMessage_TouchProgress();
         data[0] = 1;
         break;
     case 1:
+        // A text printer can stay active forever if it is waiting for a page
+        // prompt that escaped sanitization. Release it and advance the queue.
+        if (++data[3] > TCG_MSG_MAX_WAIT)
+        {
+            DeactivateTextPrinterOnWindow(sTcgCurrentMessage.windowId);
+            data[1] = 0;
+            data[3] = 0;
+            TcgMessage_TouchProgress();
+            data[0] = 2;
+            break;
+        }
         if (!TcgMessage_IsPrinting(sTcgCurrentMessage.windowId))
         {
             data[1] = 0;
+            data[3] = 0;
             TcgMessage_TouchProgress();
             data[0] = 2;
         }

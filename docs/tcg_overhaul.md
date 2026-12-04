@@ -4074,3 +4074,138 @@ Kept because they are clean architecture, not symptom patches:
 - EWRAM 93.65% (245,504 B / 256 KiB), IWRAM 87.23% (28,584 B / 32 KiB),
   ROM 75.27% (25,255,488 B / 32 MiB). Only the standard linker RWX-segment
   warning remains.
+
+---
+
+## 21. H3.14 runtime-evidence closure (2026-12-04)
+
+mGBA on H3.13 (`61697c1c25`) produced the missing observations:
+
+- Switch/Retreat/Gust now changed the species, but the smoke ran **after** the
+  change and ended with the incoming sprite invisible.
+- The rival could freeze after `drew cards`, `played a card` or
+  `attached Energy`; a Grass-Energy freeze left the BG tinted green from
+  `B_ANIM_INGRAIN_HEAL`.
+- The Basic-prompt black row survived the H3.13 prompt preload.
+
+### 21.1 Switch order: the smoke script owns the final visibility
+
+`B_ANIM_SMOKEBALL_ESCAPE` (`gBattleAnimGeneral_SmokeballEscape` in
+`data/battle_anim_scripts.s`) ends with:
+
+```asm
+clearmonbg ANIM_ATTACKER
+invisible ANIM_ATTACKER
+blendoff
+end
+```
+
+H3.13 called `TcgBattlerVisual_SwitchChange()` first and started the smoke
+afterwards. The smoke therefore hid the already-new sprite and nothing made it
+visible again. The black fire/trainer corruption was gone, but the final state
+was `invisible = TRUE`.
+
+H3.14 reverses ownership of the transition:
+
+1. `TcgField_CompleteSwitch()` syncs `gBattleMons` immediately through
+   `SyncBattlerStructFromPartyMon()` so the next game action already sees the
+   incoming Pokémon, then starts `TcgBattlerVisual_PlaySwitchTransition()`.
+2. The smoke task requests `B_ANIM_SMOKEBALL_ESCAPE` on the battler. The old
+   sprite is covered/faded by the script.
+3. The task waits until both `TcgAnim_IsBusy()` is false and
+   `IsBattleAnimScriptIdle()` is true (180-frame failsafe).
+4. Only then it calls `TcgBattlerVisual_SwitchChange()`, which commits the
+   evolution-style tiles/palette/`StartSpriteAnim(0)`, and immediately calls
+   `TcgBattlerVisual_ForceVisible()`.
+5. `TcgAnim_Reset()` commits any pending side and forces it visible if the
+   transition is interrupted; task-table exhaustion does the same synchronously.
+
+The data swap and the visual commit are intentionally split: the battle state
+is new during the smoke, while the OAM still shows the outgoing sprite under
+the cover.
+
+### 21.2 Rival messages, Ingrain and the green frozen background
+
+Two independent hazards were present.
+
+**Ingrain target/BG.** `gBattleAnimGeneral_IngrainHeal` starts with
+`monbg ANIM_DEF_PARTNER` and a full-BG green blend. TCG is a singles battle
+with no partner battler, and an interrupted script can leave the BG blend and
+the monbg task behind. The H3.13 Energy map used it for Grass, and the TCG
+Power/Full Heal maps also used it. H3.14 removes every TCG use:
+
+- Grass Energy now uses `B_ANIM_SIMPLE_HEAL`;
+- Darkness Energy uses `B_ANIM_HELD_ITEM_EFFECT` because the previous
+  `B_ANIM_SMOKEBALL_ESCAPE` ends with `invisible ANIM_ATTACKER` and is only
+  appropriate for the switch cover;
+- the two TCG Power animation entries and Full Heal use `B_ANIM_SIMPLE_HEAL`.
+
+`TcgAnim_Reset()` also mirrors `blendoff` (`BLDCNT`/`BLDALPHA` = 0) and clears
+every `animFromTableActive` bit, so an aborted BG-tinting animation cannot
+leave the screen green.
+
+**Message queue.** `TcgMessage_Show()` used to print `B_WIN_MSG` immediately.
+If the text printer stopped on a page prompt (or was orphaned), the fallback
+kept `TcgMessage_IsBusy()` TRUE and every rival step waited there. H3.14:
+
+- `TcgMessage_Copy()` removes every `CHAR_PROMPT_CLEAR`/`CHAR_PROMPT_SCROLL`,
+  not only a trailing one;
+- `TcgMessage_Show()` routes transient `B_WIN_MSG` lines through
+  `TcgMessage_Queue()`, which owns progress, sanitization and cleanup;
+  persistent `B_WIN_ACTION_PROMPT`/`B_WIN_ACTION_MENU` windows stay immediate;
+- `Task_TcgMessage` case 1 force-deactivates a printer that stays active for
+  more than `TCG_MSG_MAX_WAIT` frames and advances to the delay state;
+- the fallback path uses a sanitized static buffer and still has its deadline.
+
+The queue now always advances after a rival `drew`, `played` or `attached`
+line, even if the printer loses its controller.
+
+### 21.3 The black Basic-prompt row
+
+The row was not a print-handler scroll problem. `InitWindows()` in
+`src/battle_bg.c` allocates `B_WIN_MSG` with zeroed tile data and does not place
+its tilemap. During the early `DoBattleIntro()` frames the BG0 textbox interior
+therefore shows the empty/black window, before the prompt state is ever
+reached. Preloading only in the prompt state was too late.
+
+H3.14 adds `TcgFillMessageWindow()`:
+
+```c
+FillWindowPixelBuffer(B_WIN_MSG, PIXEL_FILL(0xF));
+PutWindowTilemap(B_WIN_MSG);
+CopyWindowToVram(B_WIN_MSG, COPYWIN_FULL);
+```
+
+It runs for TCG battles immediately after `InitWindows()` in
+`BattleInitBgsAndWindows()` and again at the end of every
+`LoadBattleTextboxAndBackground()`, after the textbox character/tilemap data
+has been rewritten. `TcgIntro_PreparePromptWindow()` and its state were
+removed; there is no longer a late-only preload.
+
+### 21.4 Cleanup
+
+Removed:
+
+- `TcgIntro_PreparePromptWindow()` and its EWRAM state;
+- the H3.13 immediate `SwitchChange()` call from `TcgField_CompleteSwitch()`
+  (the commit now happens after the smoke);
+- every TCG use of `B_ANIM_INGRAIN_HEAL`;
+- the immediate `TcgMessage_Show()` path for transient `B_WIN_MSG` lines.
+
+Kept:
+
+- the linear rival step machine and the turn watchdog;
+- Retreat as a single-swap TCG field action;
+- `BattleAnim_ClearMonBgTasks()` and the monbg teardown;
+- the unified `TcgMessage_Print()` palette → fill/place → print pipeline;
+- the H3.13 sprite validation/evolution commit routine.
+
+### 21.5 H3.14 build (2026-12-04)
+
+- `-fsyntax-only` PASS for every touched file; `git diff --check` PASS.
+- `make firered -j12`: **EXIT 0**.
+- `pokefirered.gba` timestamp verified after the final link:
+  **2026-12-04 15:30:32**.
+- EWRAM 93.72% (245,692 B / 256 KiB), IWRAM 87.23% (28,584 B / 32 KiB),
+  ROM 75.27% (25,256,192 B / 32 MiB). Only the standard linker RWX-segment
+  warning remains.

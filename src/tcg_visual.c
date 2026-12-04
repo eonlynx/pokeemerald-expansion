@@ -5,6 +5,7 @@
 #include "battle_anim.h"
 #include "battle_gfx_sfx_util.h"
 #include "battle_interface.h"
+#include "gpu_regs.h"
 #include "main.h"
 #include "pokemon.h"
 #include "reshow_battle_screen.h"
@@ -53,6 +54,24 @@ static void Task_TcgEnergySettle(u8 taskId);
 static void Task_TcgSwitchSmoke(u8 taskId);
 static bool32 TcgBattlerSpriteIsValid(enum BattlerId battler);
 
+static void TcgBattlerVisual_ForceVisible(u8 side)
+{
+    enum BattlerId battler;
+    u8 spriteId;
+
+    if (side >= NUM_BATTLE_SIDES)
+        return;
+
+    battler = GetBattlerAtPosition(side == B_SIDE_PLAYER
+        ? B_POSITION_PLAYER_LEFT : B_POSITION_OPPONENT_LEFT);
+    if (battler >= gBattlersCount)
+        return;
+
+    spriteId = gBattlerSpriteIds[battler];
+    if (spriteId < MAX_SPRITES && gSprites[spriteId].inUse)
+        gSprites[spriteId].invisible = FALSE;
+}
+
 void TcgAnim_Reset(void)
 {
     if (sTcgAnimTaskId < NUM_TASKS
@@ -75,6 +94,17 @@ void TcgAnim_Reset(void)
      && gTasks[sTcgSwitchSmokeTaskId].func == Task_TcgSwitchSmoke)
         DestroyTask(sTcgSwitchSmokeTaskId);
 
+    // If a reset interrupts the smoke, commit any switch it was covering.
+    // Otherwise the outgoing sprite would remain visible forever.
+    for (u8 side = 0; side < NUM_BATTLE_SIDES; side++)
+    {
+        if (sTcgSwitchSmokeMask & (1u << side))
+        {
+            TcgBattlerVisual_SwitchChange(side);
+            TcgBattlerVisual_ForceVisible(side);
+        }
+    }
+
     sTcgSwitchSmokeTaskId = TASK_NONE;
     sTcgSwitchSmokeMask = 0;
     sTcgSwitchSmokeFrames = 0;
@@ -96,6 +126,12 @@ void TcgAnim_Reset(void)
     // end trips the Task_UpdateMonBg assert and leaves the old sprite hidden.
     BattleAnim_ClearMonBgTasks();
     gAnimScriptActive = FALSE;
+
+    // A BG-tinting animation that is interrupted before its `blendoff` leaves
+    // the screen frozen under a color (Ingrain's green was the reported case).
+    // The reset is the common abort path, so mirror blendoff here.
+    SetGpuReg(REG_OFFSET_BLDCNT, 0);
+    SetGpuReg(REG_OFFSET_BLDALPHA, 0);
 
     // Task_ClearBitWhenBattleTableAnimDone normally clears this bit. If that
     // task was lost or never created, leaving it set makes every later step
@@ -321,13 +357,20 @@ u8 TcgEnergy_GetAnimation(u8 energyType)
     // One self-contained type map for player and rival. It deliberately avoids
     // StatsChange, whose BG1/OBJ-window setup can outlive an AI action.
     static const u8 sEnergyAnimations[NUM_ENERGY_TYPES + 1] = {
-        [ENERGY_GRASS]     = B_ANIM_INGRAIN_HEAL,
+        // Ingrain uses `monbg ANIM_DEF_PARTNER` and a full-BG green blend.
+        // In a TCG singles battle the partner target can leave the blend/tasks
+        // stuck when the animation is interrupted. Use the self-contained
+        // heal sparkle instead: no BG change, no partner target.
+        [ENERGY_GRASS]     = B_ANIM_SIMPLE_HEAL,
         [ENERGY_FIRE]      = B_ANIM_BEAK_BLAST_SETUP,
         [ENERGY_WATER]     = B_ANIM_AQUA_RING_HEAL,
         [ENERGY_LIGHTNING] = B_ANIM_TOTEM_FLARE,
         [ENERGY_PSYCHIC]   = B_ANIM_HELD_ITEM_EFFECT,
         [ENERGY_FIGHTING]  = B_ANIM_FOCUS_PUNCH_SETUP,
-        [ENERGY_DARKNESS]  = B_ANIM_SMOKEBALL_ESCAPE,
+        // SmokeBallEscape ends with `invisible ANIM_ATTACKER`; it is safe for
+        // a switch cover but not for an Energy attachment that must leave the
+        // Active visible.
+        [ENERGY_DARKNESS]  = B_ANIM_HELD_ITEM_EFFECT,
         [ENERGY_METAL]     = B_ANIM_PROTECTED_ITSELF,
         [ENERGY_COLORLESS] = B_ANIM_SIMPLE_HEAL,
         [NUM_ENERGY_TYPES] = B_ANIM_SALT_CURE_DAMAGE, // Dragon visual (reserved)
@@ -355,7 +398,7 @@ static void Task_TcgEnergySettle(u8 taskId)
     if (++sTcgEnergySettleFrames < 2)
         return;
 
-    if (!IsBattleAnimScriptIdle())
+    if (TcgAnim_IsBusy() || !IsBattleAnimScriptIdle())
     {
         if (sTcgEnergySettleFrames < TCG_ENERGY_SETTLE_MAX_FRAMES)
             return;
@@ -364,12 +407,22 @@ static void Task_TcgEnergySettle(u8 taskId)
         // instead of letting a foreign animation block the settle forever.
         BattleAnim_ClearMonBgTasks();
         gAnimScriptActive = FALSE;
+        if (gBattleSpritesDataPtr != NULL)
+        {
+            for (u8 b = 0; b < gBattlersCount; b++)
+                gBattleSpritesDataPtr->healthBoxesData[b].animFromTableActive = FALSE;
+        }
     }
 
     for (side = 0; side < NUM_BATTLE_SIDES; side++)
     {
         if (sTcgEnergySettleMask & (1u << side))
+        {
             TcgBattlerVisual_Settle(side);
+            // Some Energy animations (notably the old SmokeBallEscape) could
+            // leave the battler hidden; the attach must always end visible.
+            TcgBattlerVisual_ForceVisible(side);
+        }
     }
 
     UpdateTcgBenchHealthboxes();
@@ -585,6 +638,10 @@ void TcgBattlerVisual_SwitchChange(u8 side)
         UpdateHealthboxAttribute(gHealthboxSpriteIds[battler], mon, HEALTHBOX_ALL);
     }
     UpdateTcgBenchHealthboxes();
+
+    // B_ANIM_SMOKEBALL_ESCAPE ends with `invisible ANIM_ATTACKER`. Any path
+    // that commits the switch must leave the incoming Pokémon visible.
+    TcgBattlerVisual_ForceVisible(side);
 }
 
 void TcgBattlerVisual_PlaySwitchTransition(u8 side)
@@ -593,8 +650,15 @@ void TcgBattlerVisual_PlaySwitchTransition(u8 side)
 
     if (side >= NUM_BATTLE_SIDES)
         return;
+
     if (gMain.callback2 != BattleMainCB2 || gMonSpritesGfxPtr == NULL)
+    {
+        // No battle screen to animate; the reshow path owns the sprite. Commit
+        // anyway so the current battle state and healthbox are already new.
+        TcgBattlerVisual_SwitchChange(side);
+        TcgBattlerVisual_ForceVisible(side);
         return;
+    }
 
     sTcgSwitchSmokeMask |= 1u << side;
     if (sTcgSwitchSmokeTaskId < NUM_TASKS
@@ -608,6 +672,16 @@ void TcgBattlerVisual_PlaySwitchTransition(u8 side)
      || !gTasks[taskId].isActive
      || gTasks[taskId].func != Task_TcgSwitchSmoke)
     {
+        // Task table exhausted: never leave the old sprite because the smoke
+        // could not be scheduled. Commit every pending side immediately.
+        for (side = 0; side < NUM_BATTLE_SIDES; side++)
+        {
+            if (sTcgSwitchSmokeMask & (1u << side))
+            {
+                TcgBattlerVisual_SwitchChange(side);
+                TcgBattlerVisual_ForceVisible(side);
+            }
+        }
         sTcgSwitchSmokeTaskId = TASK_NONE;
         sTcgSwitchSmokeMask = 0;
         sTcgSwitchSmokeFrames = 0;
@@ -623,6 +697,14 @@ static void Task_TcgSwitchSmoke(u8 taskId)
 
     if (gMain.callback2 != BattleMainCB2 || gMonSpritesGfxPtr == NULL)
     {
+        for (side = 0; side < NUM_BATTLE_SIDES; side++)
+        {
+            if (sTcgSwitchSmokeMask & (1u << side))
+            {
+                TcgBattlerVisual_SwitchChange(side);
+                TcgBattlerVisual_ForceVisible(side);
+            }
+        }
         sTcgSwitchSmokeTaskId = TASK_NONE;
         sTcgSwitchSmokeMask = 0;
         sTcgSwitchSmokeFrames = 0;
@@ -651,8 +733,17 @@ static void Task_TcgSwitchSmoke(u8 taskId)
     sTcgSwitchSmokeFrames++;
     if (sTcgSwitchSmokeFrames < TCG_SWITCH_SMOKE_FRAMES)
         return;
-    if (!IsBattleAnimScriptIdle() && sTcgSwitchSmokeFrames < TCG_SWITCH_SMOKE_MAX_FRAMES)
+    if ((TcgAnim_IsBusy() || !IsBattleAnimScriptIdle())
+     && sTcgSwitchSmokeFrames < TCG_SWITCH_SMOKE_MAX_FRAMES)
         return;
+    if (TcgAnim_IsBusy() || !IsBattleAnimScriptIdle())
+    {
+        // The smoke script outlived its budget. Cancel it through the common
+        // reset path, which also commits the pending switch and forces the
+        // incoming sprite visible.
+        TcgAnim_Reset();
+        return;
+    }
 
     for (side = 0; side < NUM_BATTLE_SIDES; side++)
     {
@@ -660,6 +751,12 @@ static void Task_TcgSwitchSmoke(u8 taskId)
 
         if (!(sTcgSwitchSmokeMask & (1u << side)))
             continue;
+
+        // The smoke script has finished (or timed out). Now commit the new
+        // species/tiles/palette, force the sprite visible after the script's
+        // trailing `invisible ANIM_ATTACKER`, and only then bounce.
+        TcgBattlerVisual_SwitchChange(side);
+        TcgBattlerVisual_ForceVisible(side);
 
         battler = GetBattlerAtPosition(side == B_SIDE_PLAYER
             ? B_POSITION_PLAYER_LEFT : B_POSITION_OPPONENT_LEFT);

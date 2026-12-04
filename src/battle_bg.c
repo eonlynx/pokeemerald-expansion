@@ -933,6 +933,19 @@ static u8 GetBattleEnvironmentOverride(void)
     return GetBattleEnvironmentByMapScene(battleScene);
 }
 
+static void TcgFillMessageWindow(void)
+{
+    if (!(gBattleTypeFlags & BATTLE_TYPE_TCG))
+        return;
+
+    // B_WIN_MSG is created by InitWindows() with zeroed tile data. Fill and
+    // place it from the first battle frame so the intro never shows the black
+    // BG0 backdrop through an empty message box.
+    FillWindowPixelBuffer(B_WIN_MSG, PIXEL_FILL(0xF));
+    PutWindowTilemap(B_WIN_MSG);
+    CopyWindowToVram(B_WIN_MSG, COPYWIN_FULL);
+}
+
 void BattleInitBgsAndWindows(void)
 {
     ResetBgsAndClearDma3BusyFlags(0);
@@ -955,6 +968,7 @@ void BattleInitBgsAndWindows(void)
 
     InitWindows(gBattleWindowTemplates[gBattleScripting.windowsType]);
     DeactivateAllTextPrinters();
+    TcgFillMessageWindow();
 }
 
 void InitBattleBgsVideo(void)
@@ -1001,6 +1015,11 @@ void LoadBattleTextboxAndBackground(void)
         DrawTerrainTypeBattleBackground();
     else
         DrawMainBattleBackground();
+
+    // LoadBattleTextboxAndBackground() rewrites BG0's character/tilemap data.
+    // Re-fill and re-place the message window after that so the textbox load
+    // cannot expose the empty/black window again.
+    TcgFillMessageWindow();
 }
 
 static void DrawLinkBattleParticipantPokeballs(u8 taskId, u8 multiplayerId, u8 bgId, u8 destX, u8 destY)

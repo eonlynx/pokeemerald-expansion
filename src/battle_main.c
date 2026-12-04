@@ -139,35 +139,6 @@ EWRAM_DATA u16 gBattle_BG1_Y = 0;
 EWRAM_DATA u16 gBattle_BG2_X = 0;
 EWRAM_DATA u16 gBattle_BG2_Y = 0;
 
-// The TCG Basic prompt is printed after the first-turn text and, in the
-// rival-first path, after the whole opening turn. Prepare B_WIN_MSG and wait
-// for its DMA3 tile/tilemap copies to land before the print handler scrolls
-// BG0 to the message row. Otherwise the first visible frame is the old/black
-// window contents.
-#define TCG_INTRO_PROMPT_WAIT_FRAMES 120
-static EWRAM_DATA u8 sTcgIntroPromptState;
-static EWRAM_DATA u16 sTcgIntroPromptWaitFrames;
-
-static bool32 TcgIntro_PreparePromptWindow(void)
-{
-    switch (sTcgIntroPromptState)
-    {
-    case 0:
-        sTcgIntroPromptState = 1;
-        sTcgIntroPromptWaitFrames = 0;
-        TcgMessage_PrepareWindow(B_WIN_MSG);
-        return FALSE;
-    case 1:
-        if (IsDma3ManagerBusyWithBgCopy()
-         && ++sTcgIntroPromptWaitFrames < TCG_INTRO_PROMPT_WAIT_FRAMES)
-            return FALSE;
-        sTcgIntroPromptState = 2;
-        return TRUE;
-    default:
-        return TRUE;
-    }
-}
-
 EWRAM_DATA u16 gBattle_BG3_X = 0;
 EWRAM_DATA u16 gBattle_BG3_Y = 0;
 EWRAM_DATA u16 gBattle_WIN0H = 0;
@@ -557,8 +528,6 @@ static void CB2_InitBattleInternal(void)
     // TCG Pocket is strictly 1v1. Normalize the format before any battle
     // subsystem (BG, controllers, party IDs, intro) observes the flags.
     TcgBattle_NormalizeFormat();
-    sTcgIntroPromptState = 0;
-    sTcgIntroPromptWaitFrames = 0;
 
     SetHBlankCallback(NULL);
     SetVBlankCallback(NULL);
@@ -3465,23 +3434,15 @@ static void DoBattleIntro(void)
 
         if (!(gBattleTypeFlags & BATTLE_TYPE_SAFARI) && !gTcgBattleState.activeMonPlaced)
         {
-            // Do not move BG0 here. Prepare B_WIN_MSG first and wait for the
-            // queued VRAM copy, then let the controller print handler scroll
-            // to the message row on the frame it prints. This closes the
-            // one-frame black window that appeared before the Basic prompt.
-            if (gBattleTypeFlags & BATTLE_TYPE_TCG)
-            {
-                if (gPaletteFade.active || gAnimScriptActive)
-                    break;
-
-                if (!TcgIntro_PreparePromptWindow())
-                    break;
-            }
+            // B_WIN_MSG is filled and placed from BattleInitBgsAndWindows()
+            // and again at the end of every LoadBattleTextboxAndBackground(),
+            // so the window already contains the teal fill before BG0 scrolls.
+            if ((gBattleTypeFlags & BATTLE_TYPE_TCG)
+             && (gPaletteFade.active || gAnimScriptActive))
+                break;
 
             battler = GetBattlerAtPosition(B_POSITION_PLAYER_LEFT);
             PrepareStringBattle(STRINGID_TCG_CHOOSE_INITIAL, battler);
-            sTcgIntroPromptState = 0;
-            sTcgIntroPromptWaitFrames = 0;
             gBattleStruct->eventState.battleIntro = BATTLE_INTRO_STATE_TCG_CHOOSE_ACTIVE;
             break;
         }

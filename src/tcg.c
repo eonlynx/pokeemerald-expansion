@@ -1257,10 +1257,12 @@ void TcgField_CompleteSwitch(u8 side)
         gBattleStruct->monToSwitchIntoId[battler] = 0;
     }
 
-    // Commit the species before any cosmetic animation so an interrupted
-    // transition can never leave the old Pokémon visible. The commit is the
-    // evolution routine, not a custom VRAM/palette write.
-    TcgBattlerVisual_SwitchChange(side);
+    // Keep the battle state in sync immediately so the next action sees the
+    // incoming Pokémon, but let the smoke cover the visual change. The smoke
+    // task commits the tiles/palette when the script ends and forces the new
+    // sprite visible; TcgAnim_Reset() commits any pending side if interrupted.
+    if (battler < gBattlersCount)
+        SyncBattlerStructFromPartyMon(battler);
     TcgBattlerVisual_PlaySwitchTransition(side);
 }
 
@@ -2266,7 +2268,7 @@ u8 TcgPowerAnimation(u16 powerId)
         [34] = B_ANIM_FORM_CHANGE_INSTANT,
         [35] = B_ANIM_STRONG_WINDS,
         [36] = B_ANIM_ITEM_KNOCKOFF,
-        [37] = B_ANIM_INGRAIN_HEAL,
+        [37] = B_ANIM_SIMPLE_HEAL,
         [38] = B_ANIM_SWAP_TO_SUBSTITUTE,
         [39] = B_ANIM_SNATCH_MOVE,
         [40] = B_ANIM_ILLUSION_OFF,
@@ -2281,7 +2283,7 @@ u8 TcgPowerAnimation(u16 powerId)
         [49] = B_ANIM_PROTECTED_ITSELF,
         [50] = B_ANIM_HELD_ITEM_EFFECT,
         [51] = B_ANIM_PROTECTED_ITSELF,
-        [52] = B_ANIM_INGRAIN_HEAL,
+        [52] = B_ANIM_SIMPLE_HEAL,
         [53] = B_ANIM_TAILWIND,
         [54] = B_ANIM_PROTECTED_ITSELF,
         [55] = B_ANIM_PROTECTED_ITSELF,
