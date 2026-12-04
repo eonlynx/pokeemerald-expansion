@@ -4252,7 +4252,11 @@ change is now reverted:
   animation is unchanged from Phase 9C;
 - move animations were not modified by H2/H3.5/H3.6/H3.14.
 
-### 22.3 Error-level log instrumentation
+### 22.3 Error-level log instrumentation (historical; removed in H3.18)
+
+> This section documents the temporary H3.15-H3.17 instrumentation only. The
+> tags and helpers below were removed in H3.18; the clean build does not emit
+> any TCG diagnostic lines.
 
 `include/config/general.h` selects `LOG_HANDLER_MGBA_PRINT`, and `AgbMain()`
 calls `MgbaOpen()`. `DebugPrintfLevel(MGBA_LOG_ERROR, ...)` therefore writes
@@ -4313,7 +4317,11 @@ Log tags:
   warning remains.
 - The ROM contains the ASCII tags `TCGINTRO`, `TCGOPP`, `TCGMSG` and `TCGVIS`.
 
-### 22.5 mGBA capture procedure
+### 22.5 mGBA capture procedure (historical; instrumentation removed)
+
+> The clean H3.18 ROM no longer prints `TCGINTRO`/`TCGBG`/`TCGCTRL`/`TCGMSG`/
+> `TCGOPP`/`TCGVIS` lines. The procedure below is kept only to explain how the
+> H3.15-H3.17 captures were obtained.
 
 1. Open `pokefirered.gba` in mGBA.
 2. Open `Tools → View Logs` (or the Logs pane in the Qt frontend).
@@ -4467,4 +4475,68 @@ global abort.
   **2026-12-04 17:13:44**.
 - EWRAM 93.65% (245,504 B / 256 KiB), IWRAM 87.23% (28,584 B / 32 KiB),
   ROM 75.28% (25,260,096 B / 32 MiB). Only the standard linker RWX-segment
+  warning remains.
+
+---
+
+## 25. H3.18: rival Active reveal no longer clears the CHOOSEACTION handshake
+
+The next capture narrowed the remaining freeze to a single premature
+`BtlController_Complete()`:
+
+```text
+TCGOPP field-state=1 action=0 card=79 slot=1 msg=1 ...
+TCGCTRL complete b=1 exec=2 lr=8069e1b
+TCGOPP tag=22 ... exec=0 ...
+...
+TCGOPP submit attack b=1
+TCGCTRL complete b=1 exec=0 lr=80587e5
+```
+
+`lr=8069e1b` resolves to `BtlController_Intro_DelayAndEnd+0x23`. The engine had
+already issued the opponent's `CHOOSEACTION` command (`exec` bit 1 set), but
+the first opponent turn can begin before the rival Active has been revealed.
+`TcgOpponent_BeginActiveReveal()` reuses the normal intro send-out, whose final
+`Intro_WaitForShinyAnimAndHealthbox()` delay calls `BtlController_Complete()`.
+That cleared the still-pending `CHOOSEACTION` bit while the TCG linear task was
+still deciding its action. The engine stopped waiting for the rival; the later
+`submit attack` found `exec=0` and the turn deadlocked after
+`The foe attached Energy.`
+
+H3.18 changes:
+
+- `TcgOpponent_BeginActiveReveal()` marks the reveal with
+  `sTcgOpponentRevealActive` before starting the intro send-out.
+- `Intro_WaitForShinyAnimAndHealthbox()` routes that reveal to
+  `TcgOpponent_RevealDelayAndEnd()` instead of
+  `BtlController_Intro_DelayAndEnd()`. The reveal delay still restores
+  `gBattlerControllerFuncs[battler]` to `BattleControllerDummy`, but it does
+  **not** call `BtlController_Complete()`. The TCG task owns the
+  `CHOOSEACTION` response and completes it only from
+  `TcgOpponent_SubmitAction()`/`OpponentSkipTcgTurn()`.
+- The flag is cleared when the delay is installed, at `TcgOpponent_SubmitAction()`
+  and at the `TcgOpponent_JoinAndFinish()` boundary, so it cannot leak into a
+  later normal intro.
+- Generated Energy now uses `TcgEnergy_GetAnimation(energyType)` (the same
+  type-themed table as attachment) instead of a fixed Totem Flare.
+  `Task_TcgTurnStartMessage()` waits for `TcgAnim_IsBusy()` /
+  `IsBattleAnimScriptIdle()` before opening the next message or menu, so the
+  animation is visible before the turn banner can cover it.
+- All H3.15-H3.17 diagnostic instrumentation was removed:
+  `TcgMessage_LogState()`, `TcgOpponent_LogState()`, `TcgDebugLogIntro()`,
+  `TcgDebugLogMsgWindow()`, the `TCGINTRO`/`TCGBG`/`TCGCTRL`/`TCGMSG`/`TCGOPP`/
+  `TCGVIS` error lines, the 60-frame task heartbeats and the logging-only task
+  data and counters. `BtlController_Complete()` is back to its original
+  one-line implementation.
+
+### 25.1 H3.18 clean build (2026-12-04)
+
+- `-fsyntax-only` PASS for every touched file; `git diff --check` PASS.
+- `py -3 tools/audit_tcg_data.py`: **PASS**.
+- `py -3 tools/validate_all_decks.py`: **PASS** (871 decks).
+- `make firered -j12`: **EXIT 0**.
+- `pokefirered.gba` timestamp verified after the final link:
+  **2026-12-04 17:48:56**.
+- EWRAM 93.65% (245,500 B / 256 KiB), IWRAM 87.23% (28,584 B / 32 KiB),
+  ROM 75.27% (25,255,360 B / 32 MiB). Only the standard linker RWX-segment
   warning remains.

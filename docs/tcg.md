@@ -698,19 +698,17 @@ documented in `docs/tcg_overhaul.md` section 15.11 (G2.7).
 28. **H3 submenu return:** choose a Pokémon from the PLAY full-width selector;
     the left `Do what with this PKMN?` prompt and the
     `FIGHT / ENERGY / SUMMARY / DONE` menu must appear on the normal bottom bar.
-29. **H3.16 intro black-row:** rival-first only. Before
+29. **H3.16/H3.18 intro black-row:** rival-first only. Before
     `Choose a Basic {PKMN} to place in the Arena.` there must be no black row.
-    With ERROR logs enabled, there must be **no `TCGBG tag=2/3`** between
-    `TCGOPP tag=16` (JoinAndFinish) and `TCGINTRO tag=3` (prompt); those tags
-    were the removed textbox reload. `TCGINTRO tag=3` and the following
-    `TCGCTRL`/`TCGMSG prep/print` should be the only prompt sequence.
-30. **H3.17 rival turn:** enable ERROR logs and let the rival use a draw card,
-    a played card and Grass/Fire/Water Energy. The 900-frame global watchdog
-    is gone; the bounded per-message/field/Trainer/step timeouts must finish or
-    advance every wait. Capture the final `TCGOPP`, `TCGMSG` and `TCGVIS`
-    lines if anything still stalls. `TCGMSG task-tick` reports the message
-    task's state and links; `TCGOPP field-wait/trainer-wait` reports the
-    specific bounded wait. The Phase 9C Grass (`B_ANIM_INGRAIN_HEAL`) and
+    The H3.18 ROM intentionally has no TCG error logs; verify the prompt
+    visually and confirm it appears immediately after the rival send-out.
+30. **H3.18 rival turn and Active reveal:** let the rival use a draw card, a
+    played card and Grass/Fire/Water Energy, including the first rival turn
+    after a player-first opening. The old `The foe attached Energy.` freeze is
+    fixed by routing the Active-reveal intro delay through
+    `TcgOpponent_RevealDelayAndEnd()`; the reveal must finish, the turn must
+    continue, and control must return to the player. The 900-frame global
+    watchdog remains removed. The Phase 9C Grass (`B_ANIM_INGRAIN_HEAL`) and
     Darkness (`B_ANIM_SMOKEBALL_ESCAPE`) animations are intentionally
     restored.
 31. **H3.14 Switch / Retreat / forced switch (do not change):** use Switch,
@@ -771,3 +769,10 @@ documented in `docs/tcg_overhaul.md` section 15.11 (G2.7).
        rectangle appears over the field in Active or Bench move menus.
     8. Cost/DMG: navigate every move in Active and Bench; `Cost` and `DMG`
        update for the highlighted move (bench moves that are unusable stay gray).
+23. **H3.18 generated Energy:** start a turn with generated Energy and confirm
+    the type-themed animation plays on the Active before the turn banner and
+    action menu appear. The animation must not hide the Active or leave it
+    invisible afterwards.
+24. **H3.18 clean build:** confirm the ROM no longer emits `TCGINTRO`,
+    `TCGBG`, `TCGCTRL`, `TCGMSG`, `TCGOPP` or `TCGVIS` ERROR lines. The final
+    build is the clean, untagged one described in `docs/tcg_overhaul.md` §25.

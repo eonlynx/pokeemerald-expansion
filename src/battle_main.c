@@ -139,32 +139,6 @@ EWRAM_DATA u16 gBattle_BG1_Y = 0;
 EWRAM_DATA u16 gBattle_BG2_X = 0;
 EWRAM_DATA u16 gBattle_BG2_Y = 0;
 
-static EWRAM_DATA u8 sTcgDebugIntroState;
-static EWRAM_DATA u16 sTcgDebugIntroWait;
-
-static u16 TcgDebugMsgMapEntry(void)
-{
-    u16 *map = GetBgTilemapBuffer(0);
-    u32 left = GetWindowAttribute(B_WIN_MSG, WINDOW_TILEMAP_LEFT);
-    u32 top = GetWindowAttribute(B_WIN_MSG, WINDOW_TILEMAP_TOP);
-
-    if (map == NULL || left >= 32)
-        return 0xFFFF;
-    return map[top * 32 + left];
-}
-
-static void TcgDebugLogIntro(u32 tag)
-{
-    DebugPrintfLevel(MGBA_LOG_ERROR,
-        "TCGINTRO tag=%d state=%d bg0=%d/%d dispcnt=%04x win0h=%04x win0v=%04x winin=%04x winout=%04x bldcnt=%04x msgmap=%04x exec=%x main=%x",
-        tag, gBattleStruct->eventState.battleIntro,
-        gBattle_BG0_X, gBattle_BG0_Y, (u16)REG_DISPCNT,
-        (u16)REG_WIN0H, (u16)REG_WIN0V, (u16)REG_WININ, (u16)REG_WINOUT,
-        (u16)REG_BLDCNT, TcgDebugMsgMapEntry(), gBattleControllerExecFlags,
-        (u32)gBattleMainFunc);
-    TcgMessage_LogState(tag);
-}
-
 EWRAM_DATA u16 gBattle_BG3_X = 0;
 EWRAM_DATA u16 gBattle_BG3_Y = 0;
 EWRAM_DATA u16 gBattle_WIN0H = 0;
@@ -554,8 +528,6 @@ static void CB2_InitBattleInternal(void)
     // TCG Pocket is strictly 1v1. Normalize the format before any battle
     // subsystem (BG, controllers, party IDs, intro) observes the flags.
     TcgBattle_NormalizeFormat();
-    sTcgDebugIntroState = 0xFF;
-    sTcgDebugIntroWait = 0;
 
     SetHBlankCallback(NULL);
     SetVBlankCallback(NULL);
@@ -3149,23 +3121,6 @@ void FaintClearSetData(enum BattlerId battler)
 static void DoBattleIntro(void)
 {
     s32 i;
-
-    if (gBattleTypeFlags & BATTLE_TYPE_TCG)
-    {
-        u32 state = gBattleStruct->eventState.battleIntro;
-
-        if (state != sTcgDebugIntroState)
-        {
-            sTcgDebugIntroState = state;
-            sTcgDebugIntroWait = 0;
-            TcgDebugLogIntro(1);
-        }
-        else if (++sTcgDebugIntroWait >= 60)
-        {
-            sTcgDebugIntroWait = 0;
-            TcgDebugLogIntro(2);
-        }
-    }
     enum BattlerId battler;
 
     switch ((enum BattleIntroStates)gBattleStruct->eventState.battleIntro)
@@ -3487,7 +3442,6 @@ static void DoBattleIntro(void)
                 break;
 
             battler = GetBattlerAtPosition(B_POSITION_PLAYER_LEFT);
-            TcgDebugLogIntro(3);
             PrepareStringBattle(STRINGID_TCG_CHOOSE_INITIAL, battler);
             gBattleStruct->eventState.battleIntro = BATTLE_INTRO_STATE_TCG_CHOOSE_ACTIVE;
             break;

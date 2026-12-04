@@ -73,10 +73,6 @@ static void TcgBattlerVisual_ForceVisible(u8 side)
 
 void TcgAnim_Reset(void)
 {
-    DebugPrintfLevel(MGBA_LOG_ERROR,
-        "TCGVIS anim-reset task=%d count=%d script=%d mask=%d",
-        sTcgAnimTaskId, sTcgAnimCount, gAnimScriptActive, sTcgSwitchSmokeMask);
-
     if (sTcgAnimTaskId < NUM_TASKS
      && gTasks[sTcgAnimTaskId].isActive
      && gTasks[sTcgAnimTaskId].func == Task_TcgAnimQueue)
@@ -179,10 +175,6 @@ bool32 TcgAnim_RequestPairWithArg(enum BattlerId attacker, enum BattlerId target
     sTcgAnimTail = (sTcgAnimTail + 1) % TCG_ANIM_QUEUE_SIZE;
     sTcgAnimCount++;
 
-    DebugPrintfLevel(MGBA_LOG_ERROR,
-        "TCGVIS anim-queue a=%d t=%d id=%d count=%d",
-        attacker, target, animId, sTcgAnimCount);
-
     if (sTcgAnimTaskId < NUM_TASKS
      && gTasks[sTcgAnimTaskId].isActive
      && gTasks[sTcgAnimTaskId].func == Task_TcgAnimQueue)
@@ -220,11 +212,6 @@ static void Task_TcgAnimQueue(u8 taskId)
     if (gMain.callback2 != BattleMainCB2 || !IsBattleAnimScriptIdle())
     {
         sTcgAnimWaitFrames++;
-        if ((sTcgAnimWaitFrames % 60) == 0)
-            DebugPrintfLevel(MGBA_LOG_ERROR,
-                "TCGVIS anim-wait count=%d frames=%d cb=%x script=%d",
-                sTcgAnimCount, sTcgAnimWaitFrames,
-                (u32)gMain.callback2, gAnimScriptActive);
         if (sTcgAnimWaitFrames < TCG_ANIM_MAX_FRAMES)
             return;
 
@@ -238,10 +225,6 @@ static void Task_TcgAnimQueue(u8 taskId)
     sTcgAnimHead = (sTcgAnimHead + 1) % TCG_ANIM_QUEUE_SIZE;
     sTcgAnimCount--;
     sTcgAnimWaitFrames = 0;
-
-    DebugPrintfLevel(MGBA_LOG_ERROR,
-        "TCGVIS anim-launch a=%d t=%d id=%d remaining=%d",
-        request.attacker, request.target, request.animId, sTcgAnimCount);
 
     TryHandleLaunchBattleTableAnimation(request.target, request.attacker,
                                         request.target, request.animId, request.argument);
@@ -393,14 +376,6 @@ static void Task_TcgEnergySettle(u8 taskId)
     if (++sTcgEnergySettleFrames < 2)
         return;
 
-    if ((sTcgEnergySettleFrames % 60) == 0)
-        DebugPrintfLevel(MGBA_LOG_ERROR,
-            "TCGVIS energy-wait frames=%d mask=%d q=%d script=%d table0=%x",
-            sTcgEnergySettleFrames, sTcgEnergySettleMask,
-            TcgAnim_IsBusy(), gAnimScriptActive,
-            gBattleSpritesDataPtr != NULL
-                ? gBattleSpritesDataPtr->healthBoxesData[0].animFromTableActive : 0);
-
     if (TcgAnim_IsBusy() || !IsBattleAnimScriptIdle())
     {
         if (sTcgEnergySettleFrames < TCG_ENERGY_SETTLE_MAX_FRAMES)
@@ -428,8 +403,6 @@ static void Task_TcgEnergySettle(u8 taskId)
         }
     }
 
-    DebugPrintfLevel(MGBA_LOG_ERROR,
-        "TCGVIS energy-done frames=%d mask=%d", sTcgEnergySettleFrames, sTcgEnergySettleMask);
     UpdateTcgBenchHealthboxes();
     sTcgEnergySettleTaskId = TASK_NONE;
     sTcgEnergySettleMask = 0;
@@ -450,9 +423,6 @@ static void TcgEnergy_StartThemedAnimation(u8 side, u16 animationId, u16 argumen
     if (battler >= gBattlersCount)
         return;
 
-    DebugPrintfLevel(MGBA_LOG_ERROR,
-        "TCGVIS energy-start side=%d b=%d id=%d arg=%d",
-        side, battler, animationId, argument);
     if (!TcgAnim_RequestPairWithArg(battler, battler, animationId, argument))
     {
         TcgBattlerVisual_Settle(side);
@@ -508,11 +478,12 @@ void TcgEnergy_PlayAttachAnimation(u8 side, u8 slot, u8 energyType)
 
 void TcgEnergy_PlayGenerateAnimation(u8 side, u8 energyType)
 {
-    // Generation is announced from the Energy Zone. Totem Flare is a real,
-    // self-contained general animation (StatsChange with no argument is a
-    // no-op), so the announcement always has visible feedback.
-    (void)energyType;
-    TcgEnergy_StartThemedAnimation(side, B_ANIM_TOTEM_FLARE, 0);
+    // Use the same type-themed table as attachment. The old fixed TotemFlare
+    // was queued before the turn message but was not a reliable visible
+    // announcement on the active battler in every turn-start context.
+    if (energyType >= NUM_ENERGY_TYPES)
+        energyType = ENERGY_COLORLESS;
+    TcgEnergy_StartThemedAnimation(side, TcgEnergy_GetAnimation(energyType), 0);
 }
 
 bool32 TcgAnim_ChangesBackground(u16 animId)
@@ -593,11 +564,6 @@ void TcgBattlerVisual_SwitchChange(u8 side)
     // commit while the battle screen is not running.
     if (gMain.callback2 != BattleMainCB2 || gMonSpritesGfxPtr == NULL)
         return;
-
-    DebugPrintfLevel(MGBA_LOG_ERROR,
-        "TCGVIS switch-change side=%d b=%d idx=%d sprite=%d valid=%d",
-        side, battler, gBattlerPartyIndexes[battler], gBattlerSpriteIds[battler],
-        TcgBattlerSpriteIsValid(battler));
 
     if (TcgBattlerSpriteIsValid(battler))
     {
@@ -727,8 +693,6 @@ static void Task_TcgSwitchSmoke(u8 taskId)
 
     if (sTcgSwitchSmokeFrames == 0)
     {
-        DebugPrintfLevel(MGBA_LOG_ERROR,
-            "TCGVIS switch-smoke-start mask=%d", sTcgSwitchSmokeMask);
         for (side = 0; side < NUM_BATTLE_SIDES; side++)
         {
             enum BattlerId battler;
@@ -759,10 +723,6 @@ static void Task_TcgSwitchSmoke(u8 taskId)
         TcgAnim_Reset();
         return;
     }
-
-    DebugPrintfLevel(MGBA_LOG_ERROR,
-        "TCGVIS switch-smoke-end mask=%d frames=%d script=%d q=%d",
-        sTcgSwitchSmokeMask, sTcgSwitchSmokeFrames, gAnimScriptActive, TcgAnim_IsBusy());
 
     for (side = 0; side < NUM_BATTLE_SIDES; side++)
     {

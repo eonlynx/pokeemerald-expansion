@@ -4965,6 +4965,15 @@ static void Task_TcgTurnStartMessage(u8 taskId)
     case 1:
         if (TcgMessage_IsBusy())
             return;
+        // The generated-Energy animation is queued before its message. Let it
+        // actually play (and release the table owner) before opening the next
+        // message/menu, otherwise the turn banner can hide it completely.
+        if (TcgAnim_IsBusy() || !IsBattleAnimScriptIdle())
+        {
+            if (++data[7] < 180)
+                return;
+            data[7] = 0;
+        }
         if (data[6])
         {
             data[6] = 0;

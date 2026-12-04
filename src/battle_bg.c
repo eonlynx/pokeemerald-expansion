@@ -933,28 +933,6 @@ static u8 GetBattleEnvironmentOverride(void)
     return GetBattleEnvironmentByMapScene(battleScene);
 }
 
-static void TcgDebugLogMsgWindow(u32 tag)
-{
-    u16 *map;
-    u32 left, top, tile0 = 0;
-
-    if (!(gBattleTypeFlags & BATTLE_TYPE_TCG))
-        return;
-
-    map = GetBgTilemapBuffer(0);
-    left = GetWindowAttribute(B_WIN_MSG, WINDOW_TILEMAP_LEFT);
-    top = GetWindowAttribute(B_WIN_MSG, WINDOW_TILEMAP_TOP);
-    if (gWindows[B_WIN_MSG].tileData != NULL)
-        tile0 = *(u32 *)gWindows[B_WIN_MSG].tileData;
-
-    DebugPrintfLevel(MGBA_LOG_ERROR,
-        "TCGBG tag=%d win=%d bg0=%d/%d map=%04x tile0=%08x bg0cnt=%04x dispcnt=%04x winin=%04x winout=%04x bld=%04x",
-        tag, gBattleScripting.windowsType, gBattle_BG0_X, gBattle_BG0_Y,
-        (map != NULL && left < 32) ? map[top * 32 + left] : 0xFFFF,
-        tile0, (u16)REG_BG0CNT, (u16)REG_DISPCNT,
-        (u16)REG_WININ, (u16)REG_WINOUT, (u16)REG_BLDCNT);
-}
-
 void BattleInitBgsAndWindows(void)
 {
     ResetBgsAndClearDma3BusyFlags(0);
@@ -977,7 +955,6 @@ void BattleInitBgsAndWindows(void)
 
     InitWindows(gBattleWindowTemplates[gBattleScripting.windowsType]);
     DeactivateAllTextPrinters();
-    TcgDebugLogMsgWindow(1);
 }
 
 void InitBattleBgsVideo(void)
@@ -1015,7 +992,6 @@ void DrawMainBattleBackground(void)
 
 void LoadBattleTextboxAndBackground(void)
 {
-    TcgDebugLogMsgWindow(2);
     DecompressDataWithHeaderVram(gBattleTextboxTiles, (void *)(BG_CHAR_ADDR(0)));
     CopyToBgTilemapBuffer(0, gBattleTextboxTilemap, 0, 0);
     CopyBgTilemapBufferToVram(0);
@@ -1025,7 +1001,6 @@ void LoadBattleTextboxAndBackground(void)
         DrawTerrainTypeBattleBackground();
     else
         DrawMainBattleBackground();
-    TcgDebugLogMsgWindow(3);
 }
 
 static void DrawLinkBattleParticipantPokeballs(u8 taskId, u8 multiplayerId, u8 bgId, u8 destX, u8 destY)
