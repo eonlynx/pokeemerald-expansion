@@ -1828,11 +1828,14 @@ static void Task_TcgOpponentFieldAction(u8 taskId)
         if (action == OPP_FIELD_ATTACH_ENERGY)
         {
             // Give the attachment line a fixed reading time, then release the
-            // message owner unconditionally and continue the AI turn.
-            if (++data[6] < 60)
+            // message owner unconditionally and continue the AI turn. This
+            // uses its own timer: data[6] is the previous-message wait and is
+            // reset every frame above, so reusing it would never reach 60.
+            if (++data[8] < 60)
                 return;
+            data[8] = 0;
             TcgMessage_Reset();
-            data[6] = 0;
+            TcgUi_ClearWindowWithBattleFill(B_WIN_MSG);
             data[0] = 2;
             break;
         }
@@ -1904,6 +1907,7 @@ static bool8 TcgOpponent_ScheduleFieldAction(enum BattlerId battler, u8 action, 
     gTasks[task].data[4] = slot;
     gTasks[task].data[6] = 0;
     gTasks[task].data[7] = 0;
+    gTasks[task].data[8] = 0;
     return TRUE;
 }
 
@@ -2112,8 +2116,10 @@ static void Task_TcgOpponentTurnWatchdog(u8 taskId)
         return;
 
     // A message/animation/task chain lost its owner. Release every owner and
-    // hand a deterministic pass action back to the engine.
+    // hand a deterministic pass action back to the engine. Re-fill the message
+    // window so a frozen line cannot remain over the next turn.
     TcgMessage_Reset();
+    TcgUi_ClearWindowWithBattleFill(B_WIN_MSG);
     TcgAnim_Reset();
     TcgTurn_SetBusy(FALSE);
 
@@ -2150,6 +2156,7 @@ static void OpponentHandleChooseAction(enum BattlerId battler)
             // leave the duel permanently busy.
             sTcgOpponentBusyFrames = 0;
             TcgMessage_Reset();
+            TcgUi_ClearWindowWithBattleFill(B_WIN_MSG);
             TcgAnim_Reset();
             TcgTurn_SetBusy(FALSE);
             BtlController_EmitTwoReturnValues(battler, B_COMM_TO_ENGINE,

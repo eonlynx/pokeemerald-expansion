@@ -105,6 +105,11 @@ void TcgMessage_PrepareWindow(u8 windowId)
 {
     if (!(gBattleTypeFlags & BATTLE_TYPE_TCG))
         return;
+
+    // Paint the window with its battle fill before the next print. If a
+    // previous clear exposed BG0's black backdrop, this covers it with the
+    // textbox color in the same frame instead of showing a black box.
+    TcgUi_ClearWindowWithBattleFill(windowId);
     TcgMessage_RestorePalette(windowId);
 }
 
@@ -125,9 +130,14 @@ void TcgUi_ClearWindowWithBattleFill(u8 windowId)
     if (windowId >= WINDOWS_MAX)
         return;
 
+    // Re-fill and re-place the window. Clearing a window's tilemap entries
+    // exposes BG0's black backdrop, which showed as a one-frame black box at
+    // turn boundaries. Filling with the battle palette color keeps the box
+    // seamless even when the clear happens a frame before the next print.
     DeactivateTextPrinterOnWindow(windowId);
     FillWindowPixelBuffer(windowId, BattleGetWindowFillValue(windowId));
-    CopyWindowToVram(windowId, COPYWIN_GFX);
+    PutWindowTilemap(windowId);
+    CopyWindowToVram(windowId, COPYWIN_FULL);
 
     if (windowId == B_WIN_MSG
      || windowId == B_WIN_ACTION_PROMPT

@@ -3296,8 +3296,44 @@ For TCG, `BATTLE_INTRO_STATE_PRINT_PLAYER_SEND_OUT_TEXT` now:
 3. waits one frame;
 4. prints `STRINGID_TCG_CHOOSE_INITIAL`.
 
-The preload flag is reset when the intro state is entered. This removes the
-black pre-prompt frame without changing the textbox palette.
+The preload flag is reset when the intro state is entered. The preload is kept
+as a safety measure, but it was not sufficient: the black box was the cleared
+window tilemap exposing BG0's black backdrop, not a missing palette. See 17.9.
 
 **H3.8 build:** elevated `make firered -j12` **EXIT 0**, EWRAM 93.65%
 (245,504 B), IWRAM 87.23% (28,584 B), ROM 75.26% (25,252,960 B).
+
+### 17.9 TCG windows keep their fill color; rival Energy wait unblocked
+
+Two runtime defects remained after H3.8: the bottom message window could flash
+black for a frame, and the rival's Energy attachment could leave
+`The foe attached Energy.` on screen while the turn stayed busy.
+
+**Black frame.** `ClearWindowTilemap(B_WIN_MSG)` removes the window's BG0
+tilemap entries. That exposes the BG0 backdrop (black), no matter which palette
+is loaded. The battle engine cleared the message window at some turn boundaries,
+and the side action windows were cleared before full-width notices, so the same
+black hole appeared in a few places. The fix is to preserve the battle fill:
+
+- `TcgUi_ClearWindowWithBattleFill()` now fills with
+  `BattleGetWindowFillValue()`, calls `PutWindowTilemap()` and uploads with
+  `COPYWIN_FULL`. A previously cleared window therefore returns as an empty
+  textbox-colored box, never as black.
+- `TcgMessage_PrepareWindow()` performs the same fill+place before every print,
+  covering any stale clear in the same frame.
+- `TryDoEventsBeforeFirstTurn()` and `EndTurnEvents()` use the fill instead of
+  `ClearWindowTilemap()` for TCG.
+- The full-width notice and field-prompt paths fill `B_WIN_ACTION_PROMPT` and
+  `B_WIN_ACTION_MENU` instead of clearing them to the backdrop.
+
+**Rival Energy.** `Task_TcgOpponentFieldAction()` used `data[6]` for the fixed
+60-frame attachment reading time. The top-of-task message wait also reset
+`data[6]` to zero every frame, so `++data[6]` could never reach 60. The task
+stayed in case 1 forever and never emitted the next engine action. The attach
+timer now uses its own `data[8]` slot; after 60 frames it resets the message
+owner, fills `B_WIN_MSG` with the textbox color and continues to case 2. The
+opponent turn watchdog and the busy-frame fallback also fill the message window
+so a frozen line cannot survive a recovery.
+
+**H3.9 build:** elevated `make firered -j12` **EXIT 0**, EWRAM 93.65%
+(245,504 B), IWRAM 87.23% (28,584 B), ROM 75.26% (25,253,344 B).

@@ -537,11 +537,11 @@ documented in `docs/tcg_overhaul.md` section 15.11 (G2.7).
 
 ## 8. Build and Verification
 
-- Final G2/F6 build: `make firered -j12` from an elevated prompt (the MSYS2
+- Final G2/F6/H3.9 build: `make firered -j12` from an elevated prompt (the MSYS2
   `preproc`/`scaninc` tools need global namespace privilege in this
   environment). Result: `EXIT 0`, `pokefirered.gba` = 33,554,432 bytes;
   EWRAM 93.65% (245,504 B / 256 KiB), IWRAM 87.23% (28,584 B / 32 KiB),
-  ROM 75.26% (25,252,960 B / 32 MiB). Only the standard linker RWX-segment
+  ROM 75.26% (25,253,344 B / 32 MiB). Only the standard linker RWX-segment
   warning remains.
 - Data validators for the same build: `audit_tcg_data.py` **PASS** (463 cards,
   394 moves, 624 Trainers/decks, map bijection true) and
@@ -686,12 +686,14 @@ documented in `docs/tcg_overhaul.md` section 15.11 (G2.7).
 28. **H3 submenu return:** choose a Pokémon from the PLAY full-width selector;
     the left `Do what with this PKMN?` prompt and the
     `FIGHT / ENERGY / SUMMARY / DONE` menu must appear on the normal bottom bar.
-29. **H3 intro prompt:** after the rival's opening turn, the only opening text
-    shown must be `Choose a Basic {PKMN} to place in the Arena.` with no empty
-    black textbox flashed first.
-30. **H3.5 rival Energy:** let the rival attach Fire and Water Energy; after
-    `The foe attached Energy.` the AI must continue and return control, while a
-    short type-themed attachment animation is visible.
+29. **H3 intro prompt / window fills:** after the rival's opening turn, the only
+    opening text shown must be `Choose a Basic {PKMN} to place in the Arena.`
+    with no empty black textbox flashed first. The same no-black rule applies to
+    the few one-frame clears at turn boundaries and side-window notices.
+30. **H3.9 rival Energy:** let the rival attach Fire and Water Energy; after
+    `The foe attached Energy.` the line must clear within about one second, the
+    AI must continue and return control, and the type-themed attachment
+    animation must remain visible.
 13. Bench Powers: select a Benched card with `Helping Hand` and use
     `PLAY → Bench → POWER`; verify the Active status is cured and the Bench
     Power is consumed once per turn. Repeat with `Step In`.
