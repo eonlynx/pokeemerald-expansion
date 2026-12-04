@@ -139,7 +139,6 @@ EWRAM_DATA u16 gBattle_BG1_Y = 0;
 EWRAM_DATA u16 gBattle_BG2_X = 0;
 EWRAM_DATA u16 gBattle_BG2_Y = 0;
 
-static EWRAM_DATA bool8 sTcgIntroPromptPrepared;
 EWRAM_DATA u16 gBattle_BG3_X = 0;
 EWRAM_DATA u16 gBattle_BG3_Y = 0;
 EWRAM_DATA u16 gBattle_WIN0H = 0;
@@ -3348,7 +3347,6 @@ static void DoBattleIntro(void)
                         SetHealthboxSpriteInvisible(gHealthboxSpriteIds[opp]);
                 }
                 gBattleStruct->eventState.battleIntro = BATTLE_INTRO_STATE_PRINT_PLAYER_SEND_OUT_TEXT;
-                sTcgIntroPromptPrepared = FALSE;
             }
             else if (gBattleTypeFlags & BATTLE_TYPE_TRAINER)
                 gBattleStruct->eventState.battleIntro = BATTLE_INTRO_STATE_TRAINER_SEND_OUT_TEXT;
@@ -3437,22 +3435,17 @@ static void DoBattleIntro(void)
         if (!(gBattleTypeFlags & BATTLE_TYPE_SAFARI) && !gTcgBattleState.activeMonPlaced)
         {
             // Rival-first opening turns can leave a palette blend or animation
-            // active. Wait one frame after restoring the textbox palette so the
-            // first message fill is not drawn with the old (black) palette.
+            // active. Restore the textbox and place the message window before
+            // PrepareStringBattle(); the controller prints on the next frame,
+            // after the palette/tilemap DMA has been committed.
             if (gBattleTypeFlags & BATTLE_TYPE_TCG)
             {
                 if (gPaletteFade.active || gAnimScriptActive)
                     break;
 
-                if (!sTcgIntroPromptPrepared)
-                {
-                    LoadBattleTextboxAndBackground();
-                    FillAroundBattleWindows();
-                    TcgMessage_PrepareWindow(B_WIN_MSG);
-                    sTcgIntroPromptPrepared = TRUE;
-                    break;
-                }
-                sTcgIntroPromptPrepared = FALSE;
+                LoadBattleTextboxAndBackground();
+                FillAroundBattleWindows();
+                TcgMessage_PrepareWindow(B_WIN_MSG);
             }
 
             battler = GetBattlerAtPosition(B_POSITION_PLAYER_LEFT);

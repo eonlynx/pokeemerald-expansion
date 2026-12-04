@@ -20,6 +20,7 @@
 #include "sprite.h"
 #include "task.h"
 #include "test_runner.h"
+#include "tcg_message.h"
 #include "text_window.h"
 #include "trig.h"
 #include "window.h"
@@ -990,6 +991,11 @@ void DrawMainBattleBackground(void)
     LoadBattleEnvironmentGfx(GetBattleEnvironmentOverride());
 }
 
+static const u32 sTcgBlankTile[8] = {
+    0x0F0F0F0F, 0x0F0F0F0F, 0x0F0F0F0F, 0x0F0F0F0F,
+    0x0F0F0F0F, 0x0F0F0F0F, 0x0F0F0F0F, 0x0F0F0F0F,
+};
+
 void LoadBattleTextboxAndBackground(void)
 {
     DecompressDataWithHeaderVram(gBattleTextboxTiles, (void *)(BG_CHAR_ADDR(0)));
@@ -997,6 +1003,10 @@ void LoadBattleTextboxAndBackground(void)
     CopyBgTilemapBufferToVram(0);
     LoadPalette(gBattleTextboxPalette, BG_PLTT_ID(0), 2 * PLTT_SIZE_4BPP);
     LoadBattleMenuWindowGfx();
+    // Solid palette-0 index-15 tile used by TcgMessage_HideWindow(). It must be
+    // written after the tileset and user window borders are loaded.
+    if (gBattleTypeFlags & BATTLE_TYPE_TCG)
+        LoadBgTiles(0, sTcgBlankTile, sizeof(sTcgBlankTile), TCG_BLANK_TILE);
     if (B_TERRAIN_BG_CHANGE == TRUE)
         DrawTerrainTypeBattleBackground();
     else

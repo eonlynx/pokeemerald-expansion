@@ -100,6 +100,7 @@ static void TcgPlayer_RebuildActionSubMenuAfterMessage(enum BattlerId battler);
 static void TcgPlayer_ShowFullScreenMessage(enum BattlerId battler, const u8 *text);
 static void TcgPlayer_FullScreenMessageWait(enum BattlerId battler);
 static void TcgPlayer_ShowMainPrompt(enum BattlerId battler);
+static void TcgFieldSelection_ShowStaticPrompt(void);
 static bool8 TcgPlayer_PowerUsableAtSlot(u8 slot);
 static void MoveSelectionDisplayPPNumber(enum BattlerId battler);
 static void MoveSelectionDisplayPPString(enum BattlerId battler);
@@ -754,7 +755,7 @@ static void Task_TcgTrainerActivate(u8 taskId)
             // Keep the play text visible through the animation instead of
             // letting TcgUi clear the window before the coin/result message.
             TcgMessage_Show(B_WIN_MSG, line);
-            BattlePutTextOnWindow(COMPOUND_STRING(""), B_WIN_ACTION_PROMPT);
+            TcgMessage_HideWindow(B_WIN_ACTION_PROMPT);
             data[0]++;
         }
         break;
@@ -1197,8 +1198,9 @@ static void Task_HandlePokemonActionSubMenu(enum BattlerId battler)
     {
         PlaySE(SE_SELECT);
         ActionSelectionDestroyCursorAt(gActionSelectionCursor[battler]);
-        TcgMessage_Show(B_WIN_ACTION_PROMPT, TCG_TEXT_SELECT_PKMN);
-        TcgMessage_Show(B_WIN_ACTION_MENU, TCG_TEXT_ACTION_MENU_MAIN);
+        StringCopy(sTcgFieldPrompt, TCG_TEXT_SELECT_PKMN);
+        sTcgMainActionMenu = FALSE;
+        TcgFieldSelection_ShowStaticPrompt();
         gBattlerControllerFuncs[battler] = Task_HandleFieldSelection;
     }
     else if (JOY_NEW(A_BUTTON))
@@ -1406,12 +1408,10 @@ static void TcgPlayer_ShowFullScreenMessage(enum BattlerId battler, const u8 *te
     for (u32 i = 0; i < 4; i++)
         ActionSelectionDestroyCursorAt(i);
 
-    // Informative/error notices own the whole message box; never leave the
-    // action menu visible on the right while they are being read. Fill the
-    // side windows with their battle colors instead of clearing them to the
-    // black backdrop.
-    TcgUi_ClearWindowWithBattleFill(B_WIN_ACTION_PROMPT);
-    TcgUi_ClearWindowWithBattleFill(B_WIN_ACTION_MENU);
+    // Informative/error notices own the whole message box; hide the side
+    // windows behind the solid teal blank tile, never behind black or white.
+    TcgMessage_HideWindow(B_WIN_ACTION_PROMPT);
+    TcgMessage_HideWindow(B_WIN_ACTION_MENU);
     TcgUi_ShowMessage(B_WIN_MSG, text);
     gBattlerControllerFuncs[battler] = TcgPlayer_FullScreenMessageWait;
 }
@@ -1455,10 +1455,9 @@ static void TcgFieldSelection_ShowStaticPrompt(void)
     // until the player confirms or cancels.
     gBattle_BG0_X = 0;
     gBattle_BG0_Y = 0;
-    TcgMessage_PrepareWindow(B_WIN_MSG);
-    TcgUi_ClearWindowWithBattleFill(B_WIN_ACTION_PROMPT);
-    TcgUi_ClearWindowWithBattleFill(B_WIN_ACTION_MENU);
-    BattlePutTextOnWindow(sTcgFieldPrompt, B_WIN_MSG);
+    TcgMessage_HideWindow(B_WIN_ACTION_PROMPT);
+    TcgMessage_HideWindow(B_WIN_ACTION_MENU);
+    TcgMessage_Print(B_WIN_MSG, sTcgFieldPrompt);
     sTcgFieldPromptNeedsRefresh = FALSE;
 }
 
@@ -1733,7 +1732,7 @@ static void Task_HandleFieldSelection(enum BattlerId battler)
         {
             // A knocked-out Active must be replaced: Cancel is not allowed.
             PlaySE(SE_FAILURE);
-            TcgFieldSelection_ShowMessage(B_WIN_MSG, TCG_TEXT_MUST_CHOOSE_ACTIVE);
+            TcgFieldSelection_ShowErrorAndPrompt(TCG_TEXT_MUST_CHOOSE_ACTIVE);
             TcgFieldSelection_RefreshCursor(B_SIDE_PLAYER, slot);
             return;
         }
@@ -1953,14 +1952,14 @@ static void Task_HandleFieldSelection(enum BattlerId battler)
              || GetMonData(mon, MON_DATA_HP) == 0)
             {
                 PlaySE(SE_FAILURE);
-                TcgFieldSelection_ShowMessage(B_WIN_MSG, TCG_TEXT_MUST_CHOOSE_ACTIVE);
+                TcgFieldSelection_ShowErrorAndPrompt(TCG_TEXT_MUST_CHOOSE_ACTIVE);
                 return;
             }
 
             if (!TcgPromotion_SelectBenchSlot(slot))
             {
                 PlaySE(SE_FAILURE);
-                TcgFieldSelection_ShowMessage(B_WIN_MSG, TCG_TEXT_MUST_CHOOSE_ACTIVE);
+                TcgFieldSelection_ShowErrorAndPrompt(TCG_TEXT_MUST_CHOOSE_ACTIVE);
                 return;
             }
 
@@ -2149,7 +2148,7 @@ static void Task_HandleFieldSelection(enum BattlerId battler)
              || GetMonData(mon, MON_DATA_HP) == 0)
             {
                 PlaySE(SE_FAILURE);
-                TcgFieldSelection_ShowMessage(B_WIN_MSG, TCG_TEXT_BENCH_EMPTY);
+                TcgFieldSelection_ShowErrorAndPrompt(TCG_TEXT_BENCH_EMPTY);
                 return;
             }
         }
@@ -2230,7 +2229,7 @@ static void TcgPlayer_ShowEndTurnConfirm(enum BattlerId battler)
     gBattle_BG0_Y = 0;
     TcgMessage_PrepareWindow(B_WIN_YESNO);
     TcgCursor_LoadPalette();
-    TcgUi_ClearWindowWithBattleFill(B_WIN_ACTION_MENU);
+    TcgMessage_HideWindow(B_WIN_ACTION_MENU);
     TcgMessage_Show(B_WIN_MSG, TCG_TEXT_END_TURN_CONFIRM);
 
     HandleBattleWindow(YESNOBOX_X_Y, 0);
@@ -4319,8 +4318,9 @@ static void TcgBenchMoveMenu_Open(enum BattlerId battler, u8 slot)
     MoveSelectionDisplayPPNumber(battler);
     MoveSelectionDisplayMoveType(battler);
     // The bench move menu has no per-move description panel. Hide the window
-    // instead of opening an empty white rectangle over the field.
-    ClearWindowTilemap(B_WIN_MOVE_DESCRIPTION);
+    // behind the teal blank tile; clearing to tile 0 would show the black
+    // backdrop over the field.
+    TcgMessage_HideWindow(B_WIN_MOVE_DESCRIPTION);
 
     gBattlerControllerFuncs[battler] = TcgBenchMoveMenu_HandleInput;
 }
@@ -4846,8 +4846,8 @@ static void Task_TcgTurnStartMessage(u8 taskId)
         {
             Tcg_FormatPrizeMessage(line);
             TcgUi_ShowMessageEx(B_WIN_MSG, line, 70);
-            BattlePutTextOnWindow(COMPOUND_STRING(""), B_WIN_ACTION_PROMPT);
-            BattlePutTextOnWindow(COMPOUND_STRING(""), B_WIN_ACTION_MENU);
+            TcgMessage_HideWindow(B_WIN_ACTION_PROMPT);
+            TcgMessage_HideWindow(B_WIN_ACTION_MENU);
             data[6] = 1;
             data[0] = 1;
             break;
@@ -4875,8 +4875,8 @@ static void Task_TcgTurnStartMessage(u8 taskId)
                 gTcgBattleState.lastGeneratedEnergyType[B_SIDE_PLAYER]);
         }
         TcgUi_ShowMessageEx(B_WIN_MSG, line, 70);
-        BattlePutTextOnWindow(COMPOUND_STRING(""), B_WIN_ACTION_PROMPT);
-        BattlePutTextOnWindow(COMPOUND_STRING(""), B_WIN_ACTION_MENU);
+        TcgMessage_HideWindow(B_WIN_ACTION_PROMPT);
+        TcgMessage_HideWindow(B_WIN_ACTION_MENU);
         data[0] = 1;
         break;
     case 1:
@@ -4932,7 +4932,6 @@ static void TcgPlayer_ShowMainPrompt(enum BattlerId battler)
 
     gBattle_BG0_X = 0;
     gBattle_BG0_Y = DISPLAY_HEIGHT;
-    TcgMessage_PrepareWindow(B_WIN_ACTION_PROMPT);
 
     if (B_SHOW_PARTNER_TARGET && gBattleTypeFlags & BATTLE_TYPE_INGAME_PARTNER && IsBattlerAlive(partner))
     {
@@ -4967,14 +4966,14 @@ static void TcgPlayer_ShowMainPrompt(enum BattlerId battler)
         {
             StringAppend(gStringVar1, COMPOUND_STRING(" {V_D_ARROW}{V_D_ARROW}"));
         }
-        BattlePutTextOnWindow(gStringVar1, B_WIN_ACTION_PROMPT);
+        TcgMessage_Print(B_WIN_ACTION_PROMPT, gStringVar1);
         return;
     }
 
     StringCopy(gStringVar4, TCG_TEXT_WHAT_WILL);
     StringAppend(gStringVar4, gSaveBlock2Ptr->playerName);
     StringAppend(gStringVar4, TCG_TEXT_DO);
-    BattlePutTextOnWindow(gStringVar4, B_WIN_ACTION_PROMPT);
+    TcgMessage_Print(B_WIN_ACTION_PROMPT, gStringVar4);
 }
 
 static void TcgFlow_ReturnToMainMenu(enum BattlerId battler)

@@ -91,6 +91,9 @@ void TcgAnim_Reset(void)
 
     // The queue watchdog must also release a battle animation whose owner
     // task was lost; otherwise gAnimScriptActive can block the engine forever.
+    // Deferred monbg trackers must be torn down too, or the next animation
+    // end trips the Task_UpdateMonBg assert and leaves the old sprite hidden.
+    BattleAnim_ClearMonBgTasks();
     gAnimScriptActive = FALSE;
 }
 
@@ -342,9 +345,8 @@ void TcgBattlerVisual_Settle(u8 side)
 
 u8 TcgEnergy_GetAnimation(u8 energyType)
 {
-    // General animations only: they do not change weather, terrain or the
-    // field state. Dragon is reserved after NUM_ENERGY_TYPES because the
-    // current TCG data model folds Dragon Pokémon into Colorless Energy.
+    // One self-contained type map for player and rival. It deliberately avoids
+    // StatsChange, whose BG1/OBJ-window setup can outlive an AI action.
     static const u8 sEnergyAnimations[NUM_ENERGY_TYPES + 1] = {
         [ENERGY_GRASS]     = B_ANIM_INGRAIN_HEAL,
         [ENERGY_FIRE]      = B_ANIM_BEAK_BLAST_SETUP,
@@ -354,36 +356,13 @@ u8 TcgEnergy_GetAnimation(u8 energyType)
         [ENERGY_FIGHTING]  = B_ANIM_FOCUS_PUNCH_SETUP,
         [ENERGY_DARKNESS]  = B_ANIM_SMOKEBALL_ESCAPE,
         [ENERGY_METAL]     = B_ANIM_PROTECTED_ITSELF,
-        [ENERGY_COLORLESS] = B_ANIM_STATS_CHANGE,
+        [ENERGY_COLORLESS] = B_ANIM_SIMPLE_HEAL,
         [NUM_ENERGY_TYPES] = B_ANIM_SALT_CURE_DAMAGE, // Dragon visual (reserved)
     };
 
     if (energyType > NUM_ENERGY_TYPES)
-        return B_ANIM_STATS_CHANGE;
-    return sEnergyAnimations[energyType];
-}
-
-static u8 TcgEnergy_GetSafeAnimation(u8 energyType)
-{
-    // Rival attachment uses only self-contained general animations. In
-    // particular it avoids StatsChange, whose multi-frame BG1/OBJ-window setup
-    // can leave the AI action waiting.
-    static const u8 sSafeEnergyAnimations[NUM_ENERGY_TYPES + 1] = {
-        [ENERGY_GRASS]     = B_ANIM_INGRAIN_HEAL,
-        [ENERGY_FIRE]      = B_ANIM_BEAK_BLAST_SETUP,
-        [ENERGY_WATER]     = B_ANIM_AQUA_RING_HEAL,
-        [ENERGY_LIGHTNING] = B_ANIM_TOTEM_FLARE,
-        [ENERGY_PSYCHIC]   = B_ANIM_HELD_ITEM_EFFECT,
-        [ENERGY_FIGHTING]  = B_ANIM_FOCUS_PUNCH_SETUP,
-        [ENERGY_DARKNESS]  = B_ANIM_SMOKEBALL_ESCAPE,
-        [ENERGY_METAL]     = B_ANIM_PROTECTED_ITSELF,
-        [ENERGY_COLORLESS] = B_ANIM_SIMPLE_HEAL,
-        [NUM_ENERGY_TYPES] = B_ANIM_SALT_CURE_DAMAGE,
-    };
-
-    if (energyType > NUM_ENERGY_TYPES)
         return B_ANIM_SIMPLE_HEAL;
-    return sSafeEnergyAnimations[energyType];
+    return sEnergyAnimations[energyType];
 }
 
 static void Task_TcgEnergySettle(u8 taskId)
@@ -410,6 +389,7 @@ static void Task_TcgEnergySettle(u8 taskId)
 
         // Timeout: clear the stuck animation and restore the palette anyway
         // instead of letting a foreign animation block the settle forever.
+        BattleAnim_ClearMonBgTasks();
         gAnimScriptActive = FALSE;
     }
 
@@ -424,15 +404,6 @@ static void Task_TcgEnergySettle(u8 taskId)
     sTcgEnergySettleMask = 0;
     sTcgEnergySettleFrames = 0;
     DestroyTask(taskId);
-}
-
-static u16 TcgEnergy_GetAnimationArgument(u8 energyType)
-{
-    // StatsChange is a no-op with argument 0; Colorless uses a real stat
-    // sparkle so the attachment is always visible.
-    if (energyType == ENERGY_COLORLESS || energyType > NUM_ENERGY_TYPES)
-        return STAT_ANIM_PLUS1 + STAT_SPEED;
-    return 0;
 }
 
 static void TcgEnergy_StartThemedAnimation(u8 side, u16 animationId, u16 argument)
@@ -498,16 +469,7 @@ void TcgEnergy_PlayAttachAnimation(u8 side, u8 slot, u8 energyType)
         return;
     }
 
-    if (side == B_SIDE_OPPONENT)
-    {
-        // Keep a type-themed attachment animation, but only use the safe,
-        // self-contained set and never StatsChange/BG1 tasks.
-        TcgEnergy_StartThemedAnimation(side, TcgEnergy_GetSafeAnimation(energyType), 0);
-        return;
-    }
-
-    TcgEnergy_StartThemedAnimation(side, TcgEnergy_GetAnimation(energyType),
-                                   TcgEnergy_GetAnimationArgument(energyType));
+    TcgEnergy_StartThemedAnimation(side, TcgEnergy_GetAnimation(energyType), 0);
 }
 
 void TcgEnergy_PlayGenerateAnimation(u8 side, u8 energyType)

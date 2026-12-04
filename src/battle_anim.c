@@ -319,7 +319,9 @@ bool32 IsBattleAnimScriptIdle(void)
     return !gAnimScriptActive
         && sBattleAnimScriptCallDepth == 0
         && gAnimVisualTaskCount == 0
-        && gAnimSoundTaskCount == 0;
+        && gAnimSoundTaskCount == 0
+        && sMonAnimTaskIdArray[0] == TASK_NONE
+        && sMonAnimTaskIdArray[1] == TASK_NONE;
 }
 
 void DoMoveAnim(enum Move move)
@@ -1080,6 +1082,11 @@ static void Cmd_end(void)
 
     if (!continuousAnim) // May have been used for debug?
     {
+        // clearmonbg creates a deferred Task_ClearMonBg. TCG animations can
+        // reach the script end before that task has ticked, leaving
+        // Task_UpdateMonBg alive and tripping the assert below. The animation
+        // is over at this point, so tear the tracking tasks down first.
+        BattleAnim_ClearMonBgTasks();
         assertf(!FuncIsActiveTask(Task_UpdateMonBg), "move %d still has Task_UpdateMonBg active at the end", gAnimMoveIndex);
 
         m4aMPlayVolumeControl(&gMPlayInfo_BGM, TRACKS_ALL, 256);
@@ -1422,6 +1429,57 @@ static void Task_UpdateMonBg(u8 taskId)
     }
 }
 
+void BattleAnim_ClearMonBgTasks(void)
+{
+    bool32 hasActiveMonBg = FALSE;
+
+    for (u32 i = 0; i < ARRAY_COUNT(sMonAnimTaskIdArray); i++)
+    {
+        u8 taskId = sMonAnimTaskIdArray[i];
+
+        if (taskId < NUM_TASKS
+         && gTasks[taskId].isActive
+         && gTasks[taskId].func == Task_UpdateMonBg)
+        {
+            hasActiveMonBg = TRUE;
+            break;
+        }
+    }
+    if (!hasActiveMonBg)
+        return;
+
+    // Drop deferred clearmonbg tasks first: they reference the array slots we
+    // are about to clear and must not run later with TASK_NONE entries.
+    for (u32 task = 0; task < NUM_TASKS; task++)
+    {
+        if (gTasks[task].isActive && gTasks[task].func == Task_ClearMonBg)
+            DestroyTask(task);
+    }
+
+    for (u32 i = 0; i < ARRAY_COUNT(sMonAnimTaskIdArray); i++)
+    {
+        u8 taskId = sMonAnimTaskIdArray[i];
+        enum BattlerId battler;
+        bool8 inBg2;
+
+        sMonAnimTaskIdArray[i] = TASK_NONE;
+        if (taskId >= NUM_TASKS
+         || !gTasks[taskId].isActive
+         || gTasks[taskId].func != Task_UpdateMonBg)
+            continue;
+
+        battler = gTasks[taskId].t2_BattlerId;
+        inBg2 = gTasks[taskId].t2_InBg2;
+        if (battler < gBattlersCount
+         && gBattlerSpriteIds[battler] < MAX_SPRITES
+         && gSprites[gBattlerSpriteIds[battler]].inUse)
+            gSprites[gBattlerSpriteIds[battler]].invisible = FALSE;
+
+        ResetBattleAnimBg(inBg2);
+        DestroyTask(taskId);
+    }
+}
+
 #undef tBattlerId
 #undef tInBg2
 #undef tActive
@@ -1486,7 +1544,7 @@ static void Task_ClearMonBg(u8 taskId)
             DestroyTask(sMonAnimTaskIdArray[0]);
             sMonAnimTaskIdArray[0] = TASK_NONE;
         }
-        if (gTasks[taskId].data[0] > 1)
+        if (gTasks[taskId].data[0] > 1 && sMonAnimTaskIdArray[1] != TASK_NONE)
         {
             ResetBattleAnimBg(to_BG2 ^ 1);
             DestroyTask(sMonAnimTaskIdArray[1]);

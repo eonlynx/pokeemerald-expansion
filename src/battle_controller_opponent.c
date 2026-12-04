@@ -60,6 +60,7 @@ void Tcg_PlayerBufferRunCommand(enum BattlerId battler);
 static EWRAM_DATA u8 sTcgOpponentActionCount;
 static EWRAM_DATA u16 sTcgOpponentBusyFrames;
 static EWRAM_DATA u8 sTcgOpponentTurnWatchdogTaskId;
+static EWRAM_DATA u8 sTcgOpponentChosenMoveSlot;
 static void Task_TcgOpponentTurnWatchdog(u8 taskId);
 
 // See battle_controller_player.c: TCG cosmetic animations must not complete a
@@ -522,6 +523,7 @@ void TcgOpponent_StartOpeningTurn(enum BattlerId battler)
     gTcgBattleState.opponentOpeningTurnDone = FALSE;
     gTcgBattleState.opponentActiveRevealed = TRUE;
     sTcgOpponentActionCount = 0;
+    sTcgOpponentChosenMoveSlot = 0xFF;
 
     // The intro has already sent out the rival Active. Enable the battle
     // presentation (bench UI/animations) while the AI plays its first turn.
@@ -1006,8 +1008,8 @@ static void Task_OpponentTrainerCard(u8 taskId)
             gBattle_BG0_X = 0;
             gBattle_BG0_Y = 0;
             TcgMessage_Show(B_WIN_MSG, line);
-            BattlePutTextOnWindow(COMPOUND_STRING(""), B_WIN_ACTION_PROMPT);
-            BattlePutTextOnWindow(COMPOUND_STRING(""), B_WIN_ACTION_MENU);
+            TcgMessage_HideWindow(B_WIN_ACTION_PROMPT);
+            TcgMessage_HideWindow(B_WIN_ACTION_MENU);
             data[0]++;
         }
         break;
@@ -1844,6 +1846,15 @@ static void Task_TcgOpponentFieldAction(u8 taskId)
         data[0] = 2;
         break;
     case 2:
+        // Never start the next AI action (especially the attack) while the
+        // previous themed animation still owns the animation engine.
+        if (TcgTableAnimationActive(0))
+        {
+            if (++data[9] < 180)
+                return;
+            TcgAnim_Reset();
+            data[9] = 0;
+        }
         TcgOpponent_RefreshField();
         if (gBattleOutcome != 0)
         {
@@ -1873,22 +1884,28 @@ static void Task_TcgOpponentFieldAction(u8 taskId)
     }
 }
 
-static bool32 TcgOpponent_CanAttack(void);
+static bool32 TcgOpponent_CanAttack(u8 *outMoveSlot);
 
 static void TcgOpponent_FinishTurn(enum BattlerId battler)
 {
+    u8 moveSlot = 0xFF;
+
     if (gTcgBattleState.opponentOpeningTurnActive)
     {
         TcgOpponent_FinishOpeningTurn(battler);
         return;
     }
 
-    if (!TcgOpponent_CanAttack())
+    if (!TcgOpponent_CanAttack(&moveSlot))
     {
         OpponentSkipTcgTurn(battler);
         return;
     }
 
+    // The engine will ask for the move in a later controller command. Keep the
+    // exact slot that was validated here so the answer can never desync the
+    // action handshake if the state changes in between.
+    sTcgOpponentChosenMoveSlot = moveSlot;
     TcgTurn_SetBusy(FALSE);
     BtlController_EmitTwoReturnValues(battler, B_COMM_TO_ENGINE, B_ACTION_USE_MOVE, 0);
     BtlController_Complete(battler);
@@ -1908,13 +1925,15 @@ static bool8 TcgOpponent_ScheduleFieldAction(enum BattlerId battler, u8 action, 
     gTasks[task].data[6] = 0;
     gTasks[task].data[7] = 0;
     gTasks[task].data[8] = 0;
+    gTasks[task].data[9] = 0;
     return TRUE;
 }
 
-static bool32 TcgOpponent_CanAttack(void)
+static bool32 TcgOpponent_CanAttack(u8 *outMoveSlot)
 {
     enum BattlerId battler = GetBattlerAtPosition(B_POSITION_OPPONENT_LEFT);
-    bool8 canAttack = GetTcgBestAffordableMove(B_SIDE_OPPONENT, 0, NULL) != 0xFF;
+    u8 moveSlot = GetTcgBestAffordableMove(B_SIDE_OPPONENT, 0, NULL);
+    bool8 canAttack = (moveSlot != 0xFF);
 
     if (gTcgBattleState.phase != TCG_PHASE_BATTLE)
         canAttack = FALSE;
@@ -1922,6 +1941,9 @@ static bool32 TcgOpponent_CanAttack(void)
         canAttack = FALSE;
     if (gBattleTurnCounter == 0 && !gTcgBattleState.firstTurnFirstPlayer)
         canAttack = FALSE;
+
+    if (outMoveSlot != NULL)
+        *outMoveSlot = canAttack ? moveSlot : 0xFF;
     return canAttack;
 }
 
@@ -2172,6 +2194,7 @@ static void OpponentHandleChooseAction(enum BattlerId battler)
     TcgTurn_SetBusy(TRUE);
     TcgOpponent_StartTurnWatchdog(battler);
     sTcgOpponentActionCount = 0;
+    sTcgOpponentChosenMoveSlot = 0xFF;
     TcgTurn_ShowBanner(B_SIDE_OPPONENT);
     gBattlerControllerFuncs[battler] = BattleControllerDummy;
     task = CreateTask(Task_TcgOpponentTurn, 1);
@@ -2189,20 +2212,28 @@ static void OpponentHandleChooseAction(enum BattlerId battler)
 
 static void OpponentHandleChooseMove(enum BattlerId battler)
 {
-    if (gTcgBattleState.currentTurnSide != B_SIDE_OPPONENT
-     || (gBattleTurnCounter == 0 && !gTcgBattleState.firstTurnFirstPlayer))
-    {
-        OpponentSkipTcgTurn(battler);
-        return;
-    }
+    u8 moveSlot = sTcgOpponentChosenMoveSlot;
 
-    u8 moveSlot = GetTcgBestAffordableMove(B_SIDE_OPPONENT, 0, NULL);
+    // This command is only reached after FinishTurn() already committed to
+    // B_ACTION_USE_MOVE. Answering with B_ACTION_NOTHING_FAINTED here would
+    // desync the engine, so always return a valid move position.
+    if (moveSlot == 0xFF)
+        moveSlot = GetTcgBestAffordableMove(B_SIDE_OPPONENT, 0, NULL);
     if (moveSlot == 0xFF)
     {
-        OpponentSkipTcgTurn(battler);
-        return;
+        for (u8 i = 0; i < MAX_MON_MOVES; i++)
+        {
+            if (gBattleMons[battler].moves[i] != MOVE_NONE)
+            {
+                moveSlot = i;
+                break;
+            }
+        }
     }
+    if (moveSlot == 0xFF)
+        moveSlot = 0;
 
+    sTcgOpponentChosenMoveSlot = 0xFF;
     enum BattlerId target = GetBattlerAtPosition(B_POSITION_PLAYER_LEFT);
     BtlController_EmitTwoReturnValues(battler, B_COMM_TO_ENGINE, B_ACTION_EXEC_SCRIPT, moveSlot | (target << 8));
     BtlController_Complete(battler);

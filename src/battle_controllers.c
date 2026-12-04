@@ -2711,8 +2711,7 @@ void BtlController_HandlePrintString(enum BattlerId battler)
     // if (BattleStringShouldBeColored(*stringId))
     //     BattlePutTextOnWindow(gDisplayedStringBattle, (B_WIN_MSG | B_TEXT_FLAG_NPC_CONTEXT_FONT));
     // else
-        TcgMessage_PrepareWindow(B_WIN_MSG);
-        BattlePutTextOnWindow(gDisplayedStringBattle, B_WIN_MSG);
+        TcgMessage_Print(B_WIN_MSG, gDisplayedStringBattle);
 
     if (gBattleTypeFlags & BATTLE_TYPE_FIRST_BATTLE && GetBattlerSide(battler) == B_SIDE_OPPONENT)
     {

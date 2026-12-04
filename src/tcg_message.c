@@ -2,6 +2,7 @@
 #include "tcg_message.h"
 #include "battle.h"
 #include "battle_message.h"
+#include "bg.h"
 #include "graphics.h"
 #include "main.h"
 #include "palette.h"
@@ -106,18 +107,46 @@ void TcgMessage_PrepareWindow(u8 windowId)
     if (!(gBattleTypeFlags & BATTLE_TYPE_TCG))
         return;
 
-    // Paint the window with its battle fill before the next print. If a
-    // previous clear exposed BG0's black backdrop, this covers it with the
-    // textbox color in the same frame instead of showing a black box.
-    TcgUi_ClearWindowWithBattleFill(windowId);
     TcgMessage_RestorePalette(windowId);
+    TcgUi_ClearWindowWithBattleFill(windowId);
+}
+
+void TcgMessage_Print(u8 windowId, const u8 *text)
+{
+    // Single print pipeline: palette -> fill/place -> printer. Keeping this in
+    // one function prevents engine prints, TcgMessage and TcgUi from restoring
+    // the palette or placing the window in different orders.
+    TcgMessage_PrepareWindow(windowId);
+    BattlePutTextOnWindow(text, windowId);
 }
 
 static void TcgMessage_PrintNow(u8 windowId, const u8 *text)
 {
-    TcgMessage_RestorePalette(windowId);
+    TcgMessage_Print(windowId, text);
+}
+
+void TcgMessage_HideWindow(u8 windowId)
+{
+    struct Window *window;
+
+    if (windowId >= WINDOWS_MAX)
+        return;
+
+    // A hidden TCG window maps to the solid teal blank tile instead of tile 0.
+    // Tile 0 is the transparent BG backdrop and shows as black here; the white
+    // menu fill is equally wrong for an invisible side window.
+    window = &gWindows[windowId];
     DeactivateTextPrinterOnWindow(windowId);
-    BattlePutTextOnWindow(text, windowId);
+    WriteSequenceToBgTilemapBuffer(
+        window->window.bg,
+        GetBgAttribute(window->window.bg, BG_ATTR_BASETILE) + TCG_BLANK_TILE,
+        window->window.tilemapLeft,
+        window->window.tilemapTop,
+        window->window.width,
+        window->window.height,
+        0,
+        0);
+    CopyWindowToVram(windowId, COPYWIN_MAP);
 }
 
 static void TcgMessage_TouchProgress(void)
@@ -135,28 +164,32 @@ void TcgUi_ClearWindowWithBattleFill(u8 windowId)
     // turn boundaries. Filling with the battle palette color keeps the box
     // seamless even when the clear happens a frame before the next print.
     DeactivateTextPrinterOnWindow(windowId);
-    FillWindowPixelBuffer(windowId, BattleGetWindowFillValue(windowId));
-    PutWindowTilemap(windowId);
-    CopyWindowToVram(windowId, COPYWIN_FULL);
 
+    // Palette first, then the fill/place copy. Both are committed on the next
+    // VBlank, so the first visible frame already has the correct colors.
     if (windowId == B_WIN_MSG
      || windowId == B_WIN_ACTION_PROMPT
      || windowId == B_WIN_ACTION_MENU
      || windowId == B_WIN_YESNO)
     {
-        // Keep the visible window frame palette and the original textbox
-        // colors intact after partial clears.
         LoadPalette(gBattleTextboxPalette, BG_PLTT_ID(0), PLTT_SIZE_4BPP);
         LoadPalette(GetWindowFrameTilesPal(gSaveBlock2Ptr->optionsWindowFrameType)->pal,
                     BG_PLTT_ID(1), PLTT_SIZE_4BPP);
         if (windowId == B_WIN_ACTION_MENU || windowId == B_WIN_YESNO)
             LoadPalette(gBattleWindowTextPalette, BG_PLTT_ID(5), PLTT_SIZE_4BPP);
     }
+
+    FillWindowPixelBuffer(windowId, BattleGetWindowFillValue(windowId));
+    PutWindowTilemap(windowId);
+    CopyWindowToVram(windowId, COPYWIN_FULL);
 }
 
 static void TcgUi_ClearWindow(u8 windowId)
 {
-    TcgUi_ClearWindowWithBattleFill(windowId);
+    if (windowId == B_WIN_ACTION_MENU || windowId == B_WIN_YESNO)
+        TcgMessage_HideWindow(windowId);
+    else
+        TcgUi_ClearWindowWithBattleFill(windowId);
 }
 
 static void TcgUi_Begin(u8 windowId)
