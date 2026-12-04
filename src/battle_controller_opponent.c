@@ -1640,9 +1640,11 @@ static void Task_TcgOpponentFieldAction(u8 taskId)
 
     // Let any previous queued message (for example a Trainer result) finish
     // before executing and printing this field action; otherwise the field
-    // message is immediately overwritten by the older queue entry. The timeout
-    // is a last-resort escape if a printer/task ever loses its owner.
-    if (TcgMessage_IsBusy())
+    // message is immediately overwritten by the older queue entry. Attachment
+    // has its own bounded wait below and must not be blocked by a lost message
+    // owner.
+    if (TcgMessage_IsBusy()
+     && !(action == OPP_FIELD_ATTACH_ENERGY && data[0] != 0))
     {
         if (++data[6] > 300)
         {
@@ -1762,10 +1764,6 @@ static void Task_TcgOpponentFieldAction(u8 taskId)
                 }
                 if (action == OPP_FIELD_ATTACH_ENERGY)
                 {
-                    // Attachment is the most sensitive AI step. Print it
-                    // directly and use the fallback watchdog instead of the
-                    // queued message owner, so a lost queue entry cannot stop
-                    // the turn.
                     gBattle_BG0_X = 0;
                     gBattle_BG0_Y = 0;
                     TcgMessage_Show(B_WIN_MSG, line);
@@ -1827,6 +1825,17 @@ static void Task_TcgOpponentFieldAction(u8 taskId)
         }
         break;
     case 1:
+        if (action == OPP_FIELD_ATTACH_ENERGY)
+        {
+            // Give the attachment line a fixed reading time, then release the
+            // message owner unconditionally and continue the AI turn.
+            if (++data[6] < 60)
+                return;
+            TcgMessage_Reset();
+            data[6] = 0;
+            data[0] = 2;
+            break;
+        }
         if (TcgMessage_IsBusy())
             return;
         data[0] = 2;

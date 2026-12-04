@@ -3018,7 +3018,7 @@ in the G2 areas.
 - The single authorized build was run only at this gate:
   `make firered -j12` -> **EXIT 0**, `pokefirered.gba` = 33,554,432 bytes.
   EWRAM 93.65% (245,500 B / 256 KiB), IWRAM 87.23% (28,584 B / 32 KiB),
-  ROM 75.26% (25,252,896 B / 32 MiB). Only the standard linker
+  ROM 75.26% (25,252,928 B / 32 MiB). Only the standard linker
   RWX-segment warning remains.
 - Final language/privacy sweep: no Spanish prose remains in repository `.md`
   files, no real username or absolute local user path remains in project text
@@ -3230,7 +3230,7 @@ owner and palette restore path.
 - Elevated `make firered -j12`: **EXIT 0**, ROM timestamp verified.
 - `pokefirered.gba` = 33,554,432 bytes.
 - EWRAM 93.65% (245,500 B / 256 KiB), IWRAM 87.23% (28,584 B / 32 KiB),
-  ROM 75.26% (25,252,896 B / 32 MiB).
+  ROM 75.26% (25,252,928 B / 32 MiB).
 - Only the standard linker RWX warning remains.
 
 ### 17.6 Intro Basic prompt: no empty black box and `{PKMN}` token
@@ -3268,7 +3268,9 @@ action or the pass.
 - `B_ANIM_STATS_CHANGE` is excluded from the rival path. The energy settle task
   clears a lost animation owner after 180 frames.
 - The rival attachment message is printed directly through `TcgMessage_Show()`
-  instead of the queued owner, with the existing fallback watchdog.
+  and the field-action task waits a **fixed 60 frames** before calling
+  `TcgMessage_Reset()` and continuing the AI turn. It no longer depends on a
+  message/printer owner that may be lost after the attachment.
 - A 900-frame `Task_TcgOpponentTurnWatchdog` now monitors `TcgTurn_IsBusy()`; if
   any message/task/animation chain loses its owner, it clears the TCG owners and
   emits a deterministic pass action (or finishes the opening turn).
@@ -3276,4 +3278,4 @@ action or the pass.
 This covers the Fire and Water cases and every other rival Energy type.
 
 **H3.5/H3.6 build:** elevated `make firered -j12` **EXIT 0**, EWRAM 93.65%
-(245,500 B), IWRAM 87.23% (28,584 B), ROM 75.26% (25,252,896 B).
+(245,500 B), IWRAM 87.23% (28,584 B), ROM 75.26% (25,252,928 B).
