@@ -1004,7 +1004,7 @@ void BeginTcgTurn(u8 side)
     GenerateTurnEnergy(side);
 
     // The opponent always attaches its generated energy to its Active Pokémon.
-    // The opponent AI chooses the Energy target in TcgOpponent_ContinueTurn;
+    // The opponent AI chooses the Energy target in the linear turn driver;
     // attaching here blindly would defeat the tactical energy logic. Wild
     // Pokémon still receive their scripted opening Energy right below.
 

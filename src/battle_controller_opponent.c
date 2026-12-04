@@ -55,11 +55,28 @@
 
 void Tcg_PlayerBufferRunCommand(enum BattlerId battler);
 
-#define TCG_OPPONENT_MAX_ACTIONS 24
 #define TCG_OPPONENT_TURN_WATCHDOG_FRAMES 900
-static EWRAM_DATA u8 sTcgOpponentActionCount;
+#define TCG_OPPONENT_STEP_WAIT_FRAMES 600
+
+enum TcgOpponentStep
+{
+    STEP_DRAW,
+    STEP_EVOLVE,
+    STEP_BENCH,
+    STEP_POWER,
+    STEP_TRAINERS_PRE,
+    STEP_ENERGY,
+    STEP_RETREAT,
+    STEP_TRAINERS_POST,
+    STEP_ATTACK_OR_END,
+    STEP_COUNT,
+};
+
 static EWRAM_DATA u16 sTcgOpponentBusyFrames;
 static EWRAM_DATA u8 sTcgOpponentTurnWatchdogTaskId;
+static EWRAM_DATA bool8 sTcgOpponentActionFinished;
+static EWRAM_DATA bool8 sTcgOpponentForcePass;
+static EWRAM_DATA bool8 sTcgOpponentStopTurn;
 static void Task_TcgOpponentTurnWatchdog(u8 taskId);
 
 // See battle_controller_player.c: TCG cosmetic animations must not complete a
@@ -521,13 +538,15 @@ void TcgOpponent_StartOpeningTurn(enum BattlerId battler)
     gTcgBattleState.opponentOpeningTurnActive = TRUE;
     gTcgBattleState.opponentOpeningTurnDone = FALSE;
     gTcgBattleState.opponentActiveRevealed = TRUE;
-    sTcgOpponentActionCount = 0;
 
     // The intro has already sent out the rival Active. Enable the battle
     // presentation (bench UI/animations) while the AI plays its first turn.
     gTcgBattleState.phase = TCG_PHASE_BATTLE;
     TcgTurn_SetBusy(TRUE);
     TcgOpponent_StartTurnWatchdog(battler);
+    sTcgOpponentActionFinished = FALSE;
+    sTcgOpponentForcePass = FALSE;
+    sTcgOpponentStopTurn = FALSE;
     TcgTurn_ShowBanner(B_SIDE_OPPONENT);
     gBattlerControllerFuncs[battler] = BattleControllerDummy;
 
@@ -546,6 +565,8 @@ void TcgOpponent_StartOpeningTurn(enum BattlerId battler)
 
     gTasks[task].data[0] = battler;
     gTasks[task].data[1] = 0;
+    gTasks[task].data[2] = STEP_DRAW;
+    gTasks[task].data[6] = 0;
     gTasks[task].data[7] = 0;
 }
 
@@ -962,8 +983,6 @@ static void Tcg_BuildOpponentTrainerResultMessage(u16 cardId, u8 *line)
     *ptr = EOS;
 }
 
-static void TcgOpponent_ContinueTurn(enum BattlerId battler);
-static void TcgOpponent_FinishTurn(enum BattlerId battler);
 
 static void Tcg_BuildOpponentPlayMessage(u16 cardId, u8 *line)
 {
@@ -994,7 +1013,6 @@ static void Tcg_BuildOpponentPlayMessage(u16 cardId, u8 *line)
 static void Task_OpponentTrainerCard(u8 taskId)
 {
     s16 *data = gTasks[taskId].data;
-    enum BattlerId battler = data[2];
     u16 cardId = data[3];
     u8 line[64];
 
@@ -1119,28 +1137,11 @@ static void Task_OpponentTrainerCard(u8 taskId)
             }
         }
         data[6] = 0;
-        if (gBattleOutcome != 0)
-        {
-            if (gTcgBattleState.opponentOpeningTurnActive)
-            {
-                TcgOpponent_FinishOpeningTurn(battler);
-            }
-            else
-            {
-                TcgTurn_SetBusy(FALSE);
-                BtlController_EmitTwoReturnValues(battler, B_COMM_TO_ENGINE, B_ACTION_NOTHING_FAINTED, 0);
-                BtlController_Complete(battler);
-            }
-        }
-        else if (cardId == CARD_COMPUTER_ERROR)
-        {
-            // Computer Error ends the turn without an attack.
-            OpponentSkipTcgTurn(battler);
-        }
-        else
-        {
-            TcgOpponent_ContinueTurn(battler);
-        }
+        // The linear turn driver owns the next step and the engine handshake.
+        // Computer Error ends the turn without an attack.
+        if (cardId == CARD_COMPUTER_ERROR)
+            sTcgOpponentForcePass = TRUE;
+        sTcgOpponentActionFinished = TRUE;
         DestroyTask(taskId);
         break;
     }
@@ -1625,8 +1626,6 @@ static bool8 TcgOpponent_TryPower(enum BattlerId battler, u8 *outSlot, u16 *outC
     return FALSE;
 }
 
-static void TcgOpponent_ContinueTurn(enum BattlerId battler);
-
 static void Task_TcgOpponentFieldAction(u8 taskId)
 {
     s16 *data = gTasks[taskId].data;
@@ -1842,8 +1841,8 @@ static void Task_TcgOpponentFieldAction(u8 taskId)
         data[0] = 2;
         break;
     case 2:
-        // Never start the next AI action (especially the attack) while the
-        // previous themed animation still owns the animation engine.
+        // Never let the next AI step start while the previous themed
+        // animation still owns the animation engine.
         if (TcgTableAnimationActive(0))
         {
             if (++data[9] < 180)
@@ -1852,29 +1851,7 @@ static void Task_TcgOpponentFieldAction(u8 taskId)
             data[9] = 0;
         }
         TcgOpponent_RefreshField();
-        if (gBattleOutcome != 0)
-        {
-            if (gTcgBattleState.opponentOpeningTurnActive)
-            {
-                TcgOpponent_FinishOpeningTurn(battler);
-            }
-            else
-            {
-                TcgTurn_SetBusy(FALSE);
-                BtlController_EmitTwoReturnValues(battler, B_COMM_TO_ENGINE, B_ACTION_NOTHING_FAINTED, 0);
-                BtlController_Complete(battler);
-            }
-        }
-        else if (data[5])
-        {
-            TcgOpponent_ContinueTurn(battler);
-        }
-        else
-        {
-            // A field action failed after selection. Do not retry it forever:
-            // finish the turn with an attack when possible.
-            TcgOpponent_FinishTurn(battler);
-        }
+        sTcgOpponentActionFinished = TRUE;
         DestroyTask(taskId);
         break;
     }
@@ -1882,11 +1859,18 @@ static void Task_TcgOpponentFieldAction(u8 taskId)
 
 static bool32 TcgOpponent_CanAttack(void);
 
-static void TcgOpponent_FinishTurn(enum BattlerId battler)
+static void TcgOpponent_SubmitAction(enum BattlerId battler)
 {
     if (gTcgBattleState.opponentOpeningTurnActive)
     {
         TcgOpponent_FinishOpeningTurn(battler);
+        return;
+    }
+
+    if (gBattleOutcome != 0 || sTcgOpponentForcePass)
+    {
+        sTcgOpponentForcePass = FALSE;
+        OpponentSkipTcgTurn(battler);
         return;
     }
 
@@ -1933,97 +1917,50 @@ static bool32 TcgOpponent_CanAttack(void)
     return canAttack;
 }
 
-static void TcgOpponent_ContinueTurn(enum BattlerId battler)
+static bool8 TcgOpponent_StartTrainerTask(enum BattlerId battler)
 {
+    s8 trainerIndex = FindOpponentTrainerCard();
     u16 cardId;
-    u8 slot;
+    u8 task;
 
-    if (++sTcgOpponentActionCount > TCG_OPPONENT_MAX_ACTIONS)
+    if (trainerIndex < 0)
+        return FALSE;
+
+    cardId = gTcgBattleState.opponentHand[trainerIndex];
+    for (u8 i = trainerIndex; i + 1 < gTcgBattleState.opponentHandCount; i++)
+        gTcgBattleState.opponentHand[i] = gTcgBattleState.opponentHand[i + 1];
+    gTcgBattleState.opponentHand[--gTcgBattleState.opponentHandCount] = 0;
+
+    gBattlerControllerFuncs[battler] = BattleControllerDummy;
+    task = CreateTask(Task_OpponentTrainerCard, 1);
+    if (task >= NUM_TASKS || !gTasks[task].isActive || gTasks[task].func != Task_OpponentTrainerCard)
     {
-        // Defensive stop for a Trainer/field chain that never reaches an
-        // engine action. Finish the turn instead of leaving the duel busy.
-        TcgOpponent_FinishTurn(battler);
-        return;
+        if (gTcgBattleState.opponentHandCount < 10)
+            gTcgBattleState.opponentHand[gTcgBattleState.opponentHandCount++] = cardId;
+        return FALSE;
     }
 
-    // 1. Develop the board: evolve key Pokémon first, then place a useful
-    // Basic. The helpers cap Basics per turn and skip purposeless drops.
-    if (TcgOpponent_FindEvolution(&cardId, &slot))
-    {
-        if (TcgOpponent_ScheduleFieldAction(battler, OPP_FIELD_EVOLVE, cardId, slot))
-            return;
-    }
-    if (TcgOpponent_FindBasic(&cardId, &slot))
-    {
-        if (TcgOpponent_ScheduleFieldAction(battler, OPP_FIELD_PLAY_BASIC, cardId, slot))
-            return;
-    }
+    sTcgOpponentActionFinished = FALSE;
+    gTasks[task].data[0] = 0;
+    gTasks[task].data[1] = 0;
+    gTasks[task].data[2] = battler;
+    gTasks[task].data[3] = cardId;
+    gTasks[task].data[6] = 0;
+    return TRUE;
+}
 
-    // 2. Use a Power only when it actually advances the board.
-    if (TcgOpponent_TryPower(battler, &slot, &cardId))
-    {
-        if (TcgOpponent_ScheduleFieldAction(battler, OPP_FIELD_POWER, cardId, slot))
-            return;
-    }
-
-    // 3. Score Trainers instead of using the first one in hand. Supporters
-    // are already limited to one per turn by TcgTrainerRules_CanUse.
-    {
-        s8 trainerIndex = FindOpponentTrainerCard();
-        if (trainerIndex >= 0)
-        {
-            u8 task;
-
-            cardId = gTcgBattleState.opponentHand[trainerIndex];
-            for (u8 i = trainerIndex; i + 1 < gTcgBattleState.opponentHandCount; i++)
-                gTcgBattleState.opponentHand[i] = gTcgBattleState.opponentHand[i + 1];
-            gTcgBattleState.opponentHand[--gTcgBattleState.opponentHandCount] = 0;
-
-            gBattlerControllerFuncs[battler] = BattleControllerDummy;
-            task = CreateTask(Task_OpponentTrainerCard, 1);
-            if (task >= NUM_TASKS || !gTasks[task].isActive || gTasks[task].func != Task_OpponentTrainerCard)
-            {
-                if (gTcgBattleState.opponentHandCount < 10)
-                    gTcgBattleState.opponentHand[gTcgBattleState.opponentHandCount++] = cardId;
-                OpponentSkipTcgTurn(battler);
-                return;
-            }
-            gTasks[task].data[0] = 0;
-            gTasks[task].data[1] = 0;
-            gTasks[task].data[2] = battler;
-            gTasks[task].data[3] = cardId;
-            gTasks[task].data[6] = 0;
-            return;
-        }
-    }
-
-    // 4. Attach the turn Energy where it enables the next attack or a key
-    // evolution instead of always feeding the Active.
-    if (gTcgBattleState.energyAvailable[B_SIDE_OPPONENT])
-    {
-        slot = TcgOpponent_ChooseEnergySlot();
-        if (TcgOpponent_ScheduleFieldAction(battler, OPP_FIELD_ATTACH_ENERGY, 0, slot))
-            return;
-    }
-
-    // 5. Tactical retreat when the Active is about to fall or cannot attack
-    // and the Bench has a better option.
-    {
-        s8 retreatSlot = TcgOpponent_ChooseRetreatSlot();
-        if (retreatSlot >= 0)
-        {
-            if (TcgOpponent_ScheduleFieldAction(battler, OPP_FIELD_RETREAT, 0, retreatSlot))
-                return;
-        }
-    }
-
-    TcgOpponent_FinishTurn(battler);
+static bool8 TcgOpponent_StartFieldStep(enum BattlerId battler, u8 action, u16 cardId, u8 slot)
+{
+    sTcgOpponentActionFinished = FALSE;
+    return TcgOpponent_ScheduleFieldAction(battler, action, cardId, slot);
 }
 
 static void Task_TcgOpponentTurn(u8 taskId)
 {
     s16 *data = gTasks[taskId].data;
     enum BattlerId battler = data[0];
+    u16 cardId;
+    u8 slot;
 
     switch (data[1])
     {
@@ -2049,6 +1986,8 @@ static void Task_TcgOpponentTurn(u8 taskId)
             return;
         }
         TcgTurn_Begin(B_SIDE_OPPONENT);
+        data[2] = STEP_DRAW;
+        sTcgOpponentForcePass = FALSE;
         data[1] = 1;
         break;
     case 4:
@@ -2063,7 +2002,40 @@ static void Task_TcgOpponentTurn(u8 taskId)
         data[6] = 0;
         data[1] = 0;
         break;
+    case 2:
+        if (sTcgOpponentStopTurn)
+        {
+            sTcgOpponentStopTurn = FALSE;
+            DestroyTask(taskId);
+            return;
+        }
+        if (sTcgOpponentActionFinished
+         && !TcgMessage_IsBusy()
+         && !TcgTableAnimationActive(0))
+        {
+            sTcgOpponentActionFinished = FALSE;
+            data[6] = 0;
+            data[2]++;
+            data[1] = 1;
+            return;
+        }
+        if (++data[6] > TCG_OPPONENT_STEP_WAIT_FRAMES)
+        {
+            TcgMessage_Reset();
+            TcgAnim_Reset();
+            sTcgOpponentActionFinished = FALSE;
+            data[6] = 0;
+            data[2]++;
+            data[1] = 1;
+        }
+        return;
     case 1:
+        if (sTcgOpponentStopTurn)
+        {
+            sTcgOpponentStopTurn = FALSE;
+            DestroyTask(taskId);
+            return;
+        }
         if (TcgMessage_IsBusy())
         {
             if (++data[7] > 300)
@@ -2077,8 +2049,102 @@ static void Task_TcgOpponentTurn(u8 taskId)
             }
         }
         data[7] = 0;
-        TcgOpponent_ContinueTurn(battler);
-        DestroyTask(taskId);
+
+        if (gBattleOutcome != 0 || sTcgOpponentForcePass || data[2] >= STEP_COUNT)
+        {
+            TcgOpponent_SubmitAction(battler);
+            DestroyTask(taskId);
+            return;
+        }
+
+        switch (data[2])
+        {
+        case STEP_DRAW:
+            data[2]++;
+            break;
+        case STEP_EVOLVE:
+            if (TcgOpponent_FindEvolution(&cardId, &slot)
+             && TcgOpponent_StartFieldStep(battler, OPP_FIELD_EVOLVE, cardId, slot))
+            {
+                data[6] = 0;
+                data[1] = 2;
+                return;
+            }
+            data[2]++;
+            break;
+        case STEP_BENCH:
+            if (TcgOpponent_FindBasic(&cardId, &slot)
+             && TcgOpponent_StartFieldStep(battler, OPP_FIELD_PLAY_BASIC, cardId, slot))
+            {
+                data[6] = 0;
+                data[1] = 2;
+                return;
+            }
+            data[2]++;
+            break;
+        case STEP_POWER:
+            if (TcgOpponent_TryPower(battler, &slot, &cardId)
+             && TcgOpponent_StartFieldStep(battler, OPP_FIELD_POWER, cardId, slot))
+            {
+                data[6] = 0;
+                data[1] = 2;
+                return;
+            }
+            data[2]++;
+            break;
+        case STEP_TRAINERS_PRE:
+            if (TcgOpponent_StartTrainerTask(battler))
+            {
+                data[6] = 0;
+                data[1] = 2;
+                return;
+            }
+            data[2]++;
+            break;
+        case STEP_ENERGY:
+            if (gTcgBattleState.energyAvailable[B_SIDE_OPPONENT])
+            {
+                slot = TcgOpponent_ChooseEnergySlot();
+                if (TcgOpponent_StartFieldStep(battler, OPP_FIELD_ATTACH_ENERGY, 0, slot))
+                {
+                    data[6] = 0;
+                    data[1] = 2;
+                    return;
+                }
+            }
+            data[2]++;
+            break;
+        case STEP_RETREAT:
+            {
+                s8 retreatSlot = TcgOpponent_ChooseRetreatSlot();
+                if (retreatSlot >= 0
+                 && TcgOpponent_StartFieldStep(battler, OPP_FIELD_RETREAT, 0, retreatSlot))
+                {
+                    data[6] = 0;
+                    data[1] = 2;
+                    return;
+                }
+            }
+            data[2]++;
+            break;
+        case STEP_TRAINERS_POST:
+            if (TcgOpponent_StartTrainerTask(battler))
+            {
+                data[6] = 0;
+                data[1] = 2;
+                return;
+            }
+            data[2]++;
+            break;
+        case STEP_ATTACK_OR_END:
+            TcgOpponent_SubmitAction(battler);
+            DestroyTask(taskId);
+            return;
+        default:
+            TcgOpponent_SubmitAction(battler);
+            DestroyTask(taskId);
+            return;
+        }
         break;
     }
 }
@@ -2126,6 +2192,8 @@ static void Task_TcgOpponentTurnWatchdog(u8 taskId)
     // A message/animation/task chain lost its owner. Release every owner and
     // hand a deterministic pass action back to the engine. Re-fill the message
     // window so a frozen line cannot remain over the next turn.
+    sTcgOpponentStopTurn = TRUE;
+    sTcgOpponentActionFinished = FALSE;
     TcgMessage_Reset();
     TcgUi_ClearWindowWithBattleFill(B_WIN_MSG);
     TcgAnim_Reset();
@@ -2179,7 +2247,9 @@ static void OpponentHandleChooseAction(enum BattlerId battler)
 
     TcgTurn_SetBusy(TRUE);
     TcgOpponent_StartTurnWatchdog(battler);
-    sTcgOpponentActionCount = 0;
+    sTcgOpponentActionFinished = FALSE;
+    sTcgOpponentForcePass = FALSE;
+    sTcgOpponentStopTurn = FALSE;
     TcgTurn_ShowBanner(B_SIDE_OPPONENT);
     gBattlerControllerFuncs[battler] = BattleControllerDummy;
     task = CreateTask(Task_TcgOpponentTurn, 1);
@@ -2192,6 +2262,8 @@ static void OpponentHandleChooseAction(enum BattlerId battler)
     }
     gTasks[task].data[0] = battler;
     gTasks[task].data[1] = 0;
+    gTasks[task].data[2] = STEP_DRAW;
+    gTasks[task].data[6] = 0;
     gTasks[task].data[7] = 0;
 }
 

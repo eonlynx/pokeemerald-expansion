@@ -537,10 +537,10 @@ documented in `docs/tcg_overhaul.md` section 15.11 (G2.7).
 
 ## 8. Build and Verification
 
-- Final G2/F6/H3.10 build: `make firered -j12` from an elevated prompt (the
+- Final G2/F6/H3.11 build: `make firered -j12` from an elevated prompt (the
   MSYS2 `preproc`/`scaninc` tools need global namespace privilege in this
   environment). Result: `EXIT 0`, `pokefirered.gba` = 33,554,432 bytes;
-  EWRAM 93.65% (245,500 B / 256 KiB), IWRAM 87.23% (28,584 B / 32 KiB),
+  EWRAM 93.65% (245,496 B / 256 KiB), IWRAM 87.23% (28,584 B / 32 KiB),
   ROM 75.26% (25,253,728 B / 32 MiB). Only the standard linker RWX-segment
   warning remains.
 - TCG message/rendering API: `TcgMessage_Print()` is the single palette → fill →
@@ -694,10 +694,11 @@ documented in `docs/tcg_overhaul.md` section 15.11 (G2.7).
     Arena.` with no black textbox flashed first. Side-window notices and
     field-selection prompts must show the teal band, never a black or white
     empty box.
-30. **H3.10 rival Energy and action handshake:** let the rival attach Fire and
+30. **H3.11 rival Energy and action handshake:** let the rival attach Fire and
     Water Energy; `The foe attached Energy.` must clear within about one second,
-    the AI must continue to its attack or pass, and control must return. The
-    attachment animation must remain visible and must not overlap the attack.
+    then the linear AI must evaluate evolve/bench/power/trainers/energy/retreat/
+    trainers/attack in order and always return control. The attachment
+    animation must remain visible and must not overlap the next step.
 31. **H3.10 Switch / Retreat:** use Switch, a Trainer switch, and Retreat; the
     incoming sprite must replace the old one, and no blue
     `Task_UpdateMonBg` / `Task_UpdateMonGfx` assert may appear.

@@ -3805,3 +3805,49 @@ Verification: `-fsyntax-only` PASS for
 `battle_controller_player.c`, `party_menu.c` and
 `battle_script_commands.c`; `git diff --check` PASS. No full `make firered`
 was run in this phase; the final build remains deferred until Phase 4.
+
+### 19.9 Phase 4 closure: linear rival turn driver (2026-12-04)
+
+The re-entrant `TcgOpponent_ContinueTurn()` graph was removed. The rival turn
+is now one `Task_TcgOpponentTurn()` driver with an explicit step index:
+
+`STEP_DRAW -> STEP_EVOLVE -> STEP_BENCH -> STEP_POWER -> STEP_TRAINERS_PRE ->
+STEP_ENERGY -> STEP_RETREAT -> STEP_TRAINERS_POST -> STEP_ATTACK_OR_END`
+
+Each evaluation advances exactly one step. A step that finds an action starts
+exactly one field/trainer task and enters a wait state. The wait state advances
+only after `sTcgOpponentActionFinished`, `!TcgMessage_IsBusy()` and
+`!TcgTableAnimationActive(0)`. The 600-frame step timeout is a recovery path:
+it clears the message/animation owners and advances the step, so the driver
+cannot remain in a repeated state.
+
+- `Task_TcgOpponentFieldAction()` no longer calls `ContinueTurn()` or
+  `FinishTurn()`; it sets `sTcgOpponentActionFinished` and destroys itself.
+- `Task_OpponentTrainerCard()` does the same; Computer Error sets
+  `sTcgOpponentForcePass` so the driver submits a pass instead of an attack.
+- `TcgOpponent_SubmitAction()` is the single engine handshake: it handles the
+  opening turn via `TcgOpponent_FinishOpeningTurn()`, the forced pass, the
+  attack (`B_ACTION_USE_MOVE`) and the normal pass. It is called exactly once
+  at `STEP_ATTACK_OR_END` or when `gBattleOutcome` is set.
+- `TcgOpponent_ScheduleFieldAction()` is only reached from the linear step
+  machine. There is no recursive continuation and no 24-action loop.
+- `TCG_OPPONENT_MAX_ACTIONS` and `sTcgOpponentActionCount` were removed.
+- The 900-frame watchdog sets `sTcgOpponentStopTurn` so the driver exits after
+  the watchdog has already emitted a deterministic action.
+
+The opening-turn handoff now has one exit: `TcgOpponent_FinishOpeningTurn()`
+after the final step, followed by the vanilla intro print row from 19.7.
+There is no path that continues the AI action graph after Energy, a Trainer,
+a retreat or an attack.
+
+### 19.10 Phase 5 final build (2026-12-04)
+
+- `-fsyntax-only` PASS for all touched files; `git diff --check` PASS.
+- Elevated `make firered -j12`: **EXIT 0**.
+- `pokefirered.gba` timestamp verified after the build.
+- EWRAM 93.65% (245,496 B / 256 KiB), IWRAM 87.23% (28,584 B / 32 KiB),
+  ROM 75.26% (25,253,728 B / 32 MiB). The only warning is the standard linker
+  RWX-segment warning.
+- The monbg teardown fix from H3.10 remains in place; the three primary
+  symptoms are addressed by the intro row fix, the single-swap Retreat field
+  action and the linear AI driver above. mGBA remains the final runtime gate.
