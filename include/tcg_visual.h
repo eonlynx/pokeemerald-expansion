@@ -16,7 +16,6 @@ enum TcgBattlerVisualMode
 // tiles, hardware palette, OAM visibility, healthbox and bench UI, then queues a
 // safe cosmetic animation.
 void TcgBattlerVisual_Refresh(u8 side, u8 mode);
-void TcgBattlerVisual_SwitchTransition(u8 side);
 
 // Deferred palette/sprite settle. Call after a Trainer/Power animation or a
 // direct Active change so the new battler palette is reloaded once the old

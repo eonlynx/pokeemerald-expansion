@@ -1245,10 +1245,9 @@ void SwapSlotEnergies(u8 side, u8 slotA, u8 slotB)
 // the same path that evolution already uses successfully.
 void TcgField_CompleteSwitch(u8 side)
 {
-    // Commit the new tiles/palette immediately so the sprite is correct even
-    // if the cosmetic transition is interrupted, then play the switch cover.
+    // One canonical refresh after the party/Energy swap. The evolution-style
+    // in-place reload keeps the existing sprite and replaces its graphics.
     TcgBattlerVisual_Refresh(side, TCG_VISUAL_SWITCH);
-    TcgBattlerVisual_SwitchTransition(side);
 }
 
 bool8 TcgForceSwitchSide(u8 side, u8 benchSlot)

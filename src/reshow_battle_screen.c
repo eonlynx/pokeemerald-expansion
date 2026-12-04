@@ -20,7 +20,6 @@
 #include "battle_gfx_sfx_util.h"
 #include "data.h"
 #include "tcg.h"
-#include "tcg_message.h"
 
 // this file's functions
 static void CB2_ReshowBattleScreenAfterMenu(void);
@@ -116,8 +115,6 @@ static void CB2_ReshowBattleScreenAfterMenu(void)
         break;
     case 2:
         LoadBattleTextboxAndBackground();
-        if (gBattleTypeFlags & BATTLE_TYPE_TCG)
-            TcgMessage_PrepareWindow(B_WIN_MSG);
         break;
     case 3:
         ResetSpriteData();
@@ -261,8 +258,6 @@ static void CB2_ReshowBlankBattleScreenAfterMenu(void)
         break;
     case 2:
         LoadBattleTextboxAndBackground();
-        if (gBattleTypeFlags & BATTLE_TYPE_TCG)
-            TcgMessage_PrepareWindow(B_WIN_MSG);
         break;
     case 3:
         ResetSpriteData();
