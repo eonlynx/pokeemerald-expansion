@@ -5000,15 +5000,16 @@ functions, not only Potion.
 The prize targets are:
 
 - **Trainer:** player `N` (the number of Pokémon on that trainer's vanilla
-  team); opponent `min(3, N)`.
+  team); opponent `max(3, N)`. A 2-Pokémon trainer therefore needs 3 prize
+  points, while a 6-Pokémon trainer needs 6.
 - **Wild:** player 1 (KO the wild Pokémon); opponent 3.
 - **Bench Out:** a side with no living Pokémon loses immediately; a
   simultaneous double Bench Out is a draw, and Bench Out still takes priority
   over prize completion in the same faint pass.
 
-The wild path was already correct. The trainer opponent target was changed
-from `max(3, N)` to `min(3, N)` in `InitTcgBattleState()` so it matches the
-intended rule.
+The wild path remains 1/3. `InitTcgBattleState()` sets the trainer opponent
+target to `max(3, N)`, matching the compliance audit and the intended
+asymmetric rule.
 
 ### 30.3 Wild controls and rival-bench shortcuts
 
@@ -5082,6 +5083,13 @@ healing items sold in the Lavaridge herb shop and exchanged for Berry Powder in
 Cerulean City and Slateport City. Those IDs are reused deliberately: the bag's
 existing item-to-card conversion turns those counters into card vendors, while
 the Repel family and Escape Rope remain fully vanilla.
+
+Normal items remain valid card mappings even when a shop, NPC or item ball also
+uses them; more than half of the 48 cards already map to items sold or given in
+the overworld (Potion, Super Potion, Revive, Full Heal, Full Restore, Rare
+Candy, Awakening, X Attack, X Defense, Ether and others). The only category
+excluded from card mappings is items with a real field-use function: Repel,
+Super Repel, Max Repel and Escape Rope, which were restored to vanilla.
 
 The previous Professor Oak/Pokémon Trader name swap was fixed by swapping
 their item assignments. Challenge!, Sleep!, Pokémon Breeder, The Boss's Way and
@@ -5162,9 +5170,9 @@ the suffix; vanilla items and non-card shop goods are unchanged.
 - `py -3 tools/validate_all_decks.py`: **PASS** (871 decks).
 - `make firered -j12`: **EXIT 0**.
 - `pokefirered.gba` timestamp verified after the final link:
-  **2026-12-05 00:20:31**.
+  **2026-12-05 00:27:07**.
 - EWRAM 93.68% (245,580 B / 256 KiB), IWRAM 87.23% (28,584 B / 32 KiB),
   ROM 75.28% (25,259,168 B / 32 MiB). Only the standard linker RWX-segment
   warning remains.
-- ROM SHA-256: `63D550EAC037D73B3109006C20E8F760CD5FB0A46C6BAF5638232F9E9416C77C`.
+- ROM SHA-256: `AECF8BFD3AB51FA26D66FC902C4A3FDEBDC2D5AEE6B09031AEDCD69E052B78DC`.
 - No move animation, animation table or animation script was changed.

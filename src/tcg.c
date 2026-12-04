@@ -971,8 +971,9 @@ void InitTcgBattleState(void)
 
         gTcgBattleState.playerPrizeTarget = oppCount;
         // TCG Pocket asymmetric victory: the player must KO the trainer's N
-        // cards, while the trainer only needs min(3, N) prize points.
-        gTcgBattleState.opponentPrizeTarget = (oppCount < 3) ? oppCount : 3;
+        // cards, while the trainer needs at least 3 prize points, or N when
+        // the trainer deck is larger than 3 (N=2 -> 3, N=6 -> 6).
+        gTcgBattleState.opponentPrizeTarget = (oppCount > 3) ? oppCount : 3;
     }
     else
     {

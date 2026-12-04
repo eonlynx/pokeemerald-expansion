@@ -48,7 +48,7 @@ The project is 100% English in code, comments, identifiers, data and docs.
 - **Prizes.** Standard Pokémon award 1 prize point; explicitly flagged rare
   shiny cards award 2; Clefairy Doll and Mysterious Fossil award 0.
   - Trainer battles: the player needs `N` prizes (the trainer's fielded cards),
-    while the trainer needs `min(3, N)`.
+    while the trainer needs `max(3, N)`.
   - Wild battles: the player needs 1 prize (KO the wild Pokémon); the wild
     Pokémon needs 3.
 - **Bench Out.** If the Active Pokémon is Knocked Out and there is no living
@@ -576,7 +576,7 @@ documented in `docs/tcg_overhaul.md` section 15.11 (G2.7).
   AI respect Snorlax Guard, and runs Sinkhole/Vine Pull for both sides after
   every manual retreat. See `docs/tcg_overhaul.md` section 29.
 - H3.22 restores healthbox visibility after Bag/PC/hand teardown, keeps the
-  trainer target at `min(3, N)` and wild targets at 1/3, removes the custom
+  trainer target at `max(3, N)` and wild targets at 1/3, removes the custom
   wild L/R shortcuts in favor of two rival-bench icons (Berry Pouch and Escape
   Rope), adds the wild Yes/No encounter confirmation, separates Default/Custom
   PC box indices, clamps the zero-party healing machine to six Poké Balls, and
@@ -862,7 +862,7 @@ documented in `docs/tcg_overhaul.md` section 15.11 (G2.7).
 30. **H3.22 UI/wild/mapping acceptance:** use Potion and a status Trainer Item
     in battle; after the animation and message the player and rival healthboxes
     and the Bench icons must be visible again. Verify trainer prize targets
-    (`N` for the player, `min(3, N)` for the rival) and wild targets (1 for the
+    (`N` for the player, `max(3, N)` for the rival) and wild targets (1 for the
     player, 3 for the wild Pokémon). In a wild battle, confirm the Yes/No
     question after `You encountered a wild ...!`; No must print
     `You got away safely!` and exit without menus. Confirm L/R behave as
@@ -872,8 +872,8 @@ documented in `docs/tcg_overhaul.md` section 15.11 (G2.7).
     six-ball heal, Repel/Super Repel/Max Repel/Escape Rope in the overworld, all
     48 Trainer icons, and `Potion NoB53` formatting in shops.
 31. **H3.22 final build (2026-12-05):** `make firered -j12` **EXIT 0**, ROM
-    timestamp **2026-12-05 00:20:31**, EWRAM 93.68% (245,580 B / 256 KiB),
+    timestamp **2026-12-05 00:27:07**, EWRAM 93.68% (245,580 B / 256 KiB),
     IWRAM 87.23% (28,584 B / 32 KiB), used ROM 75.28% (25,259,168 B / 32 MiB).
     `audit_tcg_data.py` PASS (463 cards, 394 moves, 624 trainers/decks) and
     `validate_all_decks.py` PASS (871 decks, 0 errors). ROM SHA-256
-    `63D550EAC037D73B3109006C20E8F760CD5FB0A46C6BAF5638232F9E9416C77C`.
+    `AECF8BFD3AB51FA26D66FC902C4A3FDEBDC2D5AEE6B09031AEDCD69E052B78DC`.
