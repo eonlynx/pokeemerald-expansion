@@ -755,7 +755,6 @@ static void Task_TcgTrainerActivate(u8 taskId)
             // Keep the play text visible through the animation instead of
             // letting TcgUi clear the window before the coin/result message.
             TcgMessage_Show(B_WIN_MSG, line);
-            TcgMessage_HideWindow(B_WIN_ACTION_PROMPT);
             data[0]++;
         }
         break;
@@ -1408,10 +1407,8 @@ static void TcgPlayer_ShowFullScreenMessage(enum BattlerId battler, const u8 *te
     for (u32 i = 0; i < 4; i++)
         ActionSelectionDestroyCursorAt(i);
 
-    // Informative/error notices own the whole message box; hide the side
-    // windows behind the solid teal blank tile, never behind black or white.
-    TcgMessage_HideWindow(B_WIN_ACTION_PROMPT);
-    TcgMessage_HideWindow(B_WIN_ACTION_MENU);
+    // Informative/error notices own the whole message box; the side windows
+    // live on the other BG0 row and stay off-screen while BG0_Y is zero.
     TcgUi_ShowMessage(B_WIN_MSG, text);
     gBattlerControllerFuncs[battler] = TcgPlayer_FullScreenMessageWait;
 }
@@ -1455,8 +1452,6 @@ static void TcgFieldSelection_ShowStaticPrompt(void)
     // until the player confirms or cancels.
     gBattle_BG0_X = 0;
     gBattle_BG0_Y = 0;
-    TcgMessage_HideWindow(B_WIN_ACTION_PROMPT);
-    TcgMessage_HideWindow(B_WIN_ACTION_MENU);
     TcgMessage_Print(B_WIN_MSG, sTcgFieldPrompt);
     sTcgFieldPromptNeedsRefresh = FALSE;
 }
@@ -2229,7 +2224,6 @@ static void TcgPlayer_ShowEndTurnConfirm(enum BattlerId battler)
     gBattle_BG0_Y = 0;
     TcgMessage_PrepareWindow(B_WIN_YESNO);
     TcgCursor_LoadPalette();
-    TcgMessage_HideWindow(B_WIN_ACTION_MENU);
     TcgMessage_Show(B_WIN_MSG, TCG_TEXT_END_TURN_CONFIRM);
 
     HandleBattleWindow(YESNOBOX_X_Y, 0);
@@ -4317,10 +4311,8 @@ static void TcgBenchMoveMenu_Open(enum BattlerId battler, u8 slot)
     MoveSelectionCreateCursorAt(0, 0);
     MoveSelectionDisplayPPNumber(battler);
     MoveSelectionDisplayMoveType(battler);
-    // The bench move menu has no per-move description panel. Hide the window
-    // behind the teal blank tile; clearing to tile 0 would show the black
-    // backdrop over the field.
-    TcgMessage_HideWindow(B_WIN_MOVE_DESCRIPTION);
+    // The bench move menu has no per-move description panel. Its BG0 row is
+    // outside the visible scroll, so no window clear is needed.
 
     gBattlerControllerFuncs[battler] = TcgBenchMoveMenu_HandleInput;
 }
@@ -4846,8 +4838,6 @@ static void Task_TcgTurnStartMessage(u8 taskId)
         {
             Tcg_FormatPrizeMessage(line);
             TcgUi_ShowMessageEx(B_WIN_MSG, line, 70);
-            TcgMessage_HideWindow(B_WIN_ACTION_PROMPT);
-            TcgMessage_HideWindow(B_WIN_ACTION_MENU);
             data[6] = 1;
             data[0] = 1;
             break;
@@ -4875,8 +4865,6 @@ static void Task_TcgTurnStartMessage(u8 taskId)
                 gTcgBattleState.lastGeneratedEnergyType[B_SIDE_PLAYER]);
         }
         TcgUi_ShowMessageEx(B_WIN_MSG, line, 70);
-        TcgMessage_HideWindow(B_WIN_ACTION_PROMPT);
-        TcgMessage_HideWindow(B_WIN_ACTION_MENU);
         data[0] = 1;
         break;
     case 1:

@@ -3509,3 +3509,263 @@ the three defects above.
 - EWRAM 93.65% (245,500 B / 256 KiB), IWRAM 87.23% (28,584 B / 32 KiB),
   ROM 75.26% (25,253,728 B / 32 MiB). Only the standard linker RWX-segment
   warning remains.
+
+---
+
+## 19. H3.11 pre-fix audit (2026-12-04): why H3.10 did not close the symptoms
+
+H3.10 (`be688fd57d`) removed the blue `Task_UpdateMonBg` assert, but mGBA
+confirmed that the three primary symptoms were unchanged:
+
+1. the rival still freezes forever after `The foe attached ... Energy`;
+2. the black box still appears before
+   `Choose a Basic PKMN to place in the arena.`;
+3. the old battler sprite still remains after Retreat / a switch.
+
+The H3.10 hypotheses were therefore incomplete. This section records the
+source audit and the clean plan **before** any further code change. No ROM was
+built from this audit.
+
+### 19.1 H3.10 post-mortem
+
+| H3.10 change | Intended effect | Runtime result | Decision |
+|:--|:--|:--|:--|
+| `sTcgOpponentChosenMoveSlot` cache and `OpponentHandleChooseMove()` fallback | Prevent a `B_ACTION_NOTHING_FAINTED` answer after a committed `B_ACTION_USE_MOVE` | Freeze unchanged | Remove as a primary fix; keep only if a later linear action owner needs a cached move |
+| `TCG_BLANK_TILE` + `TcgMessage_HideWindow()` | Stop black/white empty windows | Black intro box unchanged | Remove from the intro path; not the cause |
+| `BattleAnim_ClearMonBgTasks()` | Stop the `Task_UpdateMonBg` assert | Blue screen gone | Keep: this is a verified crash fix |
+| `TcgMessage_Print()` palette/fill/place pipeline | Unify printing | Useful base, but the intro still uses the wrong row/sequence | Keep as a base; fix the intro call site |
+| `TcgEnergy_GetAnimation()` unification | Remove duplicate Energy maps | No regression reported | Keep |
+| `Task_TcgSwitchTransition()` / `TcgBattlerVisual_SwitchTransition()` reliance | Refresh the sprite after a switch | Old sprite unchanged on Retreat | Remove from the Retreat path; use the proven in-place refresh path |
+
+The important conclusion is that H3.10 fixed the **monbg teardown** and added a
+useful print helper, but it did not touch the actual owners of the three
+remaining failures.
+
+### 19.2 Root cause A: the rival turn is a re-entrant continuation graph
+
+`TcgOpponent_ContinueTurn()` is entered from three different task families:
+
+- `Task_TcgOpponentTurn()` case 1;
+- `Task_TcgOpponentFieldAction()` case 2;
+- `Task_OpponentTrainerCard()` case 3.
+
+The function both selects and executes actions. Each field or Trainer task
+returns to it, which can schedule another action and return again. There is no
+single step index and no single owner of the engine handshake. After Energy,
+the next action can be a Trainer (including Switch), a retreat, or an attack.
+Each path has its own message/animation wait while `gBattlerControllerFuncs`,
+`gBattleControllerExecFlags`, `gBattleCommunication`, and `TcgTurn` can be
+updated independently.
+
+Two concrete consequences:
+
+- `TcgOpponent_FinishTurn()` clears `TcgTurn_SetBusy(FALSE)` before the engine
+  has completed the `B_ACTION_USE_MOVE` -> `CONTROLLER_CHOSEMOVE` handshake.
+  `Task_TcgOpponentTurnWatchdog()` destroys itself as soon as
+  `TcgTurn_IsBusy()` is false, so a post-action wait has no watchdog.
+- In the rival-first opening turn, `TcgOpponent_FinishOpeningTurn()` sets
+  `gTcgBattleState.phase = TCG_PHASE_INTRO` and returns to `DoBattleIntro()`
+  without joining the current message, animation, and controller owners.
+  `DoBattleIntro()` then waits on `gAnimScriptActive` and
+  `gBattleControllerExecFlags` with no timeout. If any owner survives the
+  handoff, the Basic prompt is never printed and the turn appears frozen.
+
+**Clean solution:** replace this graph with a linear AI step machine:
+
+`STEP_DRAW -> STEP_EVOLVE -> STEP_BENCH -> STEP_POWER -> STEP_TRAINER ->
+STEP_ENERGY -> STEP_RETREAT -> STEP_ATTACK_OR_END`
+
+Each step either advances the index or schedules exactly one action and
+returns. `TcgOpponent_ContinueTurn()` must not be called recursively from field
+or Trainer tasks; they report completion back to the same step machine. The
+machine submits one engine action through a single function and keeps one
+watchdog for the pending engine action. The opening-turn finish must call one
+`TcgOpponent_JoinAndFinish()` that clears the message queue, joins the
+animation/monbg tasks, restores both controller functions, and only then sets
+`TCG_PHASE_INTRO`.
+
+The exact step where the current build waits should be confirmed with a trace
+of `step`, `gBattleMainFunc`, `gBattleCommunication[0]`, `[1]`, `[4]`,
+`gCurrentActionFuncId`, `gBattleControllerExecFlags`, `TcgTurn_IsBusy()`,
+`TcgMessage_IsBusy()`, and `gAnimScriptActive` immediately after the Energy
+message. The trace is part of the implementation phase, not this audit.
+
+### 19.3 Root cause B: the intro prepares the textbox before the vanilla print row is established
+
+`BATTLE_INTRO_STATE_PRINT_PLAYER_SEND_OUT_TEXT()` currently runs this TCG block
+before `PrepareStringBattle()`:
+
+- `LoadBattleTextboxAndBackground()`;
+- `FillAroundBattleWindows()`;
+- `TcgMessage_PrepareWindow(B_WIN_MSG)`.
+
+It does **not** set `gBattle_BG0_X = 0` / `gBattle_BG0_Y = 0`. The actual print
+handler, `BtlController_HandlePrintString()`, sets both to zero only when the
+controller processes the print command on the following frame.
+
+The battle UI uses two BG0 rows:
+
+- message row: `B_WIN_MSG`, `tilemapTop = 15` (screen y = 120);
+- side row: `B_WIN_ACTION_PROMPT` / `B_WIN_ACTION_MENU`,
+  `tilemapTop = 35` (screen y = 280, visible when `gBattle_BG0_Y = 160`).
+
+If the previous TCG state left `gBattle_BG0_Y = 160`, the preload/Prepare calls
+operate on the message row while the visible bottom row is the side row. That
+side row can contain cleared tile 0 (black backdrop) or stale side windows.
+`TCG_BLANK_TILE` and `TcgMessage_PrepareWindow()` cannot fix a scroll offset:
+they paint the row that is not currently visible. When the controller later
+processes the print and sets `gBattle_BG0_Y = 0`, the real prompt appears and
+the black row disappears.
+
+Vanilla `BATTLE_INTRO_STATE_INTRO_TEXT` does not preload or prepare anything; it
+calls `PrepareStringBattle()` and lets the shared controller establish
+`gBattle_BG0_Y = 0`, the textbox palette and the window. The TCG intro should
+use the same mechanism.
+
+**Clean solution:** remove the TCG preload/Prepare block from
+`BATTLE_INTRO_STATE_PRINT_PLAYER_SEND_OUT_TEXT`; force `gBattle_BG0_X/Y = 0` at
+the intro entry, load the textbox frame once if it is not already loaded, then
+call `PrepareStringBattle()` exactly like vanilla. Do not show, fill or hide any
+side-row window while the intro prompt is being prepared.
+
+### 19.4 Root cause C: Retreat uses the party menu and swaps party/Energy twice
+
+Player Retreat is selected from the move menu at
+`battle_controller_player.c` (`MOVE_RETREAT`, around lines 2831-2888). It emits
+`B_ACTION_SWITCH`, so the engine asks the player controller for a party choice
+and opens the party menu.
+
+That path performs two independent swaps:
+
+1. `party_menu.c: TrySwitchInPokemon()` selects the bench Pokémon, sets
+   `gSelectedMonPartyId`, then swaps `party[newPartySlot]` with `party[partySlot]`
+   and calls `SwapSlotEnergies()` (around lines 8025-8097).
+2. The battle script then runs `Cmd_getswitchedmondata()` in
+   `battle_script_commands.c` (around lines 3208-3246), which swaps
+   `party[0]` with `party[targetSlot]` again and calls `SwapSlotEnergies()`
+   again.
+
+`BtlController_HandleSwitchInAnim()` then sets `gBattlerPartyIndexes` to the
+script's index (0) and calls `BattleLoadMonSpriteGfx(GetBattlerMon(battler))`.
+After the second swap, `party[0]` is the old Active again, so the old sprite is
+reloaded. `SwitchPartyOrder()` is a deliberate no-op in TCG
+(`battle_main.c`), so the vanilla battle-party order cannot compensate.
+
+The same double swap explains the Energy inheritance: the first
+`SwapSlotEnergies()` moves the Active Energy to the Bench slot, and the second
+one swaps it back, leaving the new Active with the old Active's Energy slot.
+The card Pokémon and its Energy must move together exactly once.
+
+The Switch Trainer card uses a different path:
+`tcg_trainer_cards.c: CARD_SWITCH` calls `TcgForceSwitchSide()` directly, which
+performs one party swap and one `SwapSlotEnergies()`. That is why Switch can
+appear correct while Retreat is wrong; the user's uncertainty between Switch
+and Retreat is explained by the two different paths.
+
+**Clean solution:** Retreat must not open the party menu. It must open the TCG
+field selector on the battle field, select a Bench slot, and then call
+`TcgForceSwitchSide(side, slot)` once. `TcgForceSwitchSide()` becomes the only
+canonical swap for TCG Retreat, Switch, forced switch and Powers. The party
+menu must not swap party slots or Energy for a TCG battle switch. The visual
+refresh must use the evolution-style in-place reload
+(`TcgBattlerVisual_Refresh` with the existing battler sprite), which is proven
+to work, instead of recreating the sprite through the smoke/switch transition.
+
+### 19.5 H3.10 code to remove before the next implementation
+
+- `sTcgOpponentChosenMoveSlot` and the `OpponentHandleChooseMove()` fallback
+  chain: remove as the primary fix; the linear action owner will supply the
+  move.
+- `TCG_BLANK_TILE`, the blank-tile load in `LoadBattleTextboxAndBackground()`,
+  and `TcgMessage_HideWindow()`: remove from the intro/black-box path. A
+  row-aware clear/hide helper can be reintroduced later only if a real
+  visibility requirement remains.
+- `Task_TcgSwitchTransition()` / `TcgBattlerVisual_SwitchTransition()` use for
+  player Retreat: remove. Retreat will use the field selector and the
+  evolution-style in-place refresh. The smoke transition may remain only for
+  non-Retreat forced switches if it is proven correct.
+- `TcgRecreateBattlerSprite()` as the switch default: replace with the
+  in-place reload used by evolution unless a sprite recreation is explicitly
+  required.
+- `TcgUi_ClearWindow()`'s special `B_WIN_ACTION_MENU`/`B_WIN_YESNO` hide branch:
+  remove together with the blank tile.
+- Keep `BattleAnim_ClearMonBgTasks()` and the monbg idle check: they fixed the
+  blue assert.
+- Keep `TcgMessage_Print()` as the print primitive, but call it from the
+  vanilla intro/controller sequence with `gBattle_BG0_Y = 0`.
+
+### 19.6 Clean implementation plan
+
+**Phase 1 - Remove the failed H3.10 symptom code.**
+Revert the blank-tile/hide layer, the cached move-slot fallback, and the
+Retreat dependency on the switch transition. Keep the monbg teardown and the
+unified print primitive.
+
+**Phase 2 - Fix the intro textbox opening.**
+Make `BATTLE_INTRO_STATE_PRINT_PLAYER_SEND_OUT_TEXT` follow the vanilla
+`BATTLE_INTRO_STATE_INTRO_TEXT` flow: force `gBattle_BG0_X/Y = 0`, ensure the
+textbox frame is loaded once, then `PrepareStringBattle()`. Remove all
+per-frame `LoadBattleTextboxAndBackground` / `FillAroundBattleWindows` /
+`PrepareWindow` calls from the intro.
+
+**Phase 3 - Make Retreat a field action.**
+Replace the `MOVE_RETREAT -> B_ACTION_SWITCH -> party menu` path with a TCG
+field selector. On confirmation, call `TcgForceSwitchSide()` once. Do not open
+the party menu. Ensure the selected Bench Pokémon and its Energy move together
+in one swap. Make Switch, forced switch, Vine Pull, Cowboy/Cowardice and
+Retreat share this single canonical path. Use `TcgBattlerVisual_Refresh` with
+the existing sprite (the evolution path) for the visual swap.
+
+**Phase 4 - Replace the AI continuation graph with a linear step machine.**
+Implement the explicit step sequence from 19.2. Each step advances or schedules
+one action; no recursive `TcgOpponent_ContinueTurn()`. Add one
+`TcgOpponent_JoinAndFinish()` for the opening-turn/intro handoff and one
+watchdog for the pending engine action. Submit exactly one engine action per
+turn.
+
+**Phase 5 - Verification.**
+`-fsyntax-only` and `git diff --check` after each phase; elevated
+`make firered -j12` only at the end; verify the ROM timestamp. mGBA acceptance:
+
+1. Rival attaches Fire/Water Energy and then attacks, plays a Trainer, retreats,
+   or passes; the turn must always return.
+2. The Basic prompt appears with no black row and no party menu.
+3. Retreat opens the battlefield Bench selector; the incoming sprite replaces
+   the old sprite; the incoming Pokémon keeps only its own Energy.
+4. Switch card, forced switch and evolution keep their correct sprites and
+   Energy ownership.
+
+### 19.7 Phase 1 + Phase 2 closure (2026-12-04)
+
+Phase 1 removed the H3.10 symptom code that did not address the real owners:
+
+- `sTcgOpponentChosenMoveSlot` and its cached-move fallback were removed.
+  `OpponentHandleChooseMove()` still returns a valid move position, but the
+  cache is no longer presented as the fix for the turn freeze.
+- `TCG_BLANK_TILE`, the blank-tile upload in
+  `LoadBattleTextboxAndBackground()`, `TcgMessage_HideWindow()`, all of its
+  call sites, and the special `TcgUi_ClearWindow()` branch were removed.
+- `Task_TcgSwitchTransition()`, `TcgBattlerVisual_SwitchTransition()`,
+  `TcgRecreateBattlerSprite()`, and their state/task IDs were removed.
+  `TcgField_CompleteSwitch()` now calls `TcgBattlerVisual_Refresh()` directly;
+  `TcgBattlerVisual_Refresh()` uses the in-place graphics reload that already
+  works for evolution for switch/place as well.
+- `BattleAnim_ClearMonBgTasks()`, the monbg part of
+  `IsBattleAnimScriptIdle()`, and `TcgMessage_Print()` were kept.
+
+Phase 2 removed the TCG preload from
+`BATTLE_INTRO_STATE_PRINT_PLAYER_SEND_OUT_TEXT()`. The state now follows the
+vanilla intro shape:
+
+1. wait for palette fade/animation idle;
+2. force `gBattle_BG0_X = 0` and `gBattle_BG0_Y = 0`;
+3. call `PrepareStringBattle(STRINGID_TCG_CHOOSE_INITIAL, battler)`.
+
+`BtlController_HandlePrintString()` now owns the message-row scroll and
+`TcgMessage_Print()` prepares B_WIN_MSG on the frame it prints. No
+`LoadBattleTextboxAndBackground()`, `FillAroundBattleWindows()` or window hide
+is performed on the intro row while a different BG0 row is visible.
+
+Verification for this phase: `-fsyntax-only` PASS for all touched files,
+`git diff --check` PASS, no full `make firered` per the phase instruction.
+The final build remains deferred until Phase 3 and Phase 4 are complete.

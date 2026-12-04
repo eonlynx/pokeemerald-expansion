@@ -544,8 +544,8 @@ documented in `docs/tcg_overhaul.md` section 15.11 (G2.7).
   ROM 75.26% (25,253,728 B / 32 MiB). Only the standard linker RWX-segment
   warning remains.
 - TCG message/rendering API: `TcgMessage_Print()` is the single palette → fill →
-  place → print path; `TcgMessage_HideWindow()` hides a side window behind the
-  solid `TCG_BLANK_TILE` (teal), never black tile 0 or the white menu fill.
+  place → print path. The intro uses the vanilla `PrepareStringBattle()` flow
+  with `gBattle_BG0_X/Y = 0`; side windows stay on their own off-screen BG0 row.
 - Data validators for the same build: `audit_tcg_data.py` **PASS** (463 cards,
   394 moves, 624 Trainers/decks, map bijection true) and
   `validate_all_decks.py` **PASS** (871 decks, 0 errors).

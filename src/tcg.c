@@ -1241,11 +1241,13 @@ void SwapSlotEnergies(u8 side, u8 slotA, u8 slotB)
 // Single visual completion for every direct Active change (Switch, Gust,
 // Cowardice, Step In, Vine Pull, Scoop Up of the Active, opponent retreat).
 // The data swap is done by TcgForceSwitchSide() / TcgReturnSlotToHand(); this
-// function reloads the tiles and the hardware palette and plays a switch-out
-// animation so the old sprite can never remain visible with a stale palette.
+// function reloads the existing battler sprite's tiles and palette in place,
+// the same path that evolution already uses successfully.
 void TcgField_CompleteSwitch(u8 side)
 {
-    TcgBattlerVisual_SwitchTransition(side);
+    // One canonical refresh after the party/Energy swap. The evolution-style
+    // in-place reload keeps the existing sprite and replaces its graphics.
+    TcgBattlerVisual_Refresh(side, TCG_VISUAL_SWITCH);
 }
 
 bool8 TcgForceSwitchSide(u8 side, u8 benchSlot)

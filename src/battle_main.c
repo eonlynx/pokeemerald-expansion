@@ -3434,18 +3434,16 @@ static void DoBattleIntro(void)
 
         if (!(gBattleTypeFlags & BATTLE_TYPE_SAFARI) && !gTcgBattleState.activeMonPlaced)
         {
-            // Rival-first opening turns can leave a palette blend or animation
-            // active. Restore the textbox and place the message window before
-            // PrepareStringBattle(); the controller prints on the next frame,
-            // after the palette/tilemap DMA has been committed.
+            // Use the same textbox opening flow as the vanilla intro text.
+            // The shared print handler sets BG0 to the message row and lets
+            // TcgMessage_Print prepare the window on the frame it prints.
             if (gBattleTypeFlags & BATTLE_TYPE_TCG)
             {
                 if (gPaletteFade.active || gAnimScriptActive)
                     break;
 
-                LoadBattleTextboxAndBackground();
-                FillAroundBattleWindows();
-                TcgMessage_PrepareWindow(B_WIN_MSG);
+                gBattle_BG0_X = 0;
+                gBattle_BG0_Y = 0;
             }
 
             battler = GetBattlerAtPosition(B_POSITION_PLAYER_LEFT);

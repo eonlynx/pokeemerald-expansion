@@ -2,7 +2,6 @@
 #include "tcg_message.h"
 #include "battle.h"
 #include "battle_message.h"
-#include "bg.h"
 #include "graphics.h"
 #include "main.h"
 #include "palette.h"
@@ -125,30 +124,6 @@ static void TcgMessage_PrintNow(u8 windowId, const u8 *text)
     TcgMessage_Print(windowId, text);
 }
 
-void TcgMessage_HideWindow(u8 windowId)
-{
-    struct Window *window;
-
-    if (windowId >= WINDOWS_MAX)
-        return;
-
-    // A hidden TCG window maps to the solid teal blank tile instead of tile 0.
-    // Tile 0 is the transparent BG backdrop and shows as black here; the white
-    // menu fill is equally wrong for an invisible side window.
-    window = &gWindows[windowId];
-    DeactivateTextPrinterOnWindow(windowId);
-    WriteSequenceToBgTilemapBuffer(
-        window->window.bg,
-        GetBgAttribute(window->window.bg, BG_ATTR_BASETILE) + TCG_BLANK_TILE,
-        window->window.tilemapLeft,
-        window->window.tilemapTop,
-        window->window.width,
-        window->window.height,
-        0,
-        0);
-    CopyWindowToVram(windowId, COPYWIN_MAP);
-}
-
 static void TcgMessage_TouchProgress(void)
 {
     sTcgMessageLastProgressFrame = gMain.vblankCounter1;
@@ -186,10 +161,7 @@ void TcgUi_ClearWindowWithBattleFill(u8 windowId)
 
 static void TcgUi_ClearWindow(u8 windowId)
 {
-    if (windowId == B_WIN_ACTION_MENU || windowId == B_WIN_YESNO)
-        TcgMessage_HideWindow(windowId);
-    else
-        TcgUi_ClearWindowWithBattleFill(windowId);
+    TcgUi_ClearWindowWithBattleFill(windowId);
 }
 
 static void TcgUi_Begin(u8 windowId)
