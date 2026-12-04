@@ -34,6 +34,7 @@ void TcgTurn_End(void)
     gTcgBattleState.energyAvailable[B_SIDE_PLAYER] = FALSE;
     gTcgBattleState.energyAvailable[B_SIDE_OPPONENT] = FALSE;
     sTcgTurnBusy = FALSE;
+    TcgOpponent_EngineActionConsumed();
 }
 
 bool32 TcgTurn_IsActiveSide(enum BattleSide side)

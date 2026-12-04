@@ -143,7 +143,7 @@ bool8 TcgField_PlayBasic(u8 side, u16 cardId, u8 slot)
     gPartiesCount[GetFieldTrainer(side)] = TcgField_GetCount(side);
 
     if (slot == 0 && gTcgBattleState.phase == TCG_PHASE_BATTLE)
-        TcgBattlerVisual_Refresh(side, TCG_VISUAL_PLACE);
+        TcgBattlerVisual_SwitchChange(side);
     else
         UpdateTcgBenchHealthboxes();
 

@@ -72,9 +72,11 @@ enum TcgOpponentStep
     STEP_COUNT,
 };
 
-static EWRAM_DATA u16 sTcgOpponentBusyFrames;
+static EWRAM_DATA u8 sTcgOpponentTurnTaskId;
 static EWRAM_DATA u8 sTcgOpponentTurnWatchdogTaskId;
 static EWRAM_DATA bool8 sTcgOpponentActionFinished;
+static EWRAM_DATA bool8 sTcgOpponentActionSubmitted;
+static EWRAM_DATA bool8 sTcgOpponentTurnWatchdogArmed;
 static EWRAM_DATA bool8 sTcgOpponentForcePass;
 static EWRAM_DATA bool8 sTcgOpponentStopTurn;
 static void Task_TcgOpponentTurnWatchdog(u8 taskId);
@@ -88,7 +90,21 @@ static bool32 TcgTableAnimationActive(enum BattlerId battler)
         return TRUE;
     if (gBattleSpritesDataPtr == NULL)
         return FALSE;
-    return gBattleSpritesDataPtr->healthBoxesData[battler].animFromTableActive;
+
+    if (battler < gBattlersCount
+     && gBattleSpritesDataPtr->healthBoxesData[battler].animFromTableActive)
+        return TRUE;
+
+    // The animation target can be the player while the AI step is running on
+    // the opponent (Energy, Gust, Trainer effects). Check every battler bit so
+    // a step never advances while another battler's animation still owns the
+    // table animation engine.
+    for (u8 b = 0; b < gBattlersCount; b++)
+    {
+        if (gBattleSpritesDataPtr->healthBoxesData[b].animFromTableActive)
+            return TRUE;
+    }
+    return FALSE;
 }
 
 static void TcgStartTableAnimationPair(enum BattlerId attacker, enum BattlerId target, u16 animationId)
@@ -502,6 +518,44 @@ static void OpponentHandleTrainerSlideBack(enum BattlerId battler)
     BtlController_HandleTrainerSlideBack(battler, 35, FALSE);
 }
 
+void TcgOpponent_EngineActionConsumed(void)
+{
+    sTcgOpponentActionSubmitted = FALSE;
+    sTcgOpponentTurnWatchdogArmed = FALSE;
+}
+
+static void TcgOpponent_JoinAndFinish(enum BattlerId battler)
+{
+    // Join every owner before returning to the intro: the step task may have
+    // died, an animation may still hold gAnimScriptActive, and the engine may
+    // still have a controller command marked. None of them may survive this
+    // boundary or the Basic prompt never becomes interactive.
+    sTcgOpponentActionSubmitted = FALSE;
+    sTcgOpponentActionFinished = FALSE;
+    sTcgOpponentStopTurn = FALSE;
+    TcgMessage_Reset();
+    TcgAnim_Reset();
+    gAnimScriptActive = FALSE;
+    gDoingBattleAnim = FALSE;
+
+    if (gBattleSpritesDataPtr != NULL)
+    {
+        gBattleSpritesDataPtr->animationData->introAnimActive = FALSE;
+        for (u8 b = 0; b < gBattlersCount; b++)
+        {
+            gBattleSpritesDataPtr->healthBoxesData[b].ballAnimActive = FALSE;
+            gBattleSpritesDataPtr->healthBoxesData[b].animFromTableActive = FALSE;
+            gBattleSpritesDataPtr->healthBoxesData[b].specialAnimActive = FALSE;
+        }
+    }
+
+    gBattleControllerExecFlags = 0;
+    if (battler < gBattlersCount)
+        gBattlerControllerFuncs[battler] = OpponentBufferRunCommand;
+    TcgPlayer_ResumeController(GetBattlerAtPosition(B_POSITION_PLAYER_LEFT));
+    TcgTurn_End();
+}
+
 static void TcgOpponent_FinishOpeningTurn(enum BattlerId battler)
 {
     if (!gTcgBattleState.opponentOpeningTurnActive)
@@ -509,19 +563,14 @@ static void TcgOpponent_FinishOpeningTurn(enum BattlerId battler)
 
     gTcgBattleState.opponentOpeningTurnActive = FALSE;
     gTcgBattleState.opponentOpeningTurnDone = TRUE;
-    gBattlerControllerFuncs[battler] = OpponentBufferRunCommand;
-    TcgTurn_End();
+    TcgOpponent_JoinAndFinish(battler);
 
     if (!gTcgBattleState.activeMonPlaced)
     {
-        // Return to the opening hand phase; the player still has to choose an
-        // Active before the normal battle loop can start. Restore the textbox
-        // and BG palettes after the rival's opening animation/messages.
-        gBattle_BG0_X = 0;
-        gBattle_BG0_Y = 0;
+        // Restore the battle textbox after the rival's opening animation and
+        // return to the intro. The prompt state prepares B_WIN_MSG itself and
+        // waits for the VRAM copy before scrolling BG0.
         LoadBattleTextboxAndBackground();
-        FillAroundBattleWindows();
-        TcgMessage_PrepareWindow(B_WIN_MSG);
         gTcgBattleState.phase = TCG_PHASE_INTRO;
         UpdateTcgBenchHealthboxes();
     }
@@ -545,6 +594,7 @@ void TcgOpponent_StartOpeningTurn(enum BattlerId battler)
     TcgTurn_SetBusy(TRUE);
     TcgOpponent_StartTurnWatchdog(battler);
     sTcgOpponentActionFinished = FALSE;
+    sTcgOpponentActionSubmitted = FALSE;
     sTcgOpponentForcePass = FALSE;
     sTcgOpponentStopTurn = FALSE;
     TcgTurn_ShowBanner(B_SIDE_OPPONENT);
@@ -557,12 +607,14 @@ void TcgOpponent_StartOpeningTurn(enum BattlerId battler)
         gTcgBattleState.opponentOpeningTurnDone = TRUE;
         gBattlerControllerFuncs[battler] = OpponentBufferRunCommand;
         TcgTurn_SetBusy(FALSE);
+        TcgOpponent_EngineActionConsumed();
         if (!gTcgBattleState.activeMonPlaced)
             gTcgBattleState.phase = TCG_PHASE_INTRO;
         UpdateTcgBenchHealthboxes();
         return;
     }
 
+    sTcgOpponentTurnTaskId = task;
     gTasks[task].data[0] = battler;
     gTasks[task].data[1] = 0;
     gTasks[task].data[2] = STEP_DRAW;
@@ -583,6 +635,10 @@ static void OpponentSkipTcgTurn(enum BattlerId battler)
         return;
     }
 
+    if (sTcgOpponentActionSubmitted)
+        return;
+
+    sTcgOpponentActionSubmitted = TRUE;
     TcgTurn_SetBusy(FALSE);
     BtlController_EmitTwoReturnValues(battler, B_COMM_TO_ENGINE, B_ACTION_NOTHING_FAINTED, 0);
     BtlController_Complete(battler);
@@ -1176,7 +1232,6 @@ static void TcgOpponent_RefreshField(void)
             gSprites[gBattlerSpriteIds[b]].invisible = FALSE;
             gSprites[gBattlerSpriteIds[b]].x2 = 0;
             gSprites[gBattlerSpriteIds[b]].y2 = 0;
-            gSprites[gBattlerSpriteIds[b]].oam.paletteNum = b;
         }
         if (gHealthboxSpriteIds[b] < MAX_SPRITES && gSprites[gHealthboxSpriteIds[b]].inUse)
             UpdateHealthboxAttribute(gHealthboxSpriteIds[b], mon, HEALTHBOX_ALL);
@@ -1842,8 +1897,8 @@ static void Task_TcgOpponentFieldAction(u8 taskId)
         break;
     case 2:
         // Never let the next AI step start while the previous themed
-        // animation still owns the animation engine.
-        if (TcgTableAnimationActive(0))
+        // animation is still queued or owns the animation engine.
+        if (TcgTableAnimationActive(0) || TcgAnim_IsBusy())
         {
             if (++data[9] < 180)
                 return;
@@ -1867,19 +1922,19 @@ static void TcgOpponent_SubmitAction(enum BattlerId battler)
         return;
     }
 
-    if (gBattleOutcome != 0 || sTcgOpponentForcePass)
+    // Never emit two actions for one turn. The turn-level watchdog may have
+    // already passed on the opponent's behalf.
+    if (sTcgOpponentActionSubmitted)
+        return;
+
+    if (gBattleOutcome != 0 || sTcgOpponentForcePass || !TcgOpponent_CanAttack())
     {
         sTcgOpponentForcePass = FALSE;
         OpponentSkipTcgTurn(battler);
         return;
     }
 
-    if (!TcgOpponent_CanAttack())
-    {
-        OpponentSkipTcgTurn(battler);
-        return;
-    }
-
+    sTcgOpponentActionSubmitted = TRUE;
     TcgTurn_SetBusy(FALSE);
     BtlController_EmitTwoReturnValues(battler, B_COMM_TO_ENGINE, B_ACTION_USE_MOVE, 0);
     BtlController_Complete(battler);
@@ -1955,6 +2010,13 @@ static bool8 TcgOpponent_StartFieldStep(enum BattlerId battler, u8 action, u16 c
     return TcgOpponent_ScheduleFieldAction(battler, action, cardId, slot);
 }
 
+static void TcgOpponent_FinishTurnTask(u8 taskId)
+{
+    if (sTcgOpponentTurnTaskId == taskId)
+        sTcgOpponentTurnTaskId = TASK_NONE;
+    DestroyTask(taskId);
+}
+
 static void Task_TcgOpponentTurn(u8 taskId)
 {
     s16 *data = gTasks[taskId].data;
@@ -2006,12 +2068,13 @@ static void Task_TcgOpponentTurn(u8 taskId)
         if (sTcgOpponentStopTurn)
         {
             sTcgOpponentStopTurn = FALSE;
-            DestroyTask(taskId);
+            TcgOpponent_FinishTurnTask(taskId);
             return;
         }
         if (sTcgOpponentActionFinished
          && !TcgMessage_IsBusy()
-         && !TcgTableAnimationActive(0))
+         && !TcgTableAnimationActive(0)
+         && !TcgAnim_IsBusy())
         {
             sTcgOpponentActionFinished = FALSE;
             data[6] = 0;
@@ -2021,6 +2084,15 @@ static void Task_TcgOpponentTurn(u8 taskId)
         }
         if (++data[6] > TCG_OPPONENT_STEP_WAIT_FRAMES)
         {
+            // A lost field-action task must not wake up later and set the
+            // shared finished flag for a different step.
+            for (u8 t = 0; t < NUM_TASKS; t++)
+            {
+                if (gTasks[t].isActive
+                 && (gTasks[t].func == Task_TcgOpponentFieldAction
+                  || gTasks[t].func == Task_OpponentTrainerCard))
+                    DestroyTask(t);
+            }
             TcgMessage_Reset();
             TcgAnim_Reset();
             sTcgOpponentActionFinished = FALSE;
@@ -2033,7 +2105,7 @@ static void Task_TcgOpponentTurn(u8 taskId)
         if (sTcgOpponentStopTurn)
         {
             sTcgOpponentStopTurn = FALSE;
-            DestroyTask(taskId);
+            TcgOpponent_FinishTurnTask(taskId);
             return;
         }
         if (TcgMessage_IsBusy())
@@ -2053,7 +2125,7 @@ static void Task_TcgOpponentTurn(u8 taskId)
         if (gBattleOutcome != 0 || sTcgOpponentForcePass || data[2] >= STEP_COUNT)
         {
             TcgOpponent_SubmitAction(battler);
-            DestroyTask(taskId);
+            TcgOpponent_FinishTurnTask(taskId);
             return;
         }
 
@@ -2138,20 +2210,41 @@ static void Task_TcgOpponentTurn(u8 taskId)
             break;
         case STEP_ATTACK_OR_END:
             TcgOpponent_SubmitAction(battler);
-            DestroyTask(taskId);
+            TcgOpponent_FinishTurnTask(taskId);
             return;
         default:
             TcgOpponent_SubmitAction(battler);
-            DestroyTask(taskId);
+            TcgOpponent_FinishTurnTask(taskId);
             return;
         }
         break;
     }
 }
 
+static void TcgOpponent_StopTurnTask(void)
+{
+    if (sTcgOpponentTurnTaskId < NUM_TASKS
+     && gTasks[sTcgOpponentTurnTaskId].isActive
+     && gTasks[sTcgOpponentTurnTaskId].func == Task_TcgOpponentTurn)
+        DestroyTask(sTcgOpponentTurnTaskId);
+    sTcgOpponentTurnTaskId = TASK_NONE;
+
+    // The field/Trainer tasks own the Energy/message/animation handshake. If
+    // one lost its owner it must not keep the next step or turn alive.
+    for (u8 t = 0; t < NUM_TASKS; t++)
+    {
+        if (gTasks[t].isActive
+         && (gTasks[t].func == Task_TcgOpponentFieldAction
+          || gTasks[t].func == Task_OpponentTrainerCard))
+            DestroyTask(t);
+    }
+}
+
 static void TcgOpponent_StartTurnWatchdog(enum BattlerId battler)
 {
     u8 task;
+
+    sTcgOpponentTurnWatchdogArmed = TRUE;
 
     if (sTcgOpponentTurnWatchdogTaskId < NUM_TASKS
      && gTasks[sTcgOpponentTurnWatchdogTaskId].isActive
@@ -2166,6 +2259,7 @@ static void TcgOpponent_StartTurnWatchdog(enum BattlerId battler)
     if (task >= NUM_TASKS || !gTasks[task].isActive || gTasks[task].func != Task_TcgOpponentTurnWatchdog)
     {
         sTcgOpponentTurnWatchdogTaskId = TASK_NONE;
+        sTcgOpponentTurnWatchdogArmed = FALSE;
         return;
     }
 
@@ -2179,7 +2273,7 @@ static void Task_TcgOpponentTurnWatchdog(u8 taskId)
     s16 *data = gTasks[taskId].data;
     enum BattlerId battler = data[0];
 
-    if (gBattleOutcome != 0 || !TcgTurn_IsBusy())
+    if (gBattleOutcome != 0 || !sTcgOpponentTurnWatchdogArmed)
     {
         sTcgOpponentTurnWatchdogTaskId = TASK_NONE;
         DestroyTask(taskId);
@@ -2189,27 +2283,38 @@ static void Task_TcgOpponentTurnWatchdog(u8 taskId)
     if (++data[1] < TCG_OPPONENT_TURN_WATCHDOG_FRAMES)
         return;
 
-    // A message/animation/task chain lost its owner. Release every owner and
-    // hand a deterministic pass action back to the engine. Re-fill the message
-    // window so a frozen line cannot remain over the next turn.
+    // A task/message/animation owner was lost. Stop the async driver first,
+    // then guarantee that the engine receives a deterministic response.
     sTcgOpponentStopTurn = TRUE;
     sTcgOpponentActionFinished = FALSE;
+    TcgOpponent_StopTurnTask();
     TcgMessage_Reset();
     TcgUi_ClearWindowWithBattleFill(B_WIN_MSG);
     TcgAnim_Reset();
-    TcgTurn_SetBusy(FALSE);
+    gAnimScriptActive = FALSE;
+    gDoingBattleAnim = FALSE;
 
     if (gTcgBattleState.opponentOpeningTurnActive)
     {
         TcgOpponent_FinishOpeningTurn(battler);
     }
-    else if (battler < gBattlersCount)
+    else if (!sTcgOpponentActionSubmitted)
     {
-        BtlController_EmitTwoReturnValues(battler, B_COMM_TO_ENGINE,
-                                          B_ACTION_NOTHING_FAINTED, 0);
-        BtlController_Complete(battler);
+        // The engine is still waiting for ChooseAction/ChooseMove. Complete it
+        // with a pass instead of leaving the duel frozen.
+        OpponentSkipTcgTurn(battler);
+    }
+    else
+    {
+        // The action is already in the engine. Do not emit a second one; just
+        // release any stale controller owner so the engine can finish it.
+        gBattlerControllerFuncs[battler] = OpponentBufferRunCommand;
+        MarkBattleControllerIdleOnLocal(battler);
+        TcgPlayer_ResumeController(GetBattlerAtPosition(B_POSITION_PLAYER_LEFT));
+        TcgTurn_SetBusy(FALSE);
     }
 
+    sTcgOpponentTurnWatchdogArmed = FALSE;
     sTcgOpponentTurnWatchdogTaskId = TASK_NONE;
     DestroyTask(taskId);
 }
@@ -2226,15 +2331,18 @@ static void OpponentHandleChooseAction(enum BattlerId battler)
 
     if (TcgTurn_IsBusy())
     {
-        if (++sTcgOpponentBusyFrames > 900)
+        // A turn is still running. The armed turn watchdog owns recovery; do
+        // not create a second step task. If the watchdog is missing too, pass
+        // deterministically instead of returning here forever.
+        if (!sTcgOpponentTurnWatchdogArmed
+         || sTcgOpponentTurnWatchdogTaskId >= NUM_TASKS
+         || !gTasks[sTcgOpponentTurnWatchdogTaskId].isActive
+         || gTasks[sTcgOpponentTurnWatchdogTaskId].func != Task_TcgOpponentTurnWatchdog)
         {
-            // Last-resort escape: a lost animation/message owner must never
-            // leave the duel permanently busy.
-            sTcgOpponentBusyFrames = 0;
             TcgMessage_Reset();
-            TcgUi_ClearWindowWithBattleFill(B_WIN_MSG);
             TcgAnim_Reset();
             TcgTurn_SetBusy(FALSE);
+            sTcgOpponentActionSubmitted = TRUE;
             BtlController_EmitTwoReturnValues(battler, B_COMM_TO_ENGINE,
                                               B_ACTION_NOTHING_FAINTED, 0);
             BtlController_Complete(battler);
@@ -2243,11 +2351,11 @@ static void OpponentHandleChooseAction(enum BattlerId battler)
         gBattlerControllerFuncs[battler] = OpponentHandleChooseAction;
         return;
     }
-    sTcgOpponentBusyFrames = 0;
 
     TcgTurn_SetBusy(TRUE);
     TcgOpponent_StartTurnWatchdog(battler);
     sTcgOpponentActionFinished = FALSE;
+    sTcgOpponentActionSubmitted = FALSE;
     sTcgOpponentForcePass = FALSE;
     sTcgOpponentStopTurn = FALSE;
     TcgTurn_ShowBanner(B_SIDE_OPPONENT);
@@ -2260,6 +2368,7 @@ static void OpponentHandleChooseAction(enum BattlerId battler)
         OpponentSkipTcgTurn(battler);
         return;
     }
+    sTcgOpponentTurnTaskId = task;
     gTasks[task].data[0] = battler;
     gTasks[task].data[1] = 0;
     gTasks[task].data[2] = STEP_DRAW;

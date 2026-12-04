@@ -3851,3 +3851,226 @@ a retreat or an attack.
 - The monbg teardown fix from H3.10 remains in place; the three primary
   symptoms are addressed by the intro row fix, the single-swap Retreat field
   action and the linear AI driver above. mGBA remains the final runtime gate.
+
+---
+
+## 20. H3.13 forensic closure (2026-12-04): the paths that actually run
+
+H3.12 (`993a63f4d0`) was reverted by `9efa87569b`. mGBA confirmed that it did
+not fix the three symptoms and introduced black fire/trainer sprites. Sections
+18 and 19 remain historical: their conclusions did not survive the runtime
+test. This section records the code paths that actually execute and the H3.13
+corrections. No claim below depends on a function whose behavior was assumed;
+each step names the source file and function that performs it.
+
+### 20.1 Switch/Retreat/Gust: old sprite and black fire/trainer
+
+The party swap is correct. `TcgForceSwitchSide()` swaps `party[0]` with the
+chosen Bench slot, calls `SwapSlotEnergies()` once, then
+`TcgField_SyncAllFromParty()` and `TcgField_CompleteSwitch()`.
+
+The active Pokémon is always `party[0]`. `GetBattlerMon()` is:
+
+```c
+u32 index = gBattlerPartyIndexes[battler];
+return &GetBattlerParty()[index];
+```
+
+In a TCG singles battle `TcgBattle_NormalizeFormat()` sets battler 0 to
+`B_POSITION_PLAYER_LEFT` and battler 1 to `B_POSITION_OPPONENT_LEFT`. Therefore
+`GetBattlerPosition(0) == 0` and `GetBattlerPosition(1) == 1`: the
+`gMonSpritesGfxPtr->spritesGfx[position]` index and the battler index are the
+same. The `position` vs `battler` theory was not the defect.
+
+The real defect has two parts.
+
+First, `BattleLoadMonSpriteGfx()` in `src/battle_gfx_sfx_util.c` only:
+
+1. decompresses the new picture into
+   `gMonSpritesGfxPtr->spritesGfx[position]` (EWRAM);
+2. loads the OBJ palette at `OBJ_PLTT_ID(battler)` and the bench palette at
+   `BG_PLTT_ID(8) + BG_PLTT_ID(battler)`.
+
+It never writes the existing OAM sprite's VRAM tiles. The working evolution
+path does that explicitly in `HandleSpeciesGfxDataChange()`:
+
+```c
+DmaCopy32(3, gMonSpritesGfxPtr->spritesGfx[position],
+          OBJ_VRAM0 + gSprites[gBattlerSpriteIds[battlerAtk]].oam.tileNum * 32,
+          MON_PIC_SIZE);
+LoadPalette(paletteData, OBJ_PLTT_ID(battlerAtk), PLTT_SIZE_4BPP);
+StartSpriteAnim(&gSprites[gBattlerSpriteIds[battlerAtk]], 0);
+```
+
+H3.12 added a manual copy and palette/visibility writes, but omitted
+`StartSpriteAnim(..., 0)`. A sprite that was displaying frame 1 kept the
+frame-one tile image; the manual frame-zero copy was invisible or was replaced
+by the next animation frame. This is the same failure mode as "old sprite with
+the new palette".
+
+Second, H3.12 trusted `gBattlerSpriteIds[battler]` after checking only
+`inUse`. `FreeMonSprite()` in `src/battle_controllers.c` destroys the battler
+sprite but does not clear `gBattlerSpriteIds`; the slot can be reused by a
+trainer, a fire animation or a healthbox. A 2048-byte copy into that slot
+overwrites the 64-tile block of a different sprite, which is exactly the black
+fire/trainer corruption. H3.12 also rewrote `oam.paletteNum` and the shadow
+callback by hand; palette slots belong to sprite creation, not to a switch
+helper.
+
+H3.13 replaces that helper with `TcgBattlerVisual_SwitchChange()`:
+
+- it enforces `gBattlerPartyIndexes[battler] = 0` and
+  `gBattleStruct->monToSwitchIntoId[battler] = 0` in
+  `TcgField_CompleteSwitch()`, so `GetBattlerMon()` always reads the incoming
+  party[0] Pokémon;
+- it validates the real sprite: `data[0] == battler`,
+  `images == gMonSpritesGfxPtr->frameImages[GetBattlerPosition(battler)]` and
+  `oam.paletteNum == battler`;
+- if valid, it calls `BattleLoadMonSpriteGfx()` and then
+  `HandleSpeciesGfxDataChange(battler, battler,
+  SPECIES_GFX_CHANGE_FORM_CHANGE_INSTANT)`, the exact evolution routine,
+  including `StartSpriteAnim(0)`;
+- if not valid, it never DMAs into the slot; it frees only a sprite that still
+  matches the battler image and rebuilds a clean sprite with
+  `CreateBattlerSprite()`;
+- it never writes `oam.paletteNum` or another sprite's palette bank.
+
+The smoke is a separate cosmetic task (`TcgBattlerVisual_PlaySwitchTransition`)
+started after the commit. It cannot leave the old sprite behind if it is
+interrupted, because the species change already happened. Manual `paletteNum`
+writes were also removed from `TcgOpponent_RefreshField()` and
+`TcgPlayer_RefreshFieldGraphics()`.
+
+### 20.2 The black row before the Basic prompt
+
+Both the vanilla intro text and the TCG Basic prompt call
+`PrepareStringBattle()`. The print reaches
+`BtlController_HandlePrintString()` in `src/battle_controllers.c`, which sets:
+
+```c
+gBattle_BG0_X = 0;
+gBattle_BG0_Y = 0;
+...
+TcgMessage_Print(B_WIN_MSG, gDisplayedStringBattle);
+```
+
+`TcgMessage_Print()` calls `TcgMessage_PrepareWindow()` →
+`TcgUi_ClearWindowWithBattleFill()`:
+
+```c
+FillWindowPixelBuffer(windowId, BattleGetWindowFillValue(windowId));
+PutWindowTilemap(windowId);
+CopyWindowToVram(windowId, COPYWIN_FULL);
+```
+
+`CopyWindowToVram()` calls `LoadBgTiles()` and
+`CopyBgTilemapBufferToVram()`. Both go through `LoadBgVram()` →
+`RequestDma3Copy()`: the tile and tilemap writes are deferred to VBlank. The
+BG0 scroll change is immediate. On the print frame the message row can
+therefore display the previous/zeroed `B_WIN_MSG` tile data: the one-frame
+black box.
+
+The earlier attempts did not close this ordering hole:
+
+- H3.10 preloaded the window but did not wait for
+  `IsDma3ManagerBusyWithBgCopy()`;
+- H3.11 removed the preload and moved BG0 early, exposing the row even sooner;
+- H3.12 preloaded at init/reshow, but the rival-first path later calls
+  `LoadBattleTextboxAndBackground()` in `TcgOpponent_FinishOpeningTurn()`,
+  which queues a new BG0 tilemap copy after that preload and invalidates it.
+
+H3.13 adds `TcgIntro_PreparePromptWindow()` to the TCG branch of
+`BATTLE_INTRO_STATE_PRINT_PLAYER_SEND_OUT_TEXT`:
+
+1. state 0 queues `TcgMessage_PrepareWindow(B_WIN_MSG)` without moving BG0;
+2. state 1 waits while `IsDma3ManagerBusyWithBgCopy()` is true (120-frame
+   failsafe);
+3. state 2 calls `PrepareStringBattle()`.
+
+The print handler then scrolls to a window whose VRAM tile and tilemap copies
+have already landed. The early `gBattle_BG0_X/Y = 0` and the
+`FillAroundBattleWindows()`/`TcgMessage_PrepareWindow()` reset in
+`TcgOpponent_FinishOpeningTurn()` were removed; the intro state owns the
+prefill.
+
+### 20.3 The rival freeze after "The foe attached Energy."
+
+`STEP_ENERGY` starts `Task_TcgOpponentFieldAction()`:
+
+- case 0 attaches the Energy, calls `TcgEnergy_PlayAttachAnimation()` and
+  prints `The foe attached\nEnergy.`;
+- case 1 gives the line 60 frames and resets the message owner;
+- case 2 waits for `TcgTableAnimationActive(0)` and then sets
+  `sTcgOpponentActionFinished = TRUE`.
+
+The wait was checking the wrong owner. `TcgTableAnimationActive(0)` only read
+`gBattleSpritesDataPtr->healthBoxesData[0].animFromTableActive`. The Energy
+animation is launched through `TryHandleLaunchBattleTableAnimation()` with
+`activeBattler = 1`, so the owner bit is `healthBoxesData[1]`. The step could
+report idle while the rival's animation was still active or queued.
+
+Two more defects kept the handshake open:
+
+- `TcgAnim_Reset()` set `gAnimScriptActive = FALSE` but did not clear
+  `animFromTableActive`. If `Task_ClearBitWhenBattleTableAnimDone` was lost,
+  the bit stayed set forever and every later step waited on it.
+- The 900-frame watchdog was destroyed as soon as `TcgTurn_IsBusy()` became
+  false. `TcgOpponent_SubmitAction()` clears busy before the engine consumes
+  the action, so the watchdog did not cover the ChooseMove/attack handoff.
+  The opening return also did not clear `gBattleControllerExecFlags` or the
+  animation/controller owners before returning to `DoBattleIntro()`.
+
+H3.13 makes the handshake deterministic:
+
+- `TcgTableAnimationActive()` checks every battler's `animFromTableActive` bit;
+- `TcgAnim_Reset()` clears that bit for both battlers;
+- new `TcgAnim_IsBusy()` also covers a queued animation that has not launched;
+- the turn watchdog is armed for the whole turn and ignores `TcgTurn_IsBusy()`;
+- `sTcgOpponentActionSubmitted` prevents a second action for the same turn;
+- if no action was emitted when the watchdog expires, it destroys the step and
+  field/trainer tasks and emits a deterministic pass with
+  `BtlController_EmitTwoReturnValues(..., B_ACTION_NOTHING_FAINTED, ...)`;
+- if an action was already submitted, it releases the stale controller owner
+  instead of emitting a second action;
+- `TcgOpponent_JoinAndFinish()` clears `gBattleControllerExecFlags`, messages,
+  animations, `introAnimActive`, `ballAnimActive`, `animFromTableActive` and
+  `specialAnimActive`, restores both controllers and calls `TcgTurn_End()`
+  before the opening turn returns to `TCG_PHASE_INTRO`.
+
+`TcgTurn_End()` calls `TcgOpponent_EngineActionConsumed()`, which disarms the
+watchdog only when the turn has actually closed, not when the action is
+submitted.
+
+### 20.4 Failed-patch cleanup
+
+Removed or replaced:
+
+- H3.12 commit `993a63f4d0` was reverted; the manual
+  `TcgBattlerVisual_CommitObjTiles()` and its direct `DmaCopy32` are gone;
+- the early `gBattle_BG0_X/Y = 0` in the intro state;
+- the H3.10/H3.11 window preload/reset in
+  `TcgOpponent_FinishOpeningTurn()` (`FillAroundBattleWindows()` and
+  `TcgMessage_PrepareWindow()`);
+- the duplicate `sTcgOpponentBusyFrames` timeout in
+  `OpponentHandleChooseAction()`;
+- manual `oam.paletteNum` writes in `TcgOpponent_RefreshField()` and
+  `TcgPlayer_RefreshFieldGraphics()`;
+- the stale `TCG_VISUAL_SWITCH`/`TCG_VISUAL_PLACE` modes.
+
+Kept because they are clean architecture, not symptom patches:
+
+- the linear rival step machine (`STEP_DRAW` through `STEP_ATTACK_OR_END`);
+- Retreat as a single-swap `TCG_FIELD_ACTION_RETREAT` field action;
+- `BattleAnim_ClearMonBgTasks()` and the `Task_UpdateMonBg` teardown;
+- the unified `TcgMessage_Print()` palette → fill/place → print pipeline.
+
+### 20.5 H3.13 build (2026-12-04)
+
+- `-fsyntax-only` PASS for every touched file; `git diff --check` PASS.
+- `make firered -j12`: **EXIT 0** (MinGW64 rebuilt `scaninc`, `preproc` and
+  `gbafix`, so no UAC/elevation is required).
+- `pokefirered.gba` timestamp verified after the final link:
+  **2026-12-04 15:18:16**.
+- EWRAM 93.65% (245,504 B / 256 KiB), IWRAM 87.23% (28,584 B / 32 KiB),
+  ROM 75.27% (25,255,488 B / 32 MiB). Only the standard linker RWX-segment
+  warning remains.

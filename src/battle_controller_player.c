@@ -287,7 +287,17 @@ static bool32 TcgTableAnimationActive(enum BattlerId battler)
         return TRUE;
     if (gBattleSpritesDataPtr == NULL)
         return FALSE;
-    return gBattleSpritesDataPtr->healthBoxesData[battler].animFromTableActive;
+
+    if (battler < gBattlersCount
+     && gBattleSpritesDataPtr->healthBoxesData[battler].animFromTableActive)
+        return TRUE;
+
+    for (u8 b = 0; b < gBattlersCount; b++)
+    {
+        if (gBattleSpritesDataPtr->healthBoxesData[b].animFromTableActive)
+            return TRUE;
+    }
+    return FALSE;
 }
 
 static void TcgStartTableAnimationPair(enum BattlerId attacker, enum BattlerId target, u16 animationId)
@@ -984,7 +994,6 @@ static void TcgPlayer_RefreshFieldGraphics(void)
             gSprites[gBattlerSpriteIds[b]].invisible = FALSE;
             gSprites[gBattlerSpriteIds[b]].x2 = 0;
             gSprites[gBattlerSpriteIds[b]].y2 = 0;
-            gSprites[gBattlerSpriteIds[b]].oam.paletteNum = b;
         }
         if (gHealthboxSpriteIds[b] < MAX_SPRITES && gSprites[gHealthboxSpriteIds[b]].inUse)
             UpdateHealthboxAttribute(gHealthboxSpriteIds[b], GetBattlerMon(b), HEALTHBOX_ALL);

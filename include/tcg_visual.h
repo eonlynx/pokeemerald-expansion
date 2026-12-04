@@ -6,16 +6,24 @@
 
 enum TcgBattlerVisualMode
 {
-    TCG_VISUAL_SWITCH,
     TCG_VISUAL_EVOLVE,
     TCG_VISUAL_DEVOLVE,
-    TCG_VISUAL_PLACE,
 };
 
 // Single visual completion for every Active mutation. It reloads battler data,
 // tiles, hardware palette, OAM visibility, healthbox and bench UI, then queues a
 // safe cosmetic animation.
 void TcgBattlerVisual_Refresh(u8 side, u8 mode);
+
+// Commits a swapped Active through the same routine evolution uses
+// (HandleSpeciesGfxDataChange): decompress, OBJ tile copy, palette and
+// StartSpriteAnim(frame 0). It validates that gBattlerSpriteIds still belongs
+// to the battler and rebuilds the sprite instead of writing into a reused slot.
+void TcgBattlerVisual_SwitchChange(u8 side);
+
+// Cosmetic smoke/bounce for a completed switch. It never owns the species
+// commit; the switch is already correct if this is interrupted or reset.
+void TcgBattlerVisual_PlaySwitchTransition(u8 side);
 
 // Deferred palette/sprite settle. Call after a Trainer/Power animation or a
 // direct Active change so the new battler palette is reloaded once the old
@@ -30,6 +38,7 @@ void TcgEnergy_PlayGenerateAnimation(u8 side, u8 energyType);
 
 // One-at-a-time animation queue. It never launches an animation while another
 // script is active or while the battle animation call depth is non-zero.
+bool32 TcgAnim_IsBusy(void);
 bool32 TcgAnim_Request(enum BattlerId battler, u16 animId);
 bool32 TcgAnim_RequestPair(enum BattlerId attacker, enum BattlerId target, u16 animId);
 bool32 TcgAnim_RequestPairWithArg(enum BattlerId attacker, enum BattlerId target, u16 animId, u16 argument);

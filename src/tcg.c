@@ -1245,9 +1245,23 @@ void SwapSlotEnergies(u8 side, u8 slotA, u8 slotB)
 // the same path that evolution already uses successfully.
 void TcgField_CompleteSwitch(u8 side)
 {
-    // One canonical refresh after the party/Energy swap. The evolution-style
-    // in-place reload keeps the existing sprite and replaces its graphics.
-    TcgBattlerVisual_Refresh(side, TCG_VISUAL_SWITCH);
+    enum BattlerId battler = GetBattlerAtPosition(side == B_SIDE_PLAYER
+        ? B_POSITION_PLAYER_LEFT : B_POSITION_OPPONENT_LEFT);
+
+    // TCG invariant: the Active Pokémon always lives in party[0]. Enforce it
+    // before GetBattlerMon() is used to load the new sprite; a stale index
+    // would read the outgoing Pokémon and explain an unchanged sprite.
+    if (battler < gBattlersCount)
+    {
+        gBattlerPartyIndexes[battler] = 0;
+        gBattleStruct->monToSwitchIntoId[battler] = 0;
+    }
+
+    // Commit the species before any cosmetic animation so an interrupted
+    // transition can never leave the old Pokémon visible. The commit is the
+    // evolution routine, not a custom VRAM/palette write.
+    TcgBattlerVisual_SwitchChange(side);
+    TcgBattlerVisual_PlaySwitchTransition(side);
 }
 
 bool8 TcgForceSwitchSide(u8 side, u8 benchSlot)

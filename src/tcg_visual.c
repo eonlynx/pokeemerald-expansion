@@ -7,6 +7,7 @@
 #include "battle_interface.h"
 #include "main.h"
 #include "pokemon.h"
+#include "reshow_battle_screen.h"
 #include "sprite.h"
 #include "task.h"
 #include "constants/battle_anim.h"
@@ -40,9 +41,17 @@ static EWRAM_DATA u8 sTcgEnergySettleMask;
 static EWRAM_DATA u8 sTcgEnergySettleTaskId;
 static EWRAM_DATA u16 sTcgEnergySettleFrames;
 
+#define TCG_SWITCH_SMOKE_FRAMES 20
+#define TCG_SWITCH_SMOKE_MAX_FRAMES 180
+static EWRAM_DATA u8 sTcgSwitchSmokeMask;
+static EWRAM_DATA u8 sTcgSwitchSmokeTaskId;
+static EWRAM_DATA u16 sTcgSwitchSmokeFrames;
+
 static void Task_TcgAnimQueue(u8 taskId);
 static void Task_TcgVisualSettle(u8 taskId);
 static void Task_TcgEnergySettle(u8 taskId);
+static void Task_TcgSwitchSmoke(u8 taskId);
+static bool32 TcgBattlerSpriteIsValid(enum BattlerId battler);
 
 void TcgAnim_Reset(void)
 {
@@ -61,6 +70,14 @@ void TcgAnim_Reset(void)
      && gTasks[sTcgEnergySettleTaskId].func == Task_TcgEnergySettle)
         DestroyTask(sTcgEnergySettleTaskId);
 
+    if (sTcgSwitchSmokeTaskId < NUM_TASKS
+     && gTasks[sTcgSwitchSmokeTaskId].isActive
+     && gTasks[sTcgSwitchSmokeTaskId].func == Task_TcgSwitchSmoke)
+        DestroyTask(sTcgSwitchSmokeTaskId);
+
+    sTcgSwitchSmokeTaskId = TASK_NONE;
+    sTcgSwitchSmokeMask = 0;
+    sTcgSwitchSmokeFrames = 0;
     sTcgAnimTaskId = TASK_NONE;
     sTcgAnimHead = 0;
     sTcgAnimTail = 0;
@@ -79,6 +96,26 @@ void TcgAnim_Reset(void)
     // end trips the Task_UpdateMonBg assert and leaves the old sprite hidden.
     BattleAnim_ClearMonBgTasks();
     gAnimScriptActive = FALSE;
+
+    // Task_ClearBitWhenBattleTableAnimDone normally clears this bit. If that
+    // task was lost or never created, leaving it set makes every later step
+    // wait forever in TcgTableAnimationActive().
+    if (gBattleSpritesDataPtr != NULL)
+    {
+        for (u8 b = 0; b < gBattlersCount; b++)
+            gBattleSpritesDataPtr->healthBoxesData[b].animFromTableActive = FALSE;
+    }
+}
+
+bool32 TcgAnim_IsBusy(void)
+{
+    if (sTcgAnimCount != 0)
+        return TRUE;
+    if (sTcgAnimTaskId < NUM_TASKS
+     && gTasks[sTcgAnimTaskId].isActive
+     && gTasks[sTcgAnimTaskId].func == Task_TcgAnimQueue)
+        return TRUE;
+    return FALSE;
 }
 
 bool32 TcgAnim_Request(enum BattlerId battler, u16 animId)
@@ -196,13 +233,12 @@ static void TcgSettleBattlerVisual(u8 side)
      && spriteId == gBattleStruct->trainerSlideSpriteIds[battler])
         return; // Never overwrite the rival/player Trainer portrait.
 
-    if (spriteId < MAX_SPRITES && gSprites[spriteId].inUse)
+    if (TcgBattlerSpriteIsValid(battler))
     {
         // Reload the palette only after the previous animation has fully
-        // released its tags. This is the settle pass that prevents Gust of
-        // Wind/switch from pointing the new sprite at a freed palette.
+        // released its tags. The sprite already carries paletteNum == battler
+        // from its creation; never rewrite palette banks or another sprite.
         BattleLoadMonSpriteGfx(mon, battler);
-        gSprites[spriteId].oam.paletteNum = battler;
         gSprites[spriteId].invisible = FALSE;
         gSprites[spriteId].x2 = 0;
         gSprites[spriteId].y2 = 0;
@@ -443,6 +479,200 @@ bool32 TcgAnim_ChangesBackground(u16 animId)
     }
 }
 
+static bool32 TcgBattlerSpriteIsValid(enum BattlerId battler)
+{
+    u8 spriteId;
+    enum BattlerPosition position;
+
+    if (gMonSpritesGfxPtr == NULL)
+        return FALSE;
+
+    spriteId = gBattlerSpriteIds[battler];
+    if (spriteId >= MAX_SPRITES || !gSprites[spriteId].inUse)
+        return FALSE;
+
+    // A stale gBattlerSpriteIds slot can be reused by a trainer, an animation
+    // or a healthbox. Copying a 64x64 mon picture into that sprite would
+    // overwrite neighbouring OBJ tiles (the black fire/trainer corruption).
+    if (gSprites[spriteId].data[0] != battler)
+        return FALSE;
+
+    position = GetBattlerPosition(battler);
+    if (gSprites[spriteId].images != gMonSpritesGfxPtr->frameImages[position])
+        return FALSE;
+
+    if (gSprites[spriteId].oam.paletteNum != battler)
+        return FALSE;
+
+    return TRUE;
+}
+
+void TcgBattlerVisual_SwitchChange(u8 side)
+{
+    enum BattlerId battler;
+    struct Pokemon *mon;
+    u8 spriteId;
+
+    if (side >= NUM_BATTLE_SIDES)
+        return;
+
+    battler = GetBattlerAtPosition(side == B_SIDE_PLAYER
+        ? B_POSITION_PLAYER_LEFT : B_POSITION_OPPONENT_LEFT);
+    if (battler >= gBattlersCount)
+        return;
+
+    // TCG invariant shared by every caller: the Active is party[0]. This also
+    // protects the direct TcgField_PlayBasic() path.
+    gBattlerPartyIndexes[battler] = 0;
+    SyncBattlerStructFromPartyMon(battler);
+    mon = GetBattlerMon(battler);
+
+    // The hand/party menu frees the battle sprite buffers. The reshow path
+    // rebuilds the sprite from the swapped party, so there is nothing to
+    // commit while the battle screen is not running.
+    if (gMain.callback2 != BattleMainCB2 || gMonSpritesGfxPtr == NULL)
+        return;
+
+    if (TcgBattlerSpriteIsValid(battler))
+    {
+        // Use the exact evolution path: decompress the new species into the
+        // EWRAM frame buffer, copy frame 0 to the existing OAM tiles, load the
+        // OBJ palette and restart the sprite animation at frame 0. This is the
+        // operation that already works for B_ANIM_FORM_CHANGE. It never writes
+        // paletteNum or another sprite's palette bank.
+        BattleLoadMonSpriteGfx(mon, battler);
+        HandleSpeciesGfxDataChange(battler, battler, SPECIES_GFX_CHANGE_FORM_CHANGE_INSTANT);
+
+        // A switch is not a Transform. Do not leave transform state behind.
+        if (gBattleSpritesDataPtr != NULL)
+            gBattleSpritesDataPtr->battlerData[battler].transformSpecies = SPECIES_NONE;
+
+        spriteId = gBattlerSpriteIds[battler];
+        if (spriteId < MAX_SPRITES && gSprites[spriteId].inUse)
+        {
+            gSprites[spriteId].data[2] = GetMonData(mon, MON_DATA_SPECIES);
+            gSprites[spriteId].invisible = FALSE;
+            gSprites[spriteId].x2 = 0;
+            gSprites[spriteId].y2 = 0;
+        }
+    }
+    else
+    {
+        // Never DMA into a stale/reused sprite. If the slot still holds the
+        // battler's own 64x64 image (only the palette binding is wrong), free
+        // that sprite; otherwise leave the trainer/animation sprite untouched.
+        spriteId = gBattlerSpriteIds[battler];
+        if (spriteId < MAX_SPRITES
+         && gSprites[spriteId].inUse
+         && gSprites[spriteId].data[0] == battler
+         && gSprites[spriteId].images == gMonSpritesGfxPtr->frameImages[GetBattlerPosition(battler)])
+        {
+            FreeSpriteOamMatrix(&gSprites[spriteId]);
+            DestroySprite(&gSprites[spriteId]);
+        }
+
+        gBattlerSpriteIds[battler] = MAX_SPRITES;
+        CreateBattlerSprite(battler);
+        spriteId = gBattlerSpriteIds[battler];
+        if (spriteId < MAX_SPRITES && gSprites[spriteId].inUse)
+            gSprites[spriteId].invisible = FALSE;
+    }
+
+    if (gHealthboxSpriteIds[battler] < MAX_SPRITES
+     && gSprites[gHealthboxSpriteIds[battler]].inUse)
+    {
+        UpdateNickInHealthbox(gHealthboxSpriteIds[battler], mon);
+        UpdateHealthboxAttribute(gHealthboxSpriteIds[battler], mon, HEALTHBOX_ALL);
+    }
+    UpdateTcgBenchHealthboxes();
+}
+
+void TcgBattlerVisual_PlaySwitchTransition(u8 side)
+{
+    u8 taskId;
+
+    if (side >= NUM_BATTLE_SIDES)
+        return;
+    if (gMain.callback2 != BattleMainCB2 || gMonSpritesGfxPtr == NULL)
+        return;
+
+    sTcgSwitchSmokeMask |= 1u << side;
+    if (sTcgSwitchSmokeTaskId < NUM_TASKS
+     && gTasks[sTcgSwitchSmokeTaskId].isActive
+     && gTasks[sTcgSwitchSmokeTaskId].func == Task_TcgSwitchSmoke)
+        return;
+
+    sTcgSwitchSmokeFrames = 0;
+    taskId = CreateTask(Task_TcgSwitchSmoke, 1);
+    if (taskId >= NUM_TASKS
+     || !gTasks[taskId].isActive
+     || gTasks[taskId].func != Task_TcgSwitchSmoke)
+    {
+        sTcgSwitchSmokeTaskId = TASK_NONE;
+        sTcgSwitchSmokeMask = 0;
+        sTcgSwitchSmokeFrames = 0;
+        return;
+    }
+
+    sTcgSwitchSmokeTaskId = taskId;
+}
+
+static void Task_TcgSwitchSmoke(u8 taskId)
+{
+    u8 side;
+
+    if (gMain.callback2 != BattleMainCB2 || gMonSpritesGfxPtr == NULL)
+    {
+        sTcgSwitchSmokeTaskId = TASK_NONE;
+        sTcgSwitchSmokeMask = 0;
+        sTcgSwitchSmokeFrames = 0;
+        DestroyTask(taskId);
+        return;
+    }
+
+    if (sTcgSwitchSmokeFrames == 0)
+    {
+        for (side = 0; side < NUM_BATTLE_SIDES; side++)
+        {
+            enum BattlerId battler;
+
+            if (!(sTcgSwitchSmokeMask & (1u << side)))
+                continue;
+
+            battler = GetBattlerAtPosition(side == B_SIDE_PLAYER
+                ? B_POSITION_PLAYER_LEFT : B_POSITION_OPPONENT_LEFT);
+            if (battler < gBattlersCount)
+                TcgAnim_RequestPair(battler, battler, B_ANIM_SMOKEBALL_ESCAPE);
+        }
+        sTcgSwitchSmokeFrames = 1;
+        return;
+    }
+
+    sTcgSwitchSmokeFrames++;
+    if (sTcgSwitchSmokeFrames < TCG_SWITCH_SMOKE_FRAMES)
+        return;
+    if (!IsBattleAnimScriptIdle() && sTcgSwitchSmokeFrames < TCG_SWITCH_SMOKE_MAX_FRAMES)
+        return;
+
+    for (side = 0; side < NUM_BATTLE_SIDES; side++)
+    {
+        enum BattlerId battler;
+
+        if (!(sTcgSwitchSmokeMask & (1u << side)))
+            continue;
+
+        battler = GetBattlerAtPosition(side == B_SIDE_PLAYER
+            ? B_POSITION_PLAYER_LEFT : B_POSITION_OPPONENT_LEFT);
+        if (battler < gBattlersCount)
+            DoBounceEffect(battler, BOUNCE_MON, 7, 1);
+    }
+
+    sTcgSwitchSmokeTaskId = TASK_NONE;
+    sTcgSwitchSmokeMask = 0;
+    sTcgSwitchSmokeFrames = 0;
+    DestroyTask(taskId);
+}
+
 void TcgBattlerVisual_Refresh(u8 side, u8 mode)
 {
     enum BattlerId battler;
@@ -470,9 +700,9 @@ void TcgBattlerVisual_Refresh(u8 side, u8 mode)
         return;
     }
 
-    // Reuse the existing battler sprite and reload its graphics in place. This
-    // is the same path that evolution already uses successfully; recreating
-    // the sprite was the source of the stale-sprite switch behavior.
+    // Refresh the staged graphics/palette and visibility. A switch uses
+    // TcgBattlerVisual_SwitchChange() instead, which also commits the OAM tiles
+    // through the evolution routine; evolution commits them via its animation.
     spriteId = gBattlerSpriteIds[battler];
     if (spriteId < MAX_SPRITES && gSprites[spriteId].inUse)
     {
@@ -480,7 +710,6 @@ void TcgBattlerVisual_Refresh(u8 side, u8 mode)
         gSprites[spriteId].invisible = FALSE;
         gSprites[spriteId].x2 = 0;
         gSprites[spriteId].y2 = 0;
-        gSprites[spriteId].oam.paletteNum = battler;
     }
 
     if (gHealthboxSpriteIds[battler] < MAX_SPRITES
