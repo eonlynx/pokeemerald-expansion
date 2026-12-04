@@ -77,6 +77,7 @@ static EWRAM_DATA u8 sTcgOpponentTurnWatchdogTaskId;
 static EWRAM_DATA bool8 sTcgOpponentActionFinished;
 static EWRAM_DATA bool8 sTcgOpponentForcePass;
 static EWRAM_DATA bool8 sTcgOpponentStopTurn;
+static EWRAM_DATA bool8 sTcgOpponentEngineActionPending;
 static void Task_TcgOpponentTurnWatchdog(u8 taskId);
 
 // See battle_controller_player.c: TCG cosmetic animations must not complete a
@@ -502,6 +503,27 @@ static void OpponentHandleTrainerSlideBack(enum BattlerId battler)
     BtlController_HandleTrainerSlideBack(battler, 35, FALSE);
 }
 
+void TcgOpponent_EngineActionConsumed(void)
+{
+    sTcgOpponentEngineActionPending = FALSE;
+}
+
+static void TcgOpponent_JoinAndFinish(enum BattlerId battler)
+{
+    // Join every owner before returning to the intro. No controller command,
+    // message printer or animation task may survive this boundary.
+    sTcgOpponentEngineActionPending = FALSE;
+    sTcgOpponentActionFinished = FALSE;
+    sTcgOpponentStopTurn = FALSE;
+    TcgMessage_Reset();
+    TcgAnim_Reset();
+    gBattleControllerExecFlags = 0;
+    if (battler < gBattlersCount)
+        gBattlerControllerFuncs[battler] = OpponentBufferRunCommand;
+    TcgPlayer_ResumeController(GetBattlerAtPosition(B_POSITION_PLAYER_LEFT));
+    TcgTurn_End();
+}
+
 static void TcgOpponent_FinishOpeningTurn(enum BattlerId battler)
 {
     if (!gTcgBattleState.opponentOpeningTurnActive)
@@ -509,8 +531,7 @@ static void TcgOpponent_FinishOpeningTurn(enum BattlerId battler)
 
     gTcgBattleState.opponentOpeningTurnActive = FALSE;
     gTcgBattleState.opponentOpeningTurnDone = TRUE;
-    gBattlerControllerFuncs[battler] = OpponentBufferRunCommand;
-    TcgTurn_End();
+    TcgOpponent_JoinAndFinish(battler);
 
     if (!gTcgBattleState.activeMonPlaced)
     {
@@ -1867,6 +1888,11 @@ static void TcgOpponent_SubmitAction(enum BattlerId battler)
         return;
     }
 
+    // Keep the watchdog alive after the submit until the engine consumes the
+    // action (ChooseMove) or closes the turn.
+    sTcgOpponentEngineActionPending = TRUE;
+    TcgTurn_SetBusy(FALSE);
+
     if (gBattleOutcome != 0 || sTcgOpponentForcePass)
     {
         sTcgOpponentForcePass = FALSE;
@@ -1880,7 +1906,6 @@ static void TcgOpponent_SubmitAction(enum BattlerId battler)
         return;
     }
 
-    TcgTurn_SetBusy(FALSE);
     BtlController_EmitTwoReturnValues(battler, B_COMM_TO_ENGINE, B_ACTION_USE_MOVE, 0);
     BtlController_Complete(battler);
 }
@@ -2179,7 +2204,8 @@ static void Task_TcgOpponentTurnWatchdog(u8 taskId)
     s16 *data = gTasks[taskId].data;
     enum BattlerId battler = data[0];
 
-    if (gBattleOutcome != 0 || !TcgTurn_IsBusy())
+    if (gBattleOutcome != 0
+     || (!TcgTurn_IsBusy() && !sTcgOpponentEngineActionPending))
     {
         sTcgOpponentTurnWatchdogTaskId = TASK_NONE;
         DestroyTask(taskId);
@@ -2194,6 +2220,7 @@ static void Task_TcgOpponentTurnWatchdog(u8 taskId)
     // window so a frozen line cannot remain over the next turn.
     sTcgOpponentStopTurn = TRUE;
     sTcgOpponentActionFinished = FALSE;
+    sTcgOpponentEngineActionPending = FALSE;
     TcgMessage_Reset();
     TcgUi_ClearWindowWithBattleFill(B_WIN_MSG);
     TcgAnim_Reset();
@@ -2218,6 +2245,7 @@ static void OpponentHandleChooseAction(enum BattlerId battler)
 {
     u8 task;
 
+    sTcgOpponentEngineActionPending = FALSE;
     if (!TcgTurn_IsActiveSide(B_SIDE_OPPONENT))
     {
         OpponentSkipTcgTurn(battler);

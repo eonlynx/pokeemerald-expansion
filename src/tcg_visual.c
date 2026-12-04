@@ -40,9 +40,17 @@ static EWRAM_DATA u8 sTcgEnergySettleMask;
 static EWRAM_DATA u8 sTcgEnergySettleTaskId;
 static EWRAM_DATA u16 sTcgEnergySettleFrames;
 
+#define TCG_SWITCH_COVER_FRAMES 20
+#define TCG_SWITCH_MAX_FRAMES   180
+static EWRAM_DATA u8 sTcgSwitchPendingMask;
+static EWRAM_DATA u8 sTcgSwitchTaskId;
+static EWRAM_DATA u16 sTcgSwitchFrames;
+
 static void Task_TcgAnimQueue(u8 taskId);
 static void Task_TcgVisualSettle(u8 taskId);
 static void Task_TcgEnergySettle(u8 taskId);
+static void Task_TcgSwitchTransition(u8 taskId);
+static void TcgBattlerVisual_CommitObjTiles(enum BattlerId battler, struct Pokemon *mon);
 
 void TcgAnim_Reset(void)
 {
@@ -51,6 +59,20 @@ void TcgAnim_Reset(void)
      && gTasks[sTcgAnimTaskId].func == Task_TcgAnimQueue)
         DestroyTask(sTcgAnimTaskId);
 
+    if (sTcgSwitchTaskId < NUM_TASKS
+     && gTasks[sTcgSwitchTaskId].isActive
+     && gTasks[sTcgSwitchTaskId].func == Task_TcgSwitchTransition)
+        DestroyTask(sTcgSwitchTaskId);
+
+    for (u8 side = 0; side < NUM_BATTLE_SIDES; side++)
+    {
+        if (sTcgSwitchPendingMask & (1u << side))
+            TcgBattlerVisual_Refresh(side, TCG_VISUAL_SWITCH);
+    }
+
+    sTcgSwitchTaskId = TASK_NONE;
+    sTcgSwitchPendingMask = 0;
+    sTcgSwitchFrames = 0;
     if (sTcgVisualSettleTaskId < NUM_TASKS
      && gTasks[sTcgVisualSettleTaskId].isActive
      && gTasks[sTcgVisualSettleTaskId].func == Task_TcgVisualSettle)
@@ -170,6 +192,31 @@ static void Task_TcgAnimQueue(u8 taskId)
 
     TryHandleLaunchBattleTableAnimation(request.target, request.attacker,
                                         request.target, request.animId, request.argument);
+}
+
+static void TcgBattlerVisual_CommitObjTiles(enum BattlerId battler, struct Pokemon *mon)
+{
+    u8 spriteId = gBattlerSpriteIds[battler];
+    enum BattlerPosition position = GetBattlerPosition(battler);
+    enum Species species = GetMonData(mon, MON_DATA_SPECIES);
+
+    if (spriteId >= MAX_SPRITES || !gSprites[spriteId].inUse)
+        return;
+
+    // BattleLoadMonSpriteGfx() only decompresses into EWRAM and updates the
+    // palette. An existing OAM sprite keeps its old VRAM tiles unless they are
+    // copied explicitly, as HandleSpeciesGfxDataChange() does for evolution.
+    DmaCopy32(3, gMonSpritesGfxPtr->spritesGfx[position],
+              (void *)(OBJ_VRAM0 + gSprites[spriteId].oam.tileNum * 32),
+              MON_PIC_SIZE);
+
+    gSprites[spriteId].data[0] = battler;
+    gSprites[spriteId].data[2] = species;
+    gSprites[spriteId].invisible = FALSE;
+    gSprites[spriteId].x2 = 0;
+    gSprites[spriteId].y2 = 0;
+    gSprites[spriteId].oam.paletteNum = battler;
+    SetBattlerShadowSpriteCallback(battler, species);
 }
 
 static void TcgSettleBattlerVisual(u8 side)
@@ -418,6 +465,103 @@ void TcgEnergy_PlayGenerateAnimation(u8 side, u8 energyType)
     TcgEnergy_StartThemedAnimation(side, B_ANIM_TOTEM_FLARE, 0);
 }
 
+void TcgBattlerVisual_SwitchTransition(u8 side)
+{
+    u8 taskId;
+
+    if (side >= NUM_BATTLE_SIDES)
+        return;
+
+    sTcgSwitchPendingMask |= 1u << side;
+    if (sTcgSwitchTaskId < NUM_TASKS
+     && gTasks[sTcgSwitchTaskId].isActive
+     && gTasks[sTcgSwitchTaskId].func == Task_TcgSwitchTransition)
+        return;
+
+    sTcgSwitchFrames = 0;
+    taskId = CreateTask(Task_TcgSwitchTransition, 1);
+    if (taskId >= NUM_TASKS
+     || !gTasks[taskId].isActive
+     || gTasks[taskId].func != Task_TcgSwitchTransition)
+    {
+        for (side = 0; side < NUM_BATTLE_SIDES; side++)
+        {
+            if (sTcgSwitchPendingMask & (1u << side))
+                TcgBattlerVisual_Refresh(side, TCG_VISUAL_SWITCH);
+        }
+        sTcgSwitchPendingMask = 0;
+        sTcgSwitchFrames = 0;
+        sTcgSwitchTaskId = TASK_NONE;
+        return;
+    }
+
+    sTcgSwitchTaskId = taskId;
+}
+
+static void Task_TcgSwitchTransition(u8 taskId)
+{
+    u8 side;
+
+    if (gMain.callback2 != BattleMainCB2 || gMonSpritesGfxPtr == NULL)
+    {
+        for (side = 0; side < NUM_BATTLE_SIDES; side++)
+        {
+            if (sTcgSwitchPendingMask & (1u << side))
+                TcgBattlerVisual_Refresh(side, TCG_VISUAL_SWITCH);
+        }
+        sTcgSwitchPendingMask = 0;
+        sTcgSwitchFrames = 0;
+        sTcgSwitchTaskId = TASK_NONE;
+        DestroyTask(taskId);
+        return;
+    }
+
+    if (sTcgSwitchFrames == 0)
+    {
+        for (side = 0; side < NUM_BATTLE_SIDES; side++)
+        {
+            enum BattlerId battler;
+
+            if (!(sTcgSwitchPendingMask & (1u << side)))
+                continue;
+
+            battler = GetBattlerAtPosition(side == B_SIDE_PLAYER
+                ? B_POSITION_PLAYER_LEFT : B_POSITION_OPPONENT_LEFT);
+            if (battler < gBattlersCount)
+                TcgAnim_RequestPair(battler, battler, B_ANIM_SMOKEBALL_ESCAPE);
+        }
+        sTcgSwitchFrames = 1;
+        return;
+    }
+
+    sTcgSwitchFrames++;
+    if (sTcgSwitchFrames < TCG_SWITCH_COVER_FRAMES)
+        return;
+    if (!IsBattleAnimScriptIdle() && sTcgSwitchFrames < TCG_SWITCH_MAX_FRAMES)
+        return;
+
+    for (side = 0; side < NUM_BATTLE_SIDES; side++)
+    {
+        enum BattlerId battler;
+
+        if (!(sTcgSwitchPendingMask & (1u << side)))
+            continue;
+
+        battler = GetBattlerAtPosition(side == B_SIDE_PLAYER
+            ? B_POSITION_PLAYER_LEFT : B_POSITION_OPPONENT_LEFT);
+        if (battler >= gBattlersCount)
+            continue;
+
+        TcgBattlerVisual_Refresh(side, TCG_VISUAL_SWITCH);
+        DoBounceEffect(battler, BOUNCE_MON, 7, 1);
+    }
+
+    sTcgSwitchPendingMask = 0;
+    sTcgSwitchFrames = 0;
+    sTcgSwitchTaskId = TASK_NONE;
+    DestroyTask(taskId);
+}
+
 bool32 TcgAnim_ChangesBackground(u16 animId)
 {
     switch (animId)
@@ -477,6 +621,7 @@ void TcgBattlerVisual_Refresh(u8 side, u8 mode)
     if (spriteId < MAX_SPRITES && gSprites[spriteId].inUse)
     {
         BattleLoadMonSpriteGfx(mon, battler);
+        TcgBattlerVisual_CommitObjTiles(battler, mon);
         gSprites[spriteId].invisible = FALSE;
         gSprites[spriteId].x2 = 0;
         gSprites[spriteId].y2 = 0;

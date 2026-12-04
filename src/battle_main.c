@@ -589,6 +589,8 @@ static void CB2_InitBattleInternal(void)
 
     InitBattleBgsVideo();
     LoadBattleTextboxAndBackground();
+    if (gBattleTypeFlags & BATTLE_TYPE_TCG)
+        TcgMessage_PrepareWindow(B_WIN_MSG);
     ResetSpriteData();
     ResetTasks();
     if (B_FAST_INTRO_NO_SLIDE == FALSE && !gTestRunnerHeadless)
@@ -3434,17 +3436,12 @@ static void DoBattleIntro(void)
 
         if (!(gBattleTypeFlags & BATTLE_TYPE_SAFARI) && !gTcgBattleState.activeMonPlaced)
         {
-            // Use the same textbox opening flow as the vanilla intro text.
-            // The shared print handler sets BG0 to the message row and lets
-            // TcgMessage_Print prepare the window on the frame it prints.
-            if (gBattleTypeFlags & BATTLE_TYPE_TCG)
-            {
-                if (gPaletteFade.active || gAnimScriptActive)
-                    break;
-
-                gBattle_BG0_X = 0;
-                gBattle_BG0_Y = 0;
-            }
+            // Exactly like the vanilla intro text: do not move BG0 here.
+            // BtlController_HandlePrintString() sets the message row and fills
+            // and places B_WIN_MSG on the frame it actually prints.
+            if ((gBattleTypeFlags & BATTLE_TYPE_TCG)
+             && (gPaletteFade.active || gAnimScriptActive))
+                break;
 
             battler = GetBattlerAtPosition(B_POSITION_PLAYER_LEFT);
             PrepareStringBattle(STRINGID_TCG_CHOOSE_INITIAL, battler);

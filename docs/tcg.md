@@ -537,15 +537,18 @@ documented in `docs/tcg_overhaul.md` section 15.11 (G2.7).
 
 ## 8. Build and Verification
 
-- Final G2/F6/H3.11 build: `make firered -j12` from an elevated prompt (the
-  MSYS2 `preproc`/`scaninc` tools need global namespace privilege in this
-  environment). Result: `EXIT 0`, `pokefirered.gba` = 33,554,432 bytes;
-  EWRAM 93.65% (245,496 B / 256 KiB), IWRAM 87.23% (28,584 B / 32 KiB),
-  ROM 75.26% (25,253,728 B / 32 MiB). Only the standard linker RWX-segment
-  warning remains.
+- Final G2/F6/H3.12 build: `make firered -j12` with **EXIT 0** and no
+  elevation. The in-tree MSYS2 `scaninc`, `preproc` and `gbafix` binaries were
+  rebuilt from source with the MinGW64 toolchain as self-contained static
+  executables, removing the old `NtCreateDirectoryObject` permission failure.
+  `pokefirered.gba` = 33,554,432 bytes; EWRAM 93.65% (245,504 B / 256 KiB),
+  IWRAM 87.23% (28,584 B / 32 KiB), ROM 75.26% (25,254,688 B / 32 MiB). Only
+  the standard linker RWX-segment warning remains.
 - TCG message/rendering API: `TcgMessage_Print()` is the single palette → fill →
-  place → print path. The intro uses the vanilla `PrepareStringBattle()` flow
-  with `gBattle_BG0_X/Y = 0`; side windows stay on their own off-screen BG0 row.
+  place → print path. The intro uses the vanilla `PrepareStringBattle()` flow;
+  only `BtlController_HandlePrintString()` sets `gBattle_BG0_X/Y = 0` when it
+  fills and places `B_WIN_MSG`. Side windows stay on their own off-screen BG0
+  row.
 - Data validators for the same build: `audit_tcg_data.py` **PASS** (463 cards,
   394 moves, 624 Trainers/decks, map bijection true) and
   `validate_all_decks.py` **PASS** (871 decks, 0 errors).
@@ -663,8 +666,8 @@ documented in `docs/tcg_overhaul.md` section 15.11 (G2.7).
     side; apply an Item/Power/Energy to the Bench and confirm only the bench slot
     reacts.
 21. **H2 rival energy:** let the rival attach Energy; confirm the attachment
-    message appears, the turn continues and input returns. The H2 build must be
-    the elevated one (check the ROM timestamp).
+    message appears, the turn continues and input returns. Test the ROM built
+    after the latest source change (check the ROM timestamp).
 22. **H2 static prompts:** while the field selector is open, move the cursor
     across Active/Bench and confirm `Where should {Card} go?` stays visible;
     cancel with B and confirm the main menu shows `What will {PLAYER} do?`.
@@ -707,6 +710,12 @@ documented in `docs/tcg_overhaul.md` section 15.11 (G2.7).
     cancel without cost, and `A` must perform one swap, keep each Pokémon's
     own Energy, cure the switching Pokémon's Special Conditions, and return to
     the main menu without ending the turn.
+33. **H3.12 switch rendering:** use Retreat, Switch, Gust of Wind, Step In,
+    Vine Pull, Cowardice and Scoop Up of the Active on both sides. The new
+    Pokémon's tiles and palette must replace the old ones, the smoke transition
+    must play, and no old sprite may remain. The intro Basic prompt must appear
+    without an empty black row, and the rival must continue after Attach Energy
+    through the linear steps to an attack or pass.
 13. Bench Powers: select a Benched card with `Helping Hand` and use
     `PLAY → Bench → POWER`; verify the Active status is cured and the Bench
     Power is consumed once per turn. Repeat with `Step In`.

@@ -3851,3 +3851,244 @@ a retreat or an attack.
 - The monbg teardown fix from H3.10 remains in place; the three primary
   symptoms are addressed by the intro row fix, the single-swap Retreat field
   action and the linear AI driver above. mGBA remains the final runtime gate.
+
+---
+
+## 20. H3.12 audit after `0961acc63a` (2026-12-04): the real remaining paths
+
+mGBA confirmed that H3.11 still fails all three primary symptoms. The
+post-mortem is important:
+
+- the linear step machine itself reaches `STEP_ATTACK_OR_END`;
+- Retreat and Switch already use one party/Energy swap;
+- the intro no longer has the H3.10 preload;
+- and yet the old sprite, black intro row and post-Energy freeze remain.
+
+This section records the code paths that actually execute. No code was changed
+and no ROM was built for this audit.
+
+### 20.1 Sprite: `BattleLoadMonSpriteGfx()` never uploads the new tiles to the OAM sprite
+
+This is demonstrated directly by comparing the working evolution path with the
+broken switch path.
+
+`BattleLoadMonSpriteGfx()` in `src/battle_gfx_sfx_util.c` does only this:
+
+1. decompresses the new Pokémon picture into
+   `gMonSpritesGfxPtr->spritesGfx[position]` (EWRAM);
+2. loads the new palette at `OBJ_PLTT_ID(battler)` and the bench palette.
+
+It does **not** write the decompressed tiles to the existing OAM sprite's VRAM
+tile slot. An OAM sprite that already exists keeps the tile numbers and the
+tiles that were uploaded when `CreateSprite()` ran.
+
+The working evolution path proves the missing operation. `B_ANIM_FORM_CHANGE`
+runs `AnimTask_TransformMon()`, which calls `HandleSpeciesGfxDataChange()`.
+That function performs the missing copy explicitly
+(`src/battle_gfx_sfx_util.c`, around line 962):
+
+`DmaCopy32(3, gMonSpritesGfxPtr->spritesGfx[position],
+           OBJ_VRAM0 + gSprites[gBattlerSpriteIds[battlerAtk]].oam.tileNum * 32,
+           MON_PIC_SIZE);`
+
+`TcgBattlerVisual_Refresh()` calls `BattleLoadMonSpriteGfx()` and updates the
+palette, but it never performs that OBJ VRAM copy. That is exactly the observed
+result: **new palette, old tiles**. It affects player and rival equally.
+
+The old visible transition was also removed in Phase 1: switch/place no longer
+queues a table animation, so there is no smoke/bounce or any other visual
+transition. The evolution path still requests `B_ANIM_FORM_CHANGE`, which is
+why evolution appears to work while switch/retreat does not.
+
+**Clean fix:** add one TCG helper that commits the decompressed tiles to the
+existing OAM sprite:
+
+- source: `gMonSpritesGfxPtr->spritesGfx[GetBattlerPosition(battler)]`;
+- destination: `OBJ_VRAM0 + gSprites[spriteId].oam.tileNum * 32`;
+- length: `MON_PIC_SIZE`;
+- update `data[2]`, shadow, visibility and palette after the copy;
+- restore a real transition animation (the old smoke cover or a safe
+  equivalent) **after** the data swap and tile commit, for player and rival,
+  including Switch, Retreat, Gust of Wind, Step In, Vine Pull, Cowardice and
+  Scoop Up of the Active.
+
+The transition must not be the primary fix for the tiles; the OBJ copy is. The
+animation is only presentation.
+
+### 20.2 Intro: the early `gBattle_BG0_Y = 0` exposes an unfilled B_WIN_MSG row
+
+The intro comparison is exact:
+
+- `InitWindowsUnchecked()` (`src/window.c`) allocates every window's
+  `tileData` with `AllocZeroedUnchecked()` and does not fill or place it.
+- `BattleInitBgsAndWindows()` calls `InitWindows()` and then
+  `LoadBattleTextboxAndBackground()`.
+- Vanilla `BATTLE_INTRO_STATE_INTRO_TEXT` only calls `PrepareStringBattle()`.
+  It does not move BG0. `BtlController_HandlePrintString()` sets
+  `gBattle_BG0_X = 0` / `gBattle_BG0_Y = 0` on the frame it is about to fill
+  and place the message window.
+- The TCG `BATTLE_INTRO_STATE_PRINT_PLAYER_SEND_OUT_TEXT` still sets
+  `gBattle_BG0_X/Y = 0` **before** `PrepareStringBattle()`. That exposes the
+  message row one or more frames before the controller's print command runs.
+  The `B_WIN_MSG` window is not filled/placed by that state; the row can still
+  contain the zeroed window tile data or the result of the previous screen
+  teardown.
+- `TcgMessage_PrepareWindow()` / `TcgMessage_Print()` only run later, inside
+  the controller print. They cannot prevent a row that was exposed earlier.
+
+This explains why removing the H3.10 preload and adding another `BG0_Y = 0`
+did not help: it moved the exposure even earlier. The black rectangle is not a
+palette problem in this path; it is the unfilled `B_WIN_MSG` window/row being
+shown before the print frame.
+
+**Clean fix:** do not touch BG0 scroll in the intro state at all. Let
+`BtlController_HandlePrintString()` set the row and call `TcgMessage_Print()`
+in the same frame. Additionally, fill and place `B_WIN_MSG` once after
+`InitWindows()` + `LoadBattleTextboxAndBackground()` and after every battle
+screen reshow, so no empty window tile data can ever be exposed. A one-frame
+trace of `gBattle_BG0_Y`, `gWindows[B_WIN_MSG].tileData`, the BG0 tilemap entry
+at (2,15) and the palette-0 index 15 should confirm the exact frame; the code
+path above already shows why it can be black.
+
+### 20.3 Rival freeze: the step machine ends correctly, but there is no engine-ack state
+
+The H3.11 step machine is not the hang. It reaches `TcgOpponent_SubmitAction()`
+from `STEP_ATTACK_OR_END`. The remaining defect is that the code has no state
+meaning “the engine has accepted the submitted action”.
+
+For the attack path, `TcgOpponent_SubmitAction()` does:
+
+- `TcgTurn_SetBusy(FALSE)`;
+- `BtlController_EmitTwoReturnValues(..., B_ACTION_USE_MOVE, 0)`;
+- `BtlController_Complete(battler)`.
+
+At that moment the 900-frame `Task_TcgOpponentTurnWatchdog()` sees
+`!TcgTurn_IsBusy()` and destroys itself. If the engine then waits in
+`HandleTurnActionSelectionState()` for `CONTROLLER_CHOSEMOVE`, or in
+`RunTurnActionsFunctions()` for a move script/controller command, there is no
+TCG watchdog left. The same is true for the non-attack path, where
+`OpponentSkipTcgTurn()` clears busy before the engine has necessarily advanced.
+
+For the opening turn, `TcgOpponent_FinishOpeningTurn()` sets
+`TCG_PHASE_INTRO` and calls `TcgTurn_End()` (busy false), then returns to
+`DoBattleIntro()`. `DoBattleIntro()` still waits on `gBattleControllerExecFlags`
+and `gAnimScriptActive` with no timeout and no TCG join. If a controller command
+was dropped by `BattleControllerDummy`, or an animation owner survived, the
+Basic prompt never runs and the game appears frozen.
+
+The exact final wait must be identified with a trace of:
+
+- `gBattleMainFunc`;
+- `gBattleCommunication[0]`, `[1]`, `[4]`;
+- `gCurrentActionFuncId`;
+- `gBattleControllerExecFlags`;
+- `TcgTurn_IsBusy()`;
+- `TcgMessage_IsBusy()`;
+- `gAnimScriptActive`;
+- `gBattlerControllerFuncs[0]` and `[1]`.
+
+The demonstrated code defect is the missing ack/join: `SubmitAction()` releases
+the only lock and watchdog before the engine has consumed the action, and
+`FinishOpeningTurn()` does not clear/join the controller and animation owners.
+The fix is a `sTcgOpponentEngineActionPending` state:
+
+- set it before `BtlController_EmitTwoReturnValues()`;
+- clear it only after the engine has advanced (or after the intro has printed);
+- keep the watchdog alive while pending;
+- in the opening path, use one `TcgOpponent_JoinAndFinish()` that clears
+  `gBattleControllerExecFlags`, joins message/animation owners and restores
+  both controller functions before setting `TCG_PHASE_INTRO`.
+
+### 20.4 What to keep and what to remove
+
+Keep:
+
+- the linear step machine (`Task_TcgOpponentTurn`, step enum, action-finished
+  flag);
+- `TcgOpponent_SubmitAction()` as the single submit point, extended with the
+  pending/ack state;
+- `BattleAnim_ClearMonBgTasks()` and the monbg idle check;
+- `TcgMessage_Print()` as the single print primitive;
+- the single-swap Retreat field action from 19.8.
+
+Remove or replace:
+
+- the in-place `TcgBattlerVisual_Refresh()` assumption that
+  `BattleLoadMonSpriteGfx()` updates the OAM tiles (it does not);
+- the early `gBattle_BG0_Y = 0` in the Basic-prompt intro state;
+- the switch visual path that has no animation after Phase 1;
+- any remaining idea that `TcgMessage_PrepareWindow()` alone can fix the intro
+  row.
+
+### 20.5 Clean implementation plan for the next phase
+
+1. **Sprite commit:** add the OBJ VRAM tile copy helper and use it for every
+   switch/place refresh; restore the real transition animation after the copy.
+2. **Intro row:** remove the early BG0 scroll change; fill/place `B_WIN_MSG`
+   after window initialization and reshow; let the print controller set the
+   row on its print frame.
+3. **Engine ack:** add `sTcgOpponentEngineActionPending`, keep the watchdog
+   alive until the engine advances, and add `TcgOpponent_JoinAndFinish()` for
+   the opening/intro handoff.
+4. **Trace:** confirm the exact engine wait with the variables listed in 20.3
+   before changing the attack path further.
+5. Only then rebuild and retest the three mGBA scenarios.
+
+### 20.6 H3.12 implementation and final build (2026-12-04)
+
+The three demonstrated fixes were implemented together:
+
+**Sprite and transition.**
+
+- Added `TcgBattlerVisual_CommitObjTiles()` in `src/tcg_visual.c`. It copies
+  `gMonSpritesGfxPtr->spritesGfx[position]` to
+  `OBJ_VRAM0 + gSprites[spriteId].oam.tileNum * 32` with `DmaCopy32`, updates
+  `data[2]`, visibility, position offsets, palette and shadow.
+- `TcgBattlerVisual_Refresh()` calls it after `BattleLoadMonSpriteGfx()` for
+  every refresh, including switch, place and evolution.
+- Restored `TcgBattlerVisual_SwitchTransition()` with the smoke cover. It is
+  cosmetic: `TcgField_CompleteSwitch()` first refreshes the new tiles/palette
+  immediately, then starts the transition, so an interrupted animation cannot
+  leave the old sprite. `TcgAnim_Reset()` also refreshes any pending switch
+  sides before clearing the mask.
+- This covers player and rival Retreat, Switch, Gust of Wind, Step In, Vine
+  Pull, Cowardice and Scoop Up of the Active.
+
+**Intro row.**
+
+- Removed the early `gBattle_BG0_X/Y = 0` from
+  `BATTLE_INTRO_STATE_PRINT_PLAYER_SEND_OUT_TEXT`. The controller print handler
+  now sets the row and fills/places B_WIN_MSG on the frame it prints.
+- `TcgMessage_PrepareWindow(B_WIN_MSG)` is called after the initial
+  `LoadBattleTextboxAndBackground()` in `battle_main.c` and after both reshow
+  `LoadBattleTextboxAndBackground()` paths in `reshow_battle_screen.c`, so an
+  empty B_WIN_MSG tile buffer is never exposed.
+
+**Engine handshake.**
+
+- Added `sTcgOpponentEngineActionPending`. `TcgOpponent_SubmitAction()` sets it
+  before emitting the engine action. The flag stays set through the attack
+  script, so the watchdog survives the whole engine handoff, and
+  `TcgTurn_End()` clears it when the turn closes. `OpponentHandleChooseAction()`
+  also clears it defensively when the next action selection starts.
+- The 900-frame watchdog now stays alive while the action is pending, even
+  after `TcgTurn_SetBusy(FALSE)`.
+- `TcgOpponent_JoinAndFinish()` clears controller flags, message/animation
+  owners, restores both controllers and calls `TcgTurn_End()` before the
+  opening turn returns to `TCG_PHASE_INTRO`.
+- `TcgOpponent_EngineActionConsumed()` is exported through `include/tcg.h` and
+  called from `TcgTurn_End()`.
+
+**H3.12 build.**
+
+- `-fsyntax-only` PASS for all touched files; `git diff --check` PASS.
+- `make firered -j12`: **EXIT 0**, run without elevation. The stale MSYS2
+  `scaninc`, `preproc` and `gbafix` binaries were rebuilt from their in-tree
+  sources with the MinGW64 toolchain as self-contained static executables.
+  This removes the `NtCreateDirectoryObject(\BaseNamedObjects\...) 0xC0000022`
+  failure that had required an elevated shell. No tracked tool source changed.
+- `pokefirered.gba` timestamp verified after the final link (2026-12-04
+  14:28:21).
+- EWRAM 93.65% (245,504 B / 256 KiB), IWRAM 87.23% (28,584 B / 32 KiB),
+  ROM 75.26% (25,254,688 B / 32 MiB). Only the standard linker RWX-segment
+  warning remains.
