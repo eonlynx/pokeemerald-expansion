@@ -426,6 +426,15 @@ static void Task_TcgMessage(u8 taskId)
 {
     s16 *data = gTasks[taskId].data;
 
+    if (++data[5] >= 60)
+    {
+        data[5] = 0;
+        DebugPrintfLevel(MGBA_LOG_ERROR,
+            "TCGMSG task-tick id=%d state=%d d1=%d d2=%d d4=%d prev=%d next=%d active=%d",
+            taskId, data[0], data[1], data[2], data[4],
+            gTasks[taskId].prev, gTasks[taskId].next, gTasks[taskId].isActive);
+    }
+
     if (gMain.vblankCounter1 - sTcgMessageLastProgressFrame > TCG_MSG_WATCHDOG_FRAMES)
     {
         TcgMessage_Reset();
@@ -454,6 +463,10 @@ static void Task_TcgMessage(u8 taskId)
         data[1] = 0;
         data[2] = (sTcgCurrentMessage.autoDelay != 0)
             ? sTcgCurrentMessage.autoDelay : TCG_MSG_MAX_WAIT;
+        // Defensive clamp: a corrupted queue entry must not create an
+        // effectively infinite delay in the rival message handshake.
+        if (data[2] <= 0 || data[2] > TCG_MSG_MAX_WAIT)
+            data[2] = TCG_MSG_MAX_WAIT;
         TcgUi_Begin(sTcgCurrentMessage.windowId);
         TcgMessage_PrintNow(sTcgCurrentMessage.windowId, sTcgCurrentMessage.text);
         TcgMessage_TouchProgress();

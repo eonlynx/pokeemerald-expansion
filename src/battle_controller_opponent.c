@@ -581,10 +581,12 @@ static void TcgOpponent_FinishOpeningTurn(enum BattlerId battler)
 
     if (!gTcgBattleState.activeMonPlaced)
     {
-        // Restore the battle textbox after the rival's opening animation and
-        // return to the intro. The prompt state prepares B_WIN_MSG itself and
-        // waits for the VRAM copy before scrolling BG0.
-        LoadBattleTextboxAndBackground();
+        // Do not reload the whole BG0 textbox here. mGBA H3.15 proved that
+        // this reload is the rival-first black row: it rewrites the BG0
+        // character/tilemap data, including B_WIN_MSG's VRAM tiles, and the
+        // prompt's CopyWindowToVram() lands one frame later. The per-animation
+        // TcgAnim_ChangesBackground() path already restores any background an
+        // opening Trainer animation actually changed.
         gTcgBattleState.phase = TCG_PHASE_INTRO;
         UpdateTcgBenchHealthboxes();
     }
@@ -658,6 +660,10 @@ static void OpponentSkipTcgTurn(enum BattlerId battler)
 
     sTcgOpponentActionSubmitted = TRUE;
     TcgTurn_SetBusy(FALSE);
+    // A Trainer animation or target task may have left the player controller
+    // on BattleControllerDummy. Restore it before the engine moves to the
+    // player's next action, otherwise a valid pass still looks like a freeze.
+    TcgPlayer_ResumeController(GetBattlerAtPosition(B_POSITION_PLAYER_LEFT));
     DebugPrintfLevel(MGBA_LOG_ERROR, "TCGOPP submit pass b=%d", battler);
     BtlController_EmitTwoReturnValues(battler, B_COMM_TO_ENGINE, B_ACTION_NOTHING_FAINTED, 0);
     BtlController_Complete(battler);
@@ -1096,11 +1102,19 @@ static void Task_OpponentTrainerCard(u8 taskId)
         data[11] = data[0];
         data[10] = 0;
         TcgOpponent_LogState(32);
+        DebugPrintfLevel(MGBA_LOG_ERROR,
+            "TCGOPP trainer-state id=%d state=%d card=%d msg=%d animq=%d script=%d d6=%d",
+            taskId, data[0], cardId, TcgMessage_IsBusy(), TcgAnim_IsBusy(),
+            gAnimScriptActive, data[6]);
     }
     else if (++data[10] >= 60)
     {
         data[10] = 0;
         TcgOpponent_LogState(33);
+        DebugPrintfLevel(MGBA_LOG_ERROR,
+            "TCGOPP trainer-wait id=%d state=%d card=%d msg=%d animq=%d script=%d d6=%d",
+            taskId, data[0], cardId, TcgMessage_IsBusy(), TcgAnim_IsBusy(),
+            gAnimScriptActive, data[6]);
     }
 
     switch (data[0])
@@ -1726,11 +1740,19 @@ static void Task_TcgOpponentFieldAction(u8 taskId)
         data[11] = data[0];
         data[10] = 0;
         TcgOpponent_LogState(30);
+        DebugPrintfLevel(MGBA_LOG_ERROR,
+            "TCGOPP field-state=%d action=%d card=%d slot=%d msg=%d animq=%d script=%d",
+            data[0], action, cardId, slot, TcgMessage_IsBusy(),
+            TcgAnim_IsBusy(), gAnimScriptActive);
     }
     else if (++data[10] >= 60)
     {
         data[10] = 0;
         TcgOpponent_LogState(31);
+        DebugPrintfLevel(MGBA_LOG_ERROR,
+            "TCGOPP field-wait state=%d action=%d card=%d slot=%d msg=%d animq=%d script=%d frame=%d",
+            data[0], action, cardId, slot, TcgMessage_IsBusy(),
+            TcgAnim_IsBusy(), gAnimScriptActive, data[6]);
     }
 
     // Let any previous queued message (for example a Trainer result) finish
@@ -2360,6 +2382,10 @@ static void Task_TcgOpponentTurnWatchdog(u8 taskId)
     TcgAnim_Reset();
     gAnimScriptActive = FALSE;
     gDoingBattleAnim = FALSE;
+    // The aborted Trainer/field task may have claimed the player's controller
+    // or left a stale exec bit. Release both before the pass/recovery path.
+    TcgPlayer_ResumeController(GetBattlerAtPosition(B_POSITION_PLAYER_LEFT));
+    MarkBattleControllerIdleOnLocal(GetBattlerAtPosition(B_POSITION_PLAYER_LEFT));
 
     if (gTcgBattleState.opponentOpeningTurnActive)
     {

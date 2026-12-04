@@ -4325,3 +4325,93 @@ Log tags:
    before the log stops identifies the blocking owner; the 60-frame heartbeat
    confirms whether the main task loop is still running.
 6. Send the copied log; no state guessing is needed.
+
+---
+
+## 23. H3.16: first H3.15 log analysis and two evidence-based fixes
+
+The first H3.15 mGBA capture proved the rival-first black row and exposed the
+post-watchdog half of the rival freeze.
+
+### 23.1 Black row: the rival-first textbox reload is the trigger
+
+The log around `Choose a Basic PKMN to place in the arena.` contains, in this
+exact order:
+
+```text
+TCGOPP tag=16 ...                 (JoinAndFinish, opening turn closed)
+TCGMSG reset ...
+TCGVIS anim-reset ...
+TCGBG tag=2 ... map=0090 tile0=ffffffff ...
+TCGBG tag=3 ... map=000a tile0=ffffffff ...
+TCGINTRO tag=3 state=19 ...       (Basic prompt)
+TCGCTRL print-begin b=0 ...
+TCGMSG print win=0 ... map=000a
+TCGMSG prep win=0 fill=255 map=000a tile0=ffffffff
+```
+
+`TCGBG tag=2/3` is emitted by `LoadBattleTextboxAndBackground()`, which was
+called from `TcgOpponent_FinishOpeningTurn()` only in the rival-first path. It
+rewrites BG0's character data and tilemap, including the `B_WIN_MSG` VRAM
+tiles, after the opening turn. The prompt's `TcgMessage_PrepareWindow()` then
+queues a fresh `CopyWindowToVram()`, but that DMA lands after the frame where
+the message is already exposed. Player-first never calls this reload, which is
+why the black row only appeared when the rival went first.
+
+H3.16 removes the blanket `LoadBattleTextboxAndBackground()` call from
+`TcgOpponent_FinishOpeningTurn()`. Per-animation restores still happen in
+`Task_OpponentTrainerCard` case 5 only when `TcgAnim_ChangesBackground()` says
+the Trainer animation actually changed the background. `TcgMessage_Reset()`
+and the prompt print own the message window without rewriting BG0.
+
+The H3.15 logs (`TCGBG tag=2/3`) will disappear from the rival-first prompt
+sequence in the next capture; if they remain, the reload was reintroduced.
+
+### 23.2 Rival freeze: the watchdog pass was not enough
+
+The second H3.15 log shows the exact stall:
+
+```text
+TCGOPP tag=22 task=2 state=2 step=4 ... c0=805d121 c1=8066701
+TCGMSG tag=22 count=0 cur=1 susp=1 task=3 printer=1
+...
+TCGMSG printed win=0
+...
+TCGOPP tag=41 ...                 (900-frame watchdog fired)
+TCGMSG reset count=0 cur=1 task=3 susp=1
+TCGVIS anim-reset task=255 count=0 script=0 mask=0
+TCGOPP submit pass b=1
+```
+
+The watchdog fired, destroyed the Trainer/turn tasks, reset the message and
+animation owners and submitted a deterministic pass. The duel still froze
+because the aborted Trainer path could leave the player controller on
+`BattleControllerDummy` (set before a Trainer table animation) and could leave
+a stale controller exec bit. The pass therefore reached the engine but the
+player side had no runnable controller for the following turn.
+
+H3.16 recovery changes:
+
+- `OpponentSkipTcgTurn()` always calls `TcgPlayer_ResumeController()` before
+  emitting the pass.
+- The watchdog recovery restores the player controller and clears the player's
+  local exec bit after stopping the turn/field/Trainer tasks.
+- `TcgMessage_Queue()` now clamps a corrupted `autoDelay` to
+  `TCG_MSG_MAX_WAIT` instead of allowing a negative/huge task delay.
+- `Task_TcgMessage()` logs a 60-frame `task-tick` with `state`, `d1/d2/d4`,
+  `prev/next` and `isActive`; `Task_OpponentTrainerCard()` logs its own
+  `taskId`, case, card, `d6`, message and animation state. The next capture
+  will show whether the message task is running, skipped, or waiting in
+  case 2 when the Trainer handshake stalls.
+
+### 23.3 H3.16 build (2026-12-04)
+
+- `-fsyntax-only` PASS for every touched file; `git diff --check` PASS.
+- `make firered -j12`: **EXIT 0**.
+- `pokefirered.gba` timestamp verified after the final link:
+  **2026-12-04 17:05:53**.
+- EWRAM 93.65% (245,504 B / 256 KiB), IWRAM 87.23% (28,584 B / 32 KiB),
+  ROM 75.28% (25,260,800 B / 32 MiB). Only the standard linker RWX-segment
+  warning remains.
+- The Phase 9C animation tables remain restored; the H3.15 error tags remain
+  in the ROM.
