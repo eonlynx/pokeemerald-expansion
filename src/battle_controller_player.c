@@ -273,7 +273,6 @@ static enum Item GetNextBall(enum Item ballId)
 }
 
 static void HandleInputChooseAction(enum BattlerId battler);
-static void PlayerHandleChooseAction(enum BattlerId battler);
 
 // Cosmetic TCG animations must not travel through the player's action-selection
 // controller command. Emitting CONTROLLER_BATTLEANIMATION while a CHOOSEACTION
@@ -1026,12 +1025,16 @@ static void Task_TcgPlayerPowerAnimation(u8 taskId)
             TcgAnim_Reset();
             data[5] = 0;
         }
-        // Restore the battle presentation after potentially decorative
-        // general animations (weather/form/room variants included).
+        // Only animations that replace the battle background need the
+        // textbox/background rebuild; a heal or stat sparkle must not force a
+        // redundant reload.
         gBattle_BG0_X = 0;
         gBattle_BG0_Y = 0;
-        LoadBattleTextboxAndBackground();
-        FillAroundBattleWindows();
+        if (TcgAnim_ChangesBackground(data[4]))
+        {
+            LoadBattleTextboxAndBackground();
+            FillAroundBattleWindows();
+        }
         TcgPlayer_RefreshFieldGraphics();
         data[0] = 2;
         break;

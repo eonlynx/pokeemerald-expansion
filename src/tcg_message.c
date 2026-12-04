@@ -50,12 +50,9 @@ static EWRAM_DATA bool8 sTcgUiSuspended;
 static EWRAM_DATA u8 sTcgUiMessageWindow;
 
 static void TcgMessage_Copy(u8 *dest, const u8 *src);
-static void TcgMessage_RestorePalette(u8 windowId);
-static void TcgMessage_PrintNow(u8 windowId, const u8 *text);
 static void Task_TcgMessage(u8 taskId);
 static void TcgUi_Begin(u8 windowId);
 static void TcgUi_End(void);
-static void TcgUi_ClearWindow(u8 windowId);
 static void TcgMessage_TouchProgress(void);
 
 static void TcgMessage_Copy(u8 *dest, const u8 *src)
@@ -78,36 +75,11 @@ static void TcgMessage_Copy(u8 *dest, const u8 *src)
     dest[i] = EOS;
 }
 
-static void TcgMessage_RestorePalette(u8 windowId)
-{
-    switch (windowId)
-    {
-    case B_WIN_MSG:
-    case B_WIN_ACTION_PROMPT:
-        // Preserve the project's original battle textbox colors (text 1,
-        // background 15) and the user's window frame at palette 1.
-        LoadPalette(gBattleTextboxPalette, BG_PLTT_ID(0), PLTT_SIZE_4BPP);
-        LoadPalette(GetWindowFrameTilesPal(gSaveBlock2Ptr->optionsWindowFrameType)->pal,
-                    BG_PLTT_ID(1), PLTT_SIZE_4BPP);
-        break;
-    case B_WIN_ACTION_MENU:
-    case B_WIN_YESNO:
-        LoadPalette(gBattleTextboxPalette, BG_PLTT_ID(0), PLTT_SIZE_4BPP);
-        LoadPalette(GetWindowFrameTilesPal(gSaveBlock2Ptr->optionsWindowFrameType)->pal,
-                    BG_PLTT_ID(1), PLTT_SIZE_4BPP);
-        LoadPalette(gBattleWindowTextPalette, BG_PLTT_ID(5), PLTT_SIZE_4BPP);
-        break;
-    default:
-        break;
-    }
-}
-
 void TcgMessage_PrepareWindow(u8 windowId)
 {
     if (!(gBattleTypeFlags & BATTLE_TYPE_TCG))
         return;
 
-    TcgMessage_RestorePalette(windowId);
     TcgUi_ClearWindowWithBattleFill(windowId);
 }
 
@@ -118,11 +90,6 @@ void TcgMessage_Print(u8 windowId, const u8 *text)
     // the palette or placing the window in different orders.
     TcgMessage_PrepareWindow(windowId);
     BattlePutTextOnWindow(text, windowId);
-}
-
-static void TcgMessage_PrintNow(u8 windowId, const u8 *text)
-{
-    TcgMessage_Print(windowId, text);
 }
 
 static void TcgMessage_TouchProgress(void)
@@ -160,11 +127,6 @@ void TcgUi_ClearWindowWithBattleFill(u8 windowId)
     CopyWindowToVram(windowId, COPYWIN_FULL);
 }
 
-static void TcgUi_ClearWindow(u8 windowId)
-{
-    TcgUi_ClearWindowWithBattleFill(windowId);
-}
-
 static void TcgUi_Begin(u8 windowId)
 {
     if (!sTcgUiSuspended)
@@ -184,9 +146,9 @@ static void TcgUi_End(void)
     if (!sTcgUiSuspended)
         return;
 
-    TcgUi_ClearWindow(B_WIN_MSG);
+    TcgUi_ClearWindowWithBattleFill(B_WIN_MSG);
     if (sTcgUiMessageWindow != B_WIN_MSG)
-        TcgUi_ClearWindow(sTcgUiMessageWindow);
+        TcgUi_ClearWindowWithBattleFill(sTcgUiMessageWindow);
 
     gBattle_BG0_X = sTcgUiSavedBg0X;
     gBattle_BG0_Y = sTcgUiSavedBg0Y;
@@ -217,7 +179,7 @@ void TcgMessage_Reset(void)
 
 void TcgMessage_Show(u8 windowId, const u8 *text)
 {
-    TcgMessage_PrintNow(windowId, text);
+    TcgMessage_Print(windowId, text);
     sTcgFallbackWindow = windowId;
     sTcgFallbackActive = TRUE;
     sTcgFallbackDeadlineFrame = gMain.vblankCounter1 + TCG_MSG_WATCHDOG_FRAMES;
@@ -281,7 +243,7 @@ void TcgUi_ShowMessageEx(u8 windowId, const u8 *text, u16 autoDelay)
     // Task table exhausted: print immediately and keep the UI suspended only
     // until the printer ends or the watchdog expires.
     TcgUi_Begin(windowId);
-    TcgMessage_PrintNow(windowId, text);
+    TcgMessage_Print(windowId, text);
     sTcgFallbackWindow = windowId;
     sTcgFallbackActive = TRUE;
     sTcgFallbackDeadlineFrame = gMain.vblankCounter1 + TCG_MSG_WATCHDOG_FRAMES;
@@ -387,7 +349,7 @@ static void Task_TcgMessage(u8 taskId)
         if (data[2] <= 0 || data[2] > TCG_MSG_MAX_WAIT)
             data[2] = TCG_MSG_MAX_WAIT;
         TcgUi_Begin(sTcgCurrentMessage.windowId);
-        TcgMessage_PrintNow(sTcgCurrentMessage.windowId, sTcgCurrentMessage.text);
+        TcgMessage_Print(sTcgCurrentMessage.windowId, sTcgCurrentMessage.text);
         TcgMessage_TouchProgress();
         data[0] = 1;
         break;

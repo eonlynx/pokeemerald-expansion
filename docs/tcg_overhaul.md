@@ -4545,3 +4545,73 @@ H3.18 changes:
 - EWRAM 93.65% (245,500 B / 256 KiB), IWRAM 87.23% (28,584 B / 32 KiB),
   ROM 75.27% (25,255,328 B / 32 MiB). Only the standard linker RWX-segment
   warning remains.
+
+---
+
+## 26. H3.18b: definitive closure and final cleanup audit
+
+The H3.18/H3.18a ROM was accepted in mGBA on 2026-12-04. The manual pass
+confirmed:
+
+- the generated-Energy animation now plays on the player's first turn after a
+  rival-first opening;
+- the rival completes draw, play, Energy attachment, Trainer and attack turns
+  without the `The foe attached Energy.` softlock;
+- the rival-first intro has no black textbox row;
+- Switch, Retreat and Gust of Wind keep the smoke-first transition and the
+  incoming sprite/palette remain clean;
+- the Phase 9C themed animations remain intact.
+
+### 26.1 Dead-code and residual-code audit (G2.1 -> H3.18)
+
+The audit covered the complete history from `60f5b0848d` to the current tree.
+Only code with no remaining reference or with a provably unreachable branch was
+removed. The working intro, message queue, linear rival turn, switch smoke,
+Retreat/Gust flow and animation tables were not modified.
+
+Removed as proven dead or redundant:
+
+- `TcgTurn_CanSideAct()`: declared and defined, but never called. The turn
+  machine uses `TcgTurn_IsActiveSide()` plus `TcgTurn_IsBusy()`.
+- `sTcgOpponentStopTurn` and its two `Task_TcgOpponentTurn` branches: the flag
+  was only ever assigned `FALSE`; its only setter was the H3.17 watchdog that
+  was removed. The two branches were therefore unreachable.
+- The duplicate `Task_TcgOpponentTurn()` forward declaration and the duplicate
+  `PlayerHandleChooseAction()` forward declaration.
+- `TcgMessage_RestorePalette()`: its four window cases duplicated the palette
+  loads already performed by `TcgUi_ClearWindowWithBattleFill()`. The message
+  path now has one palette/fill owner.
+- The pass-through wrappers `TcgMessage_PrintNow()` and `TcgUi_ClearWindow()`;
+  their callers now use `TcgMessage_Print()` and
+  `TcgUi_ClearWindowWithBattleFill()` directly.
+- The unconditional `LoadBattleTextboxAndBackground()` +
+  `FillAroundBattleWindows()` after player and opponent Power animations.
+  Those reloads now run only when `TcgAnim_ChangesBackground()` identifies a
+  weather/room/form animation that actually replaced the background, matching
+  the already-proven Trainer-card path. Heal/stat sparkles no longer force a
+  redundant textbox rebuild.
+
+The audit also checked:
+
+- all static variables and helper functions in the TCG/controller files;
+- every TCG header prototype against its definition and call sites;
+- every TCG state field for at least one live reader;
+- local macros and task data for logging-only leftovers;
+- duplicate prototypes and one-line wrappers.
+
+No unused TCG state field, macro, static variable or static function remains.
+The `-Wall -Werror` build reports only the standard linker RWX-segment warning.
+
+### 26.2 Final clean build (2026-12-04)
+
+- `-fsyntax-only` PASS for every touched file; `git diff --check` PASS.
+- `py -3 tools/audit_tcg_data.py`: **PASS**.
+- `py -3 tools/validate_all_decks.py`: **PASS** (871 decks).
+- `make firered -j12`: **EXIT 0**.
+- `pokefirered.gba` timestamp verified after the final link:
+  **2026-12-04 19:19:59**.
+- EWRAM 93.65% (245,500 B / 256 KiB), IWRAM 87.23% (28,584 B / 32 KiB),
+  ROM 75.27% (25,255,296 B / 32 MiB). Only the standard linker RWX-segment
+  warning remains.
+- No `TCGINTRO`, `TCGBG`, `TCGCTRL`, `TCGMSG`, `TCGOPP` or `TCGVIS` string is
+  present in the ROM.

@@ -75,7 +75,6 @@ static EWRAM_DATA u8 sTcgOpponentTurnTaskId;
 static EWRAM_DATA bool8 sTcgOpponentActionFinished;
 static EWRAM_DATA bool8 sTcgOpponentActionSubmitted;
 static EWRAM_DATA bool8 sTcgOpponentForcePass;
-static EWRAM_DATA bool8 sTcgOpponentStopTurn;
 static EWRAM_DATA bool8 sTcgOpponentRevealActive;
 
 // See battle_controller_player.c: TCG cosmetic animations must not complete a
@@ -89,8 +88,6 @@ static bool32 TcgTableAnimationActive(enum BattlerId battler)
         return FALSE;
     return gBattleSpritesDataPtr->healthBoxesData[battler].animFromTableActive;
 }
-
-static void Task_TcgOpponentTurn(u8 taskId);
 
 static void TcgStartTableAnimationPair(enum BattlerId attacker, enum BattlerId target, u16 animationId)
 {
@@ -539,7 +536,6 @@ static void TcgOpponent_JoinAndFinish(enum BattlerId battler)
     // boundary or the Basic prompt never becomes interactive.
     sTcgOpponentActionSubmitted = FALSE;
     sTcgOpponentActionFinished = FALSE;
-    sTcgOpponentStopTurn = FALSE;
     sTcgOpponentRevealActive = FALSE;
     TcgMessage_Reset();
     TcgAnim_Reset();
@@ -605,7 +601,6 @@ void TcgOpponent_StartOpeningTurn(enum BattlerId battler)
     sTcgOpponentActionFinished = FALSE;
     sTcgOpponentActionSubmitted = FALSE;
     sTcgOpponentForcePass = FALSE;
-    sTcgOpponentStopTurn = FALSE;
     TcgTurn_ShowBanner(B_SIDE_OPPONENT);
     gBattlerControllerFuncs[battler] = BattleControllerDummy;
 
@@ -1857,15 +1852,23 @@ static void Task_TcgOpponentFieldAction(u8 taskId)
             TcgAnim_Reset();
             data[7] = 0;
         }
-        gBattle_BG0_X = 0;
-        gBattle_BG0_Y = 0;
-        LoadBattleTextboxAndBackground();
-        FillAroundBattleWindows();
-        gBattlerControllerFuncs[0] = Tcg_PlayerBufferRunCommand;
-        TcgOpponent_RefreshField();
         {
             const struct TcgCardInfo *powerInfo = GetTcgCardInfo(cardId);
             bool8 powerSuccess;
+
+            gBattle_BG0_X = 0;
+            gBattle_BG0_Y = 0;
+            // Only animations that actually replace the battle background need
+            // the textbox/background rebuild. Power animations such as
+            // StatsChange or a heal sparkle must not force a redundant reload.
+            if (TcgAnim_ChangesBackground(
+                    TcgPowerAnimation(powerInfo != NULL ? powerInfo->pokemonPowerId : 0)))
+            {
+                LoadBattleTextboxAndBackground();
+                FillAroundBattleWindows();
+            }
+            gBattlerControllerFuncs[0] = Tcg_PlayerBufferRunCommand;
+            TcgOpponent_RefreshField();
 
             // Announce before resolving so coin flips and results append after
             // the Power name in the message queue.
@@ -1938,8 +1941,8 @@ static void TcgOpponent_SubmitAction(enum BattlerId battler)
         return;
     }
 
-    // Never emit two actions for one turn. The turn-level watchdog may have
-    // already passed on the opponent's behalf.
+    // Never emit two actions for one turn if a previous submit path already
+    // answered the engine.
     if (sTcgOpponentActionSubmitted)
         return;
 
@@ -2081,12 +2084,6 @@ static void Task_TcgOpponentTurn(u8 taskId)
         data[1] = 0;
         break;
     case 2:
-        if (sTcgOpponentStopTurn)
-        {
-            sTcgOpponentStopTurn = FALSE;
-            TcgOpponent_FinishTurnTask(taskId);
-            return;
-        }
         if (sTcgOpponentActionFinished
          && !TcgMessage_IsBusy()
          && !TcgTableAnimationActive(0))
@@ -2117,12 +2114,6 @@ static void Task_TcgOpponentTurn(u8 taskId)
         }
         return;
     case 1:
-        if (sTcgOpponentStopTurn)
-        {
-            sTcgOpponentStopTurn = FALSE;
-            TcgOpponent_FinishTurnTask(taskId);
-            return;
-        }
         if (TcgMessage_IsBusy())
         {
             if (++data[7] > 300)
@@ -2258,7 +2249,6 @@ static void OpponentHandleChooseAction(enum BattlerId battler)
     sTcgOpponentActionFinished = FALSE;
     sTcgOpponentActionSubmitted = FALSE;
     sTcgOpponentForcePass = FALSE;
-    sTcgOpponentStopTurn = FALSE;
     TcgTurn_ShowBanner(B_SIDE_OPPONENT);
     gBattlerControllerFuncs[battler] = BattleControllerDummy;
     task = CreateTask(Task_TcgOpponentTurn, 1);

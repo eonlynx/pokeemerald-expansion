@@ -42,11 +42,6 @@ bool32 TcgTurn_IsActiveSide(enum BattleSide side)
     return side < NUM_BATTLE_SIDES && gTcgBattleState.currentTurnSide == side;
 }
 
-bool32 TcgTurn_CanSideAct(enum BattleSide side)
-{
-    return TcgTurn_IsActiveSide(side) && !sTcgTurnBusy;
-}
-
 bool32 TcgTurn_IsBusy(void)
 {
     return sTcgTurnBusy;

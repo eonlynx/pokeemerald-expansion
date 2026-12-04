@@ -537,30 +537,28 @@ documented in `docs/tcg_overhaul.md` section 15.11 (G2.7).
 
 ## 8. Build and Verification
 
-- H3.17 instrumented build: `make firered -j12` without elevation (the in-tree
-  `scaninc`, `preproc` and `gbafix` binaries were rebuilt from source with the
-  MinGW64 toolchain as self-contained static executables). Result: `EXIT 0`,
-  `pokefirered.gba` = 33,554,432 bytes; EWRAM 93.65% (245,504 B / 256 KiB),
-  IWRAM 87.23% (28,584 B / 32 KiB), ROM 75.28% (25,260,096 B / 32 MiB). Only
-  the standard linker RWX-segment warning remains.
-- H3.16 removed the rival-first textbox reload that caused the black row.
-- H3.17 removed the 900-frame global turn watchdog. The H3.16 log proved it was
-  firing while the Trainer message was at 42/90 of its normal reading delay;
-  its forced pass desynchronized the engine. Bounded per-message, per-animation
-  and per-step timeouts (300/180/600 frames) still guarantee progress to
-  `TcgOpponent_SubmitAction()`.
-- The ROM remains instrumented with `MGBA_LOG_ERROR` tags (`TCGINTRO`,
-  `TCGBG`, `TCGCTRL`, `TCGMSG`, `TCGOPP`, `TCGVIS`). `TCGMSG task-tick` and
-  `TCGOPP field-wait/trainer-wait` identify any future bounded wait.
-- All Phase 9C animations are restored (Grass `B_ANIM_INGRAIN_HEAL`, Darkness
-  `B_ANIM_SMOKEBALL_ESCAPE`, Power 37/52 and Full Heal
-  `B_ANIM_INGRAIN_HEAL`); the temporary H3.14 replacements are gone.
-- Data validators for the same build: `audit_tcg_data.py` **PASS** (463 cards,
+- **H3.18b final clean build:** `make firered -j12` without elevation (the
+  in-tree `scaninc`, `preproc` and `gbafix` binaries were rebuilt from source
+  with the MinGW64 toolchain as self-contained static executables). Result:
+  `EXIT 0`, `pokefirered.gba` = 33,554,432 bytes (the image is padded by
+  `gbafix -p`), timestamp **2026-12-04 19:19:59**; EWRAM 93.65%
+  (245,500 B / 256 KiB), IWRAM 87.23% (28,584 B / 32 KiB), used ROM 75.27%
+  (25,255,296 B / 32 MiB). Only the standard linker RWX-segment warning
+  remains.
+- The final ROM contains **no** `MGBA_LOG_ERROR` instrumentation and no
+  `TCGINTRO`/`TCGBG`/`TCGCTRL`/`TCGMSG`/`TCGOPP`/`TCGVIS` strings. The H3.15-
+  H3.17 logs, counters and helpers were removed in H3.18/H3.18b.
+- The manual mGBA pass was completed on 2026-12-04. It confirmed the first-turn
+  generated-Energy animation, rival turns without the
+  `The foe attached Energy.` softlock, the clean rival-first intro textbox, and
+  the Switch/Retreat/Gust smoke transition with clean incoming sprites.
+- All Phase 9C animations remain restored (Grass `B_ANIM_INGRAIN_HEAL`,
+  Darkness `B_ANIM_SMOKEBALL_ESCAPE`, Power 37/52 and Full Heal
+  `B_ANIM_INGRAIN_HEAL`).
+- Data validators for the final build: `audit_tcg_data.py` **PASS** (463 cards,
   394 moves, 624 Trainers/decks, map bijection true) and
   `validate_all_decks.py` **PASS** (871 decks, 0 errors).
-- The mGBA visual pass is a manual user step; this environment does not launch
-  an emulator. Use the E2 8-point checklist in section 10.
-- Static verification used during the overhaul:
+- Static verification used for the final build:
   `arm-none-eabi-gcc -fsyntax-only` with the project include flags, plus
   `git diff --check`.
 - Data regeneration order:
@@ -776,4 +774,9 @@ documented in `docs/tcg_overhaul.md` section 15.11 (G2.7).
     animation must not hide the Active or leave it invisible afterwards.
 24. **H3.18 clean build:** confirm the ROM no longer emits `TCGINTRO`,
     `TCGBG`, `TCGCTRL`, `TCGMSG`, `TCGOPP` or `TCGVIS` ERROR lines. The final
-    build is the clean, untagged one described in `docs/tcg_overhaul.md` §25.
+    build is the clean, untagged one described in sections 25/26 of
+    `docs/tcg_overhaul.md`.
+25. **H3.18b final acceptance (completed 2026-12-04):** generated Energy
+    animates on the first player turn, rival turns complete without the
+    attached-Energy softlock, the rival-first intro has no black row, and
+    Switch/Retreat/Gust keep the smoke-first transition and clean sprites.
