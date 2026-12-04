@@ -5,7 +5,6 @@
 #include "battle_anim.h"
 #include "battle_gfx_sfx_util.h"
 #include "battle_interface.h"
-#include "gpu_regs.h"
 #include "main.h"
 #include "pokemon.h"
 #include "reshow_battle_screen.h"
@@ -74,6 +73,10 @@ static void TcgBattlerVisual_ForceVisible(u8 side)
 
 void TcgAnim_Reset(void)
 {
+    DebugPrintfLevel(MGBA_LOG_ERROR,
+        "TCGVIS anim-reset task=%d count=%d script=%d mask=%d",
+        sTcgAnimTaskId, sTcgAnimCount, gAnimScriptActive, sTcgSwitchSmokeMask);
+
     if (sTcgAnimTaskId < NUM_TASKS
      && gTasks[sTcgAnimTaskId].isActive
      && gTasks[sTcgAnimTaskId].func == Task_TcgAnimQueue)
@@ -127,20 +130,6 @@ void TcgAnim_Reset(void)
     BattleAnim_ClearMonBgTasks();
     gAnimScriptActive = FALSE;
 
-    // A BG-tinting animation that is interrupted before its `blendoff` leaves
-    // the screen frozen under a color (Ingrain's green was the reported case).
-    // The reset is the common abort path, so mirror blendoff here.
-    SetGpuReg(REG_OFFSET_BLDCNT, 0);
-    SetGpuReg(REG_OFFSET_BLDALPHA, 0);
-
-    // Task_ClearBitWhenBattleTableAnimDone normally clears this bit. If that
-    // task was lost or never created, leaving it set makes every later step
-    // wait forever in TcgTableAnimationActive().
-    if (gBattleSpritesDataPtr != NULL)
-    {
-        for (u8 b = 0; b < gBattlersCount; b++)
-            gBattleSpritesDataPtr->healthBoxesData[b].animFromTableActive = FALSE;
-    }
 }
 
 bool32 TcgAnim_IsBusy(void)
@@ -190,6 +179,10 @@ bool32 TcgAnim_RequestPairWithArg(enum BattlerId attacker, enum BattlerId target
     sTcgAnimTail = (sTcgAnimTail + 1) % TCG_ANIM_QUEUE_SIZE;
     sTcgAnimCount++;
 
+    DebugPrintfLevel(MGBA_LOG_ERROR,
+        "TCGVIS anim-queue a=%d t=%d id=%d count=%d",
+        attacker, target, animId, sTcgAnimCount);
+
     if (sTcgAnimTaskId < NUM_TASKS
      && gTasks[sTcgAnimTaskId].isActive
      && gTasks[sTcgAnimTaskId].func == Task_TcgAnimQueue)
@@ -227,6 +220,11 @@ static void Task_TcgAnimQueue(u8 taskId)
     if (gMain.callback2 != BattleMainCB2 || !IsBattleAnimScriptIdle())
     {
         sTcgAnimWaitFrames++;
+        if ((sTcgAnimWaitFrames % 60) == 0)
+            DebugPrintfLevel(MGBA_LOG_ERROR,
+                "TCGVIS anim-wait count=%d frames=%d cb=%x script=%d",
+                sTcgAnimCount, sTcgAnimWaitFrames,
+                (u32)gMain.callback2, gAnimScriptActive);
         if (sTcgAnimWaitFrames < TCG_ANIM_MAX_FRAMES)
             return;
 
@@ -240,6 +238,10 @@ static void Task_TcgAnimQueue(u8 taskId)
     sTcgAnimHead = (sTcgAnimHead + 1) % TCG_ANIM_QUEUE_SIZE;
     sTcgAnimCount--;
     sTcgAnimWaitFrames = 0;
+
+    DebugPrintfLevel(MGBA_LOG_ERROR,
+        "TCGVIS anim-launch a=%d t=%d id=%d remaining=%d",
+        request.attacker, request.target, request.animId, sTcgAnimCount);
 
     TryHandleLaunchBattleTableAnimation(request.target, request.attacker,
                                         request.target, request.animId, request.argument);
@@ -357,20 +359,13 @@ u8 TcgEnergy_GetAnimation(u8 energyType)
     // One self-contained type map for player and rival. It deliberately avoids
     // StatsChange, whose BG1/OBJ-window setup can outlive an AI action.
     static const u8 sEnergyAnimations[NUM_ENERGY_TYPES + 1] = {
-        // Ingrain uses `monbg ANIM_DEF_PARTNER` and a full-BG green blend.
-        // In a TCG singles battle the partner target can leave the blend/tasks
-        // stuck when the animation is interrupted. Use the self-contained
-        // heal sparkle instead: no BG change, no partner target.
-        [ENERGY_GRASS]     = B_ANIM_SIMPLE_HEAL,
+        [ENERGY_GRASS]     = B_ANIM_INGRAIN_HEAL,
         [ENERGY_FIRE]      = B_ANIM_BEAK_BLAST_SETUP,
         [ENERGY_WATER]     = B_ANIM_AQUA_RING_HEAL,
         [ENERGY_LIGHTNING] = B_ANIM_TOTEM_FLARE,
         [ENERGY_PSYCHIC]   = B_ANIM_HELD_ITEM_EFFECT,
         [ENERGY_FIGHTING]  = B_ANIM_FOCUS_PUNCH_SETUP,
-        // SmokeBallEscape ends with `invisible ANIM_ATTACKER`; it is safe for
-        // a switch cover but not for an Energy attachment that must leave the
-        // Active visible.
-        [ENERGY_DARKNESS]  = B_ANIM_HELD_ITEM_EFFECT,
+        [ENERGY_DARKNESS]  = B_ANIM_SMOKEBALL_ESCAPE,
         [ENERGY_METAL]     = B_ANIM_PROTECTED_ITSELF,
         [ENERGY_COLORLESS] = B_ANIM_SIMPLE_HEAL,
         [NUM_ENERGY_TYPES] = B_ANIM_SALT_CURE_DAMAGE, // Dragon visual (reserved)
@@ -397,6 +392,14 @@ static void Task_TcgEnergySettle(u8 taskId)
     // Give the queued animation time to start before checking idle state.
     if (++sTcgEnergySettleFrames < 2)
         return;
+
+    if ((sTcgEnergySettleFrames % 60) == 0)
+        DebugPrintfLevel(MGBA_LOG_ERROR,
+            "TCGVIS energy-wait frames=%d mask=%d q=%d script=%d table0=%x",
+            sTcgEnergySettleFrames, sTcgEnergySettleMask,
+            TcgAnim_IsBusy(), gAnimScriptActive,
+            gBattleSpritesDataPtr != NULL
+                ? gBattleSpritesDataPtr->healthBoxesData[0].animFromTableActive : 0);
 
     if (TcgAnim_IsBusy() || !IsBattleAnimScriptIdle())
     {
@@ -425,6 +428,8 @@ static void Task_TcgEnergySettle(u8 taskId)
         }
     }
 
+    DebugPrintfLevel(MGBA_LOG_ERROR,
+        "TCGVIS energy-done frames=%d mask=%d", sTcgEnergySettleFrames, sTcgEnergySettleMask);
     UpdateTcgBenchHealthboxes();
     sTcgEnergySettleTaskId = TASK_NONE;
     sTcgEnergySettleMask = 0;
@@ -445,6 +450,9 @@ static void TcgEnergy_StartThemedAnimation(u8 side, u16 animationId, u16 argumen
     if (battler >= gBattlersCount)
         return;
 
+    DebugPrintfLevel(MGBA_LOG_ERROR,
+        "TCGVIS energy-start side=%d b=%d id=%d arg=%d",
+        side, battler, animationId, argument);
     if (!TcgAnim_RequestPairWithArg(battler, battler, animationId, argument))
     {
         TcgBattlerVisual_Settle(side);
@@ -586,6 +594,11 @@ void TcgBattlerVisual_SwitchChange(u8 side)
     if (gMain.callback2 != BattleMainCB2 || gMonSpritesGfxPtr == NULL)
         return;
 
+    DebugPrintfLevel(MGBA_LOG_ERROR,
+        "TCGVIS switch-change side=%d b=%d idx=%d sprite=%d valid=%d",
+        side, battler, gBattlerPartyIndexes[battler], gBattlerSpriteIds[battler],
+        TcgBattlerSpriteIsValid(battler));
+
     if (TcgBattlerSpriteIsValid(battler))
     {
         // Use the exact evolution path: decompress the new species into the
@@ -714,6 +727,8 @@ static void Task_TcgSwitchSmoke(u8 taskId)
 
     if (sTcgSwitchSmokeFrames == 0)
     {
+        DebugPrintfLevel(MGBA_LOG_ERROR,
+            "TCGVIS switch-smoke-start mask=%d", sTcgSwitchSmokeMask);
         for (side = 0; side < NUM_BATTLE_SIDES; side++)
         {
             enum BattlerId battler;
@@ -744,6 +759,10 @@ static void Task_TcgSwitchSmoke(u8 taskId)
         TcgAnim_Reset();
         return;
     }
+
+    DebugPrintfLevel(MGBA_LOG_ERROR,
+        "TCGVIS switch-smoke-end mask=%d frames=%d script=%d q=%d",
+        sTcgSwitchSmokeMask, sTcgSwitchSmokeFrames, gAnimScriptActive, TcgAnim_IsBusy());
 
     for (side = 0; side < NUM_BATTLE_SIDES; side++)
     {

@@ -537,18 +537,19 @@ documented in `docs/tcg_overhaul.md` section 15.11 (G2.7).
 
 ## 8. Build and Verification
 
-- Final G2/F6/H3.14 build: `make firered -j12` without elevation (the in-tree
+- H3.15 instrumented build: `make firered -j12` without elevation (the in-tree
   `scaninc`, `preproc` and `gbafix` binaries were rebuilt from source with the
   MinGW64 toolchain as self-contained static executables). Result: `EXIT 0`,
-  `pokefirered.gba` = 33,554,432 bytes; EWRAM 93.72% (245,692 B / 256 KiB),
-  IWRAM 87.23% (28,584 B / 32 KiB), ROM 75.27% (25,256,192 B / 32 MiB). Only
+  `pokefirered.gba` = 33,554,432 bytes; EWRAM 93.65% (245,504 B / 256 KiB),
+  IWRAM 87.23% (28,584 B / 32 KiB), ROM 75.28% (25,260,096 B / 32 MiB). Only
   the standard linker RWX-segment warning remains.
-- TCG message/rendering API: `TcgMessage_Print()` is the single palette → fill →
-  place → print path. `B_WIN_MSG` is filled/placed from
-  `BattleInitBgsAndWindows()` and after every `LoadBattleTextboxAndBackground()`,
-  so the intro has no empty black window before the Basic prompt. Transient
-  `B_WIN_MSG` lines use the sanitized queue; action-prompt/menu windows stay
-  immediate. Side windows stay on their own off-screen BG0 row.
+- The ROM is instrumented with `MGBA_LOG_ERROR` tags (`TCGINTRO`, `TCGBG`,
+  `TCGCTRL`, `TCGMSG`, `TCGOPP`, `TCGVIS`). Open mGBA `Tools → View Logs`,
+  include ERROR, reproduce the Basic-prompt black row or the rival freeze and
+  copy the last lines. The 60-frame heartbeats show the exact blocked state.
+- All Phase 9C animations are restored (Grass `B_ANIM_INGRAIN_HEAL`, Darkness
+  `B_ANIM_SMOKEBALL_ESCAPE`, Power 37/52 and Full Heal
+  `B_ANIM_INGRAIN_HEAL`); the temporary H3.14 replacements are gone.
 - Data validators for the same build: `audit_tcg_data.py` **PASS** (463 cards,
   394 moves, 624 Trainers/decks, map bijection true) and
   `validate_all_decks.py` **PASS** (871 decks, 0 errors).
@@ -692,25 +693,25 @@ documented in `docs/tcg_overhaul.md` section 15.11 (G2.7).
 28. **H3 submenu return:** choose a Pokémon from the PLAY full-width selector;
     the left `Do what with this PKMN?` prompt and the
     `FIGHT / ENERGY / SUMMARY / DONE` menu must appear on the normal bottom bar.
-29. **H3.14 intro prompt / window hides:** after the rival's opening turn, the
-    only opening text shown must be `Choose a Basic {PKMN} to place in the
-    Arena.` with no black textbox flashed first. `B_WIN_MSG` must be filled and
-    placed from `BattleInitBgsAndWindows()` and again after every
-    `LoadBattleTextboxAndBackground()`. Side-window notices and field-selection
-    prompts must show the teal band, never a black or white empty box.
-30. **H3.14 rival messages and animations:** let the rival use a draw card, a
-    played card and Grass/Fire/Water Energy. `The foe drew...`, `Foe ...
-    played...` and `The foe attached Energy.` must always advance without
-    leaving `TcgMessage_IsBusy()` stuck. The Grass attachment must show the
-    simple heal sparkle, never the green Ingrain BG tint, and the rival must
-    return a deterministic attack or pass. The duel must never remain frozen.
-31. **H3.14 Switch / Retreat / forced switch:** use Switch, Retreat, Gust of
-    Wind, Step In, Vine Pull, Cowardice and Scoop Up of the Active on both
-    sides. The smoke must play **first**, covering the outgoing sprite; only
-    after it ends may the new tiles/palette appear, and the incoming Pokémon
-    must remain visible (`invisible = FALSE`). The rival trainer/fire animation
-    must never turn black. No blue `Task_UpdateMonBg` / `Task_UpdateMonGfx`
-    assert may appear.
+29. **H3.15 intro black-row trace:** open mGBA `Tools → View Logs` with ERROR
+    enabled. Reproduce the black row before `Choose a Basic {PKMN} to place in
+    the Arena.` and copy the final `TCGINTRO`, `TCGBG`, `TCGCTRL` and `TCGMSG`
+    lines. `TCGINTRO tag=3` is the prompt, `TCGBG tag=2/3` the textbox reload,
+    and `TCGMSG prep/print` the window fill/print frame.
+30. **H3.15 rival freeze trace:** enable ERROR logs and let the rival use a
+    draw card, a played card and Grass/Fire/Water Energy. Reproduce the freeze
+    after `The foe drew...`, `Foe ... played...` or `The foe attached Energy.`
+    and copy the final `TCGOPP`, `TCGMSG` and `TCGVIS` lines. The 60-frame
+    heartbeats show whether the task loop is alive and which state/message/
+    animation owner stopped advancing. The Phase 9C Grass (`B_ANIM_INGRAIN_HEAL`)
+    and Darkness (`B_ANIM_SMOKEBALL_ESCAPE`) animations are intentionally
+    restored for this trace.
+31. **H3.14 Switch / Retreat / forced switch (do not change):** use Switch,
+    Retreat, Gust of Wind, Step In, Vine Pull, Cowardice and Scoop Up of the
+    Active on both sides. The smoke must play **first**, covering the outgoing
+    sprite; only after it ends may the new tiles/palette appear, and the
+    incoming Pokémon must remain visible (`invisible = FALSE`). This part is
+    accepted and must be preserved.
 32. **H3.11 Retreat field selector:** choose Retreat and verify no party menu
     opens. The TCG field selector must show only living Bench slots; `B` must
     cancel without cost, and `A` must perform one swap, keep each Pokémon's

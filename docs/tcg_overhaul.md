@@ -4209,3 +4209,119 @@ Kept:
 - EWRAM 93.72% (245,692 B / 256 KiB), IWRAM 87.23% (28,584 B / 32 KiB),
   ROM 75.27% (25,256,192 B / 32 MiB). Only the standard linker RWX-segment
   warning remains.
+
+---
+
+## 22. H3.15: animation restoration and MGBA_LOG_ERROR instrumentation
+
+H3.14 fixed the Switch/Retreat/Gust order and that behavior is kept. It did
+not fix the rival freeze or the Basic-prompt black row, so H3.15 stops
+guessing: the failed symptom patches are removed, the Phase 9C animations are
+restored, and the ROM now logs the exact state of both paths at `ERROR` level.
+
+### 22.1 Failed patches removed
+
+- `TcgFillMessageWindow()` and its two call sites were removed; the window is
+  left exactly as `InitWindows()`/`LoadBattleTextboxAndBackground()` create it
+  so the instrumentation can show what the intro actually exposes.
+- The H3.13 `TcgIntro_PreparePromptWindow()` state was already removed in
+  H3.14 and stays removed.
+- H3.14 message-queue changes were reverted: `TcgMessage_Copy()` only strips a
+  trailing page wait, `TcgMessage_Show()` prints immediately, and
+  `Task_TcgMessage` has no extra printer timeout.
+- The H3.14 `BLDCNT`/`BLDALPHA` reset, the H3.13 all-battler
+  `TcgTableAnimationActive()` loop, the `TcgAnim_IsBusy()` checks in the
+  rival/player step waits, and the `animFromTableActive` mass clear were
+  removed.
+- `TcgAnim_IsBusy()` itself remains for the smoke cover and the Energy settle
+  owner, where it protects the restored Darkness animation from being settled
+  before it runs.
+
+### 22.2 Phase 9C animations restored
+
+The animation tables were compared against `docs/tcg_icons_and_animations.md`
+and the pre-H3.13 tree (`9efa87569b`). Only H3.14 had changed them; every
+change is now reverted:
+
+- Grass Energy: `B_ANIM_INGRAIN_HEAL`;
+- Darkness Energy: `B_ANIM_SMOKEBALL_ESCAPE`;
+- Power 37 (Damage Swap): `B_ANIM_INGRAIN_HEAL`;
+- Power 52 (Helping Hand): `B_ANIM_INGRAIN_HEAL`;
+- Full Heal: `B_ANIM_INGRAIN_HEAL`;
+- every other Energy, generation, Trainer/Supporter and Pokémon Power
+  animation is unchanged from Phase 9C;
+- move animations were not modified by H2/H3.5/H3.6/H3.14.
+
+### 22.3 Error-level log instrumentation
+
+`include/config/general.h` selects `LOG_HANDLER_MGBA_PRINT`, and `AgbMain()`
+calls `MgbaOpen()`. `DebugPrintfLevel(MGBA_LOG_ERROR, ...)` therefore writes
+unfiltered ERROR lines to the mGBA log viewer. The instrumentation is placed
+at the suspected ownership boundaries, not inside tight per-pixel loops.
+
+**Intro / black row (`TCGINTRO`, `TCGBG`, `TCGCTRL`, `TCGMSG`)**
+
+- `DoBattleIntro()` logs every `battleIntro` state change and every 60 frames
+  while the state is unchanged:
+  `state`, `gBattle_BG0_X/Y`, `DISPCNT`, `WIN0H/V`, `WININ/OUT`, `BLDCNT`,
+  the BG0 tilemap entry at `B_WIN_MSG`, `gBattleControllerExecFlags` and
+  `gBattleMainFunc`.
+- `BattleInitBgsAndWindows()` logs the window type, BG0 scroll, the
+  `B_WIN_MSG` tilemap entry, its first tile-data word, `BG0CNT`, `DISPCNT`,
+  `WININ/OUT` and `BLDCNT`.
+- `LoadBattleTextboxAndBackground()` logs the same snapshot before and after
+  the textbox reload.
+- `BtlController_HandlePrintString()` logs the incoming string id, BG0,
+  window registers and exec flags before scrolling, and the same values after
+  `TcgMessage_Print()`.
+- `TcgMessage_PrepareWindow()`/`TcgMessage_Print()` log the window fill, the
+  BG0 map entry, the first tile-data word, BG0 scroll and printer state.
+
+**Rival turn (`TCGOPP`, `TCGMSG`, `TCGVIS`)**
+
+- `TcgOpponent_LogState()` prints the linear step/state, `actionFinished`,
+  `actionSubmitted`, force-pass/stop flags, `TcgAnim_IsBusy()`,
+  `gAnimScriptActive`, `TcgTableAnimationActive()`,
+  `gBattleControllerExecFlags`, both `gBattlerControllerFuncs` addresses and
+  `gBattleMainFunc`; it then calls `TcgMessage_LogState()` for the message
+  queue (`count`, `current`, `suspended`, task id, printer, fallback).
+- The turn task, field-action task, Trainer task, `SubmitAction()`,
+  `OpponentHandleChooseAction()`, `OpponentHandleChooseMove()`,
+  `JoinAndFinish()` and the turn watchdog log state changes and every 60
+  frames while waiting.
+- The TCG animation queue logs every request, launch and wait; the switch
+  smoke and Energy settle log their start/end.
+
+Log tags:
+
+- `TCGINTRO tag=1` state change; `tag=2` 60-frame wait; `tag=3` Basic prompt
+  just before `PrepareStringBattle()`.
+- `TCGBG tag=1` window init; `tag=2/3` textbox reload start/end.
+- `TCGCTRL print-begin/string/end`; `TCGMSG prep/print/show/queue/pop/printed/reset/state`.
+- `TCGOPP tag=10..22` ChooseAction/turn driver; `30..33` field/Trainer waits;
+  `40/41` watchdog; `50` ChooseMove; `16` JoinAndFinish.
+- `TCGVIS anim-*`, `energy-*`, `switch-*`.
+
+### 22.4 H3.15 instrumented build (2026-12-04)
+
+- `-fsyntax-only` PASS for every touched file; `git diff --check` PASS.
+- `make firered -j12`: **EXIT 0**.
+- `pokefirered.gba` timestamp verified after the final link:
+  **2026-12-04 16:50:09**.
+- EWRAM 93.65% (245,504 B / 256 KiB), IWRAM 87.23% (28,584 B / 32 KiB),
+  ROM 75.28% (25,260,096 B / 32 MiB). Only the standard linker RWX-segment
+  warning remains.
+- The ROM contains the ASCII tags `TCGINTRO`, `TCGOPP`, `TCGMSG` and `TCGVIS`.
+
+### 22.5 mGBA capture procedure
+
+1. Open `pokefirered.gba` in mGBA.
+2. Open `Tools → View Logs` (or the Logs pane in the Qt frontend).
+3. Set the log level filter to include **ERROR** (or “All”).
+4. Reproduce the black row before `Choose a Basic PKMN to place in the
+   arena.`; copy the last `TCGINTRO`/`TCGBG`/`TCGCTRL`/`TCGMSG` lines.
+5. Reproduce the rival freeze after `drew`, `played` or `attached Energy`;
+   copy the final `TCGOPP`, `TCGMSG` and `TCGVIS` lines. The last state line
+   before the log stops identifies the blocking owner; the 60-frame heartbeat
+   confirms whether the main task loop is still running.
+6. Send the copied log; no state guessing is needed.

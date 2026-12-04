@@ -12,6 +12,7 @@ bool32 TcgMessage_Queue(u8 windowId, const u8 *text, u16 autoDelay);
 bool32 TcgMessage_IsBusy(void);
 bool32 TcgMessage_IsPrinting(u8 windowId);
 void TcgMessage_PrepareWindow(u8 windowId);
+void TcgMessage_LogState(u32 tag);
 void TcgMessage_Print(u8 windowId, const u8 *text);
 
 // Dynamic battle messages (turn results, Trainer results, Energy, coin flips)

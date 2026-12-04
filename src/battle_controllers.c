@@ -2692,10 +2692,21 @@ void BtlController_HandlePrintString(enum BattlerId battler)
 {
     u16 *stringId;
 
+    if (gBattleTypeFlags & BATTLE_TYPE_TCG)
+        DebugPrintfLevel(MGBA_LOG_ERROR,
+            "TCGCTRL print-begin b=%d bg0=%d/%d dispcnt=%04x winin=%04x winout=%04x bld=%04x exec=%x",
+            battler, gBattle_BG0_X, gBattle_BG0_Y, (u16)REG_DISPCNT,
+            (u16)REG_WININ, (u16)REG_WINOUT, (u16)REG_BLDCNT,
+            gBattleControllerExecFlags);
     gBattle_BG0_X = 0;
     gBattle_BG0_Y = 0;
     stringId = (u16 *)(&gBattleResources->bufferA[battler][2]);
     BufferStringBattle(*stringId, battler);
+    if (gBattleTypeFlags & BATTLE_TYPE_TCG)
+        DebugPrintfLevel(MGBA_LOG_ERROR,
+            "TCGCTRL print-string b=%d string=%d len=%d bg0=%d/%d",
+            battler, *stringId, StringLength(gDisplayedStringBattle),
+            gBattle_BG0_X, gBattle_BG0_Y);
 
     if (gTestRunnerEnabled)
     {
@@ -2712,6 +2723,12 @@ void BtlController_HandlePrintString(enum BattlerId battler)
     //     BattlePutTextOnWindow(gDisplayedStringBattle, (B_WIN_MSG | B_TEXT_FLAG_NPC_CONTEXT_FONT));
     // else
         TcgMessage_Print(B_WIN_MSG, gDisplayedStringBattle);
+
+    if (gBattleTypeFlags & BATTLE_TYPE_TCG)
+        DebugPrintfLevel(MGBA_LOG_ERROR,
+            "TCGCTRL print-end b=%d string=%d bg0=%d/%d exec=%x",
+            battler, *stringId, gBattle_BG0_X, gBattle_BG0_Y,
+            gBattleControllerExecFlags);
 
     if (gBattleTypeFlags & BATTLE_TYPE_FIRST_BATTLE && GetBattlerSide(battler) == B_SIDE_OPPONENT)
     {

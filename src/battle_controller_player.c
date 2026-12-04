@@ -287,17 +287,7 @@ static bool32 TcgTableAnimationActive(enum BattlerId battler)
         return TRUE;
     if (gBattleSpritesDataPtr == NULL)
         return FALSE;
-
-    if (battler < gBattlersCount
-     && gBattleSpritesDataPtr->healthBoxesData[battler].animFromTableActive)
-        return TRUE;
-
-    for (u8 b = 0; b < gBattlersCount; b++)
-    {
-        if (gBattleSpritesDataPtr->healthBoxesData[b].animFromTableActive)
-            return TRUE;
-    }
-    return FALSE;
+    return gBattleSpritesDataPtr->healthBoxesData[battler].animFromTableActive;
 }
 
 static void TcgStartTableAnimationPair(enum BattlerId attacker, enum BattlerId target, u16 animationId)
