@@ -1573,6 +1573,40 @@ static u8 TcgPlayer_FindLivingBenchAway(u8 current, s8 direction)
     return current;
 }
 
+static void TcgPlayer_StartRetreatSelection(enum BattlerId battler)
+{
+    u8 slot = TcgPlayer_FindFirstLivingBench();
+
+    if (slot == 0xFF)
+    {
+        PlaySE(SE_FAILURE);
+        TcgUi_ShowMessage(B_WIN_MSG, TCG_TEXT_NO_BENCH);
+        return;
+    }
+
+    TryToHideMoveInfoWindow();
+    PlaySE(SE_SELECT);
+    sTcgFieldSelectAction = TCG_FIELD_ACTION_RETREAT;
+    sTcgFieldSelectCard = 0;
+    sTcgMainActionMenu = FALSE;
+    sTcgFieldBlinkTimer = 0;
+    gTcgBattleState.selectedFieldSide = B_SIDE_PLAYER;
+    gTcgBattleState.selectedFieldSlot = slot;
+    gTcgBattleState.fieldTargetBlinkState = 0;
+    Tcg_SetTrainerSpriteInvisible(B_BATTLER_0, FALSE);
+    Tcg_SetBattlerSpriteInvisible(B_BATTLER_0, FALSE);
+    Tcg_SetBattlerSpriteInvisible(B_BATTLER_1, FALSE);
+    TcgBenchUi_HideActionCursor();
+    TcgBenchUi_HideSelection();
+    for (u32 i = 0; i < 4; i++)
+        ActionSelectionDestroyCursorAt(i);
+
+    StringCopy(sTcgFieldPrompt, TCG_TEXT_RETREAT_CHOOSE_BENCH);
+    TcgFieldSelection_ShowStaticPrompt();
+    TcgFieldSelection_RefreshCursor(B_SIDE_PLAYER, slot);
+    gBattlerControllerFuncs[battler] = Task_HandleFieldSelection;
+}
+
 bool8 TcgPlayer_StartFaintPromotionSelection(void)
 {
     enum BattlerId battler = GetBattlerAtPosition(B_POSITION_PLAYER_LEFT);
@@ -1771,15 +1805,16 @@ static void Task_HandleFieldSelection(enum BattlerId battler)
     if ((sTcgFieldSelectAction == TCG_FIELD_ACTION_PLACE_BASIC
       || sTcgFieldSelectAction == TCG_FIELD_ACTION_EVOLVE
       || sTcgFieldSelectAction == TCG_FIELD_ACTION_SETUP_ACTIVE
-      || sTcgFieldSelectAction == TCG_FIELD_ACTION_PROMOTE_ACTIVE)
+      || sTcgFieldSelectAction == TCG_FIELD_ACTION_PROMOTE_ACTIVE
+      || sTcgFieldSelectAction == TCG_FIELD_ACTION_RETREAT)
      && JOY_NEW(DPAD_LEFT | DPAD_RIGHT | DPAD_UP | DPAD_DOWN))
     {
-        // Own-side placement/evolution/setup never leaves the player's field.
-        // Left/Right walks the player's Bench (and Active for setup/evolution).
-        // Up/Down is intentionally inert so the cursor cannot jump to the foe.
+        // Own-side placement/evolution/setup/retreat never leaves the
+        // player's field. Left/Right walks the player's Bench.
         u8 newSlot = slot;
 
-        if (sTcgFieldSelectAction == TCG_FIELD_ACTION_PROMOTE_ACTIVE)
+        if (sTcgFieldSelectAction == TCG_FIELD_ACTION_PROMOTE_ACTIVE
+         || sTcgFieldSelectAction == TCG_FIELD_ACTION_RETREAT)
         {
             // Promotion is restricted to living Bench slots 1..3.
             if (JOY_NEW(DPAD_RIGHT))
@@ -1937,6 +1972,69 @@ static void Task_HandleFieldSelection(enum BattlerId battler)
     }
     else if (JOY_NEW(A_BUTTON))
     {
+        if (sTcgFieldSelectAction == TCG_FIELD_ACTION_RETREAT)
+        {
+            u8 cost = GetTcgPlayerRetreatCost();
+
+            if (side != B_SIDE_PLAYER || !TcgPlayer_BenchSlotAlive(slot))
+            {
+                PlaySE(SE_FAILURE);
+                TcgFieldSelection_ShowErrorAndPrompt(TCG_TEXT_NO_BENCH);
+                return;
+            }
+            if (!CanPlayerRetreatThisTurn())
+            {
+                PlaySE(SE_FAILURE);
+                TcgFieldSelection_ShowErrorAndPrompt(gTcgBattleState.retreatedThisTurn
+                    ? TCG_TEXT_RETREAT_ALREADY : TCG_TEXT_CANNOT_RETREAT);
+                return;
+            }
+            if (gTcgBattleState.slotEnergyCount[B_SIDE_PLAYER][0] < cost)
+            {
+                PlaySE(SE_FAILURE);
+                TcgFieldSelection_ShowErrorAndPrompt(TCG_TEXT_NOT_ENOUGH_ENERGY);
+                return;
+            }
+            if (gBattleMons[B_BATTLER_0].status1 & STATUS1_SLEEP)
+            {
+                PlaySE(SE_FAILURE);
+                TcgFieldSelection_ShowErrorAndPrompt(TCG_TEXT_ATTACK_ASLEEP);
+                return;
+            }
+            if (gBattleMons[B_BATTLER_0].status1 & STATUS1_PARALYSIS)
+            {
+                PlaySE(SE_FAILURE);
+                TcgFieldSelection_ShowErrorAndPrompt(TCG_TEXT_ATTACK_PARALYZED);
+                return;
+            }
+
+            if (cost > 0)
+                DiscardEnergyFromSlot(B_SIDE_PLAYER, 0, cost);
+            if (!TcgForceSwitchSide(B_SIDE_PLAYER, slot))
+            {
+                PlaySE(SE_FAILURE);
+                TcgFieldSelection_ShowErrorAndPrompt(TCG_TEXT_CANNOT_RETREAT);
+                return;
+            }
+
+            gTcgBattleState.retreatedThisTurn = TRUE;
+            PlaySE(SE_SELECT);
+            sTcgFieldSelectAction = TCG_FIELD_ACTION_NONE;
+            sTcgFieldSelectCard = 0;
+            sPlayerInitialFieldSelectionActive = FALSE;
+            gTcgBattleState.pendingFieldCard = 0;
+            gTcgBattleState.pendingFieldAction = TCG_FIELD_ACTION_NONE;
+            gTcgBattleState.fieldTargetBlinkState = 0;
+            Tcg_SetBattlerSpriteInvisible(B_BATTLER_0, FALSE);
+            Tcg_SetBattlerSpriteInvisible(B_BATTLER_1, FALSE);
+            Tcg_SetTrainerSpriteInvisible(B_BATTLER_0, FALSE);
+            TcgBenchUi_HideSelection();
+            TcgBenchUi_HideActionCursor();
+            UpdateTcgBenchHealthboxes();
+            TcgFlow_ReturnToMainMenu(battler);
+            return;
+        }
+
         if (sTcgFieldSelectAction == TCG_FIELD_ACTION_PROMOTE_ACTIVE)
         {
             struct Pokemon *mon = &gParties[B_TRAINER_PLAYER][slot];
@@ -2872,13 +2970,11 @@ void HandleInputChooseMove(enum BattlerId battler)
                     return;
                 }
 
-                // The cost is paid in HandleAction_Switch, once the
-                // replacement is actually confirmed. Backing out of the party
-                // menu must not consume the retreat.
-                TryToHideMoveInfoWindow();
-                PlaySE(SE_SELECT);
-                BtlController_EmitTwoReturnValues(battler, B_COMM_TO_ENGINE, B_ACTION_SWITCH, 0);
-                BtlController_Complete(battler);
+                // Retreat is a TCG field action. It must never emit
+                // B_ACTION_SWITCH or open the vanilla party menu: the party
+                // menu and Cmd_getswitchedmondata would swap the party and the
+                // attached Energy a second time.
+                TcgPlayer_StartRetreatSelection(battler);
                 return;
             }
             else if (move != MOVE_NONE)

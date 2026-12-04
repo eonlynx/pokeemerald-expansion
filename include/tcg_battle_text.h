@@ -72,6 +72,7 @@
 #define TCG_TEXT_SHUFFLED_INTO_DECK         COMPOUND_STRING(" shuffled\ninto the deck!")
 #define TCG_TEXT_CANNOT_RETREAT             COMPOUND_STRING("Unable to Retreat.")
 #define TCG_TEXT_NO_BENCH                   COMPOUND_STRING("No {PKMN} on\nthe Bench.")
+#define TCG_TEXT_RETREAT_CHOOSE_BENCH       COMPOUND_STRING("Choose a Benched\nPKMN to switch with!")
 #define TCG_TEXT_NOT_ENOUGH_ENERGY          COMPOUND_STRING("Not enough\nEnergy!")
 #define TCG_TEXT_MOVE_BLOCKED               COMPOUND_STRING("This move cannot\nbe used now!")
 #define TCG_TEXT_ATTACK_ASLEEP              COMPOUND_STRING("This {PKMN} is\nasleep!")

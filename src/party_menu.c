@@ -8087,12 +8087,18 @@ static bool8 TrySwitchInPokemon(void)
     }
     gSelectedMonPartyId = CombinedToIndividualPartyId(battlePartyId);
     gPartyMenuUseExitCallback = TRUE;
-    newSlot = GetPartyIdFromBattlePartyId(IndividualToCombinedPartyId(gBattlerPartyIndexes[gBattlerInMenuId], gBattlerInMenuId));
-    GetPartyAndSlotFromPartyMenuId(newSlot, &party, &newPartySlot);
-    SwitchPartyMonSlots(newSlot, slot);
-    SwapPartyPokemon(&party[newPartySlot], &party[partySlot]);
-    if (newPartySlot < 4 && partySlot < 4)
-        SwapSlotEnergies(B_SIDE_PLAYER, newPartySlot, partySlot);
+    // TCG switches are performed by TcgForceSwitchSide()/the field selector.
+    // The engine script must be the only party/Energy swap for a switch; the
+    // party menu must not pre-swap or the script swaps the old Active back in.
+    if (!(gBattleTypeFlags & BATTLE_TYPE_TCG))
+    {
+        newSlot = GetPartyIdFromBattlePartyId(IndividualToCombinedPartyId(gBattlerPartyIndexes[gBattlerInMenuId], gBattlerInMenuId));
+        GetPartyAndSlotFromPartyMenuId(newSlot, &party, &newPartySlot);
+        SwitchPartyMonSlots(newSlot, slot);
+        SwapPartyPokemon(&party[newPartySlot], &party[partySlot]);
+        if (newPartySlot < 4 && partySlot < 4)
+            SwapSlotEnergies(B_SIDE_PLAYER, newPartySlot, partySlot);
+    }
 
     return TRUE;
 }

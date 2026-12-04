@@ -3209,33 +3209,39 @@ static void Cmd_getswitchedmondata(void)
     u8 targetSlot = gBattleStruct->monToSwitchIntoId[battler];
     if (targetSlot > 0 && targetSlot < PARTY_SIZE)
     {
-        struct Pokemon *party = gParties[trainer];
-        if (GetMonData(&party[0], MON_DATA_HP) > 0)
+        // TCG's field selector / TcgForceSwitchSide() owns the party and
+        // Energy swap. A second swap here would put the old Active back in
+        // party[0] and give it the incoming Pokémon's Energy slot.
+        if (!(gBattleTypeFlags & BATTLE_TYPE_TCG))
         {
-            u32 zeroStatus = 0;
-            SetMonData(&party[0], MON_DATA_STATUS, &zeroStatus);
-        }
+            struct Pokemon *party = gParties[trainer];
+            if (GetMonData(&party[0], MON_DATA_HP) > 0)
+            {
+                u32 zeroStatus = 0;
+                SetMonData(&party[0], MON_DATA_STATUS, &zeroStatus);
+            }
 
-        struct Pokemon temp = party[0];
-        party[0] = party[targetSlot];
-        party[targetSlot] = temp;
+            struct Pokemon temp = party[0];
+            party[0] = party[targetSlot];
+            party[targetSlot] = temp;
 
-        // TCG Pocket: moving to the Bench (or becoming Active) cures all Special Conditions.
-        {
-            u32 zeroStatus = 0;
-            SetMonData(&party[0], MON_DATA_STATUS, &zeroStatus);
-            SetMonData(&party[targetSlot], MON_DATA_STATUS, &zeroStatus);
-            gBattleMons[battler].status1 = 0;
-            gBattleMons[battler].volatiles.confusionTimer = 0;
-        }
+            // TCG Pocket: moving to the Bench (or becoming Active) cures all Special Conditions.
+            {
+                u32 zeroStatus = 0;
+                SetMonData(&party[0], MON_DATA_STATUS, &zeroStatus);
+                SetMonData(&party[targetSlot], MON_DATA_STATUS, &zeroStatus);
+                gBattleMons[battler].status1 = 0;
+                gBattleMons[battler].volatiles.confusionTimer = 0;
+            }
 
-        // SwapSlotEnergies also swaps the per-slot placement/evolution markers.
-        SwapSlotEnergies(GetBattlerSide(battler), 0, targetSlot);
+            // SwapSlotEnergies also swaps the per-slot placement/evolution markers.
+            SwapSlotEnergies(GetBattlerSide(battler), 0, targetSlot);
 
-        // If the outgoing mon was fainted (HP == 0), clear its Bench slot so the slot is now open
-        if (GetMonData(&party[targetSlot], MON_DATA_HP) == 0)
-        {
-            ZeroMonData(&party[targetSlot]);
+            // If the outgoing mon was fainted (HP == 0), clear its Bench slot so the slot is now open
+            if (GetMonData(&party[targetSlot], MON_DATA_HP) == 0)
+            {
+                ZeroMonData(&party[targetSlot]);
+            }
         }
 
         gBattleStruct->monToSwitchIntoId[battler] = 0;

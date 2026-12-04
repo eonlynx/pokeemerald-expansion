@@ -701,6 +701,11 @@ documented in `docs/tcg_overhaul.md` section 15.11 (G2.7).
 31. **H3.10 Switch / Retreat:** use Switch, a Trainer switch, and Retreat; the
     incoming sprite must replace the old one, and no blue
     `Task_UpdateMonBg` / `Task_UpdateMonGfx` assert may appear.
+32. **H3.11 Retreat field selector:** choose Retreat and verify no party menu
+    opens. The TCG field selector must show only living Bench slots; `B` must
+    cancel without cost, and `A` must perform one swap, keep each Pokémon's
+    own Energy, cure the switching Pokémon's Special Conditions, and return to
+    the main menu without ending the turn.
 13. Bench Powers: select a Benched card with `Helping Hand` and use
     `PLAY → Bench → POWER`; verify the Active status is cured and the Bench
     Power is consumed once per turn. Repeat with `Step In`.

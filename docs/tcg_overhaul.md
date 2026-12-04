@@ -3769,3 +3769,39 @@ is performed on the intro row while a different BG0 row is visible.
 Verification for this phase: `-fsyntax-only` PASS for all touched files,
 `git diff --check` PASS, no full `make firered` per the phase instruction.
 The final build remains deferred until Phase 3 and Phase 4 are complete.
+
+### 19.8 Phase 3 closure: Retreat is a TCG field action (2026-12-04)
+
+Retreat no longer emits `B_ACTION_SWITCH` and never opens the vanilla party
+menu. The move-menu Retreat entry now calls
+`TcgPlayer_StartRetreatSelection()`, which opens the TCG field selector limited
+to living Bench slots `1..3` with the prompt
+`Choose a Benched PKMN to switch with!`.
+
+- `B` cancels the selector and returns to the main menu without spending
+  Energy, changing the active Pokémon, or marking `retreatedThisTurn`.
+- `A` revalidates the target, the retreat cost, the once-per-turn rule and the
+  Active Special Conditions, discards the retreat cost once from slot 0, and
+  calls `TcgForceSwitchSide(B_SIDE_PLAYER, slot)` exactly once.
+- `TcgForceSwitchSide()` swaps `party[0]` with the Bench slot and calls
+  `SwapSlotEnergies()` once, so the incoming Pokémon brings its own Energy,
+  evolution stack and per-slot markers. It cures both sides' Special Conditions
+  and refreshes the existing battler sprite in place through
+  `TcgBattlerVisual_Refresh(TCG_VISUAL_SWITCH)`.
+- On success, `TcgPlayer_StartRetreatSelection()`-driven confirmation sets
+  `retreatedThisTurn` and calls `TcgFlow_ReturnToMainMenu()`. Retreat does not
+  end the turn.
+- `TrySwitchInPokemon()` no longer swaps party or Energy in
+  `BATTLE_TYPE_TCG`.
+- `Cmd_getswitchedmondata()` no longer performs the party/Energy swap in
+  `BATTLE_TYPE_TCG`; it only advances the battler to party index 0 and requests
+  the data. Promotion still works because `TcgPromoteBenchToActive()` has
+  already placed the promoted card in party[0].
+- `TCG_FIELD_ACTION_RETREAT` was added to the field-selection action set;
+  navigation is restricted to living Bench slots and errors reprint the
+  selector prompt.
+
+Verification: `-fsyntax-only` PASS for
+`battle_controller_player.c`, `party_menu.c` and
+`battle_script_commands.c`; `git diff --check` PASS. No full `make firered`
+was run in this phase; the final build remains deferred until Phase 4.
