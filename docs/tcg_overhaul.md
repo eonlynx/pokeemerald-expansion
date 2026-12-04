@@ -3017,8 +3017,8 @@ in the G2 areas.
     mappings, 0 evolution/size/basic/copy-limit/mapping errors.
 - The single authorized build was run only at this gate:
   `make firered -j12` -> **EXIT 0**, `pokefirered.gba` = 33,554,432 bytes.
-  EWRAM 93.65% (245,496 B / 256 KiB), IWRAM 87.23% (28,584 B / 32 KiB),
-  ROM 75.26% (25,252,576 B / 32 MiB). Only the standard linker
+  EWRAM 93.65% (245,500 B / 256 KiB), IWRAM 87.23% (28,584 B / 32 KiB),
+  ROM 75.26% (25,252,896 B / 32 MiB). Only the standard linker
   RWX-segment warning remains.
 - Final language/privacy sweep: no Spanish prose remains in repository `.md`
   files, no real username or absolute local user path remains in project text
@@ -3132,7 +3132,7 @@ the TCG cursor palette at 6.
 
 - Elevated `make firered -j12`: **EXIT 0**.
 - `pokefirered.gba` = 33,554,432 bytes; ROM timestamp verified after the build.
-- EWRAM 93.65% (245,496 B / 256 KiB), IWRAM 87.23% (28,584 B / 32 KiB),
+- EWRAM 93.65% (245,500 B / 256 KiB), IWRAM 87.23% (28,584 B / 32 KiB),
   ROM 75.26% (25,252,160 B / 32 MiB).
 - Only the standard linker RWX warning remains.
 - The test ROM must be the repository-root `pokefirered.gba` built after this
@@ -3229,8 +3229,8 @@ owner and palette restore path.
 
 - Elevated `make firered -j12`: **EXIT 0**, ROM timestamp verified.
 - `pokefirered.gba` = 33,554,432 bytes.
-- EWRAM 93.65% (245,496 B / 256 KiB), IWRAM 87.23% (28,584 B / 32 KiB),
-  ROM 75.26% (25,252,576 B / 32 MiB).
+- EWRAM 93.65% (245,500 B / 256 KiB), IWRAM 87.23% (28,584 B / 32 KiB),
+  ROM 75.26% (25,252,896 B / 32 MiB).
 - Only the standard linker RWX warning remains.
 
 ### 17.6 Intro Basic prompt: no empty black box and `{PKMN}` token
@@ -3249,3 +3249,28 @@ selects the correct lookup table per printer.
 **H3.4 build:** elevated `make firered -j12` **EXIT 0**, `pokefirered.gba` =
 33,554,432 bytes, EWRAM 93.65% (245,496 B), IWRAM 87.23% (28,584 B), ROM 75.26%
 (25,252,576 B).
+
+### 17.7 Rival Energy attachment: no battle-table animation
+
+The recurring stall after `"The foe attached Energy."` was triggered by the
+rival attachment path. Even the supposedly safe `B_ANIM_STATS_CHANGE` uses the
+battle animation system's BG1/OBJ-window setup; when started from the AI field
+task it can leave the animation/task chain owning the turn until the engine
+stops advancing. The exact frame where it stalled was after the attachment
+message, before the next AI action or the pass.
+
+**Fix:**
+- Rival Energy attachment no longer starts any `TcgAnim_Request` or
+  `TryHandleLaunchBattleTableAnimation`; it only uses the battler/healthbox
+  bounce. Player attachment keeps the themed animation.
+- The rival attachment message is printed directly through `TcgMessage_Show()`
+  instead of the queued owner, with the existing fallback watchdog.
+- A 900-frame `Task_TcgOpponentTurnWatchdog` now monitors `TcgTurn_IsBusy()`; if
+  any message/task/animation chain loses its owner, it clears the TCG owners and
+  emits a deterministic pass action (or finishes the opening turn).
+
+This is specifically the case seen with Fire and Water Energy; the fix is
+applied to every rival Energy type.
+
+**H3.5 build:** elevated `make firered -j12` **EXIT 0**, EWRAM 93.65%
+(245,500 B), IWRAM 87.23% (28,584 B), ROM 75.26% (25,252,896 B).

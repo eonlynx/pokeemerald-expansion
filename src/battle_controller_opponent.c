@@ -56,8 +56,11 @@
 void Tcg_PlayerBufferRunCommand(enum BattlerId battler);
 
 #define TCG_OPPONENT_MAX_ACTIONS 24
+#define TCG_OPPONENT_TURN_WATCHDOG_FRAMES 900
 static EWRAM_DATA u8 sTcgOpponentActionCount;
 static EWRAM_DATA u16 sTcgOpponentBusyFrames;
+static EWRAM_DATA u8 sTcgOpponentTurnWatchdogTaskId;
+static void Task_TcgOpponentTurnWatchdog(u8 taskId);
 
 // See battle_controller_player.c: TCG cosmetic animations must not complete a
 // pending CHOOSEACTION controller command. These helpers keep the animation in
@@ -108,6 +111,7 @@ static void OpponentHandleDrawPartyStatusSummary(enum BattlerId battler);
 static void OpponentHandleEndLinkBattle(enum BattlerId battler);
 static void OpponentBufferRunCommand(enum BattlerId battler);
 static void TcgOpponent_FinishOpeningTurn(enum BattlerId battler);
+static void TcgOpponent_StartTurnWatchdog(enum BattlerId battler);
 static void Task_TcgOpponentTurn(u8 taskId);
 static void TcgOpponent_RefreshField(void);
 
@@ -523,6 +527,7 @@ void TcgOpponent_StartOpeningTurn(enum BattlerId battler)
     // presentation (bench UI/animations) while the AI plays its first turn.
     gTcgBattleState.phase = TCG_PHASE_BATTLE;
     TcgTurn_SetBusy(TRUE);
+    TcgOpponent_StartTurnWatchdog(battler);
     TcgTurn_ShowBanner(B_SIDE_OPPONENT);
     gBattlerControllerFuncs[battler] = BattleControllerDummy;
 
@@ -1755,7 +1760,20 @@ static void Task_TcgOpponentFieldAction(u8 taskId)
                     StringCopy(line, TCG_TEXT_OPPONENT_SWITCHED);
                     break;
                 }
-                TcgUi_ShowMessage(B_WIN_MSG, line);
+                if (action == OPP_FIELD_ATTACH_ENERGY)
+                {
+                    // Attachment is the most sensitive AI step. Print it
+                    // directly and use the fallback watchdog instead of the
+                    // queued message owner, so a lost queue entry cannot stop
+                    // the turn.
+                    gBattle_BG0_X = 0;
+                    gBattle_BG0_Y = 0;
+                    TcgMessage_Show(B_WIN_MSG, line);
+                }
+                else
+                {
+                    TcgUi_ShowMessage(B_WIN_MSG, line);
+                }
                 data[5] = 1;
                 data[0] = 1;
             }
@@ -2044,6 +2062,67 @@ static void Task_TcgOpponentTurn(u8 taskId)
     }
 }
 
+static void TcgOpponent_StartTurnWatchdog(enum BattlerId battler)
+{
+    u8 task;
+
+    if (sTcgOpponentTurnWatchdogTaskId < NUM_TASKS
+     && gTasks[sTcgOpponentTurnWatchdogTaskId].isActive
+     && gTasks[sTcgOpponentTurnWatchdogTaskId].func == Task_TcgOpponentTurnWatchdog)
+    {
+        gTasks[sTcgOpponentTurnWatchdogTaskId].data[0] = battler;
+        gTasks[sTcgOpponentTurnWatchdogTaskId].data[1] = 0;
+        return;
+    }
+
+    task = CreateTask(Task_TcgOpponentTurnWatchdog, 1);
+    if (task >= NUM_TASKS || !gTasks[task].isActive || gTasks[task].func != Task_TcgOpponentTurnWatchdog)
+    {
+        sTcgOpponentTurnWatchdogTaskId = TASK_NONE;
+        return;
+    }
+
+    sTcgOpponentTurnWatchdogTaskId = task;
+    gTasks[task].data[0] = battler;
+    gTasks[task].data[1] = 0;
+}
+
+static void Task_TcgOpponentTurnWatchdog(u8 taskId)
+{
+    s16 *data = gTasks[taskId].data;
+    enum BattlerId battler = data[0];
+
+    if (gBattleOutcome != 0 || !TcgTurn_IsBusy())
+    {
+        sTcgOpponentTurnWatchdogTaskId = TASK_NONE;
+        DestroyTask(taskId);
+        return;
+    }
+
+    if (++data[1] < TCG_OPPONENT_TURN_WATCHDOG_FRAMES)
+        return;
+
+    // A message/animation/task chain lost its owner. Release every owner and
+    // hand a deterministic pass action back to the engine.
+    TcgMessage_Reset();
+    TcgAnim_Reset();
+    TcgTurn_SetBusy(FALSE);
+
+    if (gTcgBattleState.opponentOpeningTurnActive)
+    {
+        TcgOpponent_FinishOpeningTurn(battler);
+    }
+    else if (battler < gBattlersCount)
+    {
+        BtlController_EmitTwoReturnValues(battler, B_COMM_TO_ENGINE,
+                                          B_ACTION_NOTHING_FAINTED, 0);
+        BtlController_Complete(battler);
+    }
+
+    sTcgOpponentTurnWatchdogTaskId = TASK_NONE;
+    DestroyTask(taskId);
+}
+
 static void OpponentHandleChooseAction(enum BattlerId battler)
 {
     u8 task;
@@ -2075,6 +2154,7 @@ static void OpponentHandleChooseAction(enum BattlerId battler)
     sTcgOpponentBusyFrames = 0;
 
     TcgTurn_SetBusy(TRUE);
+    TcgOpponent_StartTurnWatchdog(battler);
     sTcgOpponentActionCount = 0;
     TcgTurn_ShowBanner(B_SIDE_OPPONENT);
     gBattlerControllerFuncs[battler] = BattleControllerDummy;

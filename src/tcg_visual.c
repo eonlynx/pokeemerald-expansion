@@ -477,10 +477,16 @@ void TcgEnergy_PlayAttachAnimation(u8 side, u8 slot, u8 energyType)
 
     if (side == B_SIDE_OPPONENT)
     {
-        // The AI turn must never depend on a long/foreign table animation.
-        // Use the short, self-contained stat sparkle for rival attachments.
-        TcgEnergy_StartThemedAnimation(side, B_ANIM_STATS_CHANGE,
-                                       STAT_ANIM_PLUS1 + STAT_SPEED);
+        // Rival attachment must never start a battle-table animation. Some
+        // general animations (notably StatsChange/its BG1+OBJ window setup)
+        // can outlive the AI action and block the turn. Use only a short
+        // healthbox/mon bounce.
+        enum BattlerId battler = GetBattlerAtPosition(B_POSITION_OPPONENT_LEFT);
+
+        if (battler < gBattlersCount
+         && gBattlerSpriteIds[battler] < MAX_SPRITES
+         && gSprites[gBattlerSpriteIds[battler]].inUse)
+            DoBounceEffect(battler, BOUNCE_MON, 7, 1);
         return;
     }
 
