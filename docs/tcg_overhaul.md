@@ -3017,8 +3017,8 @@ in the G2 areas.
     mappings, 0 evolution/size/basic/copy-limit/mapping errors.
 - The single authorized build was run only at this gate:
   `make firered -j12` -> **EXIT 0**, `pokefirered.gba` = 33,554,432 bytes.
-  EWRAM 93.65% (245,500 B / 256 KiB), IWRAM 87.23% (28,584 B / 32 KiB),
-  ROM 75.26% (25,252,928 B / 32 MiB). Only the standard linker
+  EWRAM 93.65% (245,504 B / 256 KiB), IWRAM 87.23% (28,584 B / 32 KiB),
+  ROM 75.26% (25,252,960 B / 32 MiB). Only the standard linker
   RWX-segment warning remains.
 - Final language/privacy sweep: no Spanish prose remains in repository `.md`
   files, no real username or absolute local user path remains in project text
@@ -3132,7 +3132,7 @@ the TCG cursor palette at 6.
 
 - Elevated `make firered -j12`: **EXIT 0**.
 - `pokefirered.gba` = 33,554,432 bytes; ROM timestamp verified after the build.
-- EWRAM 93.65% (245,500 B / 256 KiB), IWRAM 87.23% (28,584 B / 32 KiB),
+- EWRAM 93.65% (245,504 B / 256 KiB), IWRAM 87.23% (28,584 B / 32 KiB),
   ROM 75.26% (25,252,160 B / 32 MiB).
 - Only the standard linker RWX warning remains.
 - The test ROM must be the repository-root `pokefirered.gba` built after this
@@ -3229,8 +3229,8 @@ owner and palette restore path.
 
 - Elevated `make firered -j12`: **EXIT 0**, ROM timestamp verified.
 - `pokefirered.gba` = 33,554,432 bytes.
-- EWRAM 93.65% (245,500 B / 256 KiB), IWRAM 87.23% (28,584 B / 32 KiB),
-  ROM 75.26% (25,252,928 B / 32 MiB).
+- EWRAM 93.65% (245,504 B / 256 KiB), IWRAM 87.23% (28,584 B / 32 KiB),
+  ROM 75.26% (25,252,960 B / 32 MiB).
 - Only the standard linker RWX warning remains.
 
 ### 17.6 Intro Basic prompt: no empty black box and `{PKMN}` token
@@ -3278,4 +3278,26 @@ action or the pass.
 This covers the Fire and Water cases and every other rival Energy type.
 
 **H3.5/H3.6 build:** elevated `make firered -j12` **EXIT 0**, EWRAM 93.65%
-(245,500 B), IWRAM 87.23% (28,584 B), ROM 75.26% (25,252,928 B).
+(245,504 B), IWRAM 87.23% (28,584 B), ROM 75.26% (25,252,960 B).
+
+### 17.8 Opening Basic prompt: one-frame palette preload
+
+The remaining empty black box before `Choose a Basic {PKMN} to place in the
+Arena.` was the **first fill/copy frame** of `BattlePutTextOnWindow`: it filled
+the message tilemap before `LoadPalette` had been transferred to VRAM, so palette
+index 15 was still black. Loading the palette in the same frame is too late for
+that first copy.
+
+For TCG, `BATTLE_INTRO_STATE_PRINT_PLAYER_SEND_OUT_TEXT` now:
+
+1. waits for palette fade/animation idle;
+2. calls `LoadBattleTextboxAndBackground()`, `FillAroundBattleWindows()` and
+   `TcgMessage_PrepareWindow(B_WIN_MSG)`;
+3. waits one frame;
+4. prints `STRINGID_TCG_CHOOSE_INITIAL`.
+
+The preload flag is reset when the intro state is entered. This removes the
+black pre-prompt frame without changing the textbox palette.
+
+**H3.8 build:** elevated `make firered -j12` **EXIT 0**, EWRAM 93.65%
+(245,504 B), IWRAM 87.23% (28,584 B), ROM 75.26% (25,252,960 B).

@@ -35,6 +35,7 @@
 #include "tcg.h"
 #include "tcg_turn.h"
 #include "tcg_mon.h"
+#include "tcg_message.h"
 #include "link.h"
 #include "link_rfu.h"
 #include "load_save.h"
@@ -137,6 +138,8 @@ EWRAM_DATA u16 gBattle_BG1_X = 0;
 EWRAM_DATA u16 gBattle_BG1_Y = 0;
 EWRAM_DATA u16 gBattle_BG2_X = 0;
 EWRAM_DATA u16 gBattle_BG2_Y = 0;
+
+static EWRAM_DATA bool8 sTcgIntroPromptPrepared;
 EWRAM_DATA u16 gBattle_BG3_X = 0;
 EWRAM_DATA u16 gBattle_BG3_Y = 0;
 EWRAM_DATA u16 gBattle_WIN0H = 0;
@@ -3345,6 +3348,7 @@ static void DoBattleIntro(void)
                         SetHealthboxSpriteInvisible(gHealthboxSpriteIds[opp]);
                 }
                 gBattleStruct->eventState.battleIntro = BATTLE_INTRO_STATE_PRINT_PLAYER_SEND_OUT_TEXT;
+                sTcgIntroPromptPrepared = FALSE;
             }
             else if (gBattleTypeFlags & BATTLE_TYPE_TRAINER)
                 gBattleStruct->eventState.battleIntro = BATTLE_INTRO_STATE_TRAINER_SEND_OUT_TEXT;
@@ -3433,17 +3437,22 @@ static void DoBattleIntro(void)
         if (!(gBattleTypeFlags & BATTLE_TYPE_SAFARI) && !gTcgBattleState.activeMonPlaced)
         {
             // Rival-first opening turns can leave a palette blend or animation
-            // active. Wait until the field is stable before printing the
-            // opening Basic prompt, then restore the textbox colors.
-            if ((gBattleTypeFlags & BATTLE_TYPE_TCG)
-             && !gTcgBattleState.firstTurnFirstPlayer
-             && (gPaletteFade.active || gAnimScriptActive))
-                break;
-
+            // active. Wait one frame after restoring the textbox palette so the
+            // first message fill is not drawn with the old (black) palette.
             if (gBattleTypeFlags & BATTLE_TYPE_TCG)
             {
-                LoadBattleTextboxAndBackground();
-                FillAroundBattleWindows();
+                if (gPaletteFade.active || gAnimScriptActive)
+                    break;
+
+                if (!sTcgIntroPromptPrepared)
+                {
+                    LoadBattleTextboxAndBackground();
+                    FillAroundBattleWindows();
+                    TcgMessage_PrepareWindow(B_WIN_MSG);
+                    sTcgIntroPromptPrepared = TRUE;
+                    break;
+                }
+                sTcgIntroPromptPrepared = FALSE;
             }
 
             battler = GetBattlerAtPosition(B_POSITION_PLAYER_LEFT);
