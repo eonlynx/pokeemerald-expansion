@@ -4415,3 +4415,56 @@ H3.16 recovery changes:
   warning remains.
 - The Phase 9C animation tables remain restored; the H3.15 error tags remain
   in the ROM.
+
+---
+
+## 24. H3.17: the 900-frame watchdog was the freeze
+
+The H3.16 log captured a Trainer step that was not stuck:
+
+```text
+TCGOPP trainer-state id=0 state=3 card=385 ... d6=60
+TCGMSG task-tick id=4 state=2 d1=42 d2=90 d4=42 prev=0 next=255 active=1
+TCGMSG tag=3 ... printer=0
+TCGOPP tag=41 ...        (900-frame global watchdog)
+TCGMSG reset ...
+TCGVIS anim-reset ...
+TCGOPP submit pass b=1
+```
+
+The message task was in case 2 at frame 42 of its 90-frame reading delay.
+`TCGMSG printed win=0` had already happened; the Trainer was waiting for the
+normal auto-delay to finish. The **global turn watchdog** counted 900 frames
+from the start of the whole turn, including the earlier messages and animation,
+and fired in the middle of this valid wait. It destroyed the Trainer/turn
+tasks, reset the message/animation owners and emitted a pass even though the
+engine was no longer waiting at the ChooseAction boundary. The resulting
+desynchronization is what looked like an infinite freeze.
+
+H3.17 removes the global watchdog and its start calls. Liveness now comes from
+the existing per-step and per-task bounds:
+
+- `Task_OpponentTrainerCard` gives each message wait 300 frames and each table
+  animation wait 180 frames, then resets the offending owner and continues.
+- `Task_TcgOpponentFieldAction` gives each message/animation wait its own
+  bounded timeout and continues.
+- `Task_TcgOpponentTurn` gives each step `TCG_OPPONENT_STEP_WAIT_FRAMES` (600
+  frames); on expiry it destroys the field/Trainer task and advances the linear
+  step, so it always reaches `TcgOpponent_SubmitAction()`.
+- `OpponentSkipTcgTurn()` still restores the player controller before a
+  deterministic pass, covering the aborted-owner case found in H3.16.
+
+The `TCGOPP tag=40/41` heartbeat is no longer produced. If a future capture
+freezes, the last `TCGMSG task-tick` / `TCGOPP field-wait` / `trainer-wait`
+line now identifies the exact bounded wait instead of being overwritten by a
+global abort.
+
+### 24.1 H3.17 build (2026-12-04)
+
+- `-fsyntax-only` PASS; `git diff --check` PASS.
+- `make firered -j12`: **EXIT 0**.
+- `pokefirered.gba` timestamp verified after the final link:
+  **2026-12-04 17:13:44**.
+- EWRAM 93.65% (245,504 B / 256 KiB), IWRAM 87.23% (28,584 B / 32 KiB),
+  ROM 75.28% (25,260,096 B / 32 MiB). Only the standard linker RWX-segment
+  warning remains.

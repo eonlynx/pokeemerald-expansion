@@ -537,22 +537,21 @@ documented in `docs/tcg_overhaul.md` section 15.11 (G2.7).
 
 ## 8. Build and Verification
 
-- H3.16 instrumented build: `make firered -j12` without elevation (the in-tree
+- H3.17 instrumented build: `make firered -j12` without elevation (the in-tree
   `scaninc`, `preproc` and `gbafix` binaries were rebuilt from source with the
   MinGW64 toolchain as self-contained static executables). Result: `EXIT 0`,
   `pokefirered.gba` = 33,554,432 bytes; EWRAM 93.65% (245,504 B / 256 KiB),
-  IWRAM 87.23% (28,584 B / 32 KiB), ROM 75.28% (25,260,800 B / 32 MiB). Only
+  IWRAM 87.23% (28,584 B / 32 KiB), ROM 75.28% (25,260,096 B / 32 MiB). Only
   the standard linker RWX-segment warning remains.
-- H3.16 fixed the rival-first black row by removing the blanket
-  `LoadBattleTextboxAndBackground()` from `TcgOpponent_FinishOpeningTurn()`.
-  The H3.15 log showed `TCGBG tag=2/3` rewriting BG0 right before the prompt.
-- H3.16 watchdog recovery now restores the player controller and clears its
-  local exec bit before submitting the deterministic pass, so an aborted
-  Trainer animation cannot leave the next turn ownerless.
+- H3.16 removed the rival-first textbox reload that caused the black row.
+- H3.17 removed the 900-frame global turn watchdog. The H3.16 log proved it was
+  firing while the Trainer message was at 42/90 of its normal reading delay;
+  its forced pass desynchronized the engine. Bounded per-message, per-animation
+  and per-step timeouts (300/180/600 frames) still guarantee progress to
+  `TcgOpponent_SubmitAction()`.
 - The ROM remains instrumented with `MGBA_LOG_ERROR` tags (`TCGINTRO`,
   `TCGBG`, `TCGCTRL`, `TCGMSG`, `TCGOPP`, `TCGVIS`). `TCGMSG task-tick` and
-  `TCGOPP trainer-state/wait` show the message/trainer task state if the rival
-  handshake still stalls.
+  `TCGOPP field-wait/trainer-wait` identify any future bounded wait.
 - All Phase 9C animations are restored (Grass `B_ANIM_INGRAIN_HEAL`, Darkness
   `B_ANIM_SMOKEBALL_ESCAPE`, Power 37/52 and Full Heal
   `B_ANIM_INGRAIN_HEAL`); the temporary H3.14 replacements are gone.
@@ -705,14 +704,15 @@ documented in `docs/tcg_overhaul.md` section 15.11 (G2.7).
     `TCGOPP tag=16` (JoinAndFinish) and `TCGINTRO tag=3` (prompt); those tags
     were the removed textbox reload. `TCGINTRO tag=3` and the following
     `TCGCTRL`/`TCGMSG prep/print` should be the only prompt sequence.
-30. **H3.16 rival freeze trace:** enable ERROR logs and let the rival use a
-    draw card, a played card and Grass/Fire/Water Energy. Capture the final
-    `TCGOPP`, `TCGMSG` and `TCGVIS` lines. `TCGMSG task-tick` now reports the
-    message task's state and task-list links; `TCGOPP trainer-state/wait`
-    reports its own `taskId`, case and `d6`. If `TCGOPP tag=41` fires, the
-    deterministic pass must restore the player controller and the duel must
-    continue. The Phase 9C Grass (`B_ANIM_INGRAIN_HEAL`) and Darkness
-    (`B_ANIM_SMOKEBALL_ESCAPE`) animations are intentionally restored.
+30. **H3.17 rival turn:** enable ERROR logs and let the rival use a draw card,
+    a played card and Grass/Fire/Water Energy. The 900-frame global watchdog
+    is gone; the bounded per-message/field/Trainer/step timeouts must finish or
+    advance every wait. Capture the final `TCGOPP`, `TCGMSG` and `TCGVIS`
+    lines if anything still stalls. `TCGMSG task-tick` reports the message
+    task's state and links; `TCGOPP field-wait/trainer-wait` reports the
+    specific bounded wait. The Phase 9C Grass (`B_ANIM_INGRAIN_HEAL`) and
+    Darkness (`B_ANIM_SMOKEBALL_ESCAPE`) animations are intentionally
+    restored.
 31. **H3.14 Switch / Retreat / forced switch (do not change):** use Switch,
     Retreat, Gust of Wind, Step In, Vine Pull, Cowardice and Scoop Up of the
     Active on both sides. The smoke must play **first**, covering the outgoing
