@@ -22,6 +22,8 @@ bool32 TcgTurn_Begin(enum BattleSide side)
         return FALSE;
 
     gTcgBattleState.currentTurnSide = side;
+    for (u8 battler = 0; battler < MAX_BATTLERS_COUNT; battler++)
+        TcgStatus_SyncFromParty(battler);
     BeginTcgTurn(side);
     return TRUE;
 }

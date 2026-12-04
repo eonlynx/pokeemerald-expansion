@@ -14,6 +14,7 @@
 #include "constants/items.h"
 #include "constants/moves.h"
 #include "tcg.h"
+#include "tcg_battle_text.h"
 #include "tcg_turn.h"
 
 static enum BattlerId GetBattlerSideForMessage(enum BattleSide side)
@@ -564,18 +565,31 @@ static bool32 HandleEndTurnBurn(enum BattlerId battler)
 
     if ((gBattleMons[battler].status1 & STATUS1_BURN) && IsBattlerPresent(battler))
     {
-        // TCG Pocket Checkup: Burn deals a flat 20 HP damage between turns, then flips a coin to cure Burn
+        // TCG Pocket Checkup: Burn deals a flat 20 HP damage between turns.
+        // The cure coin is resolved by the following handler, after the
+        // damage script, so the order is damage -> coin -> cure.
         SetPassiveDamageAmount(battler, 20);
-        if (Random() & 1)
-        {
-            gBattleMons[battler].status1 &= ~STATUS1_BURN;
-            SetMonData(GetBattlerMon(battler), MON_DATA_STATUS, &gBattleMons[battler].status1);
-        }
         BattleScriptCall(BattleScript_BurnTurnDmg);
         effect = TRUE;
     }
 
     return effect;
+}
+
+static bool32 HandleEndTurnTcgBurnCure(enum BattlerId battler)
+{
+    gBattleStruct->eventState.endTurnBattler++;
+
+    if ((gBattleMons[battler].status1 & STATUS1_BURN) && IsBattlerPresent(battler))
+    {
+        if (TcgCoinFlip())
+        {
+            TcgStatus_Clear(battler, STATUS1_BURN);
+            Tcg_ShowBattlerText(battler, TCG_TEXT_CURED_BURN);
+        }
+    }
+
+    return FALSE;
 }
 
 static bool32 HandleEndTurnFrostbite(enum BattlerId battler)
@@ -1548,6 +1562,7 @@ static bool32 (*const sEndTurnEffectHandlers[])(enum BattlerId battler) =
     [ENDTURN_LEECH_SEED] = HandleEndTurnLeechSeed,
     [ENDTURN_POISON] = HandleEndTurnPoison,
     [ENDTURN_BURN] = HandleEndTurnBurn,
+    [ENDTURN_TCG_BURN_CURE] = HandleEndTurnTcgBurnCure,
     [ENDTURN_FROSTBITE] = HandleEndTurnFrostbite,
     [ENDTURN_NIGHTMARE] = HandleEndTurnNightmare,
     [ENDTURN_CURSE] = HandleEndTurnCurse,

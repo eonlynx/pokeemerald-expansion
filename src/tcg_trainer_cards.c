@@ -926,12 +926,14 @@ bool8 ExecuteOpponentTrainerCardEffect(u16 cardId)
             u8 slot = FindOpponentHealTarget(cardId);
             if (slot == 0xFF)
                 return FALSE;
-            u32 zeroStatus = 0;
-            SetMonData(&oppParty[slot], MON_DATA_STATUS, &zeroStatus);
             if (slot == 0)
             {
-                gBattleMons[oppBattler].status1 = 0;
-                gBattleMons[oppBattler].volatiles.confusionTimer = 0;
+                TcgStatus_ClearAll(oppBattler);
+            }
+            else
+            {
+                u32 zeroStatus = 0;
+                SetMonData(&oppParty[slot], MON_DATA_STATUS, &zeroStatus);
             }
         }
         break;
@@ -1126,12 +1128,11 @@ bool8 ExecuteOpponentTrainerCardEffect(u16 cardId)
             return FALSE;
         {
             enum BattlerId playerBattler = GetBattlerAtPosition(B_POSITION_PLAYER_LEFT);
-            gBattleMons[playerBattler].status1 |= STATUS1_SLEEP;
-            SetMonData(&gParties[B_TRAINER_PLAYER][0], MON_DATA_STATUS, &gBattleMons[playerBattler].status1);
+            TcgStatus_Set(playerBattler, STATUS1_SLEEP_TURN(2));
         }
         break;
     case CARD_IMAKUNI:
-        gBattleMons[oppBattler].volatiles.confusionTimer = 3;
+        TcgStatus_SetConfusion(oppBattler, 3);
         break;
     case CARD_GOOP_GAS_ATTACK:
         gTcgBattleState.goopGasActive[B_SIDE_PLAYER] = TRUE;
@@ -1400,12 +1401,14 @@ bool8 ExecuteTrainerCardEffect(u16 cardId, u8 battler, u8 targetSlot)
             u32 status = GetMonData(&sPlayerParty[targetSlot], MON_DATA_STATUS);
             if (status != 0 || (targetSlot == 0 && gBattleMons[battler].volatiles.confusionTimer > 0))
             {
-                u32 zeroStatus = 0;
-                SetMonData(&sPlayerParty[targetSlot], MON_DATA_STATUS, &zeroStatus);
                 if (targetSlot == 0)
                 {
-                    gBattleMons[battler].status1 = 0;
-                    gBattleMons[battler].volatiles.confusionTimer = 0;
+                    TcgStatus_ClearAll(battler);
+                }
+                else
+                {
+                    u32 zeroStatus = 0;
+                    SetMonData(&sPlayerParty[targetSlot], MON_DATA_STATUS, &zeroStatus);
                 }
                 PlaySE(SE_USE_ITEM);
                 success = TRUE;
@@ -1623,7 +1626,7 @@ bool8 ExecuteTrainerCardEffect(u16 cardId, u8 battler, u8 targetSlot)
         break;
 
     case CARD_IMAKUNI:
-        gBattleMons[battler].volatiles.confusionTimer = 3;
+        TcgStatus_SetConfusion(battler, 3);
         PlaySE(SE_USE_ITEM);
         success = TRUE;
         break;
@@ -1652,8 +1655,7 @@ bool8 ExecuteTrainerCardEffect(u16 cardId, u8 battler, u8 targetSlot)
             success = FALSE;
             break;
         }
-        gBattleMons[opponent].status1 |= STATUS1_SLEEP;
-        SetMonData(&sEnemyParty[gBattlerPartyIndexes[opponent]], MON_DATA_STATUS, &gBattleMons[opponent].status1);
+        TcgStatus_Set(opponent, STATUS1_SLEEP_TURN(2));
         PlaySE(SE_USE_ITEM);
         success = TRUE;
         break;

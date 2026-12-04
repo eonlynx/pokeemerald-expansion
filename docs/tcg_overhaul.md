@@ -4721,3 +4721,81 @@ The animation pipeline was not changed.
 - EWRAM 93.65% (245,504 B / 256 KiB), IWRAM 87.23% (28,584 B / 32 KiB),
   ROM 75.26% (25,254,368 B / 32 MiB). Only the standard linker RWX-segment
   warning remains.
+
+---
+
+## 28. H3.20: five Special Conditions audited end to end
+
+H3.19 fixed the script/coin pipeline, but Stun Spore could still print the
+paralysis message without a PAR icon or a blocked rival attack. The audit found
+that TCG status writes were split across direct `gBattleMons` assignments,
+direct party writes and direct healthbox updates. Some paths missed one of the
+three stores, and the Burn checkup coin was both silent and inverted.
+
+### 28.1 One status owner
+
+Added to `tcg.c` / `tcg.h`:
+
+- `TcgStatus_Set()` writes `gBattleMons[battler].status1`, syncs
+  `gParties[trainer][slot]` through `SetMonData(MON_DATA_STATUS)` and refreshes
+  the healthbox status icon.
+- `TcgStatus_Clear()` / `TcgStatus_ClearAll()` clear the battle/party status,
+  clear confusion when requested, and refresh the icon.
+- `TcgStatus_SyncFromParty()` restores the battle status from the party before
+  a turn and at checkup, so a menu/field rebuild cannot silently drop a
+  condition.
+- `TcgStatus_SetConfusion()` is the single confusion rider.
+- `TcgStatus_Reset()` clears the diagnostic paralysis-turn marker at battle
+  start.
+
+All application paths now use these helpers:
+
+- card moves: Poison/Sleep/Paralysis/Confusion/Burn through
+  `TcgMove_ApplyPostAnimationEffect()`;
+- Trainer cards: Sleep!, Imakuni?, Full Heal and bench healing;
+- Pokémon Powers: Pollen Stench, Poison Mist, Quickfreeze, Long-Distance
+  Hypnosis, Solar Power, Helping Hand;
+- Poison Fluid (Koffing/Weezing);
+- switch, retreat, forced switch, evolution and devolution.
+
+The healthbox icon reads the party status, so the party sync and the direct
+`HEALTHBOX_STATUS_ICON` refresh are both required. The previous move path wrote
+only the battle/party copy or missed the icon update, which is why the message
+could appear without PAR.
+
+### 28.2 Checkup rules
+
+- **Sleep:** one `TcgCoinFlip()` at the end of each turn. Heads clears Sleep and
+  refreshes the icon; tails keeps it.
+- **Burn:** the burn damage handler deals 20 HP first. A new
+  `ENDTURN_TCG_BURN_CURE` handler runs after the damage script, flips one coin,
+  and clears Burn only on heads. This fixes the old silent/inverted
+  `Random() & 1` cure.
+- **Paralysis:** blocks attacks and retreat for the owner's next turn, then
+  `RunPokemonCheckup()` clears it at the end of that owner turn. A per-battler
+  marker prevents an immediate same-turn cure and still gives a full owner turn
+  when the condition was applied during the owner's own turn. The icon is
+  refreshed on clear.
+- **Confusion:** `CancelerConfused()` flips on each attack; tails fails the
+  attack without recoil and ends the action. It does not cure on checkup. It is
+  cleared on switch, retreat, forced switch, evolution and devolution.
+- **Poison:** flat 10 HP at checkup, no coin and no automatic cure. It is
+  cleared only by switching, retreating or evolving.
+
+The opponent AI retreat selector now refuses to retreat while the Active is
+Asleep or Paralyzed, matching the player-side retreat check. Confusion alone
+does not block retreat.
+
+### 28.3 H3.20 build (2026-12-04)
+
+- `-fsyntax-only` PASS for every touched file; `git diff --check` PASS.
+- `py -3 tools/audit_tcg_data.py`: **PASS**.
+- `py -3 tools/validate_all_decks.py`: **PASS** (871 decks).
+- `make firered -j12`: **EXIT 0**.
+- `pokefirered.gba` timestamp verified after the final link:
+  **2026-12-04 20:18:06**.
+- EWRAM 93.65% (245,508 B / 256 KiB), IWRAM 87.23% (28,584 B / 32 KiB),
+  ROM 75.27% (25,255,392 B / 32 MiB). Only the standard linker RWX-segment
+  warning remains.
+- No move animation was changed; the fix is limited to status storage,
+  healthbox refresh and checkup scripts.

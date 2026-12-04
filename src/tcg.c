@@ -44,7 +44,7 @@
 
 EWRAM_DATA struct TcgBattleState gTcgBattleState = {0};
 
-static void Tcg_ShowBattlerText(enum BattlerId battler, const u8 *suffix);
+void Tcg_ShowBattlerText(enum BattlerId battler, const u8 *suffix);
 
 const struct TcgCardInfo *GetTcgCardInfo(u16 cardId)
 {
@@ -724,6 +724,7 @@ void InitTcgBattleState(void)
     gTcgBattleState.pendingPromotionSide = 0xFF;
     gTcgBattleState.pendingPromotionSlot = 0xFF;
     TcgTurn_Reset();
+    TcgStatus_Reset();
     TcgMessage_Reset();
     TcgAnim_Reset();
     ResetTcgPartyMenuState();
@@ -1262,7 +1263,10 @@ void TcgField_CompleteSwitch(u8 side)
     // task commits the tiles/palette when the script ends and forces the new
     // sprite visible; TcgAnim_Reset() commits any pending side if interrupted.
     if (battler < gBattlersCount)
+    {
         SyncBattlerStructFromPartyMon(battler);
+        TcgStatus_ClearAll(battler);
+    }
     TcgBattlerVisual_PlaySwitchTransition(side);
 }
 
@@ -1998,11 +2002,79 @@ static void TcgPowerDamageSlot(u8 side, u8 slot, u16 amount)
     }
 }
 
+static EWRAM_DATA u8 sTcgParalysisAppliedSide[MAX_BATTLERS_COUNT];
+
+void TcgStatus_Reset(void)
+{
+    for (u8 i = 0; i < MAX_BATTLERS_COUNT; i++)
+        sTcgParalysisAppliedSide[i] = 0xFF;
+}
+
+static void TcgStatus_RefreshIcon(enum BattlerId battler)
+{
+    if (battler < gBattlersCount
+     && gHealthboxSpriteIds[battler] < MAX_SPRITES
+     && gSprites[gHealthboxSpriteIds[battler]].inUse)
+        UpdateHealthboxAttribute(gHealthboxSpriteIds[battler], GetBattlerMon(battler), HEALTHBOX_STATUS_ICON);
+}
+
+void TcgStatus_Set(enum BattlerId battler, u32 status)
+{
+    if (battler >= gBattlersCount)
+        return;
+
+    if (status & STATUS1_PARALYSIS)
+        sTcgParalysisAppliedSide[battler] = gTcgBattleState.currentTurnSide;
+    gBattleMons[battler].status1 = status;
+    SetMonData(GetBattlerMon(battler), MON_DATA_STATUS, &gBattleMons[battler].status1);
+    TcgStatus_RefreshIcon(battler);
+}
+
+void TcgStatus_Clear(enum BattlerId battler, u32 status)
+{
+    if (battler >= gBattlersCount)
+        return;
+
+    gBattleMons[battler].status1 &= ~status;
+    SetMonData(GetBattlerMon(battler), MON_DATA_STATUS, &gBattleMons[battler].status1);
+    TcgStatus_RefreshIcon(battler);
+}
+
+void TcgStatus_ClearAll(enum BattlerId battler)
+{
+    if (battler >= gBattlersCount)
+        return;
+
+    gBattleMons[battler].status1 = STATUS1_NONE;
+    gBattleMons[battler].volatiles.confusionTimer = 0;
+    SetMonData(GetBattlerMon(battler), MON_DATA_STATUS, &gBattleMons[battler].status1);
+    TcgStatus_RefreshIcon(battler);
+}
+
+void TcgStatus_SyncFromParty(enum BattlerId battler)
+{
+    if (battler >= gBattlersCount)
+        return;
+
+    // A menu rebuild or a field refresh can rewrite gBattleMons from the
+    // party. Re-read the authoritative status before the next action so a
+    // condition applied by the previous move cannot be lost.
+    gBattleMons[battler].status1 = GetMonData(GetBattlerMon(battler), MON_DATA_STATUS);
+    TcgStatus_RefreshIcon(battler);
+}
+
+void TcgStatus_SetConfusion(enum BattlerId battler, u8 turns)
+{
+    if (battler >= gBattlersCount)
+        return;
+
+    gBattleMons[battler].volatiles.confusionTimer = turns;
+}
+
 static void TcgPowerSetStatus(u8 side, u32 status)
 {
     enum BattlerId b = (side == B_SIDE_PLAYER) ? GetBattlerAtPosition(B_POSITION_PLAYER_LEFT) : GetBattlerAtPosition(B_POSITION_OPPONENT_LEFT);
-    gBattleMons[b].status1 = status;
-    SetMonData(GetBattlerMon(b), MON_DATA_STATUS, &status);
+    TcgStatus_Set(b, status);
 }
 
 static bool8 TcgPowerDrawMatching(u8 side, u8 cardType, u16 species)
@@ -2473,12 +2545,7 @@ bool8 ExecutePokemonPower(u16 cardId, u8 slot, u8 battler)
     {
     case 2: // Solar Power: remove special conditions from both Active Pokémon
         for (u8 b = 0; b < gBattlersCount; b++)
-        {
-            gBattleMons[b].status1 = 0;
-            gBattleMons[b].volatiles.confusionTimer = 0;
-            u32 zeroStatus = 0;
-            SetMonData(GetBattlerMon(b), MON_DATA_STATUS, &zeroStatus);
-        }
+            TcgStatus_ClearAll(b);
         return TRUE;
     case 3: // Energy Trans: move 1 Grass Energy from the Bench to the Active
         for (u8 b = 1; b < MAX_FIELD_POKEMON; b++)
@@ -2516,9 +2583,9 @@ bool8 ExecutePokemonPower(u16 cardId, u8 slot, u8 battler)
         return TRUE;
     case 7: // Pollen Stench: heads confuses the foe, tails confuses this Pokémon
         if (TcgCoinFlip())
-            gBattleMons[oppBattler].volatiles.confusionTimer = 3;
+            TcgStatus_SetConfusion(oppBattler, 3);
         else
-            gBattleMons[battler].volatiles.confusionTimer = 3;
+            TcgStatus_SetConfusion(battler, 3);
         return TRUE;
     case 8: // Heal: heads heals 10 HP
         if (TcgCoinFlip())
@@ -2923,11 +2990,8 @@ bool8 ExecutePokemonPower(u16 cardId, u8 slot, u8 battler)
         {
             enum BattlerId active = GetBattlerAtPosition(side == B_SIDE_PLAYER
                 ? B_POSITION_PLAYER_LEFT : B_POSITION_OPPONENT_LEFT);
-            u32 zeroStatus = 0;
 
-            gBattleMons[active].status1 = 0;
-            gBattleMons[active].volatiles.confusionTimer = 0;
-            SetMonData(&ownParty[0], MON_DATA_STATUS, &zeroStatus);
+            TcgStatus_ClearAll(active);
         }
         return TRUE;
     case 56: // Evolutionary Light: search the deck for 1 Evolution card
@@ -3024,7 +3088,7 @@ bool8 ExecutePokemonPower(u16 cardId, u8 slot, u8 battler)
     }
 }
 
-static void Tcg_ShowBattlerText(enum BattlerId battler, const u8 *suffix)
+void Tcg_ShowBattlerText(enum BattlerId battler, const u8 *suffix)
 {
     u8 nickname[POKEMON_NAME_LENGTH + 1];
     u8 line[40];
@@ -3044,6 +3108,9 @@ void RunPokemonCheckup(void)
     TcgUi_ShowMessage(B_WIN_MSG, TCG_TEXT_BETWEEN_TURNS);
 
     for (u8 battler = 0; battler < gBattlersCount; battler++)
+        TcgStatus_SyncFromParty(battler);
+
+    for (u8 battler = 0; battler < gBattlersCount; battler++)
     {
         if (!IsBattlerAlive(battler))
             continue;
@@ -3056,7 +3123,7 @@ void RunPokemonCheckup(void)
         {
             if (TcgCoinFlip())
             {
-                gBattleMons[battler].status1 &= ~STATUS1_SLEEP;
+                TcgStatus_Clear(battler, STATUS1_SLEEP);
                 Tcg_ShowBattlerText(battler, TCG_TEXT_CURED_SLEEP);
             }
             else
@@ -3066,11 +3133,20 @@ void RunPokemonCheckup(void)
         }
 
         // 4. Paralyzed: lasts through the owner's next turn, then cures at the end of that turn.
+        // If it was applied during the owner's own turn, give it the full next
+        // owner turn instead of curing it on the same checkup.
         if ((gBattleMons[battler].status1 & STATUS1_PARALYSIS)
          && GetBattlerSide(battler) == gTcgBattleState.currentTurnSide)
         {
-            gBattleMons[battler].status1 &= ~STATUS1_PARALYSIS;
-            Tcg_ShowBattlerText(battler, TCG_TEXT_CURED_PARALYSIS);
+            if (sTcgParalysisAppliedSide[battler] == gTcgBattleState.currentTurnSide)
+            {
+                sTcgParalysisAppliedSide[battler] = 0xFF;
+            }
+            else
+            {
+                TcgStatus_Clear(battler, STATUS1_PARALYSIS);
+                Tcg_ShowBattlerText(battler, TCG_TEXT_CURED_PARALYSIS);
+            }
         }
 
         SetMonData(GetBattlerMon(battler), MON_DATA_HP, &gBattleMons[battler].hp);

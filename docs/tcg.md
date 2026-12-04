@@ -537,13 +537,13 @@ documented in `docs/tcg_overhaul.md` section 15.11 (G2.7).
 
 ## 8. Build and Verification
 
-- **H3.19 final clean build:** `make firered -j12` without elevation (the
+- **H3.20 final clean build:** `make firered -j12` without elevation (the
   in-tree `scaninc`, `preproc` and `gbafix` binaries were rebuilt from source
   with the MinGW64 toolchain as self-contained static executables). Result:
   `EXIT 0`, `pokefirered.gba` = 33,554,432 bytes (the image is padded by
-  `gbafix -p`), timestamp **2026-12-04 19:44:25**; EWRAM 93.65%
-  (245,504 B / 256 KiB), IWRAM 87.23% (28,584 B / 32 KiB), used ROM 75.26%
-  (25,254,368 B / 32 MiB). Only the standard linker RWX-segment warning
+  `gbafix -p`), timestamp **2026-12-04 20:18:06**; EWRAM 93.65%
+  (245,508 B / 256 KiB), IWRAM 87.23% (28,584 B / 32 KiB), used ROM 75.27%
+  (25,255,392 B / 32 MiB). Only the standard linker RWX-segment warning
   remains.
 - H3.19 fixes the move pipeline without changing any animation:
   every TCG card move selects `BattleScript_EffectHit` through
@@ -552,6 +552,13 @@ documented in `docs/tcg_overhaul.md` section 15.11 (G2.7).
   post-animation canceler via `TcgCoinFlip()` before the condition is applied
   once. This covers all 394 moves and removes the String Shot/Bind/Stun Spore
   softlock and the Sing double-sleep/coin-order bug.
+- H3.20 centralizes all five status conditions in `TcgStatus_Set/Clear/
+  ClearAll/SyncFromParty`, so moves, Trainer cards, Powers, switch/retreat,
+  evolution and checkup all update `gBattleMons`, `gParties` and the healthbox
+  icon. Burn now deals 20 HP before its cure coin (heads cures), paralysis
+  lasts exactly one owner turn, confusion does not cure on checkup and is
+  removed by switch/evolve, and Poison has no automatic cure. The opponent AI
+  cannot retreat while Asleep or Paralyzed.
 - The final ROM contains **no** `MGBA_LOG_ERROR` instrumentation and no
   `TCGINTRO`/`TCGBG`/`TCGCTRL`/`TCGMSG`/`TCGOPP`/`TCGVIS` strings. The H3.15-
   H3.17 logs, counters and helpers were removed in H3.18/H3.18b.
@@ -795,3 +802,11 @@ documented in `docs/tcg_overhaul.md` section 15.11 (G2.7).
     `fell asleep!` at most once; no vanilla "already asleep" line. Check a
     damage-bonus coin move and a self-damage coin move for the same
     coin-before-result order. Animations must remain the existing ones.
+27. **H3.20 five Special Conditions:** verify that Sleep, Burn, Paralysis,
+    Confusion and Poison all show the correct healthbox icon after application
+    from a move, a Trainer card and a Pokémon Power. Confirm Sleep flips at each
+    checkup, Burn deals 20 then flips (heads cures), Paralysis blocks attacks
+    and retreat for exactly the owner's next turn, Confusion flips on attack but
+    does not cure at checkup and clears on switch/evolve, and Poison deals 10
+    with no automatic cure. Verify the opponent cannot retreat while Asleep or
+    Paralyzed.

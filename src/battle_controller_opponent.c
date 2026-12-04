@@ -1468,6 +1468,9 @@ static s8 TcgOpponent_ChooseRetreatSlot(void)
 
     if (gTcgBattleState.retreatedThisTurn || OpponentCountBenchPokemon() == 0)
         return -1;
+    if ((gBattleMons[GetBattlerAtPosition(B_POSITION_OPPONENT_LEFT)].status1
+       | GetMonData(&party[0], MON_DATA_STATUS)) & (STATUS1_SLEEP | STATUS1_PARALYSIS))
+        return -1;
     if (gTcgBattleState.slotEnergyCount[B_SIDE_OPPONENT][0] < cost)
         return -1;
 
@@ -1984,7 +1987,8 @@ static bool32 TcgOpponent_CanAttack(void)
 
     if (gTcgBattleState.phase != TCG_PHASE_BATTLE)
         canAttack = FALSE;
-    if (gBattleMons[battler].status1 & (STATUS1_SLEEP | STATUS1_PARALYSIS))
+    if ((gBattleMons[battler].status1 | GetMonData(GetBattlerMon(battler), MON_DATA_STATUS))
+        & (STATUS1_SLEEP | STATUS1_PARALYSIS))
         canAttack = FALSE;
     if (gBattleTurnCounter == 0 && !gTcgBattleState.firstTurnFirstPlayer)
         canAttack = FALSE;

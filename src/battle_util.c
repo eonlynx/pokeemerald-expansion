@@ -7846,6 +7846,20 @@ void TcgMove_ApplyPostAnimationEffect(enum BattlerId battlerAtk, enum BattlerId 
     else
         tcgEffect = infoAtk->move2Effect;
 
+    // All five TCG condition riders target the Defending Pokémon. If a shared
+    // vanilla target table resolved the move to the user, retarget the opposing
+    // Active instead of paralyzing/poisoning the attacker.
+    if (battlerAtk == battlerDef
+     && (tcgEffect == EFFECT_TCG_INFLICT_POISON
+      || tcgEffect == EFFECT_TCG_INFLICT_SLEEP
+      || tcgEffect == EFFECT_TCG_INFLICT_PARALYSIS
+      || tcgEffect == EFFECT_TCG_INFLICT_CONFUSION
+      || tcgEffect == EFFECT_TCG_INFLICT_BURN))
+    {
+        battlerDef = GetBattlerAtPosition(GetBattlerSide(battlerAtk) == B_SIDE_PLAYER
+            ? B_POSITION_OPPONENT_LEFT : B_POSITION_PLAYER_LEFT);
+    }
+
     switch (tcgEffect)
     {
     case EFFECT_TCG_INFLICT_POISON:
@@ -7856,8 +7870,7 @@ void TcgMove_ApplyPostAnimationEffect(enum BattlerId battlerAtk, enum BattlerId 
         if (gBattleMons[battlerDef].status1 == 0
          && TcgSideCanReceiveStatus(GetBattlerSide(battlerDef), 0))
         {
-            gBattleMons[battlerDef].status1 = STATUS1_POISON;
-            SetMonData(GetBattlerMon(battlerDef), MON_DATA_STATUS, &gBattleMons[battlerDef].status1);
+            TcgStatus_Set(battlerDef, STATUS1_POISON);
             Tcg_ShowStatusMessage(battlerDef, TCG_TEXT_POISONED);
         }
         break;
@@ -7869,8 +7882,7 @@ void TcgMove_ApplyPostAnimationEffect(enum BattlerId battlerAtk, enum BattlerId 
         if (gBattleMons[battlerDef].status1 == 0
          && TcgSideCanReceiveStatus(GetBattlerSide(battlerDef), 0))
         {
-            gBattleMons[battlerDef].status1 = STATUS1_SLEEP_TURN(2);
-            SetMonData(GetBattlerMon(battlerDef), MON_DATA_STATUS, &gBattleMons[battlerDef].status1);
+            TcgStatus_Set(battlerDef, STATUS1_SLEEP_TURN(2));
             Tcg_ShowStatusMessage(battlerDef, TCG_TEXT_ASLEEP);
         }
         break;
@@ -7882,8 +7894,7 @@ void TcgMove_ApplyPostAnimationEffect(enum BattlerId battlerAtk, enum BattlerId 
         if (gBattleMons[battlerDef].status1 == 0
          && TcgSideCanReceiveStatus(GetBattlerSide(battlerDef), 0))
         {
-            gBattleMons[battlerDef].status1 = STATUS1_PARALYSIS;
-            SetMonData(GetBattlerMon(battlerDef), MON_DATA_STATUS, &gBattleMons[battlerDef].status1);
+            TcgStatus_Set(battlerDef, STATUS1_PARALYSIS);
             Tcg_ShowStatusMessage(battlerDef, TCG_TEXT_PARALYZED);
         }
         break;
@@ -7895,7 +7906,7 @@ void TcgMove_ApplyPostAnimationEffect(enum BattlerId battlerAtk, enum BattlerId 
         if (gBattleMons[battlerDef].volatiles.confusionTimer == 0
          && TcgSideCanReceiveStatus(GetBattlerSide(battlerDef), 0))
         {
-            gBattleMons[battlerDef].volatiles.confusionTimer = 3;
+            TcgStatus_SetConfusion(battlerDef, 3);
             Tcg_ShowStatusMessage(battlerDef, TCG_TEXT_CONFUSED);
         }
         break;
@@ -7907,8 +7918,7 @@ void TcgMove_ApplyPostAnimationEffect(enum BattlerId battlerAtk, enum BattlerId 
         if (gBattleMons[battlerDef].status1 == 0
          && TcgSideCanReceiveStatus(GetBattlerSide(battlerDef), 0))
         {
-            gBattleMons[battlerDef].status1 = STATUS1_BURN;
-            SetMonData(GetBattlerMon(battlerDef), MON_DATA_STATUS, &gBattleMons[battlerDef].status1);
+            TcgStatus_Set(battlerDef, STATUS1_BURN);
             Tcg_ShowStatusMessage(battlerDef, TCG_TEXT_BURNED);
         }
         break;
@@ -7989,9 +7999,7 @@ s32 ApplyModifiersAfterDmgRoll(struct DamageContext *ctx, s32 dmg)
             else if (infoDef->pokemonPowerId == 5 && dmg > 0 && !ctx->aiCalc)
             {
                 // Koffing/Weezing: Poison Fluid poisons the attacker.
-                u32 newStatus = gBattleMons[ctx->battlerAtk].status1 | STATUS1_POISON;
-                gBattleMons[ctx->battlerAtk].status1 = newStatus;
-                SetMonData(GetBattlerMon(ctx->battlerAtk), MON_DATA_STATUS, &newStatus);
+                TcgStatus_Set(ctx->battlerAtk, gBattleMons[ctx->battlerAtk].status1 | STATUS1_POISON);
             }
             else if (infoDef->pokemonPowerId == 33)
                 dmg /= 2; // Kabuto: Kabuto Armor

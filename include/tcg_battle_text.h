@@ -64,6 +64,7 @@
 #define TCG_TEXT_PARALYZED                  COMPOUND_STRING(" is now\nParalyzed!")
 #define TCG_TEXT_POISONED                   COMPOUND_STRING(" is now\nPoisoned!")
 #define TCG_TEXT_BURNED                     COMPOUND_STRING(" is now\nBurned!")
+#define TCG_TEXT_CURED_BURN                 COMPOUND_STRING(" is cured\nof Burn.")
 #define TCG_TEXT_POWERS_BLOCKED             COMPOUND_STRING("{PKMN} Powers\nare blocked!")
 #define TCG_TEXT_PASSIVE_POWER              COMPOUND_STRING("This Power is\npassive.")
 
