@@ -4522,6 +4522,11 @@ H3.18 changes:
   `Task_TcgTurnStartMessage()` waits for `TcgAnim_IsBusy()` /
   `IsBattleAnimScriptIdle()` before opening the next message or menu, so the
   animation is visible before the turn banner can cover it.
+- The animation is now driven by the generated-Energy message itself rather
+  than by `gBattleTurnCounter != 0`. In a rival-first opening the player's
+  first turn already generates Energy while the engine counter is still 0, so
+  the old guard printed the message but skipped the animation. The first
+  generated Energy therefore animates as well.
 - All H3.15-H3.17 diagnostic instrumentation was removed:
   `TcgMessage_LogState()`, `TcgOpponent_LogState()`, `TcgDebugLogIntro()`,
   `TcgDebugLogMsgWindow()`, the `TCGINTRO`/`TCGBG`/`TCGCTRL`/`TCGMSG`/`TCGOPP`/
@@ -4536,7 +4541,7 @@ H3.18 changes:
 - `py -3 tools/validate_all_decks.py`: **PASS** (871 decks).
 - `make firered -j12`: **EXIT 0**.
 - `pokefirered.gba` timestamp verified after the final link:
-  **2026-12-04 17:48:56**.
+  **2026-12-04 17:54:29**.
 - EWRAM 93.65% (245,500 B / 256 KiB), IWRAM 87.23% (28,584 B / 32 KiB),
-  ROM 75.27% (25,255,360 B / 32 MiB). Only the standard linker RWX-segment
+  ROM 75.27% (25,255,328 B / 32 MiB). Only the standard linker RWX-segment
   warning remains.

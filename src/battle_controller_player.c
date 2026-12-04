@@ -4918,6 +4918,7 @@ static void Task_TcgTurnStartMessage(u8 taskId)
     s16 *data = gTasks[taskId].data;
     enum BattlerId battler = data[2];
     u8 line[64];
+    bool8 showGeneratedEnergy = FALSE;
 
     switch (data[0])
     {
@@ -4946,13 +4947,18 @@ static void Task_TcgTurnStartMessage(u8 taskId)
             u8 *ptr = StringCopy(line, TCG_TEXT_ENERGY_GENERATED);
             ptr = StringCopy(ptr, sTcgEnergyNames[gTcgBattleState.lastGeneratedEnergyType[B_SIDE_PLAYER]]);
             ptr = StringCopy(ptr, TCG_TEXT_ENERGY_GENERATED_SUFFIX);
+            showGeneratedEnergy = TRUE;
         }
         else
         {
             data[0] = 2;
             break;
         }
-        if (gBattleTurnCounter != 0 && gTcgBattleState.lastGeneratedEnergyType[B_SIDE_PLAYER] < NUM_ENERGY_TYPES)
+        // The rival-first opening means the player's first turn already
+        // generates Energy while gBattleTurnCounter is still 0. Drive the
+        // animation from the message itself, not from the engine turn number,
+        // so that first generated Energy is visible too.
+        if (showGeneratedEnergy)
         {
             PlaySE(SE_M_STAT_INCREASE);
             DoBounceEffect(0, BOUNCE_MON, 7, 1);

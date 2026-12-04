@@ -771,8 +771,9 @@ documented in `docs/tcg_overhaul.md` section 15.11 (G2.7).
        update for the highlighted move (bench moves that are unusable stay gray).
 23. **H3.18 generated Energy:** start a turn with generated Energy and confirm
     the type-themed animation plays on the Active before the turn banner and
-    action menu appear. The animation must not hide the Active or leave it
-    invisible afterwards.
+    action menu appear. This must also happen on the player's **first** turn
+    after a rival-first opening, where the engine turn counter is still 0. The
+    animation must not hide the Active or leave it invisible afterwards.
 24. **H3.18 clean build:** confirm the ROM no longer emits `TCGINTRO`,
     `TCGBG`, `TCGCTRL`, `TCGMSG`, `TCGOPP` or `TCGVIS` ERROR lines. The final
     build is the clean, untagged one described in `docs/tcg_overhaul.md` §25.
