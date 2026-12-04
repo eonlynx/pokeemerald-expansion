@@ -5030,7 +5030,7 @@ bench frame. Navigation follows the existing bench rules: select the rival
 Active, press Left to enter the shortcut row (Escape Rope), then Left again for
 Berry Pouch; Left is clamped at Berry Pouch and does nothing, while Right walks
 back to the rival Active. A uses the selected shortcut. The two item-icon
-sprites are nudged +10 px right and +8 px down inside the frame; the selection
+sprites are nudged +6 px right and +8 px down inside the frame; the selection
 arrows keep the original slot anchors. `TcgPlayer_UseWildShortcut()` performs the same bag/run handoff as the
 old shortcuts but from the field selector, without opening the menu again.
 `UpdateTcgBenchHealthboxes()` owns creation, positioning and teardown of the
@@ -5172,9 +5172,9 @@ the suffix; vanilla items and non-card shop goods are unchanged.
 - `py -3 tools/validate_all_decks.py`: **PASS** (871 decks).
 - `make firered -j12`: **EXIT 0**.
 - `pokefirered.gba` timestamp verified after the final link:
-  **2026-12-05 00:36:19**.
+  **2026-12-05 00:39:30**.
 - EWRAM 93.68% (245,580 B / 256 KiB), IWRAM 87.23% (28,584 B / 32 KiB),
   ROM 75.28% (25,259,168 B / 32 MiB). Only the standard linker RWX-segment
   warning remains.
-- ROM SHA-256: `7AB9E541D78236BE8C340D3209908A3A1B23B94513CECC4B28E0C487249AF716`.
+- ROM SHA-256: `CF97DC9C4722584CB9B5E74A2A40031D55C89785E12191CECB7CB3E20293FB80`.
 - No move animation, animation table or animation script was changed.

@@ -748,10 +748,10 @@ static void UpdateTcgWildShortcutIcons(bool8 visible, s16 boxX, s16 boxY)
 
         TcgBenchUi_GetSlotLayout(B_SIDE_OPPONENT, i + 1, boxX, boxY, &layout);
         // The selection arrow is drawn from the slot anchor, but the 32x32
-        // item art sits lower and to the right of the monster-icon anchor.
-        // Nudge only the wild item sprites; the trainer bench and the arrow
-        // positions keep their existing layout.
-        gSprites[spriteId].x = layout.iconX + 10;
+        // item art sits lower and slightly to the right of the monster-icon
+        // anchor. Nudge only the wild item sprites; the trainer bench and the
+        // arrow positions keep their existing layout.
+        gSprites[spriteId].x = layout.iconX + 6;
         gSprites[spriteId].y = layout.iconY + 8;
         gSprites[spriteId].x2 = 0;
         gSprites[spriteId].y2 = 0;
