@@ -6217,3 +6217,28 @@ or `USE / SUMMARY / CANCEL` can no longer overwrite any hand card tile.
   ROM 46.21% (15,505,304 B / 32 MiB). Only the standard linker RWX-segment
   warning remains.
 - ROM SHA-256: `9B377C7AB75C0BDB6F433DA897D1BB9F24D8CEE5A901F66A22EB7189A8BFF97A`.
+
+### 44.12 Hand HP text and Trainer labels
+
+- HAND HP strings now use a single slash: the HP number is printed alone and
+  the max-HP string supplies the only `/`. This removes `50/ / 50` and
+  `100/ / 100`.
+- `ITEM`/`SUPPORTER` are right-aligned with `GetStringRightAlignXOffset()`
+  using the same right edge as the numeric HP field (x = 84 + 18 = 102 in the
+  hand card), so both labels end on the same vertical line.
+- Trainer cards print their card name on the upper row, in the space that is
+  occupied by the HP bar on Pokémon cards. Pokémon cards still show no name.
+- The lower row remains card number on the left and HP or ITEM/SUPPORTER on
+  the right.
+
+### 44.13 H3.46 build (2026-12-05)
+
+- `py -3 tools/audit_tcg_data.py`: **PASS**.
+- `py -3 tools/validate_all_decks.py`: **PASS** (871 decks, 0 name errors).
+- `git diff --check`: **PASS**.
+- Full `make firered -j12` build: **EXIT 0**.
+- `pokefirered.gba` timestamp: **2026-12-05 18:47:49**.
+- EWRAM 94.30% (247,192 B / 256 KiB), IWRAM 87.23% (28,584 B / 32 KiB),
+  ROM 46.21% (15,505,336 B / 32 MiB). Only the standard linker RWX-segment
+  warning remains.
+- ROM SHA-256: `E00883D59F1ED2C5290A64385B8A4FECF47554051F0FFE85FF0A8E06DEF4E5F8`.

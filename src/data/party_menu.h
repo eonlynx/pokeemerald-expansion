@@ -63,7 +63,7 @@ static const struct PartyMenuBoxInfoRects sPartyBoxInfoRects[] =
     {
         BlitBitmapToPartyWindow_HandColumn,
         {
-             16,  3, 32, 13, // Nickname (unused in HAND)
+             16,  3, 72, 13, // Nickname (Trainer cards only in HAND)
              16, 13, 32,  8, // Level / card number
              54, 13,  8,  8, // Gender
              60, 13, 24,  8, // HP

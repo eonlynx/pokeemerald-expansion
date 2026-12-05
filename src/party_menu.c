@@ -306,7 +306,7 @@ static void DisplayPartyPokemonDataToTeachMove(u8, enum Move);
 static enum CanMoveBeLearned CanTeachMove(struct Pokemon *, enum Move);
 static void DisplayPartyPokemonBarDetail(u8, const u8 *, u8, const u8 *);
 static void DisplayPartyPokemonBarDetailToFit(u8 windowId, const u8 *str, u8 color, const u8 *align, u32 width);
-static void DisplayTcgCardKind(u8 windowId, const u8 *str, u8 y);
+static void DisplayTcgCardKind(u8 windowId, const u8 *str, u8 y, u8 rightEdge);
 static void DisplayPartyPokemonLevel(u8, struct PartyMenuBox *);
 static void DisplayPartyPokemonGender(u8, enum Species, u8 *, struct PartyMenuBox *);
 static void DisplayPartyPokemonHP(u16 hp, u16 maxHp, struct PartyMenuBox *menuBox);
@@ -1266,19 +1266,24 @@ static void DisplayPartyPokemonData(u8 slot)
     if (info != NULL && (info->cardType == CARD_TYPE_TRAINER_ITEM || info->cardType == CARD_TYPE_TRAINER_SUPPORTER))
     {
         u8 str[16];
+        u8 rightEdge;
+
         sPartyMenuBoxes[slot].infoRects->blitFunc(sPartyMenuBoxes[slot].windowId, 0, 0, 0, 0, TRUE);
-        if (!sViewingTcgHand)
-            DisplayPartyPokemonNickname(mon, &sPartyMenuBoxes[slot], 0);
+        DisplayPartyPokemonNickname(mon, &sPartyMenuBoxes[slot], 0);
 
         str[0] = CHAR_EXTRA_SYMBOL;
         str[1] = CHAR_NO;
         TcgFormatCardNumber(cardId, str + 2);
         DisplayPartyPokemonBarDetail(sPartyMenuBoxes[slot].windowId, str, 0, &sPartyMenuBoxes[slot].infoRects->dimensions[4]);
 
+        rightEdge = sViewingTcgHand
+            ? sPartyMenuBoxes[slot].infoRects->dimensions[16] + sPartyMenuBoxes[slot].infoRects->dimensions[18]
+            : GetWindowAttribute(sPartyMenuBoxes[slot].windowId, WINDOW_WIDTH) * 8 - 4;
         DisplayTcgCardKind(
             sPartyMenuBoxes[slot].windowId,
             (info->cardType == CARD_TYPE_TRAINER_SUPPORTER) ? COMPOUND_STRING("SUPPORTER") : COMPOUND_STRING("ITEM"),
-            sPartyMenuBoxes[slot].infoRects->dimensions[13]);
+            sPartyMenuBoxes[slot].infoRects->dimensions[13],
+            rightEdge);
         CopyWindowToVram(sPartyMenuBoxes[slot].windowId, COPYWIN_GFX);
     }
     else if (GetMonData(mon, MON_DATA_IS_EGG))
@@ -2976,11 +2981,9 @@ static void DisplayPartyPokemonBarDetail(u8 windowId, const u8 *str, u8 color, c
     AddTextPrinterParameterized3(windowId, FONT_SMALL, align[0], align[1], sFontColorTable[color], 0, str);
 }
 
-static void DisplayTcgCardKind(u8 windowId, const u8 *str, u8 y)
+static void DisplayTcgCardKind(u8 windowId, const u8 *str, u8 y, u8 rightEdge)
 {
-    u8 windowWidth = GetWindowAttribute(windowId, WINDOW_WIDTH) * 8;
-    u8 textWidth = GetStringWidth(FONT_SMALL, str, 0);
-    u8 x = (windowWidth > textWidth + 4) ? windowWidth - textWidth - 4 : 0;
+    u8 x = GetStringRightAlignXOffset(FONT_SMALL, str, rightEdge);
 
     AddTextPrinterParameterized3(windowId, FONT_SMALL, x, y, sFontColorTable[0], 0, str);
 }
@@ -3011,8 +3014,8 @@ static void DisplayPartyPokemonNickname(struct Pokemon *mon, struct PartyMenuBox
 
             while (nickname[length] != EOS)
                 length++;
-            if (length > 7)
-                nickname[7] = EOS;
+            if (length > 12)
+                nickname[12] = EOS;
         }
 
         DisplayPartyPokemonBarDetailToFit(menuBox->windowId, nickname, 0,
@@ -3108,8 +3111,11 @@ static void DisplayPartyPokemonHP(u16 hp, u16 maxhp, struct PartyMenuBox *menuBo
     bool32 fourDigits = (maxhp >= 1000);
     u8 *strOut = ConvertIntToDecimalStringN(gStringVar1, hp, STR_CONV_MODE_RIGHT_ALIGN, fourDigits ? 4 : 3);
 
-    strOut[0] = CHAR_SLASH;
-    strOut[1] = EOS;
+    if (!sViewingTcgHand)
+    {
+        strOut[0] = CHAR_SLASH;
+        strOut[1] = EOS;
+    }
 
     if (fourDigits)
         DisplayParty4DigitsHP(menuBox, gStringVar1, &menuBox->infoRects->dimensions[12], 10);

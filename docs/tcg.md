@@ -1153,10 +1153,13 @@ documented in `docs/tcg_overhaul.md` section 15.11 (G2.7).
     cards and confirm no slot tiles are overwritten. The hand map must be:
     CANCEL 0x40, confirm 0x4C, slots 0x63-0x206, `WIN_MSG` 0x207, default
     message 0x257, vanilla dynamic templates from 0x279.
-60. **H3.45 final build (2026-12-05):** `make firered -j12` **EXIT 0**, ROM
-    timestamp **2026-12-05 18:33:01**, EWRAM 94.30% (247,192 B / 256 KiB),
-    IWRAM 87.23% (28,584 B / 32 KiB), used ROM 46.21% (15,505,304 B / 32 MiB).
+    Verify Pokémon HP shows a single slash (`50/50`, `100/100`), ITEM and
+    SUPPORTER end on the same right edge as numeric HP, and Trainer cards show
+    their name on the upper row while Pokémon cards keep the HP bar there.
+60. **H3.46 final build (2026-12-05):** `make firered -j12` **EXIT 0**, ROM
+    timestamp **2026-12-05 18:47:49**, EWRAM 94.30% (247,192 B / 256 KiB),
+    IWRAM 87.23% (28,584 B / 32 KiB), used ROM 46.21% (15,505,336 B / 32 MiB).
     `audit_tcg_data.py` PASS (463 cards, 394 moves, 624 trainers/decks) and
     `validate_all_decks.py` PASS (871 decks, 0 errors, 0 name errors). ROM
     SHA-256
-    `9B377C7AB75C0BDB6F433DA897D1BB9F24D8CEE5A901F66A22EB7189A8BFF97A`.
+    `E00883D59F1ED2C5290A64385B8A4FECF47554051F0FFE85FF0A8E06DEF4E5F8`.
