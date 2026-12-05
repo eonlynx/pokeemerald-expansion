@@ -65,6 +65,7 @@
 #include "start_menu.h"
 #include "string_util.h"
 #include "task.h"
+#include "tcg.h"
 #include "tileset_anims.h"
 #include "time_events.h"
 #include "trainer_hill.h"
@@ -2121,6 +2122,7 @@ void CB2_ContinueSavedGame(void)
     FieldClearVBlankHBlankCallbacks();
     StopMapMusic();
     ResetSafariZoneFlag_();
+    SyncTcgPokedexFlags();
     if (gSaveFileStatus == SAVE_STATUS_ERROR)
         ResetWinStreaks();
 

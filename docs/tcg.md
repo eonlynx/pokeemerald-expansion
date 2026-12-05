@@ -617,6 +617,16 @@ documented in `docs/tcg_overhaul.md` section 15.11 (G2.7).
   adoration script. `bufferpartymonnick`, `bufferleadmonspeciesname`, the
   follower transform effect and the Pok? Ball graphic were audited too. See
   `docs/tcg_overhaul.md` section 36.
+- H3.29 synchronizes TCG card ownership with the Pok?dex SEEN/OWNED flags and
+  counters. `AddCardToBag()` marks every obtained Pok?mon card, while
+  `SyncTcgPokedexFlags()` refreshes the collection, current deck and custom
+  decks on Pok?dex open, save load and collection refresh. Battle SEEN is set
+  only when a card enters the field (`TcgSetFieldCardStack`/`TcgPushFieldCard`),
+  never for the opponent's 20-card deck. The Viridian Old Man no longer starts
+  the capture tutorial battle; he gives a three-box TCG catching explanation
+  plus an adapted closing and the Teachy TV, and Oak's lab early-rival battle
+  no longer uses `BATTLE_TYPE_FIRST_BATTLE`. See
+  `docs/tcg_overhaul.md` section 37.
 - The final ROM contains **no** `MGBA_LOG_ERROR` instrumentation and no
   `TCGINTRO`/`TCGBG`/`TCGCTRL`/`TCGMSG`/`TCGOPP`/`TCGVIS` strings. The H3.15-
   H3.17 logs, counters and helpers were removed in H3.18/H3.18b.
@@ -996,3 +1006,21 @@ documented in `docs/tcg_overhaul.md` section 15.11 (G2.7).
     `audit_tcg_data.py` PASS (463 cards, 394 moves, 624 trainers/decks) and
     `validate_all_decks.py` PASS (871 decks, 0 errors). ROM SHA-256
     `43F8F1E84D015E3319040E143DBB9BA44CC09A0BAA808B66DCA997E98768181D`.
+45. **H3.29 Pokédex/tutorial acceptance:** obtain a Pokémon card and confirm
+    both SEEN and OWNED increase in the Pokédex counters and the list. Open the
+    Pokédex after save/load and after editing a deck; cards already in the
+    collection must be reflected. In a Trainer battle, verify that only cards
+    placed as Active, Bench or evolution become SEEN; cards left in the rival's
+    deck or hand must remain unseen. Talk to the Viridian Old Man with and
+    without coffee: he must notice the Pokédex, explain that catching updates
+    it, then explain FIGHT, the BAG on the wild Pokémon's Bench, Poké Balls and
+    the Escape Rope, show the adapted closing, give the Teachy TV and never
+    start the vanilla capture tutorial. Enter Oak's lab rival battle and confirm
+    it starts as a normal TCG trainer battle without the vanilla first-battle
+    party tutorial.
+46. **H3.29 final build (2026-12-05):** `make firered -j12` **EXIT 0**, ROM
+    timestamp **2026-12-05 03:03:25**, EWRAM 93.91% (246,192 B / 256 KiB),
+    IWRAM 87.23% (28,584 B / 32 KiB), used ROM 46.20% (15,503,000 B / 32 MiB).
+    `audit_tcg_data.py` PASS (463 cards, 394 moves, 624 trainers/decks) and
+    `validate_all_decks.py` PASS (871 decks, 0 errors). ROM SHA-256
+    `D0146C765D27E6ECE6A00BF2DD4800A885D6D3EE2E057B09BB3E60F74797D34B`.

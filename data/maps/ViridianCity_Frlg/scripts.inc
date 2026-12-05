@@ -134,8 +134,6 @@ ViridianCity_EventScript_WatchToLearnBasics::
 @ Unused. Starts battle after the post battle text, which is odd.
 ViridianCity_EventScript_TutorialUnused::
 	msgbox ViridianCity_Text_ThatWasEducationalTakeThis
-	special StartOldManTutorialBattle
-	waitstate
 	release
 	end
 
@@ -221,15 +219,9 @@ ViridianCity_EventScript_TutorialTriggerRight::
 
 ViridianCity_EventScript_DoTutorialBattle::
 	msgbox ViridianCity_Text_ShowYouHowToCatchMons
-	closemessage
-	special StartOldManTutorialBattle
-	waitstate
-	lock
-	faceplayer
 	msgbox ViridianCity_Text_ThatWasEducationalTakeThis
 	setvar VAR_MAP_SCENE_VIRIDIAN_CITY_OLD_MAN, 2
 	giveitem ITEM_TEACHY_TV
-	msgbox ViridianCity_Text_WatchThatToLearnBasics
 	return
 
 ViridianCity_Text_CanCarryMonsAnywhere::
@@ -289,12 +281,19 @@ ViridianCity_Text_ShowYouHowToCatchMons::
 	.string "its data.\p"
 	.string "…You don't know how to catch\n"
 	.string "a POKéMON?\p"
-	.string "I suppose I had better show you\n"
-	.string "then!$"
+	.string "Then listen closely.\p"
+	.string "In a wild encounter, choose FIGHT\n"
+	.string "to battle.\p"
+	.string "Or open the BAG on the wild\n"
+	.string "POKéMON's BENCH to reach your\l"
+	.string "POKé BALLS.\p"
+	.string "Throw a POKé BALL to catch it.\p"
+	.string "To run away, choose the ESCAPE\n"
+	.string "ROPE instead.$"
 
 ViridianCity_Text_ThatWasEducationalTakeThis::
-	.string "There! Now tell me, that was\n"
-	.string "educational, was it not?\p"
+	.string "There! Now you know what to do\n"
+	.string "when you meet a wild POKéMON.\p"
 	.string "And here, take this, too.$"
 
 ViridianCity_Text_WatchThatToLearnBasics::

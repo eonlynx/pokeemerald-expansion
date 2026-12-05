@@ -406,14 +406,23 @@ bool32 AddBagItem(enum Item itemId, u16 count)
 bool32 AddCardToBag(u16 cardId, u16 count)
 {
     const struct TcgCardInfo *cardInfo = GetTcgCardInfo(cardId);
+    bool32 added;
+
     if (!cardInfo)
         return FALSE;
+
     if (cardInfo->cardType == CARD_TYPE_TRAINER_SUPPORTER)
-        return BagPocket_AddItem(&gBagPockets[POCKET_TCG_SUPPORTERS], (enum Item)cardId, count);
+        added = BagPocket_AddItem(&gBagPockets[POCKET_TCG_SUPPORTERS], (enum Item)cardId, count);
     else if (cardInfo->cardType == CARD_TYPE_TRAINER_ITEM)
-        return BagPocket_AddItem(&gBagPockets[POCKET_TCG_ITEMS], (enum Item)cardId, count);
+        added = BagPocket_AddItem(&gBagPockets[POCKET_TCG_ITEMS], (enum Item)cardId, count);
     else
-        return BagPocket_AddItem(&gBagPockets[POCKET_TCG_POKEMON], (enum Item)cardId, count);
+        added = BagPocket_AddItem(&gBagPockets[POCKET_TCG_POKEMON], (enum Item)cardId, count);
+
+    // Owning a Pokemon card always sets its real species in the Pokedex.
+    if (added)
+        TcgPokedex_MarkOwnedCard(cardId);
+
+    return added;
 }
 
 static bool32 NONNULL BagPocket_RemoveItem(struct BagPocket *pocket, enum Item itemId, u16 count)

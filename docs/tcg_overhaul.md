@@ -5632,3 +5632,79 @@ follower dialogue buffers the `"Bad Egg"` nickname.
   ROM 46.20% (15,502,040 B / 32 MiB). Only the standard linker RWX-segment
   warning remains.
 - ROM SHA-256: `43F8F1E84D015E3319040E143DBB9BA44CC09A0BAA808B66DCA997E98768181D`.
+
+---
+
+## 37. H3.29: global Pokédex sync and Viridian tutorial cleanup
+
+H3.29 makes card ownership visible to the Pokédex counters and removes the
+vanilla capture tutorial from Viridian City.
+
+### 37.1 Global SEEN/OWNED synchronization
+
+The Pokédex list already used `PlayerOwnsSpeciesCard()` to show cards in the
+collection, but the numeric counters and Oak's checks only read the
+`dexSeen`/`dexCaught` flag arrays. The following changes connect both views:
+
+- `TcgPokedex_MarkOwnedCard()` maps a card ID to its real species and sets
+  `FLAG_SET_SEEN` plus `FLAG_SET_CAUGHT` (the engine's owned flag). Cards with
+  `SPECIES_NONE`, such as Clefairy Doll and Mysterious Fossil, are ignored.
+- `TcgPokedex_MarkSeenCard()` sets only `FLAG_SET_SEEN` and is used for cards
+  that enter the TCG board.
+- `AddCardToBag()` now marks the species as owned after a successful add. This
+  covers the starter deck, booster/gift/trade grants, scripted card gifts,
+  catches, and legacy deck restoration.
+- `SyncTcgPokedexFlags()` scans the TCG Pokémon pocket, the current deck and
+  all custom decks, then marks every valid species. It runs when the Pokédex
+  opens, when a saved game is loaded, and whenever
+  `EnsureStarterDeckCardsInBag()` refreshes the collection.
+- `GetNationalPokedexCount()` and `GetKantoPokedexCount()` therefore return the
+  real SEEN/OWNED totals, and the Oak aides use the same values.
+
+### 37.2 Battle SEEN rules
+
+`TcgSetFieldCardStack()` and `TcgPushFieldCard()` now mark the placed card's
+species as seen. These functions are the central path for:
+
+- the initial Active and starting Bench cards;
+- Basics played to the Bench;
+- revived or searched cards placed on the field;
+- evolutions pushed onto an existing field stack.
+
+Cards that stay in the opponent's 20-card deck or hand are never marked by the
+TCG code. The vanilla `sentOut` Pokédex pass remains, but it only covers party
+slots actually sent out by the engine. Placeholder cards with `SPECIES_NONE`
+are excluded from both paths.
+
+### 37.3 Viridian City Old Man tutorial
+
+- `ViridianCity_EventScript_DoTutorialBattle` no longer calls
+  `StartOldManTutorialBattle`; the unused sibling script no longer calls it
+  either.
+- The old man now gives the restored Pokédex introduction: he notices the
+  player's Pokédex, explains that catching updates its data, and asks whether
+  the player knows how to catch a Pokémon. Instead of starting the tutorial
+  battle, he then explains how to choose `FIGHT`, open the `BAG` on the wild
+  Pokémon's Bench to reach the Poké Balls, throw a Poké Ball to catch it, or
+  choose the `ESCAPE ROPE` to flee.
+- The adapted `ThatWasEducationalTakeThis` closing follows the explanation
+  before the Teachy TV is granted.
+- The event still sets `VAR_MAP_SCENE_VIRIDIAN_CITY_OLD_MAN` to 2 and keeps the
+  Teachy TV reward, so the road clears without a scripted battle.
+- The Oak's lab early-rival battle no longer sets `BATTLE_TYPE_FIRST_BATTLE`.
+  The vanilla Oak voiceover and party-menu tutorial cannot run with an empty
+  TCG party, so the rival battle uses the normal TCG trainer flow. The legacy
+  Birch first-battle path is not reachable in the FireRed TCG flow; the special
+  tutorial launcher remains defined but has no reachable script caller.
+
+### 37.4 H3.29 build (2026-12-05)
+
+- `py -3 tools/audit_tcg_data.py`: **PASS**.
+- `py -3 tools/validate_all_decks.py`: **PASS** (871 decks).
+- `git diff --check`: **PASS**.
+- Full `make firered -j12` build: **EXIT 0**.
+- `pokefirered.gba` timestamp: **2026-12-05 03:03:25**.
+- EWRAM 93.91% (246,192 B / 256 KiB), IWRAM 87.23% (28,584 B / 32 KiB),
+  ROM 46.20% (15,503,000 B / 32 MiB). Only the standard linker RWX-segment
+  warning remains.
+- ROM SHA-256: `D0146C765D27E6ECE6A00BF2DD4800A885D6D3EE2E057B09BB3E60F74797D34B`.

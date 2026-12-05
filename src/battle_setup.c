@@ -1452,9 +1452,9 @@ void BattleSetup_StartTrainerBattle(void)
     // or an in-game partner.
     gBattleTypeFlags = BATTLE_TYPE_TRAINER;
 
-    if (TRAINER_BATTLE_PARAM.earlyRival && GetRivalBattleFlags() & RIVAL_BATTLE_TUTORIAL)
-        gBattleTypeFlags |= BATTLE_TYPE_FIRST_BATTLE;
-
+    // TCG mode has no RPG party, so the vanilla first-battle tutorial flow
+    // (Oak's voiceover and the party-menu tutorial) cannot run. Early rival
+    // battles use the normal TCG trainer flow instead.
     if (CurrentBattlePyramidLocation() != PYRAMID_LOCATION_NONE)
     {
         VarSet(VAR_TEMP_PLAYING_PYRAMID_MUSIC, 0);

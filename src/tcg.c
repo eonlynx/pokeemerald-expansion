@@ -11,6 +11,7 @@
 #include "item.h"
 #include "main.h"
 #include "pokemon.h"
+#include "pokedex.h"
 #include "data.h"
 #include "battle.h"
 #include "battle_main.h"
@@ -181,6 +182,92 @@ u16 GetCardQuantityInBag(u16 cardId)
             total += slot.quantity;
     }
     return total;
+}
+
+static bool8 IsValidTcgDexSpecies(enum Species species)
+{
+    return species != SPECIES_NONE
+        && species < NUM_SPECIES
+        && species != SPECIES_EGG;
+}
+
+static void TcgPokedex_MarkSpecies(enum Species species, bool8 owned)
+{
+    enum NationalDexOrder dexNum;
+
+    if (!IsValidTcgDexSpecies(species))
+        return;
+
+    dexNum = SpeciesToNationalPokedexNum(species);
+    if (dexNum == 0 || dexNum > NATIONAL_DEX_COUNT)
+        return;
+
+    GetSetPokedexFlag(dexNum, FLAG_SET_SEEN);
+    if (owned)
+        GetSetPokedexFlag(dexNum, FLAG_SET_CAUGHT);
+}
+
+// Mark a card's real species as seen. Placeholder cards such as Clefairy Doll
+// and Mysterious Fossil have SPECIES_NONE and are ignored.
+void TcgPokedex_MarkSeenCard(u16 cardId)
+{
+    const struct TcgCardInfo *info = GetTcgCardInfo(cardId);
+    if (info != NULL)
+        TcgPokedex_MarkSpecies(info->species, FALSE);
+}
+
+// Mark a card's real species as seen and owned. Used whenever the player
+// obtains a Pokemon card or when syncing an existing collection/deck.
+void TcgPokedex_MarkOwnedCard(u16 cardId)
+{
+    const struct TcgCardInfo *info = GetTcgCardInfo(cardId);
+    if (info != NULL)
+        TcgPokedex_MarkSpecies(info->species, TRUE);
+}
+
+static void SyncTcgPokedexDeck(const struct TcgDeck *deck)
+{
+    if (deck == NULL)
+        return;
+    for (u32 i = 0; i < DECK_SIZE; i++)
+    {
+        if (deck->cards[i] != 0)
+            TcgPokedex_MarkOwnedCard(deck->cards[i]);
+    }
+}
+
+// Ensure every Pokemon already present in the collection or in the player's
+// decks contributes to the numeric SEEN/OWNED counters and to Oak's checks.
+void SyncTcgPokedexFlags(void)
+{
+    struct BagPocket *pocket;
+
+    if (gSaveBlock1Ptr == NULL)
+        return;
+
+    pocket = &gBagPockets[POCKET_TCG_POKEMON];
+    for (u32 i = 0; i < pocket->capacity; i++)
+    {
+        struct ItemSlot slot = BagPocket_GetSlotData(pocket, i);
+        if (slot.itemId != ITEM_NONE && slot.quantity > 0)
+            TcgPokedex_MarkOwnedCard((u16)slot.itemId);
+    }
+
+    if (gSaveBlock1Ptr->isCurrentDeckDefault)
+    {
+        u8 deckIndex = gSaveBlock1Ptr->currentDeckIndex;
+        if (deckIndex < MAX_DEFAULT_DECKS)
+            SyncTcgPokedexDeck(&gDefaultDecks[deckIndex]);
+    }
+    else
+    {
+        u8 deckIndex = gSaveBlock1Ptr->currentDeckIndex;
+        if (deckIndex < MAX_CUSTOM_DECKS)
+            SyncTcgPokedexDeck(&gSaveBlock1Ptr->customDecks[deckIndex]);
+    }
+
+    for (u32 i = 0; i < MAX_CUSTOM_DECKS; i++)
+        SyncTcgPokedexDeck(&gSaveBlock1Ptr->customDecks[i]);
 }
 
 u16 CountCardIdInDeck(const struct TcgDeck *deck, u16 cardId)
@@ -766,6 +853,7 @@ void EnsureStarterDeckCardsInBag(void)
 
     // TCG Pocket has no RPG party. Do not recreate a starter Pokémon here;
     // the player's collection and deck live in the Bag and SaveBlock1 decks.
+    SyncTcgPokedexFlags();
 }
 
 // TCG Pocket is a one-Active-per-side game. The engine must always run as a
@@ -1239,6 +1327,8 @@ void TcgSetFieldCardStack(u8 side, u8 slot, u16 cardId)
     memset(gTcgBattleState.fieldCardStack[side][slot], 0, sizeof(gTcgBattleState.fieldCardStack[side][slot]));
     gTcgBattleState.fieldCardStack[side][slot][0] = cardId;
     gTcgBattleState.fieldCardDepth[side][slot] = (cardId != 0) ? 1 : 0;
+    if (cardId != 0)
+        TcgPokedex_MarkSeenCard(cardId);
 
     // A new card stack is a new in-play Pokémon: it has not evolved yet and
     // its Pokémon Power has not been used, even if it reuses a slot that was
@@ -1262,6 +1352,7 @@ void TcgPushFieldCard(u8 side, u8 slot, u16 cardId)
         depth = 2;
     gTcgBattleState.fieldCardStack[side][slot][depth] = cardId;
     gTcgBattleState.fieldCardDepth[side][slot] = depth + 1;
+    TcgPokedex_MarkSeenCard(cardId);
 }
 
 u16 TcgPopFieldCard(u8 side, u8 slot)
