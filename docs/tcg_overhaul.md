@@ -5340,3 +5340,64 @@ existing concrete result lines.
   warning remains.
 - ROM SHA-256: `8C2C3643D8C386069C2C63D0D2C2F286F0A645E5F5D3C4357CC4E98E78A8B861`.
 - No move animation, animation table or animation script was changed.
+
+---
+
+## 33. H3.25: wild encounter confirmation is wild-only
+
+H3.25 fixes the `Yes / No` prompt appearing before Trainer battles.
+
+### 33.1 Root cause
+
+The two wild-confirmation intro states were inserted in
+`enum BattleIntroStates` between `BATTLE_INTRO_STATE_WAIT_FOR_INTRO_TEXT` and
+`BATTLE_INTRO_STATE_TCG_DREW_CARDS_TEXT`. The shared intro handler used:
+
+```
+if (TCG && !TRAINER)
+    intro = TCG_WILD_CONFIRM;
+else
+    intro++;
+```
+
+For a Trainer battle the increment now landed on `TCG_WILD_CONFIRM`, because
+the new states had shifted the next enum value. The prompt therefore appeared
+for route Trainers, the Rival, Gym Leaders, the Elite Four, the Champion,
+rematches, Vs. Seeker battles and scripted Trainer battles.
+
+### 33.2 Fix
+
+`BATTLE_INTRO_STATE_WAIT_FOR_INTRO_TEXT` now branches explicitly for TCG:
+
+- TCG wild: `BATTLE_INTRO_STATE_TCG_WILD_CONFIRM`.
+- TCG Trainer: `BATTLE_INTRO_STATE_TCG_DREW_CARDS_TEXT` directly, skipping both
+  wild-confirmation states.
+- Non-TCG: the legacy increment is kept.
+
+The wild-confirm and wait states also carry a defensive
+`Tcg_IsWildBattle()` guard. If either state is reached by a Trainer or a
+non-wild battle, it jumps to `BATTLE_INTRO_STATE_TCG_DREW_CARDS_TEXT` without
+drawing the `Yes / No` box.
+
+### 33.3 Sibling entry-point audit
+
+The other wild-only hooks already use `Tcg_IsWildBattle()` or the Trainer flag:
+
+- Wild shortcut icons and field navigation.
+- Wild prize targets and wild setup cleanup.
+- TCG draw/first-turn intro text.
+- Bench/shortcut cleanup.
+
+No other shared branch treats a Trainer battle as wild.
+
+### 33.4 H3.25 build (2026-12-05)
+
+- Full `make firered -j12` build PASS; `git diff --check` PASS.
+- `py -3 tools/audit_tcg_data.py`: **PASS**.
+- `py -3 tools/validate_all_decks.py`: **PASS** (871 decks).
+- `pokefirered.gba` timestamp verified after the final link:
+  **2026-12-05 01:33:30**.
+- EWRAM 93.97% (246,348 B / 256 KiB), IWRAM 87.23% (28,584 B / 32 KiB),
+  ROM 75.30% (25,265,632 B / 32 MiB). Only the standard linker RWX-segment
+  warning remains.
+- ROM SHA-256: `2F6FB51648437CC8E5CD1A118F26C613A09F3B44BCF55F56F7CEBC03E54FD028`.

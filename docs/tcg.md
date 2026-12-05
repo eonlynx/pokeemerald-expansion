@@ -594,6 +594,10 @@ documented in `docs/tcg_overhaul.md` section 15.11 (G2.7).
   multi-effect messages appear in order; `Sprout` now reports
   `<owner> drew 1 card!` for the player, rival and wild Pokémon. See
   `docs/tcg_overhaul.md` section 32.
+- H3.25 makes the wild encounter `Yes / No` prompt wild-only. TCG Trainer
+  battles now jump directly from the intro text to the draw intro; no Trainer
+  type can show or reject the wild prompt. See `docs/tcg_overhaul.md`
+  section 33.
 - The final ROM contains **no** `MGBA_LOG_ERROR` instrumentation and no
   `TCGINTRO`/`TCGBG`/`TCGCTRL`/`TCGMSG`/`TCGOPP`/`TCGVIS` strings. The H3.15-
   H3.17 logs, counters and helpers were removed in H3.18/H3.18b.
@@ -917,3 +921,16 @@ documented in `docs/tcg_overhaul.md` section 15.11 (G2.7).
     `audit_tcg_data.py` PASS (463 cards, 394 moves, 624 trainers/decks) and
     `validate_all_decks.py` PASS (871 decks, 0 errors). ROM SHA-256
     `8C2C3643D8C386069C2C63D0D2C2F286F0A645E5F5D3C4357CC4E98E78A8B861`.
+36. **H3.25 wild-prompt acceptance:** start a wild battle; the `Yes / No`
+    prompt must appear after `You encountered a wild ...!`. Choose No and
+    verify `You got away safely!` with no menus or resources spent. Start
+    Trainer battles through a route Trainer, the Rival, a Gym Leader, the
+    Elite Four, the Champion, a rematch/Vs. Seeker encounter and a scripted
+    battle; each must begin directly after the Trainer intro with no `Yes / No`
+    prompt and no way to reject the battle.
+37. **H3.25 final build (2026-12-05):** `make firered -j12` **EXIT 0**, ROM
+    timestamp **2026-12-05 01:33:30**, EWRAM 93.97% (246,348 B / 256 KiB),
+    IWRAM 87.23% (28,584 B / 32 KiB), used ROM 75.30% (25,265,632 B / 32 MiB).
+    `audit_tcg_data.py` PASS (463 cards, 394 moves, 624 trainers/decks) and
+    `validate_all_decks.py` PASS (871 decks, 0 errors). ROM SHA-256
+    `2F6FB51648437CC8E5CD1A118F26C613A09F3B44BCF55F56F7CEBC03E54FD028`.

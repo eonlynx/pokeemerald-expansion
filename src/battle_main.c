@@ -3302,14 +3302,30 @@ static void DoBattleIntro(void)
     case BATTLE_INTRO_STATE_WAIT_FOR_INTRO_TEXT:
         if (!IsBattlerMarkedForControllerExec(GetBattlerAtPosition(B_POSITION_PLAYER_LEFT)))
         {
-            if ((gBattleTypeFlags & BATTLE_TYPE_TCG)
-             && !(gBattleTypeFlags & BATTLE_TYPE_TRAINER))
-                gBattleStruct->eventState.battleIntro = BATTLE_INTRO_STATE_TCG_WILD_CONFIRM;
+            if (gBattleTypeFlags & BATTLE_TYPE_TCG)
+            {
+                // The wild confirmation states sit between this state and the
+                // TCG draw intro. Trainer battles must jump over both; a plain
+                // increment would land on the wild confirmation by accident.
+                if (!(gBattleTypeFlags & BATTLE_TYPE_TRAINER))
+                    gBattleStruct->eventState.battleIntro = BATTLE_INTRO_STATE_TCG_WILD_CONFIRM;
+                else
+                    gBattleStruct->eventState.battleIntro = BATTLE_INTRO_STATE_TCG_DREW_CARDS_TEXT;
+            }
             else
+            {
                 gBattleStruct->eventState.battleIntro++;
+            }
         }
         break;
     case BATTLE_INTRO_STATE_TCG_WILD_CONFIRM:
+        if (!Tcg_IsWildBattle())
+        {
+            // Defensive guard: a trainer or any non-wild TCG battle must never
+            // show the wild encounter prompt.
+            gBattleStruct->eventState.battleIntro = BATTLE_INTRO_STATE_TCG_DREW_CARDS_TEXT;
+            break;
+        }
         {
             u8 nickname[POKEMON_NAME_LENGTH + 1];
             u8 *ptr = StringCopy(sTcgWildConfirmText, TCG_TEXT_WILD_CONFIRM_PREFIX);
@@ -3331,6 +3347,11 @@ static void DoBattleIntro(void)
         }
         break;
     case BATTLE_INTRO_STATE_WAIT_FOR_TCG_WILD_CONFIRM:
+        if (!Tcg_IsWildBattle())
+        {
+            gBattleStruct->eventState.battleIntro = BATTLE_INTRO_STATE_TCG_DREW_CARDS_TEXT;
+            break;
+        }
         if (TcgMessage_IsBusy())
             return;
         if (JOY_NEW(DPAD_UP) && gMultiUsePlayerCursor != 0)
