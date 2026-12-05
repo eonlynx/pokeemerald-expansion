@@ -6184,3 +6184,36 @@ unchanged.
   ROM 46.21% (15,505,240 B / 32 MiB). Only the standard linker RWX-segment
   warning remains.
 - ROM SHA-256: `118473CC89CE278AB3F71DCD308591E8CBFD54475367653015C30D8D0F5F1166`.
+
+### 44.10 HAND BG0 baseBlock map
+
+The action submenu corruption was a real BG0 `baseBlock` collision. The hand
+slot windows had been placed at 0x1DF-0x383, which overlapped the dynamic
+templates used by `AddWindow()` for `Do what with this PKMN?` and the action
+list (`0x279`, `0x299`, `0x2E9`, `0x39D`).
+
+The final hand map is:
+
+| Range | Owner |
+|:--|:--|
+| 0x40-0x4B | hand CANCEL |
+| 0x4C-0x57 | hand confirm |
+| 0x63-0x206 | ten hand slot windows (14x3 each) |
+| 0x207-0x256 | hand `WIN_MSG` (20x4) |
+| 0x257-0x278 | hand default message window (17x2) |
+| 0x279+ | vanilla dynamic action/message templates |
+
+The dynamic templates are untouched, so opening `SEND OUT / SUMMARY / CANCEL`
+or `USE / SUMMARY / CANCEL` can no longer overwrite any hand card tile.
+
+### 44.11 H3.45 build (2026-12-05)
+
+- `py -3 tools/audit_tcg_data.py`: **PASS**.
+- `py -3 tools/validate_all_decks.py`: **PASS** (871 decks, 0 name errors).
+- `git diff --check`: **PASS**.
+- Full `make firered -j12` build: **EXIT 0**.
+- `pokefirered.gba` timestamp: **2026-12-05 18:33:01**.
+- EWRAM 94.30% (247,192 B / 256 KiB), IWRAM 87.23% (28,584 B / 32 KiB),
+  ROM 46.21% (15,505,304 B / 32 MiB). Only the standard linker RWX-segment
+  warning remains.
+- ROM SHA-256: `9B377C7AB75C0BDB6F433DA897D1BB9F24D8CEE5A901F66A22EB7189A8BFF97A`.
