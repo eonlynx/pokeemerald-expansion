@@ -598,6 +598,11 @@ documented in `docs/tcg_overhaul.md` section 15.11 (G2.7).
   battles now jump directly from the intro text to the draw intro; no Trainer
   type can show or reject the wild prompt. See `docs/tcg_overhaul.md`
   section 33.
+- H3.26 synchronizes `include/config/` with EonEmerald: 123 macros across 12
+  files. Gen 4-9 species are disabled, but the TCG card set uses only Gen 1-2
+  species; all move and Trainer item IDs still resolve. `P_GBA_STYLE_*` stays
+  `TRUE` and the `FREE_*` SaveBlock controls stay enabled to protect TCG
+  graphics and save capacity. See `docs/tcg_overhaul.md` section 34.
 - The final ROM contains **no** `MGBA_LOG_ERROR` instrumentation and no
   `TCGINTRO`/`TCGBG`/`TCGCTRL`/`TCGMSG`/`TCGOPP`/`TCGVIS` strings. The H3.15-
   H3.17 logs, counters and helpers were removed in H3.18/H3.18b.
@@ -934,3 +939,15 @@ documented in `docs/tcg_overhaul.md` section 15.11 (G2.7).
     `audit_tcg_data.py` PASS (463 cards, 394 moves, 624 trainers/decks) and
     `validate_all_decks.py` PASS (871 decks, 0 errors). ROM SHA-256
     `2F6FB51648437CC8E5CD1A118F26C613A09F3B44BCF55F56F7CEBC03E54FD028`.
+38. **H3.26 config-sync acceptance:** verify `GEN_LATEST` is `GEN_9`, Gen 4-9
+    species are disabled, the HGSS Pokédex/followers and latest battle/PC
+    settings are active, and `P_GBA_STYLE_SPECIES_*` remains `TRUE`. Build and
+    run the card/deck audits; confirm no TCG move, Trainer item or animation
+    ID was removed. Trainer icons must remain unique and free of Poké Ball,
+    FireRed key-item and Repel/Escape Rope collisions.
+39. **H3.26 final build (2026-12-05):** `make firered -j12` **EXIT 0**, ROM
+    timestamp **2026-12-05 01:57:34**, EWRAM 93.91% (246,188 B / 256 KiB),
+    IWRAM 87.23% (28,584 B / 32 KiB), used ROM 46.20% (15,501,592 B / 32 MiB).
+    `audit_tcg_data.py` PASS (463 cards, 394 moves, 624 trainers/decks) and
+    `validate_all_decks.py` PASS (871 decks, 0 errors). ROM SHA-256
+    `6DE2D750341B0DB937AB964C8BD865D0084CC0001D23DA5435F185076A0E8032`.

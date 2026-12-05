@@ -5401,3 +5401,78 @@ No other shared branch treats a Trainer battle as wild.
   ROM 75.30% (25,265,632 B / 32 MiB). Only the standard linker RWX-segment
   warning remains.
 - ROM SHA-256: `2F6FB51648437CC8E5CD1A118F26C613A09F3B44BCF55F56F7CEBC03E54FD028`.
+
+---
+
+## 34. H3.26: `include/config/` synchronization with EonEmerald
+
+H3.26 aligns the local configuration with the sibling `EonEmerald` project.
+Only existing local macros are synchronized; Eon-only macros are not added when
+the local engine has no support for them.
+
+### 34.1 Synchronization summary
+
+| File | Key changes |
+|:--|:--|
+| `battle.h` | Battle data/flags moved to `GEN_LATEST` (physical/special split, move data/types/flags, ability data, level-up text, whiteout money, Protect/Encore/Snatch/Focus/status timing, Metronome, Nature Power). `B_SHOW_EFFECTIVENESS` = seen, `B_THUNDERSTORM_TERRAIN` = FALSE, `B_CATCHING_CHARM_BOOST` = 20, in-battle move rearrangement enabled. |
+| `contest.h` | Contest categories/effects moved to `GEN_LATEST`. |
+| `fishing.h` | Fishing environment `GEN_LATEST`; follower fishing boost enabled. |
+| `general.h` | `GEN_LATEST` = `GEN_9`; expansion intro disabled; keyboard auto-lowercase latest. |
+| `item.h` | Exp. Share flag `0x494`; Sitrus heal `GEN_4`; type-boost power `GEN_4`; evolution held items usable from the Bag; Gem/Griseous/Rotom behavior latest. |
+| `overworld.h` | Poison/whiteout/PC/time/leading-Ability behavior latest; followers enabled; scripted follower movement disabled; Berry colors/drain `GEN_6_ORAS`; slower stairs and repeat-map popup hidden. |
+| `pokedex_plus_hgss.h` | HGSS-style Pokédex enabled. |
+| `pokemon.h` | Evolution level-1 learning, Shuckle Berry Juice, Arceus icons and egg cycles latest; Tera type `GEN_8`; HM forgetting enabled. |
+| `pokerus.h` | Pokérus mechanics latest; egg infection enabled. |
+| `species_enabled.h` | Gen 4-9 species disabled; regional/fusion forms disabled; Gen 2/3 cross-generation evolutions enabled; new evolutions kept out of the regional dex. |
+| `summary_screen.h` | Exact IV/EV values enabled. |
+
+The following files already matched and were left unchanged: `ai.h`,
+`caps.h`, `debug.h`, `dexnav.h`, `follower_npc.h`, `map_preview_screen.h`,
+`name_box.h`, `quickstart.h`, `test.h`, `text.h` and `wild_encounter.h`.
+`time_capsule.h` has no EonEmerald counterpart and is kept unchanged.
+
+Eon-only macros were not added because the local engine does not reference
+them: Eon battle toggles (`B_ABSORBING_ABILITY_STRING`, `B_BERRIES_INSTANT`,
+`B_BURN_HIT_THAW`, the double-wild toggles, dynamic trainer levels, HP Berries,
+wild natural enemies), `HQ_RANDOM`, `SUMMARY_SCREEN_NATURE_COLORS`,
+`I_EON_ITEM_EFFECTS`, the Eon Wish Charm/running-indoors flags, and the newer
+breeding macro aliases. The local breeding macros already match their values.
+
+### 34.2 TCG invariants and exceptions
+
+Two configuration families are intentionally not equal to EonEmerald:
+
+- `P_GBA_STYLE_SPECIES_GFX`, `P_GBA_STYLE_SPECIES_ICONS` and
+  `P_GBA_STYLE_SPECIES_FOOTPRINTS` remain `TRUE`. The TCG port uses GBA-style
+  species graphics and icons; switching to modern-style assets is not wanted.
+- The `FREE_*` SaveBlock controls in `save.h` remain `TRUE`. EonEmerald sets
+  them to `FALSE`, but the TCG port stores custom deck, collection and battle
+  data in SaveBlock1; with all controls false the compile-time
+  `SaveBlock1FreeSpace` assertion fails. Keeping the vanilla free space is a
+  TCG capacity invariant.
+
+### 34.3 Gen 3 compatibility audit
+
+The TCG card set uses 187 unique species, all Gen 1-2 (highest card species is
+Lugia, national ID 249), so disabling `P_GEN_4_POKEMON` through
+`P_GEN_9_POKEMON` does not remove any card species.
+
+All 394 move IDs used by the card database, including later-generation moves
+used only as animation/effect aliases, remain defined by the engine. The 48
+Trainer item mappings also remain defined. No post-Gen 3 `ITEM_*` or `MOVE_*`
+needed to be substituted or removed for this synchronization. Trainer card
+icons remain 1:1 and do not collide with Poké Balls, FireRed key items,
+Repel/Super Repel/Max Repel or Escape Rope. No move animation or animation
+script was changed.
+
+### 34.4 H3.26 build (2026-12-05)
+
+- Full `make firered -j12` build PASS; `git diff --check` PASS.
+- `py -3 tools/audit_tcg_data.py`: **PASS**.
+- `py -3 tools/validate_all_decks.py`: **PASS** (871 decks).
+- `pokefirered.gba` timestamp verified after the final link:
+  **2026-12-05 01:57:34**.
+- EWRAM 93.91% (246,188 B / 256 KiB), IWRAM 87.23% (28,584 B / 32 KiB),
+  ROM 46.20% (15,501,592 B / 32 MiB). Only the standard linker RWX-segment
+  warning remains.
+- ROM SHA-256: `6DE2D750341B0DB937AB964C8BD865D0084CC0001D23DA5435F185076A0E8032`.
