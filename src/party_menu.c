@@ -1277,7 +1277,7 @@ static void DisplayPartyPokemonData(u8 slot)
         DisplayPartyPokemonBarDetail(sPartyMenuBoxes[slot].windowId, str, 0, &sPartyMenuBoxes[slot].infoRects->dimensions[4]);
 
         rightEdge = sViewingTcgHand
-            ? sPartyMenuBoxes[slot].infoRects->dimensions[16] + sPartyMenuBoxes[slot].infoRects->dimensions[18]
+            ? sPartyMenuBoxes[slot].infoRects->dimensions[16] + sPartyMenuBoxes[slot].infoRects->dimensions[18] + 2
             : GetWindowAttribute(sPartyMenuBoxes[slot].windowId, WINDOW_WIDTH) * 8 - 4;
         DisplayTcgCardKind(
             sPartyMenuBoxes[slot].windowId,
@@ -3109,13 +3109,27 @@ static void DisplayParty4DigitsHP(struct PartyMenuBox *menuBox, const u8 *str, c
 static void DisplayPartyPokemonHP(u16 hp, u16 maxhp, struct PartyMenuBox *menuBox)
 {
     bool32 fourDigits = (maxhp >= 1000);
+
+    if (sViewingTcgHand)
+    {
+        u8 rightEdge = menuBox->infoRects->dimensions[16] + menuBox->infoRects->dimensions[18] + 2;
+        u8 *ptr = ConvertIntToDecimalStringN(gStringVar1, hp, STR_CONV_MODE_LEFT_ALIGN, 4);
+        u8 x;
+
+        *ptr++ = CHAR_SLASH;
+        *ptr++ = CHAR_SPACE;
+        ConvertIntToDecimalStringN(ptr, maxhp, STR_CONV_MODE_LEFT_ALIGN, 4);
+
+        x = GetStringRightAlignXOffset(FONT_SMALL, gStringVar1, rightEdge);
+        AddTextPrinterParameterized3(menuBox->windowId, FONT_SMALL, x,
+            menuBox->infoRects->dimensions[13], sFontColorTable[0], 0, gStringVar1);
+        return;
+    }
+
     u8 *strOut = ConvertIntToDecimalStringN(gStringVar1, hp, STR_CONV_MODE_RIGHT_ALIGN, fourDigits ? 4 : 3);
 
-    if (!sViewingTcgHand)
-    {
-        strOut[0] = CHAR_SLASH;
-        strOut[1] = EOS;
-    }
+    strOut[0] = CHAR_SLASH;
+    strOut[1] = EOS;
 
     if (fourDigits)
         DisplayParty4DigitsHP(menuBox, gStringVar1, &menuBox->infoRects->dimensions[12], 10);
@@ -3125,6 +3139,9 @@ static void DisplayPartyPokemonHP(u16 hp, u16 maxhp, struct PartyMenuBox *menuBo
 
 static void DisplayPartyPokemonMaxHPCheck(struct Pokemon *mon, struct PartyMenuBox *menuBox, u8 c)
 {
+    if (sViewingTcgHand)
+        return;
+
     if (GetMonData(mon, MON_DATA_SPECIES) != SPECIES_NONE)
     {
         if (c != 0)

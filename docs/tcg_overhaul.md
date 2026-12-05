@@ -6220,9 +6220,9 @@ or `USE / SUMMARY / CANCEL` can no longer overwrite any hand card tile.
 
 ### 44.12 Hand HP text and Trainer labels
 
-- HAND HP strings now use a single slash: the HP number is printed alone and
-  the max-HP string supplies the only `/`. This removes `50/ / 50` and
-  `100/ / 100`.
+- HAND HP strings are built as one combined right-aligned string:
+  `HP/ MAX` (for example `50/ 50`). This removes both the duplicated
+  `50/ / 50` and the gap before the slash.
 - `ITEM`/`SUPPORTER` are right-aligned with `GetStringRightAlignXOffset()`
   using the same right edge as the numeric HP field (x = 84 + 18 = 102 in the
   hand card), so both labels end on the same vertical line.
@@ -6237,8 +6237,8 @@ or `USE / SUMMARY / CANCEL` can no longer overwrite any hand card tile.
 - `py -3 tools/validate_all_decks.py`: **PASS** (871 decks, 0 name errors).
 - `git diff --check`: **PASS**.
 - Full `make firered -j12` build: **EXIT 0**.
-- `pokefirered.gba` timestamp: **2026-12-05 18:47:49**.
+- `pokefirered.gba` timestamp: **2026-12-05 19:01:41**.
 - EWRAM 94.30% (247,192 B / 256 KiB), IWRAM 87.23% (28,584 B / 32 KiB),
-  ROM 46.21% (15,505,336 B / 32 MiB). Only the standard linker RWX-segment
+  ROM 46.21% (15,505,432 B / 32 MiB). Only the standard linker RWX-segment
   warning remains.
-- ROM SHA-256: `E00883D59F1ED2C5290A64385B8A4FECF47554051F0FFE85FF0A8E06DEF4E5F8`.
+- ROM SHA-256: `530B2FEACC9B3B13F9F3A4C623F9C9436E08BA7508218029C637D4D42F2970AA`.
