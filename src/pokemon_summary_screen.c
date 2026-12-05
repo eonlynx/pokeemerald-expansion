@@ -1546,11 +1546,11 @@ static void CopyMonToSummaryStruct(struct Pokemon *mon)
             }
             else
             {
-                const struct TcgDeck *deck = gSaveBlock1Ptr->isCurrentDeckDefault
-                    ? &gDefaultDecks[gSaveBlock1Ptr->currentDeckIndex]
-                    : &gSaveBlock1Ptr->customDecks[gSaveBlock1Ptr->currentDeckIndex];
+                const u16 *deckCards = gSaveBlock1Ptr->isCurrentDeckDefault
+                    ? gDefaultDecks[gSaveBlock1Ptr->currentDeckIndex].cards
+                    : gSaveBlock1Ptr->customDecks[gSaveBlock1Ptr->currentDeckIndex].cards;
                 if (pos < DECK_SIZE)
-                    cardId = deck->cards[pos];
+                    cardId = deckCards[pos];
             }
         }
 

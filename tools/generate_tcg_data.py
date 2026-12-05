@@ -1195,13 +1195,13 @@ def main():
     # 32 Canonical Default Decks (matching Kanto Starters, Gym Leaders, Rival, Elite Four, and Legends)
     curated_default_specs = [
         # 0-1: Bulbasaur Starter & Grass Variant
-        ('Bulbasaur Deck', [
+        ('Bulbasaur & Co.', [
             sp_card('BULBASAUR', 0), sp_card('BULBASAUR', 1), sp_card('IVYSAUR', 0), sp_card('VENUSAUR', 0),
             sp_card('CATERPIE', 0), sp_card('METAPOD', 0), sp_card('BUTTERFREE', 0),
             sp_card('ODDISH', 0), sp_card('GLOOM', 0), sp_card('TANGELA', 0), sp_card('PIDGEY', 0), sp_card('PIDGEOTTO', 0),
             T_OAK, T_BILL, T_RECEIVER, T_POTION, T_SWITCH, T_GUST, T_PLUS, T_FHEAL
         ]),
-        ('Venusaur Bloom', [
+        ('Jungle Deck', [
             sp_card('BULBASAUR', 2), sp_card('IVYSAUR', 1), sp_card('VENUSAUR', 1),
             sp_card('BELLSPROUT', 0), sp_card('WEEPINBELL', 0), sp_card('VICTREEBEL', 0),
             sp_card('SCYTHER', 0), sp_card('PINSIR', 0), sp_card('EXEGGCUTE', 0), sp_card('EXEGGUTOR', 0),
@@ -1209,14 +1209,14 @@ def main():
             T_OAK, T_BILL, T_RECEIVER, T_SPOTION, T_SWITCH, T_BREEDER, T_POTION, T_FHEAL
         ]),
         # 2-3: Charmander Starter & Blaine Fire
-        ('Charmander Deck', [
+        ('Charmander & Co.', [
             sp_card('CHARMANDER', 0), sp_card('CHARMANDER', 1), sp_card('CHARMELEON', 0), sp_card('CHARIZARD', 0),
             sp_card('VULPIX', 0), sp_card('NINETALES', 0),
             sp_card('GROWLITHE', 0), sp_card('ARCANINE', 0),
             sp_card('MAGMAR', 0), sp_card('PONYTA', 0), sp_card('RAPIDASH', 0), sp_card('RATTATA', 0),
             T_OAK, T_BILL, T_RECEIVER, T_POTION, T_SWITCH, T_PLUS, T_DEFEND, T_FHEAL
         ]),
-        ('Blaine Quiz', [
+        ('Fire Charge', [
             sp_card('CHARMANDER', 2), sp_card('CHARMELEON', 0), sp_card('CHARIZARD', 1),
             sp_card('PONYTA', 1), sp_card('RAPIDASH', 1),
             sp_card('GROWLITHE', 1), sp_card('ARCANINE', 1),
@@ -1225,14 +1225,14 @@ def main():
             T_OAK, T_BILL, T_RECEIVER, T_SPOTION, T_SWITCH, T_GUST, T_PLUS, T_GAMBLER
         ]),
         # 4-5: Squirtle Starter & Misty Water
-        ('Squirtle Deck', [
+        ('Squirtle & Co.', [
             sp_card('SQUIRTLE', 0), sp_card('SQUIRTLE', 1), sp_card('WARTORTLE', 0), sp_card('BLASTOISE', 0),
             sp_card('POLIWAG', 0), sp_card('POLIWHIRL', 0), sp_card('POLIWRATH', 0),
             sp_card('STARYU', 0), sp_card('STARMIE', 0),
             sp_card('GOLDEEN', 0), sp_card('SEAKING', 0), sp_card('LAPRAS', 0),
             T_OAK, T_BILL, T_RECEIVER, T_POTION, T_SWITCH, T_GUST, T_PLUS, T_FHEAL
         ]),
-        ('Misty Crush', [
+        ('Blue Water', [
             sp_card('STARYU', 1), sp_card('STARMIE', 0),
             sp_card('HORSEA', 0), sp_card('SEADRA', 0),
             sp_card('PSYDUCK', 0), sp_card('GOLDUCK', 0),
@@ -1241,7 +1241,7 @@ def main():
             T_OAK, T_BILL, T_RECEIVER, T_SPOTION, T_SWITCH, T_GUST, T_SCOOP, T_PLUS
         ]),
         # 6-7: Erika Grass Decks
-        ('Erika Perfume', [
+        ('Flower Garden', [
             sp_card('ODDISH', 0), sp_card('ODDISH', 1), sp_card('GLOOM', 0), sp_card('VILEPLUME', 0),
             sp_card('BELLSPROUT', 1), sp_card('WEEPINBELL', 1), sp_card('VICTREEBEL', 0),
             sp_card('TANGELA', 0), sp_card('TANGELA', 1),
@@ -1256,14 +1256,14 @@ def main():
             T_OAK, T_BILL, T_RECEIVER, T_POTION, T_SWITCH, T_GUST, T_PLUS, T_FHEAL
         ]),
         # 8-9: Lt. Surge Lightning Decks
-        ('Surge Shock', [
+        ('Yellow Flash', [
             sp_card('PIKACHU', 0), sp_card('PIKACHU', 1), sp_card('RAICHU', 0), sp_card('RAICHU', 1),
             sp_card('VOLTORB', 0), sp_card('ELECTRODE', 0),
             sp_card('MAGNEMITE', 0), sp_card('MAGNETON', 0),
             sp_card('ELECTABUZZ', 0), sp_card('ELECTABUZZ', 1), sp_card('SPEAROW', 0), sp_card('FEAROW', 0),
             T_OAK, T_BILL, T_RECEIVER, T_POTION, T_SWITCH, T_GUST, T_PLUS, T_DEFEND
         ]),
-        ('Power Gen', [
+        ('Power Generation', [
             sp_card('PIKACHU', 2), sp_card('RAICHU', 2),
             sp_card('MAGNEMITE', 1), sp_card('MAGNETON', 1),
             sp_card('VOLTORB', 1), sp_card('ELECTRODE', 1),
@@ -1272,7 +1272,7 @@ def main():
             T_OAK, T_BILL, T_RECEIVER, T_SPOTION, T_SWITCH, T_PLUS, T_DEFEND, T_TRADER
         ]),
         # 10-11: Brock Rock & Fighting Decks
-        ('Brock Rock', [
+        ('Rock Crusher', [
             sp_card('GEODUDE', 0), sp_card('GEODUDE', 1), sp_card('GRAVELER', 0), sp_card('GOLEM', 0),
             sp_card('ONIX', 0), sp_card('ONIX', 1),
             sp_card('RHYHORN', 0), sp_card('RHYDON', 0),
@@ -1280,7 +1280,7 @@ def main():
             sp_card('SANDSHREW', 0), sp_card('SANDSLASH', 0),
             T_OAK, T_BILL, T_RECEIVER, T_POTION, T_SWITCH, T_DEFEND, T_PLUS, T_FHEAL
         ]),
-        ('Rock Crusher', [
+        ('All Fighting', [
             sp_card('MACHOP', 0), sp_card('MACHOKE', 0), sp_card('MACHAMP', 0),
             sp_card('HITMONLEE', 0), sp_card('HITMONCHAN', 0),
             sp_card('MANKEY', 0), sp_card('PRIMEAPE', 0),
@@ -1289,7 +1289,7 @@ def main():
             T_OAK, T_BILL, T_RECEIVER, T_POTION, T_SWITCH, T_GUST, T_PLUS, T_DEFEND
         ]),
         # 12-13: Koga Poison & Ninja Decks
-        ('Koga Ninja', [
+        ('Poison Deck', [
             sp_card('KOFFING', 0), sp_card('KOFFING', 1), sp_card('WEEZING', 0), sp_card('WEEZING', 1),
             sp_card('GRIMER', 0), sp_card('MUK', 0),
             sp_card('ZUBAT', 0), sp_card('GOLBAT', 0),
@@ -1297,7 +1297,7 @@ def main():
             sp_card('EKANS', 0), sp_card('ARBOK', 0),
             T_OAK, T_BILL, T_RECEIVER, T_POTION, T_SWITCH, T_GOOP, T_GUST, T_FHEAL
         ]),
-        ('Venom Sting', [
+        ('Lovely Nidoran', [
             sp_card('WEEDLE', 0), sp_card('KAKUNA', 0), sp_card('BEEDRILL', 0),
             sp_card('NIDORAN_M', 0), sp_card('NIDORINO', 0), sp_card('NIDOKING', 0),
             sp_card('NIDORAN_F', 0), sp_card('NIDORINA', 0), sp_card('NIDOQUEEN', 0),
@@ -1305,7 +1305,7 @@ def main():
             T_OAK, T_BILL, T_RECEIVER, T_POTION, T_SWITCH, T_BREEDER, T_PLUS, T_FHEAL
         ]),
         # 14-15: Sabrina Psychic Decks
-        ('Sabrina ESP', [
+        ('Sabrina's ESP', [
             sp_card('ABRA', 0), sp_card('ABRA', 1), sp_card('KADABRA', 0), sp_card('ALAKAZAM', 0),
             sp_card('MR_MIME', 0), sp_card('JYNX', 0),
             sp_card('SLOWPOKE', 0), sp_card('SLOWBRO', 0),
@@ -1313,7 +1313,7 @@ def main():
             sp_card('MEWTWO', 0), sp_card('CHANSEY', 0),
             T_OAK, T_BILL, T_RECEIVER, T_SPOTION, T_SWITCH, T_SCOOP, T_GUST, T_FHEAL
         ]),
-        ('Strange Psy', [
+        ('Strange Psyshock', [
             sp_card('GASTLY', 0), sp_card('GASTLY', 1), sp_card('HAUNTER', 0), sp_card('GENGAR', 0),
             sp_card('DROWZEE', 1), sp_card('HYPNO', 1),
             sp_card('ABRA', 2), sp_card('KADABRA', 1), sp_card('ALAKAZAM', 1),
@@ -1321,14 +1321,14 @@ def main():
             T_OAK, T_BILL, T_RECEIVER, T_POTION, T_SWITCH, T_SLEEP, T_PLUS, T_TRADER
         ]),
         # 16-17: Giovanni & Team Rocket Decks
-        ('Giovanni Boss', [
+        ('Giovanni's Boss', [
             sp_card('DIGLETT', 0), sp_card('DIGLETT', 1), sp_card('DUGTRIO', 0), sp_card('DUGTRIO', 1),
             sp_card('RHYHORN', 0), sp_card('RHYDON', 0),
             sp_card('NIDORAN_M', 0), sp_card('NIDORINO', 0), sp_card('NIDOKING', 0),
             sp_card('MEOWTH', 0), sp_card('PERSIAN', 0), sp_card('KANGASKHAN', 0),
             T_OAK, T_BILL, T_RECEIVER, T_BOSS, T_SWITCH, T_GUST, T_PLUS, T_DEFEND
         ]),
-        ('Team Rocket', [
+        ('Bad Guys', [
             sp_card('EKANS', 1), sp_card('ARBOK', 1),
             sp_card('KOFFING', 2), sp_card('WEEZING', 1),
             sp_card('GRIMER', 1), sp_card('MUK', 1),
@@ -1337,7 +1337,7 @@ def main():
             T_OAK, T_BILL, T_BOSS, T_SNEAK, T_RTRAP, T_SWITCH, T_GUST, T_PLUS
         ]),
         # 18-21: Rival Progression Decks
-        ('Rival Pallet', [
+        ('Rival's Pallet', [
             sp_card('PIDGEY', 0), sp_card('PIDGEOTTO', 0),
             sp_card('RATTATA', 0), sp_card('RATICATE', 0),
             sp_card('SPEAROW', 0), sp_card('FEAROW', 0),
@@ -1345,7 +1345,7 @@ def main():
             sp_card('SANDSHREW', 0), sp_card('DODUO', 0), sp_card('MEOWTH', 0), sp_card('FARFETCHD', 0),
             T_OAK, T_BILL, T_RECEIVER, T_POTION, T_SWITCH, T_GUST, T_PLUS, T_FHEAL
         ]),
-        ('Rival Cerulean', [
+        ('Rival's Cerulean', [
             sp_card('PIDGEY', 1), sp_card('PIDGEOTTO', 1), sp_card('PIDGEOT', 0),
             sp_card('ABRA', 0), sp_card('KADABRA', 0),
             sp_card('RATTATA', 1), sp_card('RATICATE', 0),
@@ -1353,7 +1353,7 @@ def main():
             sp_card('GROWLITHE', 0), sp_card('EXEGGCUTE', 0), sp_card('MAGIKARP', 0),
             T_OAK, T_BILL, T_RECEIVER, T_POTION, T_SWITCH, T_GUST, T_PLUS, T_DEFEND
         ]),
-        ('Rival Silph', [
+        ('Rival at Silph', [
             sp_card('PIDGEY', 0), sp_card('PIDGEOTTO', 0), sp_card('PIDGEOT', 0),
             sp_card('ABRA', 0), sp_card('KADABRA', 0), sp_card('ALAKAZAM', 0),
             sp_card('EXEGGCUTE', 0), sp_card('EXEGGUTOR', 0),
@@ -1370,7 +1370,7 @@ def main():
             T_OAK, T_BILL, T_RECEIVER, T_SPOTION, T_SWITCH, T_GUST, T_PLUS, T_CSEARCH
         ]),
         # 22-23: Lorelei Ice / Water Decks
-        ('Lorelei Ice', [
+        ('Lorelei's Ice', [
             sp_card('SEEL', 0), sp_card('SEEL', 1), sp_card('DEWGONG', 0), sp_card('DEWGONG', 1),
             sp_card('SHELLDER', 0), sp_card('CLOYSTER', 0),
             sp_card('SLOWPOKE', 0), sp_card('SLOWBRO', 0),
@@ -1378,7 +1378,7 @@ def main():
             sp_card('LAPRAS', 0), sp_card('LAPRAS', 1),
             T_OAK, T_BILL, T_RECEIVER, T_SPOTION, T_SWITCH, T_GUST, T_DEFEND, T_FHEAL
         ]),
-        ('Arctic Freeze', [
+        ('Quick Freeze', [
             sp_card('ARTICUNO', 0), sp_card('ARTICUNO', 1),
             sp_card('SEEL', 0), sp_card('DEWGONG', 0),
             sp_card('SHELLDER', 1), sp_card('CLOYSTER', 1),
@@ -1387,7 +1387,7 @@ def main():
             T_OAK, T_BILL, T_RECEIVER, T_POTION, T_SWITCH, T_SCOOP, T_PLUS, T_FHEAL
         ]),
         # 24-25: Bruno Fighting Decks
-        ('Bruno Might', [
+        ('Bruno's Might', [
             sp_card('MACHOP', 0), sp_card('MACHOP', 1), sp_card('MACHOKE', 0), sp_card('MACHAMP', 0),
             sp_card('HITMONLEE', 0), sp_card('HITMONLEE', 1),
             sp_card('HITMONCHAN', 0), sp_card('HITMONCHAN', 1),
@@ -1395,7 +1395,7 @@ def main():
             sp_card('MANKEY', 0), sp_card('PRIMEAPE', 0),
             T_OAK, T_BILL, T_RECEIVER, T_POTION, T_SWITCH, T_GUST, T_PLUS, T_DEFEND
         ]),
-        ('Muscles Fight', [
+        ('Full Strength', [
             sp_card('MACHOP', 2), sp_card('MACHOKE', 1), sp_card('MACHAMP', 1),
             sp_card('MANKEY', 1), sp_card('PRIMEAPE', 1),
             sp_card('SANDSHREW', 1), sp_card('SANDSLASH', 1),
@@ -1404,7 +1404,7 @@ def main():
             T_OAK, T_BILL, T_RECEIVER, T_SPOTION, T_SWITCH, T_PLUS, T_DEFEND, T_FHEAL
         ]),
         # 26-27: Agatha Ghost / Poison Decks
-        ('Agatha Ghost', [
+        ('Agatha's Ghost', [
             sp_card('GASTLY', 0), sp_card('GASTLY', 1), sp_card('HAUNTER', 0), sp_card('GENGAR', 0),
             sp_card('ZUBAT', 0), sp_card('GOLBAT', 0),
             sp_card('EKANS', 0), sp_card('ARBOK', 0),
@@ -1412,7 +1412,7 @@ def main():
             sp_card('MR_MIME', 0), sp_card('JYNX', 0),
             T_OAK, T_BILL, T_RECEIVER, T_POTION, T_SWITCH, T_SLEEP, T_GUST, T_FHEAL
         ]),
-        ('Dark Haunter', [
+        ('Dream Eater', [
             sp_card('GASTLY', 2), sp_card('HAUNTER', 2), sp_card('GENGAR', 1),
             sp_card('DROWZEE', 1), sp_card('HYPNO', 1),
             sp_card('KOFFING', 1), sp_card('WEEZING', 1),
@@ -1421,14 +1421,14 @@ def main():
             T_OAK, T_BILL, T_BOSS, T_POTION, T_SWITCH, T_SNEAK, T_PLUS, T_FHEAL
         ]),
         # 28-29: Lance Dragon Decks
-        ('Lance Dragon', [
+        ('Lance's Dragon', [
             sp_card('DRATINI', 0), sp_card('DRATINI', 1), sp_card('DRAGONAIR', 0), sp_card('DRAGONITE', 0),
             sp_card('MAGIKARP', 0), sp_card('GYARADOS', 0),
             sp_card('CHARMANDER', 0), sp_card('CHARMELEON', 0), sp_card('CHARIZARD', 0),
             sp_card('AERODACTYL', 0), T_FOSSIL, sp_card('LICKITUNG', 0),
             T_OAK, T_BILL, T_RECEIVER, T_SPOTION, T_SWITCH, T_BREEDER, T_PLUS, T_FHEAL
         ]),
-        ('Dragon Flame', [
+        ('Great Dragon', [
             sp_card('DRATINI', 1), sp_card('DRAGONAIR', 1), sp_card('DRAGONITE', 1),
             sp_card('MAGIKARP', 1), sp_card('GYARADOS', 1),
             sp_card('HORSEA', 1), sp_card('SEADRA', 1),
@@ -1437,7 +1437,7 @@ def main():
             T_OAK, T_BILL, T_RECEIVER, T_SPOTION, T_SWITCH, T_SCOOP, T_PLUS, T_DEFEND
         ]),
         # 30-31: Legendary Grand Master Decks
-        ('Legend Birds', [
+        ('Legendary Birds', [
             sp_card('MOLTRES', 0), sp_card('MOLTRES', 1),
             sp_card('ZAPDOS', 0), sp_card('ZAPDOS', 1),
             sp_card('ARTICUNO', 0), sp_card('ARTICUNO', 1),
@@ -1445,7 +1445,7 @@ def main():
             sp_card('KANGASKHAN', 0), sp_card('CHANSEY', 0), sp_card('SNORLAX', 0), sp_card('DITTO', 0),
             T_OAK, T_BILL, T_RECEIVER, T_SPOTION, T_SWITCH, T_SCOOP, T_CSEARCH, T_FHEAL
         ]),
-        ('Mythic Mewtwo', [
+        ('Mystic Mewtwo', [
             sp_card('MEWTWO', 0), sp_card('MEWTWO', 2),
             sp_card('MEW', 0), sp_card('MEW', 1),
             sp_card('ABRA', 0), sp_card('KADABRA', 0), sp_card('ALAKAZAM', 0),
@@ -1459,13 +1459,13 @@ def main():
     for idx, (dname, raw_cards_list) in enumerate(curated_default_specs):
         final_cards = finalize_and_validate_deck(raw_cards_list)
         default_decks.append({
-            'name': dname[:14],
+            'name': dname[:16],
             'wallpaper': idx % 4,
             'cards': final_cards,
         })
 
     # Start thematic_decks with the 32 canonical default decks
-    thematic_decks = list(default_decks)
+    thematic_decks = [{**d, 'name': d['name'][:15]} for d in default_decks]
     seen_signatures = {tuple(sorted(d['cards'])) for d in thematic_decks}
 
     # Parse named GBC decks from poketcg and poketcg2-en (skipping Unnamed, Practice, Extra)
@@ -1599,7 +1599,7 @@ def main():
         f.write('#include "global.h"\n')
         f.write('#include "tcg.h"\n')
         f.write('#include "constants/tcg_cards.h"\n\n')
-        f.write('const struct TcgDeck gDefaultDecks[MAX_DEFAULT_DECKS] = {\n')
+        f.write('const struct TcgDefaultDeck gDefaultDecks[MAX_DEFAULT_DECKS] = {\n')
         for idx, d in enumerate(default_decks):
             c_str = ', '.join(str(x) for x in d['cards'])
             f.write(f'    [{idx}] = {{\n')

@@ -98,6 +98,21 @@ def validate_all():
     basic_errors = 0
     copy_errors = 0
     mapping_errors = 0
+    name_errors = 0
+
+    # Default decks have their own 16-character name budget. Custom decks keep
+    # the original 16-byte struct TcgDeck field and are not checked here.
+    with open('src/data/tcg_decks.h', 'r', encoding='utf-8') as f:
+        header_content = f.read()
+    default_block = header_content[:header_content.find('const struct TcgDeck gThematicDecks')]
+    default_names = re.findall(r'\.name\s*=\s*_\("([^"]+)"\)', default_block)
+    if len(default_names) != 32:
+        print(f"ERROR: Expected 32 default deck names, found {len(default_names)}.")
+        name_errors += 1
+    for idx, name in enumerate(default_names):
+        if len(name) > 16:
+            print(f"ERROR: Default deck {idx} name '{name}' is {len(name)} characters (max 16).")
+            name_errors += 1
 
     print(f"Loaded {len(cards)} TCG cards and {total_decks} thematic decks.")
     print("Auditing decks for size, basic count, copy limits, and evolution integrity...\n")
@@ -174,7 +189,7 @@ def validate_all():
             print(f"ERROR: Trainer {t_const} maps to out-of-range thematic deck index {deck_idx}.")
             mapping_errors += 1
 
-    total_errors = orphan_errors + size_errors + basic_errors + copy_errors + mapping_errors
+    total_errors = orphan_errors + size_errors + basic_errors + copy_errors + mapping_errors + name_errors
 
     print("-" * 60)
     print(f"Validation Summary:")
@@ -184,6 +199,7 @@ def validate_all():
     print(f"  Size errors:                {size_errors}")
     print(f"  Basic mon errors:           {basic_errors}")
     print(f"  Copy limit errors:          {copy_errors}")
+    print(f"  Name length errors:         {name_errors}")
     print(f"  Trainer mapping errors:     {mapping_errors}")
     print("-" * 60)
 

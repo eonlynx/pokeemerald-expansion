@@ -236,6 +236,17 @@ static void SyncTcgPokedexDeck(const struct TcgDeck *deck)
     }
 }
 
+static void SyncTcgPokedexDefaultDeck(const struct TcgDefaultDeck *deck)
+{
+    if (deck == NULL)
+        return;
+    for (u32 i = 0; i < DECK_SIZE; i++)
+    {
+        if (deck->cards[i] != 0)
+            TcgPokedex_MarkOwnedCard(deck->cards[i]);
+    }
+}
+
 // Ensure every Pokemon already present in the collection or in the player's
 // decks contributes to the numeric SEEN/OWNED counters and to Oak's checks.
 void SyncTcgPokedexFlags(void)
@@ -257,7 +268,7 @@ void SyncTcgPokedexFlags(void)
     {
         u8 deckIndex = gSaveBlock1Ptr->currentDeckIndex;
         if (deckIndex < MAX_DEFAULT_DECKS)
-            SyncTcgPokedexDeck(&gDefaultDecks[deckIndex]);
+            SyncTcgPokedexDefaultDeck(&gDefaultDecks[deckIndex]);
     }
     else
     {
@@ -411,6 +422,17 @@ bool8 ValidateDeck(const struct TcgDeck *deck)
     return TRUE;
 }
 
+bool8 ValidateDefaultDeck(const struct TcgDefaultDeck *deck)
+{
+    struct TcgDeck temp;
+
+    if (deck == NULL)
+        return FALSE;
+
+    memcpy(temp.cards, deck->cards, sizeof(temp.cards));
+    return ValidateDeck(&temp);
+}
+
 void InitTcgSaveData(void)
 {
     gSaveBlock1Ptr->isCurrentDeckDefault = TRUE;
@@ -562,7 +584,7 @@ void GiveStarterDeck(u8 starterNum)
     // the rest of the save.
     SetTcgFollowerSpecies(GetStarterSpeciesForDeck(deckIndex));
 
-    const struct TcgDeck *deck = &gDefaultDecks[deckIndex];
+    const struct TcgDefaultDeck *deck = &gDefaultDecks[deckIndex];
     for (u32 i = 0; i < DECK_SIZE; i++)
     {
         u16 cid = deck->cards[i];
@@ -616,12 +638,12 @@ void RestorePlayerPartyAfterBattle(void)
     TcgField_Reset();
 }
 
-static void PopulateBoxWithDeck(u8 boxId, const struct TcgDeck *deck)
+static void PopulateBoxWithDeckData(u8 boxId, const u8 *name, const u16 *cards, u8 wallpaper)
 {
     if (gPokemonStoragePtr == NULL || boxId >= TOTAL_BOXES_COUNT)
         return;
 
-    if (deck == NULL)
+    if (name == NULL || cards == NULL)
     {
         StringCopyN(gPokemonStoragePtr->boxNames[boxId], COMPOUND_STRING("LOCKED"), BOX_NAME_LENGTH);
         gPokemonStoragePtr->boxNames[boxId][BOX_NAME_LENGTH] = EOS;
@@ -631,15 +653,15 @@ static void PopulateBoxWithDeck(u8 boxId, const struct TcgDeck *deck)
         return;
     }
 
-    StringCopyN(gPokemonStoragePtr->boxNames[boxId], deck->name, BOX_NAME_LENGTH);
+    StringCopyN(gPokemonStoragePtr->boxNames[boxId], name, BOX_NAME_LENGTH);
     gPokemonStoragePtr->boxNames[boxId][BOX_NAME_LENGTH] = EOS;
-    gPokemonStoragePtr->boxWallpapers[boxId] = deck->wallpaper;
+    gPokemonStoragePtr->boxWallpapers[boxId] = wallpaper;
 
     for (u32 i = 0; i < IN_BOX_COUNT; i++)
     {
-        if (i < DECK_SIZE && deck->cards[i] != 0)
+        if (i < DECK_SIZE && cards[i] != 0)
         {
-            u16 cid = deck->cards[i];
+            u16 cid = cards[i];
             const struct TcgCardInfo *info = GetTcgCardInfo(cid);
             if (info)
             {
@@ -664,26 +686,39 @@ static void PopulateBoxWithDeck(u8 boxId, const struct TcgDeck *deck)
     }
 }
 
+static void PopulateBoxWithDeck(u8 boxId, const struct TcgDeck *deck)
+{
+    if (deck == NULL)
+        PopulateBoxWithDeckData(boxId, NULL, NULL, 0);
+    else
+        PopulateBoxWithDeckData(boxId, deck->name, deck->cards, deck->wallpaper);
+}
+
+static void PopulateBoxWithDefaultDeck(u8 boxId, const struct TcgDefaultDeck *deck)
+{
+    if (deck == NULL)
+        PopulateBoxWithDeckData(boxId, NULL, NULL, 0);
+    else
+        PopulateBoxWithDeckData(boxId, deck->name, deck->cards, deck->wallpaper);
+}
+
 void SyncCurrentDeckToBox0(void)
 {
     if (gPokemonStoragePtr == NULL)
         return;
 
-    const struct TcgDeck *deck;
     if (gSaveBlock1Ptr->isCurrentDeckDefault)
     {
         if (gSaveBlock1Ptr->currentDeckIndex >= MAX_DEFAULT_DECKS)
             gSaveBlock1Ptr->currentDeckIndex = 0;
-        deck = &gDefaultDecks[gSaveBlock1Ptr->currentDeckIndex];
+        PopulateBoxWithDefaultDeck(0, &gDefaultDecks[gSaveBlock1Ptr->currentDeckIndex]);
     }
     else
     {
         if (gSaveBlock1Ptr->currentDeckIndex >= MAX_CUSTOM_DECKS)
             gSaveBlock1Ptr->currentDeckIndex = 0;
-        deck = &gSaveBlock1Ptr->customDecks[gSaveBlock1Ptr->currentDeckIndex];
+        PopulateBoxWithDeck(0, &gSaveBlock1Ptr->customDecks[gSaveBlock1Ptr->currentDeckIndex]);
     }
-
-    PopulateBoxWithDeck(0, deck);
 }
 
 u8 GetUnlockedDefaultDeckIndexForBox(u8 boxId)
@@ -714,7 +749,7 @@ void SyncDefaultDecksToBoxes(void)
     {
         u8 deckIdx = GetUnlockedDefaultDeckIndexForBox(boxId);
         if (deckIdx < MAX_DEFAULT_DECKS)
-            PopulateBoxWithDeck(boxId, &gDefaultDecks[deckIdx]);
+            PopulateBoxWithDefaultDeck(boxId, &gDefaultDecks[deckIdx]);
         else
             PopulateBoxWithDeck(boxId, NULL);
     }
@@ -763,7 +798,7 @@ bool8 CanBuildDefaultDeck(u8 deckIndex)
 {
     if (deckIndex >= MAX_DEFAULT_DECKS)
         return FALSE;
-    return ValidateDeck(&gDefaultDecks[deckIndex]);
+    return ValidateDefaultDeck(&gDefaultDecks[deckIndex]);
 }
 
 bool8 CanBuildCustomDeck(const struct TcgDeck *deck)
@@ -842,7 +877,7 @@ void EnsureStarterDeckCardsInBag(void)
         u8 deckIndex = gSaveBlock1Ptr->currentDeckIndex;
         if (deckIndex >= MAX_DEFAULT_DECKS)
             deckIndex = 0;
-        const struct TcgDeck *deck = &gDefaultDecks[deckIndex];
+        const struct TcgDefaultDeck *deck = &gDefaultDecks[deckIndex];
         for (u32 i = 0; i < DECK_SIZE; i++)
         {
             u16 cid = deck->cards[i];
@@ -913,25 +948,24 @@ void InitTcgBattleState(void)
         sPartyIsBackedUp = TRUE;
     }
 
-    const struct TcgDeck *playerDeck;
+    const u16 *playerCards;
     if (gSaveBlock1Ptr->isCurrentDeckDefault)
     {
         if (gSaveBlock1Ptr->currentDeckIndex >= MAX_DEFAULT_DECKS)
             gSaveBlock1Ptr->currentDeckIndex = 0;
-        playerDeck = &gDefaultDecks[gSaveBlock1Ptr->currentDeckIndex];
+        playerCards = gDefaultDecks[gSaveBlock1Ptr->currentDeckIndex].cards;
     }
     else
     {
         if (gSaveBlock1Ptr->currentDeckIndex >= MAX_CUSTOM_DECKS)
             gSaveBlock1Ptr->currentDeckIndex = 0;
-        playerDeck = &gSaveBlock1Ptr->customDecks[gSaveBlock1Ptr->currentDeckIndex];
-        if (!ValidateDeck(playerDeck))
-            playerDeck = &gDefaultDecks[0];
+        struct TcgDeck *custom = &gSaveBlock1Ptr->customDecks[gSaveBlock1Ptr->currentDeckIndex];
+        playerCards = ValidateDeck(custom) ? custom->cards : gDefaultDecks[0].cards;
     }
 
     for (u32 i = 0; i < DECK_SIZE; i++)
     {
-        u16 cid = playerDeck->cards[i];
+        u16 cid = playerCards[i];
         if (cid == 0)
             continue;
 
@@ -963,7 +997,7 @@ void InitTcgBattleState(void)
 
     u16 tempDeck[DECK_SIZE];
     for (u32 i = 0; i < DECK_SIZE; i++)
-        tempDeck[i] = playerDeck->cards[i];
+        tempDeck[i] = playerCards[i];
 
     for (s32 i = DECK_SIZE - 1; i > 0; i--)
     {

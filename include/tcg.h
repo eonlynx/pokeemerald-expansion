@@ -170,6 +170,17 @@ struct TcgCardInfo {
 #define MAX_DEFAULT_DECKS 32
 #define MAX_FIELD_POKEMON 4
 
+// Default decks may use 16 visible name characters (17 bytes including EOS).
+// Custom decks keep struct TcgDeck's original 16-byte name field so the
+// SaveBlock1 layout stays unchanged.
+#define DEFAULT_DECK_NAME_LENGTH 16
+
+struct TcgDefaultDeck {
+    u8 name[DEFAULT_DECK_NAME_LENGTH + 1];
+    u8 wallpaper;
+    u16 cards[DECK_SIZE];
+};
+
 #define DEFAULT_DECK_BULBASAUR  0
 #define DEFAULT_DECK_CHARMANDER 2
 #define DEFAULT_DECK_SQUIRTLE   4
@@ -270,7 +281,7 @@ struct TcgBattleState {
 extern struct TcgBattleState gTcgBattleState;
 extern const struct TcgCardInfo gTcgCards[];
 extern const u16 gTcgCardCount;
-extern const struct TcgDeck gDefaultDecks[MAX_DEFAULT_DECKS];
+extern const struct TcgDefaultDeck gDefaultDecks[MAX_DEFAULT_DECKS];
 extern const u16 gDefaultDeckCount;
 extern const struct TcgDeck gThematicDecks[];
 extern const u16 gThematicDeckCount;
@@ -289,6 +300,7 @@ u8 *TcgFormatCardNumber(u16 cardId, u8 *dest);
 u16 GetCardQuantityInBag(u16 cardId);
 u16 CountCardIdInDeck(const struct TcgDeck *deck, u16 cardId);
 bool8 ValidateDeck(const struct TcgDeck *deck);
+bool8 ValidateDefaultDeck(const struct TcgDefaultDeck *deck);
 void InitTcgSaveData(void);
 u16 GetTcgFollowerSpecies(void);
 void SetTcgFollowerSpecies(u16 species);

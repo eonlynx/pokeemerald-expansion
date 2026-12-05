@@ -5833,3 +5833,100 @@ pre-populate the rival's field or Bench.
   ROM 46.20% (15,503,032 B / 32 MiB). Only the standard linker RWX-segment
   warning remains.
 - ROM SHA-256: `1003F61E13BFA40D8D8B7D567907E2920359955B5A9AECF6D03C48957EFA734C`.
+
+---
+
+## 40. H3.32: 16-character Default Deck names
+
+H3.32 gives Default Decks a 16-character visible name budget without changing
+Custom Decks or the `SaveBlock1` layout.
+
+### 40.1 Separate name storage
+
+- `struct TcgDefaultDeck` is used only by ROM data (`gDefaultDecks`) and has
+  `u8 name[17]` (`DEFAULT_DECK_NAME_LENGTH 16` plus `EOS`).
+- `struct TcgDeck` keeps its original `u8 name[16]` field. `customDecks` in
+  `SaveBlock1` and the `SaveBlock1FreeSpace` assertion are unchanged.
+- `tools/generate_tcg_data.py` now writes `gDefaultDecks` as
+  `struct TcgDefaultDeck` and keeps up to 16 visible characters. The thematic
+  deck copies remain `struct TcgDeck` and are truncated to 15 characters.
+- `tools/validate_all_decks.py` verifies that all 32 default deck names are
+  present and at most 16 characters.
+
+### 40.2 Expanded names
+
+| # | Before | After |
+|--:|:--|:--|
+| 0 | Bulbasaur Deck | Bulbasaur & Co. |
+| 1 | Venusaur Bloom | Jungle Deck |
+| 2 | Charmander Dec | Charmander & Co. |
+| 3 | Blaine Quiz | Fire Charge |
+| 4 | Squirtle Deck | Squirtle & Co. |
+| 5 | Misty Crush | Blue Water |
+| 6 | Erika Perfume | Flower Garden |
+| 8 | Surge Shock | Yellow Flash |
+| 9 | Power Gen | Power Generation |
+| 10 | Brock Rock | Rock Crusher |
+| 11 | Rock Crusher | All Fighting |
+| 12 | Koga Ninja | Poison Deck |
+| 13 | Venom Sting | Lovely Nidoran |
+| 14 | Sabrina ESP | Psychic Power |
+| 15 | Strange Psy | Strange Psyshock |
+| 16 | Giovanni Boss | Great Quake |
+| 17 | Team Rocket | Bad Guys |
+| 18 | Rival Pallet | Rival's Pallet |
+| 19 | Rival Cerulean | Rival's Cerulean |
+| 20 | Rival Silph | Rival at Silph |
+| 22 | Lorelei Ice | Antarctic Deck |
+| 23 | Arctic Freeze | Quick Freeze |
+| 24 | Bruno Might | Heated Battle |
+| 25 | Muscles Fight | Full Strength |
+| 26 | Agatha Ghost | Ghost Deck |
+| 27 | Dark Haunter | Dream Eater |
+| 28 | Lance Dragon | Legendary Dragon |
+| 29 | Dragon Flame | Great Dragon |
+| 30 | Legend Birds | Legendary Birds |
+| 31 | Mythic Mewtwo | Mystic Mewtwo |
+
+`Flower Power` (#7) and `Champion Blue` (#21) already matched the intended
+official/story naming and were left unchanged.
+
+The names are taken from, or are the closest 16-character form of, the
+`poketcg`/`poketcg2-en` Auto Deck Machine and theme-deck lists.
+
+### 40.3 UI rendering
+
+- `GetDeckDisplayName()` returns the full `gDefaultDecks[].name` for the
+  Default Decks view and for box 0 in Current Deck/View Only mode. Custom
+  decks continue to use the 8-character PC box name.
+- The PC Storage box title is now 96 pixels wide (three 32-pixel sprites) and
+  uses `GetFontIdToFit(..., 96)`. All 16-character default names fit with
+  `FONT_NORMAL` (the widest measured name is 92 pixels).
+- The Choose Box popup keeps its fixed 64-pixel graphic frame and uses
+  `GetFontIdToFit(..., 64)`: short names use `FONT_NORMAL`, while the longest
+  names fall back to a narrower font inside that popup.
+- No name is clipped or overlaps the scroll arrows.
+
+The TCG card box remains 5x4 = 20 cards. Its card icons now use 29-pixel
+horizontal spacing (6/5 = 1.2x the vanilla 24 pixels) and 30-pixel vertical
+spacing (5/4 = 1.25x). The cursor, box-scroll animation and multi-move overlay
+use the same constants so selection and movement stay aligned.
+
+The first icon is also shifted so the smaller grid stays centered inside the
+old 6x5 span: the grid is 116 pixels wide and 90 pixels tall versus the old
+120x96, so `BOX_MON_ICON_BASE_X` is `102` (+2 pixels) and
+`BOX_MON_ICON_BASE_Y` is `47` (+3 pixels). The cursor y base is
+`BOX_MON_ICON_BASE_Y - 12 = 35`, and the multi-move overlay applies
+`BOX_MON_ICON_BASE_X - 100` / `BOX_MON_ICON_BASE_Y - 44` offsets.
+
+### 40.4 H3.32 build (2026-12-05)
+
+- `py -3 tools/audit_tcg_data.py`: **PASS**.
+- `py -3 tools/validate_all_decks.py`: **PASS** (871 decks, 0 name errors).
+- `git diff --check`: **PASS**.
+- Full `make firered -j12` build: **EXIT 0**.
+- `pokefirered.gba` timestamp: **2026-12-05 04:21:43**.
+- EWRAM 93.91% (246,192 B / 256 KiB), IWRAM 87.23% (28,584 B / 32 KiB),
+  ROM 46.20% (15,503,352 B / 32 MiB). Only the standard linker RWX-segment
+  warning remains.
+- ROM SHA-256: `ACEB049887EBF94E9A0D5DB395A168125709F6372808A2A36AAB722F1BA8B34E`.

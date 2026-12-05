@@ -265,6 +265,15 @@ enum {
 // By default the limit is 40 (though in practice only 37 can be).
 #define MAX_MON_ICONS max(IN_BOX_COUNT + PARTY_SIZE + 1, 40)
 
+// The vanilla 6x5 grid became 5x4: horizontal 6/5 = 1.2x and vertical
+// 5/4 = 1.25x of the original 24-pixel spacing.
+#define BOX_MON_ICON_SPACING_X 29
+#define BOX_MON_ICON_SPACING_Y 30
+// Center the 5x4 grid in the old 6x5 span: (120-116)/2 = 2 horizontally
+// and (96-90)/2 = 3 vertically.
+#define BOX_MON_ICON_BASE_X 102
+#define BOX_MON_ICON_BASE_Y 47
+
 enum {
     RELEASE_ANIM_RELEASE,
     RELEASE_ANIM_CAME_BACK,
@@ -373,8 +382,8 @@ struct PokemonStorageSystemData
     u16 boxTitlePal[16];
     u16 boxTitlePalOffset;
     u16 boxTitleAltPalOffset;
-    struct Sprite *curBoxTitleSprites[2];
-    struct Sprite *nextBoxTitleSprites[2];
+    struct Sprite *curBoxTitleSprites[3];
+    struct Sprite *nextBoxTitleSprites[3];
     struct Sprite *arrowSprites[2];
     u32 wallpaperPalBits;
     s16 wallpaperSetId;
@@ -1117,10 +1126,17 @@ static const union AnimCmd sAnim_BoxTitle_Right[] =
     ANIMCMD_END
 };
 
+static const union AnimCmd sAnim_BoxTitle_Right2[] =
+{
+    ANIMCMD_FRAME(16, 5),
+    ANIMCMD_END
+};
+
 static const union AnimCmd *const sAnims_BoxTitle[] =
 {
     sAnim_BoxTitle_Left,
-    sAnim_BoxTitle_Right
+    sAnim_BoxTitle_Right,
+    sAnim_BoxTitle_Right2
 };
 
 static const struct SpriteTemplate sSpriteTemplate_BoxTitle =
@@ -1175,7 +1191,7 @@ static const u8 sHandCursorShadow_Gfx[] = INCGFX_U8("graphics/pokemon_storage/ha
 //------------------------------------------------------------------------------
 
 
-void DrawTextWindowAndBufferTiles(const u8 *string, void *dst, u8 zero1, u8 zero2, s32 bytesToBuffer)
+static void DrawTextWindowAndBufferTilesWithFont(const u8 *string, void *dst, u8 zero1, u8 zero2, s32 bytesToBuffer, u32 fontId)
 {
     s32 i, tileBytesToBuffer, remainingBytes;
     u16 windowId;
@@ -1196,7 +1212,7 @@ void DrawTextWindowAndBufferTiles(const u8 *string, void *dst, u8 zero1, u8 zero
         txtColor[0] = zero2;
     txtColor[1] = TEXT_DYNAMIC_COLOR_6;
     txtColor[2] = TEXT_DYNAMIC_COLOR_5;
-    AddTextPrinterParameterized4(windowId, FONT_NORMAL, 0, 1, 0, 0, txtColor, TEXT_SKIP_DRAW, string);
+    AddTextPrinterParameterized4(windowId, fontId, 0, 1, 0, 0, txtColor, TEXT_SKIP_DRAW, string);
 
     tileBytesToBuffer = bytesToBuffer;
     if (tileBytesToBuffer > 6u)
@@ -1219,6 +1235,11 @@ void DrawTextWindowAndBufferTiles(const u8 *string, void *dst, u8 zero1, u8 zero
         CpuFill16((zero2 << 4) | zero2, dst, (u32)(remainingBytes) * 0x100);
 
     RemoveWindow(windowId);
+}
+
+void DrawTextWindowAndBufferTiles(const u8 *string, void *dst, u8 zero1, u8 zero2, s32 bytesToBuffer)
+{
+    DrawTextWindowAndBufferTilesWithFont(string, dst, zero1, zero2, bytesToBuffer, FONT_NORMAL);
 }
 
 static void UNUSED UnusedDrawTextWindow(const u8 *string, void *dst, u16 offset, u8 bgColor, u8 fgColor, u8 shadowColor)
@@ -1802,15 +1823,36 @@ static void ChooseBoxMenu_MoveLeft(void)
     ChooseBoxMenu_PrintInfo();
 }
 
+static const u8 *GetDeckDisplayName(u8 boxId)
+{
+    if (gTcgBattleState.pcStorageMode == TCG_PC_MODE_DEFAULT_DECKS)
+    {
+        u8 deckIdx = GetUnlockedDefaultDeckIndexForBox(boxId);
+        if (deckIdx < MAX_DEFAULT_DECKS)
+            return gDefaultDecks[deckIdx].name;
+    }
+    else if ((gTcgBattleState.pcStorageMode == TCG_PC_MODE_CURRENT_DECK
+           || gTcgBattleState.pcStorageMode == TCG_PC_MODE_VIEW_ONLY)
+          && boxId == 0
+          && gSaveBlock1Ptr->isCurrentDeckDefault)
+    {
+        u8 deckIdx = gSaveBlock1Ptr->currentDeckIndex;
+        if (deckIdx < MAX_DEFAULT_DECKS)
+            return gDefaultDecks[deckIdx].name;
+    }
+    return GetBoxNamePtr(boxId);
+}
+
 static void ChooseBoxMenu_PrintInfo(void)
 {
     u8 numBoxMonsText[16];
     struct WindowTemplate template;
     u8 windowId;
-    u8 *boxName = GetBoxNamePtr(sChooseBoxMenu->curBox);
+    const u8 *boxName = GetDeckDisplayName(sChooseBoxMenu->curBox);
     u8 numInBox = CountMonsInBox(sChooseBoxMenu->curBox);
     u32 winTileData;
     s32 center;
+    u32 fontId;
 
     memset(&template, 0, sizeof(template));
     template.width = 8;
@@ -1819,9 +1861,11 @@ static void ChooseBoxMenu_PrintInfo(void)
     windowId = AddWindow(&template);
     FillWindowPixelBuffer(windowId, PIXEL_FILL(4));
 
-    // Print box name
-    center = GetStringCenterAlignXOffset(FONT_NORMAL, boxName, 64);
-    AddTextPrinterParameterized3(windowId, FONT_NORMAL, center, 1, sChooseBoxMenu_TextColors, TEXT_SKIP_DRAW, boxName);
+    // Print box name. Default decks can use 16 characters, so pick the widest
+    // font that still fits the 64-pixel title window.
+    fontId = GetFontIdToFit(boxName, FONT_NORMAL, 0, 64);
+    center = GetStringCenterAlignXOffset(fontId, boxName, 64);
+    AddTextPrinterParameterized3(windowId, fontId, center, 1, sChooseBoxMenu_TextColors, TEXT_SKIP_DRAW, boxName);
 
     // Print #/30 for number of Pokémon in the box
     ConvertIntToDecimalStringN(numBoxMonsText, numInBox, STR_CONV_MODE_RIGHT_ALIGN, 2);
@@ -2405,7 +2449,7 @@ static bool8 TrySetCurrentDeckFromBox(u8 boxId)
     if (gTcgBattleState.pcStorageMode == TCG_PC_MODE_DEFAULT_DECKS)
     {
         u8 deckIdx = GetUnlockedDefaultDeckIndexForBox(boxId);
-        if (deckIdx < 32 && CanBuildDefaultDeck(deckIdx) && ValidateDeck(&gDefaultDecks[deckIdx]))
+        if (deckIdx < 32 && CanBuildDefaultDeck(deckIdx) && ValidateDefaultDeck(&gDefaultDecks[deckIdx]))
         {
             gSaveBlock1Ptr->isCurrentDeckDefault = TRUE;
             gSaveBlock1Ptr->currentDeckIndex = deckIdx;
@@ -4229,7 +4273,7 @@ static void InitBoxMonSprites(u8 boxId)
             if (species != SPECIES_NONE)
             {
                 personality = GetBoxMonDataAt(boxId, boxPosition, MON_DATA_PERSONALITY);
-                sStorage->boxMonsSprites[count] = CreateMonIconSprite(species, personality, 8 * (3 * j) + 100, 8 * (3 * i) + 44, 2, 19 - j, isEgg);
+                sStorage->boxMonsSprites[count] = CreateMonIconSprite(species, personality, BOX_MON_ICON_SPACING_X * j + BOX_MON_ICON_BASE_X, BOX_MON_ICON_SPACING_Y * i + BOX_MON_ICON_BASE_Y, 2, 19 - j, isEgg);
 
                 if (sStorage->boxMonsSprites[boxPosition] != NULL)
                 {
@@ -4269,8 +4313,8 @@ static void CreateBoxMonIconAtPos(u8 boxPosition)
 
     if (species != SPECIES_NONE)
     {
-        s16 x = 8 * (3 * (boxPosition % IN_BOX_COLUMNS)) + 100;
-        s16 y = 8 * (3 * (boxPosition / IN_BOX_COLUMNS)) + 44;
+        s16 x = BOX_MON_ICON_SPACING_X * (boxPosition % IN_BOX_COLUMNS) + BOX_MON_ICON_BASE_X;
+        s16 y = BOX_MON_ICON_SPACING_Y * (boxPosition / IN_BOX_COLUMNS) + BOX_MON_ICON_BASE_Y;
         u32 personality = GetCurrentBoxMonData(boxPosition, MON_DATA_PERSONALITY);
 
         sStorage->boxMonsSprites[boxPosition] = CreateMonIconSprite(species, personality, x, y, 2, 19 - (boxPosition % IN_BOX_COLUMNS), isEgg);
@@ -4376,7 +4420,7 @@ static u8 CreateBoxMonIconsInColumn(u8 column, u16 distance, s16 speed)
 {
     s32 i;
     u16 y = 44;
-    s16 xDest = 8 * (3 * column) + 100;
+    s16 xDest = BOX_MON_ICON_SPACING_X * column + BOX_MON_ICON_BASE_X;
     u16 x = xDest - ((distance + 1) * speed);
     u8 subpriority = 19 - column;
     u8 iconsCreated = 0;
@@ -4417,7 +4461,7 @@ static u8 CreateBoxMonIconsInColumn(u8 column, u16 distance, s16 speed)
             }
         }
         boxPosition += IN_BOX_COLUMNS;
-        y += 24;
+        y += BOX_MON_ICON_SPACING_Y;
     }
 
     return iconsCreated;
@@ -4442,7 +4486,7 @@ static void InitBoxMonIconScroll(u8 boxId, s8 direction)
     else
         sStorage->iconScrollCurColumn = IN_BOX_COLUMNS - 1;
 
-    sStorage->iconScrollPos = (24 * sStorage->iconScrollCurColumn) + 100;
+    sStorage->iconScrollPos = (BOX_MON_ICON_SPACING_X * sStorage->iconScrollCurColumn) + BOX_MON_ICON_BASE_X;
     StartBoxMonIconsScrollOut(sStorage->iconScrollSpeed);
 }
 
@@ -4459,7 +4503,7 @@ static bool8 UpdateBoxMonIconScroll(void)
         {
             // A column of icons has gone offscreen, destroy them
             DestroyBoxMonIconsInColumn(sStorage->iconScrollCurColumn);
-            sStorage->iconScrollPos += sStorage->iconScrollDirection * 24;
+            sStorage->iconScrollPos += sStorage->iconScrollDirection * BOX_MON_ICON_SPACING_X;
             sStorage->iconScrollState++;
         }
         break;
@@ -5327,7 +5371,7 @@ static void InitBoxTitle(u8 boxId)
     s16 x;
     u16 i;
 
-    struct SpriteSheet spriteSheet = {sStorage->boxTitleTiles, 0x200, GFXTAG_BOX_TITLE};
+    struct SpriteSheet spriteSheet = {sStorage->boxTitleTiles, 0x300, GFXTAG_BOX_TITLE};
     struct SpritePalette palettes[] = {
         {sStorage->boxTitlePal, PALTAG_BOX_TITLE},
         {}
@@ -5352,13 +5396,15 @@ static void InitBoxTitle(u8 boxId)
     sStorage->boxTitleAltPalOffset = OBJ_PLTT_ID(tagIndex) + 14;
     sStorage->wallpaperPalBits |= (1 << 16) << tagIndex;
 
-    StringCopyPadded(sStorage->boxTitleText, GetBoxNamePtr(boxId), 0, BOX_NAME_LENGTH);
-    DrawTextWindowAndBufferTiles(sStorage->boxTitleText, sStorage->boxTitleTiles, 0, 0, 2);
+    const u8 *displayName = GetDeckDisplayName(boxId);
+    u32 titleFont = GetFontIdToFit(displayName, FONT_NORMAL, 0, 96);
+    StringCopy(sStorage->boxTitleText, displayName);
+    DrawTextWindowAndBufferTilesWithFont(sStorage->boxTitleText, sStorage->boxTitleTiles, 0, 0, 3, titleFont);
     LoadSpriteSheet(&spriteSheet);
-    x = GetBoxTitleBaseX(GetBoxNamePtr(boxId));
+    x = GetBoxTitleBaseX(displayName);
 
-    // Title is split across two sprites
-    for (i = 0; i < 2; i++)
+    // Title is split across three sprites
+    for (i = 0; i < 3; i++)
     {
         u8 spriteId = CreateSprite(&sSpriteTemplate_BoxTitle, x + i * 32, 28, 24);
         sStorage->curBoxTitleSprites[i] = &gSprites[spriteId];
@@ -5380,7 +5426,7 @@ static void CreateIncomingBoxTitle(u8 boxId, s8 direction)
     u16 palOffset;
     s16 x, adjustedX;
     u16 i;
-    struct SpriteSheet spriteSheet = {sStorage->boxTitleTiles, 0x200, GFXTAG_BOX_TITLE};
+    struct SpriteSheet spriteSheet = {sStorage->boxTitleTiles, 0x300, GFXTAG_BOX_TITLE};
     struct SpriteTemplate template = sSpriteTemplate_BoxTitle;
 
     sStorage->boxTitleCycleId = (sStorage->boxTitleCycleId == 0);
@@ -5397,16 +5443,18 @@ static void CreateIncomingBoxTitle(u8 boxId, s8 direction)
         template.paletteTag = PALTAG_BOX_TITLE;
     }
 
-    StringCopyPadded(sStorage->boxTitleText, GetBoxNamePtr(boxId), 0, BOX_NAME_LENGTH);
-    DrawTextWindowAndBufferTiles(sStorage->boxTitleText, sStorage->boxTitleTiles, 0, 0, 2);
+    const u8 *displayName = GetDeckDisplayName(boxId);
+    u32 titleFont = GetFontIdToFit(displayName, FONT_NORMAL, 0, 96);
+    StringCopy(sStorage->boxTitleText, displayName);
+    DrawTextWindowAndBufferTilesWithFont(sStorage->boxTitleText, sStorage->boxTitleTiles, 0, 0, 3, titleFont);
     LoadSpriteSheet(&spriteSheet);
     LoadPalette(sBoxTitleColors[GetBoxWallpaper(boxId)], palOffset, sizeof(sBoxTitleColors[0]));
-    x = GetBoxTitleBaseX(GetBoxNamePtr(boxId));
+    x = GetBoxTitleBaseX(displayName);
     adjustedX = x;
     adjustedX += direction * 192;
 
-    // Title is split across two sprites
-    for (i = 0; i < 2; i++)
+    // Title is split across three sprites
+    for (i = 0; i < 3; i++)
     {
         u8 spriteId = CreateSprite(&template, i * 32 + adjustedX, 28, 24);
 
@@ -5432,6 +5480,7 @@ static void CycleBoxTitleSprites(void)
 
     sStorage->curBoxTitleSprites[0] = sStorage->nextBoxTitleSprites[0];
     sStorage->curBoxTitleSprites[1] = sStorage->nextBoxTitleSprites[1];
+    sStorage->curBoxTitleSprites[2] = sStorage->nextBoxTitleSprites[2];
 }
 
 static void SpriteCB_IncomingBoxTitle(struct Sprite *sprite)
@@ -5475,7 +5524,8 @@ static void CycleBoxTitleColor(void)
 
 static s16 GetBoxTitleBaseX(const u8 *string)
 {
-    return DISPLAY_WIDTH - 64 - GetStringWidth(FONT_NORMAL, string, 0) / 2;
+    u32 fontId = GetFontIdToFit(string, FONT_NORMAL, 0, 96);
+    return DISPLAY_WIDTH - 64 - GetStringWidth(fontId, string, 0) / 2;
 }
 
 
@@ -5674,8 +5724,8 @@ static void GetCursorCoordsByPos(u8 cursorArea, u8 cursorPosition, u16 *x, u16 *
     switch (cursorArea)
     {
     case CURSOR_AREA_IN_BOX:
-        *x = (cursorPosition % IN_BOX_COLUMNS) * 24 + 100;
-        *y = (cursorPosition / IN_BOX_COLUMNS) * 24 +  32;
+        *x = (cursorPosition % IN_BOX_COLUMNS) * BOX_MON_ICON_SPACING_X + BOX_MON_ICON_BASE_X;
+        *y = (cursorPosition / IN_BOX_COLUMNS) * BOX_MON_ICON_SPACING_Y +  (BOX_MON_ICON_BASE_Y - 12);
         break;
     case CURSOR_AREA_IN_PARTY:
         if (cursorPosition == 0)
@@ -6840,11 +6890,11 @@ static void SetDisplayMonData(void *pokemon, u8 mode)
                 }
                 else
                 {
-                    const struct TcgDeck *deck = gSaveBlock1Ptr->isCurrentDeckDefault
-                        ? &gDefaultDecks[gSaveBlock1Ptr->currentDeckIndex]
-                        : &gSaveBlock1Ptr->customDecks[gSaveBlock1Ptr->currentDeckIndex];
+                    const u16 *deckCards = gSaveBlock1Ptr->isCurrentDeckDefault
+                        ? gDefaultDecks[gSaveBlock1Ptr->currentDeckIndex].cards
+                        : gSaveBlock1Ptr->customDecks[gSaveBlock1Ptr->currentDeckIndex].cards;
                     if (pos < DECK_SIZE)
-                        cardId = deck->cards[pos];
+                        cardId = deckCards[pos];
                 }
             }
         }
@@ -8361,8 +8411,8 @@ static void MultiMove_SetIconToBg(u8 x, u8 y)
                                          0,
                                          32,
                                          32,
-                                         24 * x,
-                                         24 * y,
+                                         (BOX_MON_ICON_BASE_X - 100) + BOX_MON_ICON_SPACING_X * x,
+                                         (BOX_MON_ICON_BASE_Y - 44) + BOX_MON_ICON_SPACING_Y * y,
                                          32,
                                          32,
                                          index);
@@ -8378,8 +8428,8 @@ static void MultiMove_ClearIconFromBg(u8 x, u8 y)
     {
         FillWindowPixelRect8Bit(sStorage->multiMoveWindowId,
                                 PIXEL_FILL(0),
-                                24 * x,
-                                24 * y,
+                                (BOX_MON_ICON_BASE_X - 100) + BOX_MON_ICON_SPACING_X * x,
+                                (BOX_MON_ICON_BASE_Y - 44) + BOX_MON_ICON_SPACING_Y * y,
                                 32,
                                 32);
     }

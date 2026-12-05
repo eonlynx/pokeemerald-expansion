@@ -3,39 +3,39 @@
 #include "tcg.h"
 #include "constants/tcg_cards.h"
 
-const struct TcgDeck gDefaultDecks[MAX_DEFAULT_DECKS] = {
+const struct TcgDefaultDeck gDefaultDecks[MAX_DEFAULT_DECKS] = {
     [0] = {
-        .name = _("Bulbasaur Deck"),
+        .name = _("Bulbasaur & Co."),
         .wallpaper = 0,
         .cards = { 1, 2, 4, 7, 11, 12, 14, 41, 43, 72, 312, 314, 385, 420, 426, 387, 410, 398, 409, 400 },
     },
     [1] = {
-        .name = _("Venusaur Bloom"),
+        .name = _("Jungle Deck"),
         .wallpaper = 1,
         .cards = { 3, 5, 8, 55, 57, 59, 74, 76, 64, 65, 47, 49, 385, 420, 426, 382, 410, 416, 387, 400 },
     },
     [2] = {
-        .name = _("Charmander Dec"),
+        .name = _("Charmander & Co."),
         .wallpaper = 2,
         .cards = { 78, 79, 81, 83, 86, 88, 91, 94, 103, 97, 100, 318, 385, 420, 426, 387, 410, 409, 397, 400 },
     },
     [3] = {
-        .name = _("Blaine Quiz"),
+        .name = _("Fire Charge"),
         .wallpaper = 3,
         .cards = { 80, 81, 84, 98, 101, 92, 95, 87, 89, 104, 362, 107, 385, 420, 426, 382, 410, 398, 409, 388 },
     },
     [4] = {
-        .name = _("Squirtle Deck"),
+        .name = _("Squirtle & Co."),
         .wallpaper = 0,
         .cards = { 113, 114, 117, 120, 128, 130, 132, 153, 155, 151, 152, 162, 385, 420, 426, 387, 410, 398, 409, 400 },
     },
     [5] = {
-        .name = _("Misty Crush"),
+        .name = _("Blue Water"),
         .wallpaper = 1,
         .cards = { 154, 155, 147, 149, 123, 125, 134, 135, 163, 362, 164, 362, 385, 420, 426, 382, 410, 398, 411, 409 },
     },
     [6] = {
-        .name = _("Erika Perfume"),
+        .name = _("Flower Garden"),
         .wallpaper = 2,
         .cards = { 41, 42, 43, 45, 56, 58, 59, 72, 73, 64, 65, 74, 385, 420, 426, 387, 382, 410, 400, 397 },
     },
@@ -45,67 +45,67 @@ const struct TcgDeck gDefaultDecks[MAX_DEFAULT_DECKS] = {
         .cards = { 42, 44, 46, 47, 49, 11, 13, 14, 76, 74, 51, 53, 385, 420, 426, 387, 410, 398, 409, 400 },
     },
     [8] = {
-        .name = _("Surge Shock"),
+        .name = _("Yellow Flash"),
         .wallpaper = 0,
         .cards = { 176, 177, 186, 187, 199, 202, 191, 195, 205, 206, 323, 326, 385, 420, 426, 387, 410, 398, 409, 397 },
     },
     [9] = {
-        .name = _("Power Gen"),
+        .name = _("Power Generation"),
         .wallpaper = 1,
         .cards = { 178, 188, 192, 196, 200, 203, 362, 208, 211, 205, 365, 338, 385, 420, 426, 382, 410, 409, 397, 412 },
     },
     [10] = {
-        .name = _("Brock Rock"),
+        .name = _("Rock Crusher"),
         .wallpaper = 2,
         .cards = { 240, 241, 242, 245, 247, 248, 258, 259, 249, 251, 215, 217, 385, 420, 426, 387, 410, 397, 409, 400 },
     },
     [11] = {
-        .name = _("Rock Crusher"),
+        .name = _("All Fighting"),
         .wallpaper = 3,
         .cards = { 230, 233, 237, 254, 256, 225, 228, 261, 263, 219, 222, 399, 385, 420, 426, 387, 410, 398, 409, 397 },
     },
     [12] = {
-        .name = _("Koga Ninja"),
+        .name = _("Poison Deck"),
         .wallpaper = 0,
         .cards = { 66, 67, 69, 70, 60, 62, 35, 38, 51, 53, 20, 22, 385, 420, 426, 387, 410, 419, 398, 400 },
     },
     [13] = {
-        .name = _("Venom Sting"),
+        .name = _("Lovely Nidoran"),
         .wallpaper = 1,
         .cards = { 15, 17, 19, 30, 32, 34, 25, 27, 29, 36, 39, 361, 385, 420, 426, 387, 410, 416, 409, 400 },
     },
     [14] = {
-        .name = _("Sabrina ESP"),
+        .name = _("Psychic Power"),
         .wallpaper = 2,
         .cards = { 266, 267, 269, 272, 297, 299, 275, 278, 292, 294, 302, 354, 385, 420, 426, 382, 410, 411, 398, 400 },
     },
     [15] = {
-        .name = _("Strange Psy"),
+        .name = _("Strange Psyshock"),
         .wallpaper = 3,
         .cards = { 281, 282, 284, 289, 293, 295, 268, 270, 273, 298, 309, 303, 385, 420, 426, 387, 410, 403, 409, 412 },
     },
     [16] = {
-        .name = _("Giovanni Boss"),
+        .name = _("Great Quake"),
         .wallpaper = 0,
         .cards = { 219, 220, 222, 223, 258, 259, 30, 32, 34, 338, 343, 356, 385, 420, 426, 418, 410, 398, 409, 397 },
     },
     [17] = {
-        .name = _("Team Rocket"),
+        .name = _("Bad Guys"),
         .wallpaper = 1,
         .cards = { 21, 23, 68, 70, 61, 63, 37, 39, 339, 344, 319, 322, 385, 420, 418, 429, 431, 410, 398, 409 },
     },
     [18] = {
-        .name = _("Rival Pallet"),
+        .name = _("Rival's Pallet"),
         .wallpaper = 2,
         .cards = { 312, 314, 318, 321, 323, 326, 362, 266, 215, 348, 338, 346, 385, 420, 426, 387, 410, 398, 409, 400 },
     },
     [19] = {
-        .name = _("Rival Cerulean"),
+        .name = _("Rival's Cerulean"),
         .wallpaper = 3,
         .cards = { 313, 315, 316, 266, 269, 319, 321, 215, 217, 91, 64, 157, 385, 420, 426, 387, 410, 398, 409, 397 },
     },
     [20] = {
-        .name = _("Rival Silph"),
+        .name = _("Rival at Silph"),
         .wallpaper = 0,
         .cards = { 312, 314, 316, 266, 269, 272, 64, 65, 91, 94, 157, 160, 385, 420, 426, 382, 410, 398, 409, 400 },
     },
@@ -115,52 +115,52 @@ const struct TcgDeck gDefaultDecks[MAX_DEFAULT_DECKS] = {
         .cards = { 313, 315, 317, 267, 270, 272, 258, 259, 64, 65, 157, 160, 385, 420, 426, 382, 410, 398, 409, 405 },
     },
     [22] = {
-        .name = _("Lorelei Ice"),
+        .name = _("Antarctic Deck"),
         .wallpaper = 2,
         .cards = { 136, 137, 138, 139, 140, 142, 275, 278, 299, 300, 162, 163, 385, 420, 426, 382, 410, 398, 397, 400 },
     },
     [23] = {
-        .name = _("Arctic Freeze"),
+        .name = _("Quick Freeze"),
         .wallpaper = 3,
         .cards = { 172, 173, 136, 138, 141, 142, 143, 145, 362, 165, 362, 162, 385, 420, 426, 387, 410, 411, 409, 400 },
     },
     [24] = {
-        .name = _("Bruno Might"),
+        .name = _("Heated Battle"),
         .wallpaper = 0,
         .cards = { 230, 231, 233, 237, 254, 255, 256, 257, 247, 248, 225, 228, 385, 420, 426, 387, 410, 398, 409, 397 },
     },
     [25] = {
-        .name = _("Muscles Fight"),
+        .name = _("Full Strength"),
         .wallpaper = 1,
         .cards = { 232, 234, 238, 226, 229, 216, 218, 250, 252, 256, 254, 356, 385, 420, 426, 382, 410, 409, 397, 400 },
     },
     [26] = {
-        .name = _("Agatha Ghost"),
+        .name = _("Ghost Deck"),
         .wallpaper = 2,
         .cards = { 281, 282, 284, 289, 35, 38, 20, 22, 285, 290, 297, 299, 385, 420, 426, 387, 410, 403, 398, 400 },
     },
     [27] = {
-        .name = _("Dark Haunter"),
+        .name = _("Dream Eater"),
         .wallpaper = 3,
         .cards = { 283, 286, 290, 293, 295, 67, 70, 61, 63, 36, 39, 361, 385, 420, 418, 387, 410, 429, 409, 400 },
     },
     [28] = {
-        .name = _("Lance Dragon"),
+        .name = _("Legendary Dragon"),
         .wallpaper = 0,
         .cards = { 372, 373, 374, 376, 157, 160, 78, 81, 83, 264, 352, 399, 385, 420, 426, 382, 410, 416, 409, 400 },
     },
     [29] = {
-        .name = _("Dragon Flame"),
+        .name = _("Great Dragon"),
         .wallpaper = 1,
         .cards = { 373, 375, 377, 158, 161, 148, 150, 369, 357, 359, 354, 365, 385, 420, 426, 382, 410, 411, 409, 397 },
     },
     [30] = {
-        .name = _("Legend Birds"),
+        .name = _("Legendary Birds"),
         .wallpaper = 2,
         .cards = { 110, 111, 211, 212, 172, 173, 264, 356, 354, 369, 361, 399, 385, 420, 426, 382, 410, 411, 405, 400 },
     },
     [31] = {
-        .name = _("Mythic Mewtwo"),
+        .name = _("Mystic Mewtwo"),
         .wallpaper = 3,
         .cards = { 302, 304, 309, 310, 266, 269, 272, 297, 355, 370, 361, 366, 385, 420, 426, 382, 410, 405, 393, 400 },
     },

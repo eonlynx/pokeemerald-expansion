@@ -640,6 +640,13 @@ documented in `docs/tcg_overhaul.md` section 15.11 (G2.7).
   The vanilla team is used only for the N prize target, not to pre-populate
   the field. The assigned decks remain the validated, unique 20-card variants.
   See `docs/tcg_overhaul.md` section 39.
+- H3.32 gives Default Decks a 16-character visible name budget through a
+  dedicated `struct TcgDefaultDeck` (`name[17]`), while `struct TcgDeck`,
+  Custom Decks and the `SaveBlock1` layout remain unchanged. The names were
+  expanded or mapped to the closest `poketcg`/`poketcg2-en` deck names, and the
+  PC Storage box title/Choose Box panel use font fitting so the full 16
+  characters fit inside the 64-pixel title area. See
+  `docs/tcg_overhaul.md` section 40.
 - The final ROM contains **no** `MGBA_LOG_ERROR` instrumentation and no
   `TCGINTRO`/`TCGBG`/`TCGCTRL`/`TCGMSG`/`TCGOPP`/`TCGVIS` strings. The H3.15-
   H3.17 logs, counters and helpers were removed in H3.18/H3.18b.
@@ -1062,3 +1069,18 @@ documented in `docs/tcg_overhaul.md` section 15.11 (G2.7).
     `audit_tcg_data.py` PASS (463 cards, 394 moves, 624 trainers/decks) and
     `validate_all_decks.py` PASS (871 decks, 0 errors). ROM SHA-256
     `1003F61E13BFA40D8D8B7D567907E2920359955B5A9AECF6D03C48957EFA734C`.
+51. **H3.32 default-deck name acceptance:** open PC Storage → DEFAULT DECKS and
+    verify every name renders completely up to 16 characters without clipping
+    or overlapping the scroll arrows. Check the box title, the Choose Box panel
+    and box 0 in Current Deck/View Only mode. Confirm Custom Decks still use
+    the 8-character box names and that save/load still works. Confirm the 5x4
+    card grid uses 29-pixel horizontal and 30-pixel vertical spacing, that the
+    first icon is centered at base 102/47 inside the old 6x5 span, and that the
+    cursor and multi-move overlay stay aligned.
+52. **H3.32 final build (2026-12-05):** `make firered -j12` **EXIT 0**, ROM
+    timestamp **2026-12-05 04:21:43**, EWRAM 93.91% (246,192 B / 256 KiB),
+    IWRAM 87.23% (28,584 B / 32 KiB), used ROM 46.20% (15,503,352 B / 32 MiB).
+    `audit_tcg_data.py` PASS (463 cards, 394 moves, 624 trainers/decks) and
+    `validate_all_decks.py` PASS (871 decks, 0 errors, 0 name errors). ROM
+    SHA-256
+    `ACEB049887EBF94E9A0D5DB395A168125709F6372808A2A36AAB722F1BA8B34E`.

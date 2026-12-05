@@ -2358,24 +2358,24 @@ bool8 ScrCmd_checkfieldmove(struct ScriptContext *ctx)
     if (reqHmItem != ITEM_NONE && CheckBagHasItem(reqHmItem, 1))
     {
         u16 leadSpecies = SPECIES_BULBASAUR;
-        const struct TcgDeck *curDeck;
+        const u16 *curDeckCards;
         u8 deckIndex = gSaveBlock1Ptr->currentDeckIndex;
         if (gSaveBlock1Ptr->isCurrentDeckDefault)
         {
             if (deckIndex >= MAX_DEFAULT_DECKS)
                 deckIndex = 0;
-            curDeck = &gDefaultDecks[deckIndex];
+            curDeckCards = gDefaultDecks[deckIndex].cards;
         }
         else
         {
             if (deckIndex >= MAX_CUSTOM_DECKS)
                 deckIndex = 0;
-            curDeck = &gSaveBlock1Ptr->customDecks[deckIndex];
+            curDeckCards = gSaveBlock1Ptr->customDecks[deckIndex].cards;
         }
 
-        if (curDeck != NULL && curDeck->cards[0] != 0)
+        if (curDeckCards != NULL && curDeckCards[0] != 0)
         {
-            const struct TcgCardInfo *info = GetTcgCardInfo(curDeck->cards[0]);
+            const struct TcgCardInfo *info = GetTcgCardInfo(curDeckCards[0]);
             if (info != NULL && info->species != SPECIES_NONE)
                 leadSpecies = info->species;
         }
