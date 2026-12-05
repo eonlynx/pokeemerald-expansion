@@ -589,6 +589,11 @@ documented in `docs/tcg_overhaul.md` section 15.11 (G2.7).
   and disabled Powers keep their specific block messages. Move Info now maps
   each cursor slot to the card layout, fixing the second attack repeating the
   first description. See `docs/tcg_overhaul.md` section 31.
+- H3.24 removes silent move, Power, Trainer and passive results. Attack effects
+  queue their text and flush after the damage update, so coin flips and
+  multi-effect messages appear in order; `Sprout` now reports
+  `<owner> drew 1 card!` for the player, rival and wild Pokémon. See
+  `docs/tcg_overhaul.md` section 32.
 - The final ROM contains **no** `MGBA_LOG_ERROR` instrumentation and no
   `TCGINTRO`/`TCGBG`/`TCGCTRL`/`TCGMSG`/`TCGOPP`/`TCGVIS` strings. The H3.15-
   H3.17 logs, counters and helpers were removed in H3.18/H3.18b.
@@ -898,3 +903,17 @@ documented in `docs/tcg_overhaul.md` section 15.11 (G2.7).
     `audit_tcg_data.py` PASS (463 cards, 394 moves, 624 trainers/decks) and
     `validate_all_decks.py` PASS (871 decks, 0 errors). ROM SHA-256
     `FD10F1DD744BDFC09F8C86DB9296985A70383B6713226C6933B5B69704773C32`.
+34. **H3.24 silent-effect acceptance:** use Oddish's Sprout as the player and
+    confirm `RED drew 1 card!` after the attack and HP update. Repeat as the
+    rival and in a wild battle (`RIVAL` / `Wild <name>`). Check heal, energy
+    discard/attach, Bench sniper, shield, draw, self-damage, disable, blind and
+    multi-coin moves: every result must print once, in order, without the next
+    message erasing the previous one. Trigger a manual and an on-play Power;
+    each must announce its name and a concrete result. Use a Trainer search
+    card and confirm the concrete search/recovery line.
+35. **H3.24 final build (2026-12-05):** `make firered -j12` **EXIT 0**, ROM
+    timestamp **2026-12-05 01:23:19**, EWRAM 93.97% (246,348 B / 256 KiB),
+    IWRAM 87.23% (28,584 B / 32 KiB), used ROM 75.30% (25,265,600 B / 32 MiB).
+    `audit_tcg_data.py` PASS (463 cards, 394 moves, 624 trainers/decks) and
+    `validate_all_decks.py` PASS (871 decks, 0 errors). ROM SHA-256
+    `8C2C3643D8C386069C2C63D0D2C2F286F0A645E5F5D3C4357CC4E98E78A8B861`.

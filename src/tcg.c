@@ -2078,7 +2078,10 @@ static void TcgPowerDamageSlot(u8 side, u8 slot, u16 amount)
     {
         const struct TcgCardInfo *info = GetTcgCardInfo(GetMonCardId(&party[slot]));
         if (info != NULL && info->pokemonPowerId == 28)
+        {
+            TcgEffect_ShowStatus(side, slot, COMPOUND_STRING("'s Go Underground prevented damage!"), FALSE);
             return;
+        }
     }
 
     if (hp == 0)
@@ -2664,8 +2667,46 @@ void TcgTriggerOnPlayPower(u8 side, u8 slot, u16 cardId)
         return;
     if (TcgToxicGasActive())
         return;
+
+    // Only these Powers have an on-play trigger. Do not announce passive
+    // Powers that happen to be printed on the same card.
+    switch (info->pokemonPowerId)
+    {
+    case 6:
+    case 16:
+    case 19:
+    case 25:
+    case 27:
+    case 39:
+    case 42:
+    case 57:
+    case 60:
+        break;
+    default:
+        return;
+    }
+
     battler = GetBattlerAtPosition(side == B_SIDE_PLAYER
         ? B_POSITION_PLAYER_LEFT : B_POSITION_OPPONENT_LEFT);
+
+    // Announce on-play Powers with the same owner -> Power -> result order as
+    // manually activated Powers.
+    {
+        u8 nickname[POKEMON_NAME_LENGTH + 1];
+        u8 line[48];
+        u8 *ptr;
+
+        GetMonData(&gParties[(side == B_SIDE_PLAYER) ? B_TRAINER_PLAYER : B_TRAINER_OPPONENT_A][slot],
+            MON_DATA_NICKNAME, nickname);
+        StringGet_Nickname(nickname);
+        ptr = StringCopy(line, nickname);
+        ptr = StringCopy(ptr, TCG_TEXT_POWER_POSSESSIVE);
+        if (info->powerName != NULL)
+            ptr = StringCopy(ptr, info->powerName);
+        ptr = StringCopy(ptr, TCG_TEXT_POWER_SUFFIX);
+        *ptr = EOS;
+        TcgUi_ShowMessage(B_WIN_MSG, line);
+    }
 
     switch (info->pokemonPowerId)
     {
@@ -2673,6 +2714,7 @@ void TcgTriggerOnPlayPower(u8 side, u8 slot, u16 cardId)
         for (u8 s = 0; s < MAX_FIELD_POKEMON; s++)
             TcgPowerHealSlot(side, s, 20);
         SyncBattlerStructFromPartyMon(battler);
+        TcgEffect_ShowText(COMPOUND_STRING("Healing Wind healed 20 HP from each Pokemon!"), FALSE);
         return;
     case 6:  // Dark Golbat: Sneak Attack
     case 16: // Moltres: Firegiver
@@ -2707,7 +2749,16 @@ void TcgTriggerOnPlayPower(u8 side, u8 slot, u16 cardId)
                     if (TcgReturnSlotToHand(foeSide, target))
                         break;
                 }
+                TcgEffect_ShowText(COMPOUND_STRING("Power of Darkness returned a foe to hand!"), FALSE);
             }
+            else
+            {
+                TcgEffect_ShowText(COMPOUND_STRING("Power of Darkness failed!"), FALSE);
+            }
+        }
+        else
+        {
+            TcgEffect_ShowText(COMPOUND_STRING("Power of Darkness failed!"), FALSE);
         }
         return;
     default:
@@ -2715,7 +2766,7 @@ void TcgTriggerOnPlayPower(u8 side, u8 slot, u16 cardId)
     }
 }
 
-bool8 ExecutePokemonPower(u16 cardId, u8 slot, u8 battler)
+static bool8 ExecutePokemonPowerInternal(u16 cardId, u8 slot, u8 battler)
 {
     const struct TcgCardInfo *info = GetTcgCardInfo(cardId);
     if (!info || info->pokemonPowerId == 0 || slot >= PARTY_SIZE)
@@ -3306,6 +3357,106 @@ bool8 ExecutePokemonPower(u16 cardId, u8 slot, u8 battler)
     }
 }
 
+bool8 ExecutePokemonPower(u16 cardId, u8 slot, u8 battler)
+{
+    const struct TcgCardInfo *info = GetTcgCardInfo(cardId);
+    u8 side = GetBattlerSide(battler);
+    bool8 result;
+
+    if (info == NULL)
+        return FALSE;
+
+    result = ExecutePokemonPowerInternal(cardId, slot, battler);
+    if (!result)
+    {
+        TcgEffect_ShowText(COMPOUND_STRING("The Power had no effect!"), FALSE);
+        return FALSE;
+    }
+
+    switch (info->pokemonPowerId)
+    {
+    case 3:
+    case 14:
+        TcgEffect_ShowEnergyAttach(side, 0, 1, FALSE);
+        break;
+    case 8:
+    case 50:
+        TcgEffect_ShowHeal(side, slot, 10, FALSE);
+        break;
+    case 15:
+        TcgEffect_ShowText(COMPOUND_STRING("Energy was converted to Fire!"), FALSE);
+        break;
+    case 16:
+        TcgEffect_ShowEnergyAttach(side, slot, 1, FALSE);
+        break;
+    case 17:
+        TcgEffect_ShowEnergyAttach(side, slot, 1, FALSE);
+        break;
+    case 6:
+    case 27:
+        TcgEffect_ShowText(COMPOUND_STRING("Damage was dealt to a foe Pokemon!"), FALSE);
+        break;
+    case 7:
+    case 13:
+    case 25:
+    case 44:
+        TcgEffect_ShowText(COMPOUND_STRING("A Special Condition was applied!"), FALSE);
+        break;
+    case 18:
+        TcgEffect_ShowText(COMPOUND_STRING("The Active Pokemon returned to hand!"), FALSE);
+        break;
+    case 19:
+        TcgEffect_ShowText(COMPOUND_STRING("Rebirth healed all damage!"), FALSE);
+        break;
+    case 22:
+        TcgEffect_ShowText(COMPOUND_STRING("Prehistoric Dream added 10 damage!"), FALSE);
+        break;
+    case 23:
+        TcgEffect_ShowText(COMPOUND_STRING("Recovered a Fossil from the discard!"), FALSE);
+        break;
+    case 26:
+        TcgEffect_ShowText(COMPOUND_STRING("Searched the deck for Magnemite!"), FALSE);
+        break;
+    case 34:
+        TcgEffect_ShowText(COMPOUND_STRING("Fossil evolutions returned to hand!"), FALSE);
+        break;
+    case 36:
+        TcgEffect_ShowText(COMPOUND_STRING("Discarded 1 card and drew 1 card!"), FALSE);
+        break;
+    case 37:
+    case 38:
+    case 41:
+        TcgEffect_ShowText(COMPOUND_STRING("Moved 10 damage!"), FALSE);
+        break;
+    case 39:
+        TcgEffect_ShowText(COMPOUND_STRING("Recovered Pokemon from the discard!"), FALSE);
+        break;
+    case 43:
+        TcgEffect_ShowText(COMPOUND_STRING("Redistributed damage!"), FALSE);
+        break;
+    case 52:
+        TcgEffect_ShowText(COMPOUND_STRING("Special Conditions were cleared!"), FALSE);
+        break;
+    case 56:
+        TcgEffect_ShowText(COMPOUND_STRING("Searched the deck for an Evolution!"), FALSE);
+        break;
+    case 58:
+        TcgEffect_ShowText(COMPOUND_STRING("Drew 1 card and returned 1 to the deck!"), FALSE);
+        break;
+    case 59:
+        TcgEffect_ShowText(COMPOUND_STRING("The Benched Pokemon stepped in!"), FALSE);
+        break;
+    case 60:
+        TcgEffect_ShowText(COMPOUND_STRING("Placed Pokemon on the Bench!"), FALSE);
+        break;
+    default:
+        TcgEffect_ShowText(COMPOUND_STRING("The Power took effect!"), FALSE);
+        break;
+    }
+
+    return TRUE;
+}
+
 void Tcg_ShowBattlerText(enum BattlerId battler, const u8 *suffix)
 {
     u8 nickname[POKEMON_NAME_LENGTH + 1];
@@ -3319,6 +3470,237 @@ void Tcg_ShowBattlerText(enum BattlerId battler, const u8 *suffix)
     ptr = StringCopy(ptr, suffix);
     *ptr = EOS;
     TcgUi_ShowMessage(B_WIN_MSG, line);
+}
+
+bool32 TcgCoinFlipDeferred(void)
+{
+    bool32 heads = (Random() % 2) == 0;
+    TcgEffect_QueueMessage(heads ? TCG_TEXT_COIN_HEADS : TCG_TEXT_COIN_TAILS);
+    return heads;
+}
+
+void TcgEffect_ShowText(const u8 *text, bool8 deferred)
+{
+    if (text == NULL || text[0] == EOS)
+        return;
+    if (deferred)
+        TcgEffect_QueueMessage(text);
+    else
+        TcgUi_ShowMessage(B_WIN_MSG, text);
+}
+
+static void TcgEffect_GetSideName(u8 side, u8 *out)
+{
+    if (side == B_SIDE_PLAYER)
+    {
+        StringCopy(out, gSaveBlock2Ptr->playerName);
+        return;
+    }
+
+    if (Tcg_IsWildBattle())
+    {
+        u8 *ptr = StringCopy(out, COMPOUND_STRING("Wild "));
+        GetMonData(&gParties[B_TRAINER_OPPONENT_A][0], MON_DATA_NICKNAME, ptr);
+        StringGet_Nickname(ptr);
+        return;
+    }
+
+    const u8 *name = GetTrainerNameFromId(TRAINER_BATTLE_PARAM.opponentA);
+    StringCopy(out, (name != NULL && name[0] != EOS) ? name : COMPOUND_STRING("Rival"));
+}
+
+static void TcgEffect_GetSlotNickname(u8 side, u8 slot, u8 *out)
+{
+    struct Pokemon *party = (side == B_SIDE_PLAYER) ? gParties[B_TRAINER_PLAYER] : gParties[B_TRAINER_OPPONENT_A];
+
+    out[0] = EOS;
+    if (slot >= PARTY_SIZE || GetMonData(&party[slot], MON_DATA_SPECIES) == SPECIES_NONE)
+        return;
+
+    GetMonData(&party[slot], MON_DATA_NICKNAME, out);
+    StringGet_Nickname(out);
+}
+
+static u8 *TcgEffect_AppendNumber(u8 *ptr, u32 value)
+{
+    ptr = ConvertIntToDecimalStringN(ptr, value, STR_CONV_MODE_LEFT_ALIGN, 3);
+    return ptr;
+}
+
+void TcgEffect_ShowDraw(u8 side, u8 count, bool8 deferred)
+{
+    u8 line[64];
+    u8 *ptr = line;
+
+    TcgEffect_GetSideName(side, line);
+    ptr = line + StringLength(line);
+    ptr = StringCopy(ptr, COMPOUND_STRING(" drew "));
+    ptr = TcgEffect_AppendNumber(ptr, count);
+    ptr = StringCopy(ptr, (count == 1) ? COMPOUND_STRING(" card!") : COMPOUND_STRING(" cards!"));
+    *ptr = EOS;
+    TcgEffect_ShowText(line, deferred);
+}
+
+void TcgEffect_ShowHeal(u8 side, u8 slot, u16 amount, bool8 deferred)
+{
+    u8 line[64];
+    u8 *ptr = line;
+
+    TcgEffect_GetSlotNickname(side, slot, line);
+    ptr = line + StringLength(line);
+    ptr = StringCopy(ptr, COMPOUND_STRING(" recovered "));
+    ptr = TcgEffect_AppendNumber(ptr, amount);
+    ptr = StringCopy(ptr, COMPOUND_STRING(" HP!"));
+    *ptr = EOS;
+    TcgEffect_ShowText(line, deferred);
+}
+
+void TcgEffect_ShowEnergyDiscard(u8 side, u8 slot, u8 count, bool8 deferred)
+{
+    u8 line[64];
+    u8 *ptr = line;
+
+    TcgEffect_GetSlotNickname(side, slot, line);
+    ptr = line + StringLength(line);
+    ptr = StringCopy(ptr, COMPOUND_STRING(" discarded "));
+    ptr = TcgEffect_AppendNumber(ptr, count);
+    ptr = StringCopy(ptr, COMPOUND_STRING(" Energy!"));
+    *ptr = EOS;
+    TcgEffect_ShowText(line, deferred);
+}
+
+void TcgEffect_ShowEnergyAttach(u8 side, u8 slot, u8 count, bool8 deferred)
+{
+    u8 line[64];
+    u8 *ptr = line;
+
+    TcgEffect_GetSlotNickname(side, slot, line);
+    ptr = line + StringLength(line);
+    ptr = StringCopy(ptr, COMPOUND_STRING(" attached "));
+    ptr = TcgEffect_AppendNumber(ptr, count);
+    ptr = StringCopy(ptr, COMPOUND_STRING(" Energy!"));
+    *ptr = EOS;
+    TcgEffect_ShowText(line, deferred);
+}
+
+void TcgEffect_ShowBenchDamage(u8 side, u8 slot, u16 amount, bool8 deferred)
+{
+    u8 line[64];
+    u8 *ptr = line;
+
+    TcgEffect_GetSlotNickname(side, slot, line);
+    ptr = line + StringLength(line);
+    ptr = StringCopy(ptr, COMPOUND_STRING(" took "));
+    ptr = TcgEffect_AppendNumber(ptr, amount);
+    ptr = StringCopy(ptr, COMPOUND_STRING(" damage!"));
+    *ptr = EOS;
+    TcgEffect_ShowText(line, deferred);
+}
+
+void TcgEffect_ShowSwitch(u8 side, u8 slot, bool8 deferred)
+{
+    u8 line[64];
+    u8 *ptr = line;
+
+    TcgEffect_GetSlotNickname(side, slot, line);
+    ptr = line + StringLength(line);
+    ptr = StringCopy(ptr, COMPOUND_STRING(" was dragged out!"));
+    *ptr = EOS;
+    TcgEffect_ShowText(line, deferred);
+}
+
+void TcgEffect_ShowProtection(u8 side, u8 slot, bool8 deferred)
+{
+    u8 line[64];
+    u8 *ptr = line;
+
+    TcgEffect_GetSlotNickname(side, slot, line);
+    ptr = line + StringLength(line);
+    ptr = StringCopy(ptr, COMPOUND_STRING(" is protected from attacks!"));
+    *ptr = EOS;
+    TcgEffect_ShowText(line, deferred);
+}
+
+void TcgEffect_ShowDisable(u8 side, u8 slot, bool8 deferred)
+{
+    u8 line[64];
+    u8 *ptr = line;
+
+    TcgEffect_GetSlotNickname(side, slot, line);
+    ptr = line + StringLength(line);
+    ptr = StringCopy(ptr, COMPOUND_STRING("'s attack was disabled!"));
+    *ptr = EOS;
+    TcgEffect_ShowText(line, deferred);
+}
+
+void TcgEffect_ShowBlind(u8 side, u8 slot, bool8 deferred)
+{
+    u8 line[64];
+    u8 *ptr = line;
+
+    TcgEffect_GetSlotNickname(side, slot, line);
+    ptr = line + StringLength(line);
+    ptr = StringCopy(ptr, COMPOUND_STRING(" was blinded!"));
+    *ptr = EOS;
+    TcgEffect_ShowText(line, deferred);
+}
+
+void TcgEffect_ShowSelfDamage(u8 side, u8 slot, u16 amount, bool8 deferred)
+{
+    u8 line[64];
+    u8 *ptr = line;
+
+    TcgEffect_GetSlotNickname(side, slot, line);
+    ptr = line + StringLength(line);
+    ptr = StringCopy(ptr, COMPOUND_STRING(" took "));
+    ptr = TcgEffect_AppendNumber(ptr, amount);
+    ptr = StringCopy(ptr, COMPOUND_STRING(" recoil damage!"));
+    *ptr = EOS;
+    TcgEffect_ShowText(line, deferred);
+}
+
+void TcgEffect_ShowBoost(u8 side, u8 slot, u16 amount, bool8 deferred)
+{
+    u8 line[64];
+    u8 *ptr = line;
+
+    TcgEffect_GetSlotNickname(side, slot, line);
+    ptr = line + StringLength(line);
+    ptr = StringCopy(ptr, COMPOUND_STRING("'s attack was boosted by "));
+    ptr = TcgEffect_AppendNumber(ptr, amount);
+    ptr = StringCopy(ptr, COMPOUND_STRING("!"));
+    *ptr = EOS;
+    TcgEffect_ShowText(line, deferred);
+}
+
+void TcgEffect_ShowStatus(u8 side, u8 slot, const u8 *suffix, bool8 deferred)
+{
+    u8 line[64];
+    u8 *ptr = line;
+
+    TcgEffect_GetSlotNickname(side, slot, line);
+    ptr = line + StringLength(line);
+    ptr = StringCopy(ptr, suffix);
+    *ptr = EOS;
+    TcgEffect_ShowText(line, deferred);
+}
+
+void TcgEffect_ShowNoEffect(u8 side, u8 slot, bool8 deferred)
+{
+    u8 line[64];
+    u8 *ptr = line;
+
+    TcgEffect_GetSlotNickname(side, slot, line);
+    if (line[0] == EOS)
+    {
+        TcgEffect_ShowText(COMPOUND_STRING("No effect!"), deferred);
+        return;
+    }
+
+    ptr = line + StringLength(line);
+    ptr = StringCopy(ptr, COMPOUND_STRING(": no effect!"));
+    *ptr = EOS;
+    TcgEffect_ShowText(line, deferred);
 }
 
 void RunPokemonCheckup(void)

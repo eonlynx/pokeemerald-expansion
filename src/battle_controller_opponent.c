@@ -930,8 +930,10 @@ static void Tcg_BuildOpponentTrainerResultMessage(u16 cardId, u8 *line)
     case CARD_PROFESSOR_OAK:
     case CARD_BILLS_TELEPORTER:
     case CARD_CHALLENGE:
-    case CARD_HERE_COMES_TEAM_ROCKET:
         ptr = StringCopy(ptr, TCG_TEXT_OPPONENT_DREW_CARDS);
+        break;
+    case CARD_HERE_COMES_TEAM_ROCKET:
+        ptr = StringCopy(ptr, COMPOUND_STRING("The foe drew 2 cards!"));
         break;
     case CARD_COMPUTER_ERROR:
         ptr = StringCopy(ptr, TCG_TEXT_COMPUTER_ERROR_RESULT);
@@ -970,13 +972,25 @@ static void Tcg_BuildOpponentTrainerResultMessage(u16 cardId, u8 *line)
         ptr = StringCopy(ptr, TCG_TEXT_OPPONENT_GOT_BASIC);
         break;
     case CARD_MASTER_BALL:
+        ptr = StringCopy(ptr, COMPOUND_STRING("Looked at the top 7 cards\nand took a Pokemon!"));
+        break;
     case CARD_BILLS_PC:
+        ptr = StringCopy(ptr, COMPOUND_STRING("Moved a Pokemon card\ninto the deck!"));
+        break;
     case CARD_MOON_STONE:
+        ptr = StringCopy(ptr, COMPOUND_STRING("Evolved a Pokemon!"));
+        break;
     case CARD_THE_BOSSS_WAY:
+        ptr = StringCopy(ptr, COMPOUND_STRING("Searched the deck for\nan Evolution!"));
+        break;
     case CARD_COMPUTER_SEARCH:
+        ptr = StringCopy(ptr, COMPOUND_STRING("Searched the deck for\na card!"));
+        break;
     case CARD_FOSSIL_EXCAVATION:
+        ptr = StringCopy(ptr, COMPOUND_STRING("Recovered a Fossil\nfrom the discard!"));
+        break;
     case CARD_NIGHTLY_GARBAGE_RUN:
-        ptr = StringCopy(ptr, TCG_TEXT_OPPONENT_SHUFFLES_DECK);
+        ptr = StringCopy(ptr, COMPOUND_STRING("Recovered Pokemon\nfrom the discard!"));
         break;
     case CARD_POTION:
     case CARD_SUPER_POTION:
@@ -1038,6 +1052,12 @@ static void Tcg_BuildOpponentTrainerResultMessage(u16 cardId, u8 *line)
         break;
     case CARD_POKEMON_FLUTE:
         ptr = StringCopy(ptr, TCG_TEXT_PLACED_YOUR_BENCH);
+        break;
+    case CARD_POKEMON_TRADER:
+        ptr = StringCopy(ptr, COMPOUND_STRING("Traded a Pokemon card\nwith the deck!"));
+        break;
+    case CARD_MAINTENANCE:
+        ptr = StringCopy(ptr, COMPOUND_STRING("Shuffled 2 cards\ninto the deck!"));
         break;
     default:
         ptr = StringCopy(ptr, cardName);

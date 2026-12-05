@@ -5245,3 +5245,98 @@ the same move ID.
   warning remains.
 - ROM SHA-256: `FD10F1DD744BDFC09F8C86DB9296985A70383B6713226C6933B5B69704773C32`.
 - No move animation, animation table or animation script was changed.
+
+---
+
+## 32. H3.24: visible feedback for every move, Power, Trainer and passive effect
+
+H3.24 closes the remaining silent-effect paths. The rule is now: if an effect
+changes the duel state, the message queue receives at least one line that
+explains what changed. Messages are queued, never printed over each other, and
+attack results are held until after the move animation and HP update.
+
+### 32.1 Move-effect audit
+
+The audit parsed every Pokémon card's `move1Effect`/`move2Effect` and followed
+each category to its handler in `battle_util.c`, `tcg.c` and the Trainer card
+executor. The table lists move slots, not unique card IDs; some cards share a
+move with another card.
+
+| Category | Slots | Before H3.24 | After H3.24 |
+|:--|--:|:--|:--|
+| Plain damage (`EFFECT_HIT`) | 165 | Attack and HP bar only | No extra line required; damage is the effect |
+| Special Conditions | 143 | Coin flip + status line when applied | Same, plus `no effect` line on tails/immunity/already statused |
+| Shield / protection | 93 | Silent | `<Pokémon> is protected from attacks!` |
+| Coin damage bonus | 62 | Coin only | Coin result + `attack was boosted by 20!` or `No bonus damage.` |
+| Bench sniper | 58 | Silent | Target and `took 10 damage!`, protection, or `no effect` |
+| Multi-coin hit | 48 | Direct heads line | Queued coin results + heads count, after the HP update |
+| Energy scaling damage | 23 | Silent | `attack was boosted by N!` |
+| Heal user | 22 | Silent | `recovered N HP!` or `no effect` |
+| Discard user Energy | 22 | Silent | `discarded N Energy!` or `no effect` |
+| Draw card (`Sprout`, etc.) | 20 | Silent | `RED/RIVAL/Wild <Pokémon> drew 1 card!` |
+| Self-damage coin | 15 | Coin only | Coin result + `took 20 recoil damage!` or `No recoil damage.` |
+| Rage damage boost | 9 | Silent | `attack was boosted by N!` |
+| Discard target Energy | 8 | Silent | Target and `discarded N Energy!` |
+| Selfdestruct | 6 | Silent | `<Pokémon> took N damage!` |
+| Disable move | 2 | Silent | `<Pokémon>'s attack was disabled!` |
+| Blind | 1 | Silent | `was blinded!`, coin result and attack result |
+| Forced switch / drag out | all users | Silent data swap | `<Pokémon> was dragged out!` or `no effect` |
+
+The `Sprout` case is the reported example: the card is `Oddish NoF06`, its
+second move is `EFFECT_TCG_DRAW_CARD`, and the draw changed the hand without
+printing anything. It now prints the correct owner name for the player, the
+rival Trainer and a wild Pokémon.
+
+### 32.2 Message ordering and buffering
+
+Damage calculation can run before the move animation. Printing there made
+effects appear before the attack or let a second effect overwrite the first
+line. H3.24 adds a deferred effect queue:
+
+- `TcgEffect_QueueMessage()` copies up to eight lines into dedicated storage;
+  `TcgEffect_FlushMessages()` releases them through the normal `TcgUi`
+  message queue.
+- `TcgCoinFlipDeferred()` records HEADS/TAILS in the same queue instead of
+  printing immediately.
+- The messages are flushed by the new
+  `CANCELER_TCG_EFFECT_MESSAGES` canceler, which runs after
+  `CANCELER_MOVE_DAMAGE_UPDATE`. The visible order is therefore:
+  attack animation -> damage/HP update -> coin flip -> effect result.
+- The queue copies every line, so a draw followed by a heal (or a discard
+  followed by a status) cannot overwrite the earlier line.
+
+### 32.3 Pokémon Powers and passive triggers
+
+- Manual Powers already announced their name; `ExecutePokemonPower()` now
+  adds a category-specific result line after the effect (Energy moved, HP
+  healed, damage dealt, card recovered, switch, and so on) and reports a
+  failed Power with `The Power had no effect!`.
+- On-play Powers now announce the owner and Power before resolving.
+  Healing Wind and Power of Darkness also print their concrete result.
+- Passive damage modifiers now report their contribution: Weakness, PlusPower,
+  Defender, Dark Wave, Frenzy, Prehistoric Dream, Transparency, Poison Fluid,
+  Kabuto Armor, Darkness Veil, Invisible Wall, Neutralizing Shield and
+  Strikes Back.
+- Go Underground and Aurora Veil report when they prevent Bench damage.
+
+### 32.4 Trainer cards
+
+Trainer cards already printed `<owner> used <card>!` followed by a result
+line. H3.24 makes the search/recovery results concrete for Master Receiver,
+Bill's PC, Moon Stone, The Boss's Way, Computer Search, Fossil Excavation,
+Nightly Garbage Run, Pokémon Trader and Maintenance, in both the player and
+AI paths. Draw, heal, status, Energy, switch and discard cards keep their
+existing concrete result lines.
+
+### 32.5 H3.24 build (2026-12-05)
+
+- Full `make firered -j12` build PASS; `git diff --check` PASS.
+- `py -3 tools/audit_tcg_data.py`: **PASS**.
+- `py -3 tools/validate_all_decks.py`: **PASS** (871 decks).
+- `pokefirered.gba` timestamp verified after the final link:
+  **2026-12-05 01:23:19**.
+- EWRAM 93.97% (246,348 B / 256 KiB), IWRAM 87.23% (28,584 B / 32 KiB),
+  ROM 75.30% (25,265,600 B / 32 MiB). Only the standard linker RWX-segment
+  warning remains.
+- ROM SHA-256: `8C2C3643D8C386069C2C63D0D2C2F286F0A645E5F5D3C4357CC4E98E78A8B861`.
+- No move animation, animation table or animation script was changed.

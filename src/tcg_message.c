@@ -18,6 +18,8 @@
 #define TCG_MSG_LENGTH          192
 #define TCG_MSG_MAX_WAIT        180
 #define TCG_MSG_WATCHDOG_FRAMES 600
+#define TCG_EFFECT_MSG_SIZE     8
+#define TCG_EFFECT_MSG_LENGTH   96
 
 struct TcgQueuedMessage
 {
@@ -48,6 +50,8 @@ static EWRAM_DATA u16 sTcgUiSavedBg0X;
 static EWRAM_DATA u16 sTcgUiSavedBg0Y;
 static EWRAM_DATA bool8 sTcgUiSuspended;
 static EWRAM_DATA u8 sTcgUiMessageWindow;
+static EWRAM_DATA u8 sTcgEffectMessages[TCG_EFFECT_MSG_SIZE][TCG_EFFECT_MSG_LENGTH];
+static EWRAM_DATA u8 sTcgEffectMessageCount;
 
 static void TcgMessage_Copy(u8 *dest, const u8 *src);
 static void Task_TcgMessage(u8 taskId);
@@ -173,8 +177,39 @@ void TcgMessage_Reset(void)
     sTcgMessageCooldownFrame = 0;
     sTcgFallbackDeadlineFrame = 0;
     sTcgMessageLastProgressFrame = 0;
+    TcgEffect_ResetMessages();
     TcgUi_End();
     DeactivateAllTextPrinters();
+}
+
+void TcgEffect_ResetMessages(void)
+{
+    sTcgEffectMessageCount = 0;
+}
+
+void TcgEffect_QueueMessage(const u8 *text)
+{
+    if (text == NULL || text[0] == EOS)
+        return;
+
+    // Keep the newest feedback when a single move produces more lines than
+    // the buffer can hold. Older lines are the least likely to be missed.
+    if (sTcgEffectMessageCount >= TCG_EFFECT_MSG_SIZE)
+    {
+        for (u8 i = 1; i < TCG_EFFECT_MSG_SIZE; i++)
+            TcgMessage_Copy(sTcgEffectMessages[i - 1], sTcgEffectMessages[i]);
+        sTcgEffectMessageCount--;
+    }
+
+    TcgMessage_Copy(sTcgEffectMessages[sTcgEffectMessageCount], text);
+    sTcgEffectMessageCount++;
+}
+
+void TcgEffect_FlushMessages(void)
+{
+    for (u8 i = 0; i < sTcgEffectMessageCount; i++)
+        TcgUi_ShowMessage(B_WIN_MSG, sTcgEffectMessages[i]);
+    sTcgEffectMessageCount = 0;
 }
 
 void TcgMessage_Show(u8 windowId, const u8 *text)

@@ -13,6 +13,7 @@
 #include "battle_anim_scripts.h"
 #include "item.h"
 #include "tcg.h"
+#include "tcg_message.h"
 #include "battle_controllers.h"
 #include "move.h"
 #include "test_runner.h"
@@ -2670,6 +2671,9 @@ static enum CancelerResult CancelerPreAttackMoveEffect(struct BattleCalcValues *
 
 static enum CancelerResult CancelerDamageCalc(struct BattleCalcValues *cv)
 {
+    if (gBattleTypeFlags & BATTLE_TYPE_TCG)
+        TcgEffect_ResetMessages();
+
     struct DamageContext ctx = {
         .battlerAtk = cv->battlerAtk,
         .move = cv->move,
@@ -2851,6 +2855,14 @@ static enum CancelerResult CancelerTcgPostAnimation(struct BattleCalcValues *cv)
         sTcgPostAnimationEffectDone = TRUE;
         TcgMove_ApplyPostAnimationEffect(cv->battlerAtk, cv->battlerDef, cv->move);
     }
+    return CANCELER_RESULT_SUCCESS;
+}
+
+static enum CancelerResult CancelerTcgEffectMessages(struct BattleCalcValues *cv)
+{
+    (void)cv;
+    if (gBattleTypeFlags & BATTLE_TYPE_TCG)
+        TcgEffect_FlushMessages();
     return CANCELER_RESULT_SUCCESS;
 }
 
@@ -3202,6 +3214,7 @@ static enum CancelerResult (*const sMoveSuccessOrderCancelers[])(struct BattleCa
     [CANCELER_SKIP_FRAME] = CancelerSkipFrame,
     [CANCELER_HEALTH_BAR_UPDATE] = CancelerHealthBarUpdate,
     [CANCELER_MOVE_DAMAGE_UPDATE] = CancelerMoveDamageUpdate,
+    [CANCELER_TCG_EFFECT_MESSAGES] = CancelerTcgEffectMessages,
 };
 
 enum CancelerResult DoAttackCanceler(void)
