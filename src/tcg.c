@@ -1033,18 +1033,8 @@ void InitTcgBattleState(void)
         if (oppCount == 0)
             oppCount = 1;
 
-        for (u32 m = 0; m < oppCount; m++)
-        {
-            u16 oppSpecies = GetMonData(&gParties[B_TRAINER_OPPONENT_A][m], MON_DATA_SPECIES);
-            u16 oppCardId = GetRandomCardIdFromSpecies(oppSpecies);
-            if (oppCardId != 0)
-            {
-                CreateTempMonFromCardId(&gParties[B_TRAINER_OPPONENT_A][m], oppCardId);
-                TcgSetFieldCardStack(B_SIDE_OPPONENT, m, oppCardId);
-            }
-        }
-
-        // Also build the opponent's 20-card thematic deck for hand/deck interactions
+        // Build and shuffle the opponent's 20-card deck before drawing the
+        // opening hand. The deck is never rewritten during the duel.
         struct TcgDeck oppDeck;
         BuildTemporaryTrainerDeck(TRAINER_BATTLE_PARAM.opponentA, &oppDeck);
 
@@ -1068,6 +1058,17 @@ void InitTcgBattleState(void)
                 break;
             }
         }
+        if (oppBasicIdx < 0)
+        {
+            // Defensive fallback: a valid trainer deck always has a Basic, but
+            // never leave the rival without an Active if the data is damaged.
+            u16 fallbackCard = GetCardIdFromSpecies(SPECIES_BULBASAUR);
+            if (fallbackCard != 0)
+            {
+                oppDeck.cards[0] = fallbackCard;
+                oppBasicIdx = 0;
+            }
+        }
         if (oppBasicIdx > 0)
         {
             u16 tmp = oppDeck.cards[0];
@@ -1082,10 +1083,25 @@ void InitTcgBattleState(void)
             gTcgBattleState.opponentDeckRemaining[i] = oppDeck.cards[5 + i];
         gTcgBattleState.opponentDeckRemainingCount = 15;
 
-        for (u32 m = 0; m < oppCount; m++)
+        for (u32 i = 0; i < PARTY_SIZE; i++)
+            ZeroMonData(&gParties[B_TRAINER_OPPONENT_A][i]);
+        gPartiesCount[B_TRAINER_OPPONENT_A] = 0;
+
+        if (oppBasicIdx >= 0)
         {
-            u16 cid = GetMonCardId(&gParties[B_TRAINER_OPPONENT_A][m]);
-            const struct TcgCardInfo *info = GetTcgCardInfo(cid);
+            u16 activeCardId = gTcgBattleState.opponentHand[0];
+            CreateTempMonFromCardId(&gParties[B_TRAINER_OPPONENT_A][0], activeCardId);
+            TcgSetFieldCardStack(B_SIDE_OPPONENT, 0, activeCardId);
+            for (u32 i = 0; i + 1 < gTcgBattleState.opponentHandCount; i++)
+                gTcgBattleState.opponentHand[i] = gTcgBattleState.opponentHand[i + 1];
+            gTcgBattleState.opponentHand[--gTcgBattleState.opponentHandCount] = 0;
+            gPartiesCount[B_TRAINER_OPPONENT_A] = 1;
+        }
+
+        // Energy Zone: cover every type used by the opponent's 20-card deck.
+        for (u32 i = 0; i < DECK_SIZE; i++)
+        {
+            const struct TcgCardInfo *info = GetTcgCardInfo(oppDeck.cards[i]);
             if (!info) continue;
             for (u32 t = 0; t < NUM_ENERGY_TYPES; t++)
             {
@@ -1109,11 +1125,8 @@ void InitTcgBattleState(void)
         if (gTcgBattleState.numOpponentDeckEnergyTypes == 0)
             gTcgBattleState.opponentDeckEnergyTypes[gTcgBattleState.numOpponentDeckEnergyTypes++] = ENERGY_GRASS;
 
-        // Slots beyond the trainer's vanilla team may contain stale Pokémon
-        // from a previous battle. Clear them so the Bench UI cannot draw old
-        // cards behind a shorter team.
-        for (u32 m = oppCount; m < PARTY_SIZE; m++)
-            ZeroMonData(&gParties[B_TRAINER_OPPONENT_A][m]);
+        // The Bench starts empty; every party slot was cleared before the
+        // single Active was placed.
 
         gTcgBattleState.playerPrizeTarget = oppCount;
         // TCG Pocket asymmetric victory: the player must KO the trainer's N

@@ -633,6 +633,13 @@ documented in `docs/tcg_overhaul.md` section 15.11 (G2.7).
   healthy/fainted balls. The drawing is centralized in
   `CreatePartyStatusSummarySprites()`, so the intro and switch summaries never
   read the empty `gPlayerPartyCount`. See `docs/tcg_overhaul.md` section 38.
+- H3.31 removes the rival Bench Pokémon that appeared before the first turn.
+  The trainer setup now builds/shuffles the assigned 20-card deck, draws five,
+  places exactly one Basic as the Active, removes it from the hand and leaves
+  the Bench empty. Bench plays happen only through the AI during its turn.
+  The vanilla team is used only for the N prize target, not to pre-populate
+  the field. The assigned decks remain the validated, unique 20-card variants.
+  See `docs/tcg_overhaul.md` section 39.
 - The final ROM contains **no** `MGBA_LOG_ERROR` instrumentation and no
   `TCGINTRO`/`TCGBG`/`TCGCTRL`/`TCGMSG`/`TCGOPP`/`TCGVIS` strings. The H3.15-
   H3.17 logs, counters and helpers were removed in H3.18/H3.18b.
@@ -1043,3 +1050,15 @@ documented in `docs/tcg_overhaul.md` section 15.11 (G2.7).
     `audit_tcg_data.py` PASS (463 cards, 394 moves, 624 trainers/decks) and
     `validate_all_decks.py` PASS (871 decks, 0 errors). ROM SHA-256
     `A0D419411C9F78B5C1C95A8718C376E99106410B968D2AD82CBF4C0F22486038`.
+49. **H3.31 opening-setup acceptance:** start trainer battles with several
+    trainers and confirm the rival sends out exactly one Active Pokémon while
+    the Bench starts empty. Verify that any later rival Bench Pokémon is played
+    only during the rival's turn with a visible message. Confirm the assigned
+    deck remains 20 cards before and after the opening draw, and that the
+    player and rival prize targets still follow N and `max(3, N)`.
+50. **H3.31 final build (2026-12-05):** `make firered -j12` **EXIT 0**, ROM
+    timestamp **2026-12-05 03:41:56**, EWRAM 93.91% (246,192 B / 256 KiB),
+    IWRAM 87.23% (28,584 B / 32 KiB), used ROM 46.20% (15,503,032 B / 32 MiB).
+    `audit_tcg_data.py` PASS (463 cards, 394 moves, 624 trainers/decks) and
+    `validate_all_decks.py` PASS (871 decks, 0 errors). ROM SHA-256
+    `1003F61E13BFA40D8D8B7D567907E2920359955B5A9AECF6D03C48957EFA734C`.

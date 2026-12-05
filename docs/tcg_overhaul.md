@@ -5764,3 +5764,72 @@ computes the ball count from `gPlayerPartyCount`.
   ROM 46.20% (15,503,256 B / 32 MiB). Only the standard linker RWX-segment
   warning remains.
 - ROM SHA-256: `A0D419411C9F78B5C1C95A8718C376E99106410B968D2AD82CBF4C0F22486038`.
+
+---
+
+## 39. H3.31: trainer opening setup and assigned-deck audit
+
+H3.31 removes the extra rival Pokémon that appeared on the Bench before the
+first turn and documents how trainer decks are assigned.
+
+### 39.1 Root cause
+
+`InitTcgBattleState()` looped over `gPartiesCount[B_TRAINER_OPPONENT_A]` and,
+for every vanilla team member, created a temporary card monster and called
+`TcgSetFieldCardStack(B_SIDE_OPPONENT, m, cardId)`. Slot 0 became the Active
+and slots 1 and above became a pre-filled Bench. That loop ran before the
+assigned 20-card deck was shuffled and before the opening hand was drawn, so
+the rival started the duel with extra Pokémon already in play.
+
+### 39.2 Opening setup fix
+
+The trainer branch now follows the TCG opening sequence strictly:
+
+1. Build the assigned 20-card deck and shuffle it.
+2. Guarantee one real Basic Pokémon in the opening hand. Placeholder cards
+   such as Clefairy Doll and Mysterious Fossil are excluded.
+3. Draw the 5-card opening hand.
+4. Clear every opponent party slot, place exactly one Basic as the Active in
+   slot 0, remove it from the hand (4 hand cards remain), and set
+   `gPartiesCount[B_TRAINER_OPPONENT_A] = 1`.
+5. Leave Bench slots 1-3 empty. The first Bench Pokémon can only be played by
+   the opponent's AI during its own turn through `TcgField_PlayBasic()`, with
+   the normal `Tcg_BuildOpponentPlayMessage()` announcement.
+6. Derive the opponent's Energy Zone types from the assigned 20-card deck
+   instead of the removed vanilla field party.
+
+Prize targets are unchanged: the player still needs N prizes from the rival's
+vanilla team size, and the rival needs `max(3, N)`.
+
+### 39.3 Assigned trainer decks
+
+The project keeps the pre-assigned deck design. `BuildTemporaryTrainerDeck()`
+copies the unique 20-card deck selected by `gTrainerVariantDecks` and
+`gTrainerToDeckMap`; it does not rewrite species at battle setup and does not
+mutate the deck after the opening hand is drawn.
+
+`generate_trainer_variant_decks.py` builds those decks with phase-correct
+evolution lines and validates:
+
+- exactly 20 cards per deck;
+- at most 2 copies per card and per species;
+- at least one real Basic Pokémon;
+- every Stage 1 has its Basic pre-evolution and every Stage 2 has its Stage 1
+  and Basic line present.
+
+`validate_all_decks.py` confirms the complete set of 871 decks (624 trainer
+variants plus 247 thematic decks) with zero size, copy-limit or evolution
+errors. The vanilla team is now used only for the N prize target, never to
+pre-populate the rival's field or Bench.
+
+### 39.4 H3.31 build (2026-12-05)
+
+- `py -3 tools/audit_tcg_data.py`: **PASS**.
+- `py -3 tools/validate_all_decks.py`: **PASS** (871 decks).
+- `git diff --check`: **PASS**.
+- Full `make firered -j12` build: **EXIT 0**.
+- `pokefirered.gba` timestamp: **2026-12-05 03:41:56**.
+- EWRAM 93.91% (246,192 B / 256 KiB), IWRAM 87.23% (28,584 B / 32 KiB),
+  ROM 46.20% (15,503,032 B / 32 MiB). Only the standard linker RWX-segment
+  warning remains.
+- ROM SHA-256: `1003F61E13BFA40D8D8B7D567907E2920359955B5A9AECF6D03C48957EFA734C`.
