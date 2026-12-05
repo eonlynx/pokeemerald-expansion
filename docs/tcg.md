@@ -1139,10 +1139,16 @@ documented in `docs/tcg_overhaul.md` section 15.11 (G2.7).
     first row and Down from the last row reach CANCEL, and Up from CANCEL
     returns to the last card. Confirm no page arrows appear and visual slot N
     maps directly to hand index N for play, evolve, Trainer and Summary.
+    Verify every card has its left Poké Ball and rounded right border in
+    normal, selected and empty states. Confirm the HP bar and `NoXXX` code are
+    fully visible inside the closed card, long names are truncated rather than
+    overlapping them, and Trainer `ITEM`/`SUPPORTER` text stays inside the
+    frame. Confirm CANCEL has no extra orange tile and HAND never shows
+    `You have no POKéMON.`
 60. **H3.37 final build (2026-12-05):** `make firered -j12` **EXIT 0**, ROM
-    timestamp **2026-12-05 17:22:02**, EWRAM 94.30% (247,192 B / 256 KiB),
-    IWRAM 87.23% (28,584 B / 32 KiB), used ROM 46.21% (15,504,856 B / 32 MiB).
+    timestamp **2026-12-05 17:36:09**, EWRAM 94.30% (247,192 B / 256 KiB),
+    IWRAM 87.23% (28,584 B / 32 KiB), used ROM 46.21% (15,505,080 B / 32 MiB).
     `audit_tcg_data.py` PASS (463 cards, 394 moves, 624 trainers/decks) and
     `validate_all_decks.py` PASS (871 decks, 0 errors, 0 name errors). ROM
     SHA-256
-    `B97C10AFAA7168D7FC33E66FAEFE32DCB8E8AF7A1633E247BCB7402783FAF5BF`.
+    `A54258FFDA6313CD8DE877B1A2E40C3D80FB5ED0CC0F67EF064252203468C7D7`.

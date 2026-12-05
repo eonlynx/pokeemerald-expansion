@@ -6109,11 +6109,36 @@ window set instead of changing the global party size.
 - CANCEL remains the bottom-right button and closes HAND when the opening
   Active has already been placed.
 
-### 44.4 H3.37 build (2026-12-05)
+### 44.4 Card frame and internal layout polish
 
+- The narrow hand card is built from the 18-column card tilemap by keeping the
+  left Poké Ball/border and body columns, then replacing the final column with
+  the original right border. Every hand card therefore keeps its closed left
+  edge and rounded right edge in normal, selected and empty states.
+- The decorative Poké Ball sprite is created for every hand slot at the left
+  edge of its card, matching the normal party-card presentation.
+- The hand card uses the no-HP tilemap as a clean background; the HP bar is
+  drawn over it with window pixels.
+- Internal coordinates prioritize the HP area and card number:
+  - card name is limited to 7 characters and a 32-pixel fit box;
+  - card number/level starts at x = 16;
+  - HP starts at x = 56, max HP at x = 80;
+  - the HP bar starts at x = 48 and is 40 pixels wide.
+- Trainer cards keep the same code/name area and place `ITEM`/`SUPPORTER` at
+  the right edge inside the closed card.
+- The hand CANCEL palette now covers exactly the 6-tile CANCEL window at
+  tile 24, row 17, so it cannot paint an extra orange tile over the button.
+- HAND suppresses the party `"You have no POKéMON."` message and keeps the
+  normal choose-card prompt while the hand is open.
+
+### 44.5 H3.37 build (2026-12-05)
+
+- `py -3 tools/audit_tcg_data.py`: **PASS**.
+- `py -3 tools/validate_all_decks.py`: **PASS** (871 decks, 0 name errors).
+- `git diff --check`: **PASS**.
 - Full `make firered -j12` build: **EXIT 0**.
-- `pokefirered.gba` timestamp: **2026-12-05 17:22:02**.
+- `pokefirered.gba` timestamp: **2026-12-05 17:36:09**.
 - EWRAM 94.30% (247,192 B / 256 KiB), IWRAM 87.23% (28,584 B / 32 KiB),
-  ROM 46.21% (15,504,856 B / 32 MiB). Only the standard linker RWX-segment
+  ROM 46.21% (15,505,080 B / 32 MiB). Only the standard linker RWX-segment
   warning remains.
-- ROM SHA-256: `B97C10AFAA7168D7FC33E66FAEFE32DCB8E8AF7A1633E247BCB7402783FAF5BF`.
+- ROM SHA-256: `A54258FFDA6313CD8DE877B1A2E40C3D80FB5ED0CC0F67EF064252203468C7D7`.

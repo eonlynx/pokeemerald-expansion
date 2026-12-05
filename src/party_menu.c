@@ -1480,7 +1480,10 @@ static void CreatePartyMonSprites(u8 slot)
     {
         if (slot < TCG_HAND_MAX
          && GetMonData(&sTcgHandMons[slot], MON_DATA_SPECIES) != SPECIES_NONE)
+        {
             CreatePartyMonIconSprite(&sTcgHandMons[slot], &sPartyMenuBoxes[slot]);
+            CreatePartyMonPokeballSprite(&sTcgHandMons[slot], &sPartyMenuBoxes[slot]);
+        }
         return;
     }
 
@@ -1566,10 +1569,11 @@ void AnimatePartySlot(u8 slot, u8 animNum)
 
     if (sViewingTcgHand && slot == TCG_HAND_MAX + 1)
     {
+        // The hand CANCEL window starts at tile 24 and is 6 tiles wide.
         if (animNum == 0)
-            SetBgTilemapPalette(1, 23, 17, 7, 2, 1);
+            SetBgTilemapPalette(1, 24, 17, 6, 2, 1);
         else
-            SetBgTilemapPalette(1, 23, 17, 7, 2, 2);
+            SetBgTilemapPalette(1, 24, 17, 6, 2, 2);
         spriteId = sPartyMenuInternal->spriteIdCancelPokeball;
         PartyMenuStartSpriteAnim(spriteId, animNum);
         ScheduleBgCopyTilemapToVram(1);
@@ -2821,23 +2825,46 @@ static void BlitBitmapToPartyWindow_RightColumn(u8 windowId, u8 x, u8 y, u8 widt
         BlitBitmapToPartyWindow(windowId, sSlotTilemap_WideNoHP, 18, x, y, width, height);
 }
 
+// The wide card tilemap is 18 tiles across. The hand column is 13 tiles:
+// keep the left Poké Ball/border and body columns, then replace the last
+// column with the original right border so the card stays closed.
+static void BlitHandTilemapToPartyWindow(u8 windowId, const u8 *tilemap)
+{
+    u8 *pixels = AllocZeroed(3 * 13 * 32);
+    u8 row, col;
+
+    if (pixels == NULL)
+        return;
+
+    for (row = 0; row < 3; row++)
+    {
+        for (col = 0; col < 13; col++)
+        {
+            u8 srcCol = (col == 12) ? 17 : col;
+            CpuCopy16(GetPartyMenuBgTile(tilemap[srcCol + row * 18]),
+                      &pixels[(row * 13 + col) * 32], 32);
+        }
+    }
+    BlitBitmapToWindow(windowId, pixels, 0, 0, 13 * 8, 3 * 8);
+    Free(pixels);
+}
+
 static void BlitBitmapToPartyWindow_HandColumn(u8 windowId, u8 x, u8 y, u8 width, u8 height, bool8 hideHP)
 {
-    if (width == 0 && height == 0)
-    {
-        width = 13;
-        height = 3;
-    }
-    if (hideHP == FALSE)
-        BlitBitmapToPartyWindow(windowId, sSlotTilemap_Wide, 18, x, y, width, height);
-    else
-        BlitBitmapToPartyWindow(windowId, sSlotTilemap_WideNoHP, 18, x, y, width, height);
+    // The HP bar is drawn with window pixels, so the hand card uses the
+    // no-HP tilemap as its clean background.
+    (void)hideHP;
+    (void)x;
+    (void)y;
+    (void)width;
+    (void)height;
+    BlitHandTilemapToPartyWindow(windowId, sSlotTilemap_WideNoHP);
 }
 
 static void DrawEmptySlot(u8 windowId)
 {
     if (sViewingTcgHand)
-        BlitBitmapToPartyWindow(windowId, sSlotTilemap_WideEmpty, 18, 0, 0, 13, 3);
+        BlitHandTilemapToPartyWindow(windowId, sSlotTilemap_WideEmpty);
     else
         BlitBitmapToPartyWindow(windowId, sSlotTilemap_WideEmpty, 18, 0, 0, 18, 3);
 }
@@ -2959,7 +2986,20 @@ static void DisplayPartyPokemonNickname(struct Pokemon *mon, struct PartyMenuBox
         else
             GetMonNickname(mon, nickname);
         nickname[sizeof(nickname) - 1] = EOS;
-        DisplayPartyPokemonBarDetailToFit(menuBox->windowId, nickname, 0, menuBox->infoRects->dimensions, 50);
+
+        if (sViewingTcgHand)
+        {
+            u8 length = 0;
+
+            while (nickname[length] != EOS)
+                length++;
+            if (length > 7)
+                nickname[7] = EOS;
+        }
+
+        DisplayPartyPokemonBarDetailToFit(menuBox->windowId, nickname, 0,
+            menuBox->infoRects->dimensions,
+            sViewingTcgHand ? menuBox->infoRects->dimensions[2] : 50);
     }
 }
 
@@ -3189,7 +3229,7 @@ void DisplayPartyMenuStdMessage(u32 stringId)
             else if (!ShouldUseChooseMonText())
                 stringId = PARTY_MSG_CHOOSE_MON_OR_CANCEL;
 
-            if (gPartiesCount[B_TRAINER_PLAYER] == 0)
+            if (!sViewingTcgHand && gPartiesCount[B_TRAINER_PLAYER] == 0)
                 stringId = PARTY_MSG_NO_POKEMON;
         }
         DrawStdFrameWithCustomTileAndPalette(*windowPtr, FALSE, 0x4F, 13);
@@ -3203,7 +3243,7 @@ static bool8 ShouldUseChooseMonText(void)
 {
     u8 numAliveMons = 0;
 
-    if (gPartyMenu.action == PARTY_ACTION_SEND_OUT)
+    if (sViewingTcgHand || gPartyMenu.action == PARTY_ACTION_SEND_OUT)
         return TRUE;
 
     for (u32 slot = 0; slot < PARTY_SIZE; slot++)
