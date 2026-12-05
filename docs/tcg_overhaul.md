@@ -6083,8 +6083,8 @@ window set instead of changing the global party size.
   - row 3: slot 4 (left), slot 5 (right);
   - row 4: slot 6 (left), slot 7 (right);
   - row 5: slot 8 (left), slot 9 (right).
-- Each card window is 13 tiles wide and 3 tiles high. The left column starts at
-  tile 1 and the right column at tile 15, leaving a one-tile gap.
+- Each card window is 14 tiles wide and 3 tiles high. The left column starts at
+  tile 1 and the right column at tile 16, leaving a one-tile gap.
 - Window IDs 0-5 hold the first six slots, ID 6 remains `WIN_MSG`, and IDs
   7-10 hold slots 6-9. This preserves the existing message-window ID.
 - The hand projection lives in `sTcgHandMons[TCG_HAND_MAX]`; it does not
@@ -6111,23 +6111,27 @@ window set instead of changing the global party size.
 
 ### 44.4 Card frame and internal layout polish
 
-- The narrow hand card is built from the 18-column card tilemap by keeping the
-  left Poké Ball/border and body columns, then replacing the final column with
-  the original right border. Every hand card therefore keeps its closed left
-  edge and rounded right edge in normal, selected and empty states.
-- The decorative Poké Ball sprite is created for every hand slot at the left
-  edge of its card, matching the normal party-card presentation.
-- The hand card uses the no-HP tilemap as a clean background; the HP bar is
-  drawn over it with window pixels.
-- Internal coordinates prioritize the HP area and card number:
-  - card name is limited to 7 characters and a 32-pixel fit box;
-  - card number/level starts at x = 16;
-  - HP starts at x = 56, max HP at x = 80;
-  - the HP bar starts at x = 48 and is 40 pixels wide.
-- Trainer cards keep the same code/name area and place `ITEM`/`SUPPORTER` at
-  the right edge inside the closed card.
-- The hand CANCEL palette now covers exactly the 6-tile CANCEL window at
-  tile 24, row 17, so it cannot paint an extra orange tile over the button.
+- The narrow hand card is built from the 18-column vanilla card tilemap by
+  removing only the middle body columns. It keeps the left end (columns 0-4,
+  including the Poké Ball socket and left border) and the right end (columns
+  9-17, including the vanilla HP prefix/frame and rounded right border). The
+  resulting pattern is 14 tiles wide and is used for all ten slots in normal,
+  selected and empty states.
+- The decorative Poké Ball sprite is created for every hand slot at the same
+  relative left-edge position used by the vanilla party card, with the native
+  open/close animation.
+- Pokémon cards use the vanilla wide tilemap with the HP frame/prefix. Trainer
+  cards use the no-HP variant so they keep only their body, code and
+  `ITEM`/`SUPPORTER` label.
+- The card name is omitted entirely in HAND. The internal layout is:
+  - card number/level at x = 16 on the lower row;
+  - HP at x = 60, max HP at x = 84 on the lower row;
+  - the vanilla HP bar frame at x = 56, width 48 pixels, on the upper row.
+- Trainer cards put `ITEM`/`SUPPORTER` at the right edge of the lower row,
+  inside the closed card.
+- The hand CANCEL button keeps the vanilla window and Poké Ball sprite; the
+  hand path no longer repaints the BG1 palette area, which removes the orange
+  block over the button.
 - HAND suppresses the party `"You have no POKéMON."` message and keeps the
   normal choose-card prompt while the hand is open.
 
@@ -6137,8 +6141,8 @@ window set instead of changing the global party size.
 - `py -3 tools/validate_all_decks.py`: **PASS** (871 decks, 0 name errors).
 - `git diff --check`: **PASS**.
 - Full `make firered -j12` build: **EXIT 0**.
-- `pokefirered.gba` timestamp: **2026-12-05 17:36:09**.
+- `pokefirered.gba` timestamp: **2026-12-05 17:47:07**.
 - EWRAM 94.30% (247,192 B / 256 KiB), IWRAM 87.23% (28,584 B / 32 KiB),
-  ROM 46.21% (15,505,080 B / 32 MiB). Only the standard linker RWX-segment
+  ROM 46.21% (15,505,240 B / 32 MiB). Only the standard linker RWX-segment
   warning remains.
-- ROM SHA-256: `A54258FFDA6313CD8DE877B1A2E40C3D80FB5ED0CC0F67EF064252203468C7D7`.
+- ROM SHA-256: `760A28AD525DC0C747F8DC7D737931FAA75256F95556BBAB7DDF9F22B6BD8EF0`.

@@ -1270,7 +1270,8 @@ static void DisplayPartyPokemonData(u8 slot)
     {
         u8 str[16];
         sPartyMenuBoxes[slot].infoRects->blitFunc(sPartyMenuBoxes[slot].windowId, 0, 0, 0, 0, TRUE);
-        DisplayPartyPokemonNickname(mon, &sPartyMenuBoxes[slot], 0);
+        if (!sViewingTcgHand)
+            DisplayPartyPokemonNickname(mon, &sPartyMenuBoxes[slot], 0);
 
         str[0] = CHAR_EXTRA_SYMBOL;
         str[1] = CHAR_NO;
@@ -1286,12 +1287,14 @@ static void DisplayPartyPokemonData(u8 slot)
     else if (GetMonData(mon, MON_DATA_IS_EGG))
     {
         sPartyMenuBoxes[slot].infoRects->blitFunc(sPartyMenuBoxes[slot].windowId, 0, 0, 0, 0, TRUE);
-        DisplayPartyPokemonNickname(mon, &sPartyMenuBoxes[slot], 0);
+        if (!sViewingTcgHand)
+            DisplayPartyPokemonNickname(mon, &sPartyMenuBoxes[slot], 0);
     }
     else
     {
         sPartyMenuBoxes[slot].infoRects->blitFunc(sPartyMenuBoxes[slot].windowId, 0, 0, 0, 0, FALSE);
-        DisplayPartyPokemonNickname(mon, &sPartyMenuBoxes[slot], 0);
+        if (!sViewingTcgHand)
+            DisplayPartyPokemonNickname(mon, &sPartyMenuBoxes[slot], 0);
         DisplayPartyPokemonLevelCheck(mon, &sPartyMenuBoxes[slot], 0);
         DisplayPartyPokemonGenderNidoranCheck(mon, &sPartyMenuBoxes[slot], 0);
         DisplayPartyPokemonHPCheck(mon, &sPartyMenuBoxes[slot], 0);
@@ -1569,14 +1572,11 @@ void AnimatePartySlot(u8 slot, u8 animNum)
 
     if (sViewingTcgHand && slot == TCG_HAND_MAX + 1)
     {
-        // The hand CANCEL window starts at tile 24 and is 6 tiles wide.
-        if (animNum == 0)
-            SetBgTilemapPalette(1, 24, 17, 6, 2, 1);
-        else
-            SetBgTilemapPalette(1, 24, 17, 6, 2, 2);
+        // The hand CANCEL button is drawn by its window and Poké Ball sprite.
+        // Do not repaint the BG1 palette area: in the 2x5 hand layout that
+        // produced an orange block over the button.
         spriteId = sPartyMenuInternal->spriteIdCancelPokeball;
         PartyMenuStartSpriteAnim(spriteId, animNum);
-        ScheduleBgCopyTilemapToVram(1);
         return;
     }
 
@@ -2828,43 +2828,53 @@ static void BlitBitmapToPartyWindow_RightColumn(u8 windowId, u8 x, u8 y, u8 widt
 // The wide card tilemap is 18 tiles across. The hand column is 13 tiles:
 // keep the left Poké Ball/border and body columns, then replace the last
 // column with the original right border so the card stays closed.
-static void BlitHandTilemapToPartyWindow(u8 windowId, const u8 *tilemap)
+// Keep the left border/Poké Ball, body, the vanilla HP prefix/frame and the
+// right border. The wide tilemap's HP columns are at 9-15.
+static const u8 sHandTilemapColumns[14] =
+    {0, 1, 2, 3, 4, 9, 10, 11, 12, 13, 14, 15, 16, 17};
+
+static void BlitHandTilemapToPartyWindow(u8 windowId, const u8 *tilemap,
+                                         u8 x, u8 y, u8 width, u8 height)
 {
-    u8 *pixels = AllocZeroed(3 * 13 * 32);
+    u8 *pixels;
     u8 row, col;
 
+    if (width == 0 && height == 0)
+    {
+        x = 0;
+        y = 0;
+        width = 14;
+        height = 3;
+    }
+
+    pixels = AllocZeroed(height * width * 32);
     if (pixels == NULL)
         return;
 
-    for (row = 0; row < 3; row++)
+    for (row = 0; row < height; row++)
     {
-        for (col = 0; col < 13; col++)
+        for (col = 0; col < width; col++)
         {
-            u8 srcCol = (col == 12) ? 17 : col;
-            CpuCopy16(GetPartyMenuBgTile(tilemap[srcCol + row * 18]),
-                      &pixels[(row * 13 + col) * 32], 32);
+            u8 srcCol = sHandTilemapColumns[x + col];
+            CpuCopy16(GetPartyMenuBgTile(tilemap[srcCol + (y + row) * 18]),
+                      &pixels[(row * width + col) * 32], 32);
         }
     }
-    BlitBitmapToWindow(windowId, pixels, 0, 0, 13 * 8, 3 * 8);
+    BlitBitmapToWindow(windowId, pixels, x * 8, y * 8, width * 8, height * 8);
     Free(pixels);
 }
 
 static void BlitBitmapToPartyWindow_HandColumn(u8 windowId, u8 x, u8 y, u8 width, u8 height, bool8 hideHP)
 {
-    // The HP bar is drawn with window pixels, so the hand card uses the
-    // no-HP tilemap as its clean background.
-    (void)hideHP;
-    (void)x;
-    (void)y;
-    (void)width;
-    (void)height;
-    BlitHandTilemapToPartyWindow(windowId, sSlotTilemap_WideNoHP);
+    BlitHandTilemapToPartyWindow(windowId,
+        hideHP ? sSlotTilemap_WideNoHP : sSlotTilemap_Wide,
+        x, y, width, height);
 }
 
 static void DrawEmptySlot(u8 windowId)
 {
     if (sViewingTcgHand)
-        BlitHandTilemapToPartyWindow(windowId, sSlotTilemap_WideEmpty);
+        BlitHandTilemapToPartyWindow(windowId, sSlotTilemap_WideEmpty, 0, 0, 14, 3);
     else
         BlitBitmapToPartyWindow(windowId, sSlotTilemap_WideEmpty, 18, 0, 0, 18, 3);
 }
