@@ -1224,6 +1224,7 @@ struct SaveBlock1
     u8 currentDeckIndex; // Index in customDecks (0..13) or defaultDecks
     u32 unlockedDefaultDecksMask; // Bitmask of unlocked default decks
     struct TcgDeck customDecks[MAX_CUSTOM_DECKS];
+    u16 tcgFollowerSpecies; // Persistent overworld follower species (TCG mode, empty RPG party)
     // sizeof: 0x3???
 };
 

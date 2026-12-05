@@ -290,6 +290,8 @@ u16 GetCardQuantityInBag(u16 cardId);
 u16 CountCardIdInDeck(const struct TcgDeck *deck, u16 cardId);
 bool8 ValidateDeck(const struct TcgDeck *deck);
 void InitTcgSaveData(void);
+u16 GetTcgFollowerSpecies(void);
+void SetTcgFollowerSpecies(u16 species);
 void TcgBattle_NormalizeFormat(void);
 void InitTcgBattleState(void);
 void BeginTcgTurn(u8 side);

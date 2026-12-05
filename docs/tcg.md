@@ -600,9 +600,16 @@ documented in `docs/tcg_overhaul.md` section 15.11 (G2.7).
   section 33.
 - H3.26 synchronizes `include/config/` with EonEmerald: 123 macros across 12
   files. Gen 4-9 species are disabled, but the TCG card set uses only Gen 1-2
-  species; all move and Trainer item IDs still resolve. `P_GBA_STYLE_*` stays
-  `TRUE` and the `FREE_*` SaveBlock controls stay enabled to protect TCG
+  species; all move and Trainer item IDs still resolve. `P_GBA_STYLE_SPECIES_GFX`
+  stays `TRUE` and the `FREE_*` SaveBlock controls stay enabled to protect TCG
   graphics and save capacity. See `docs/tcg_overhaul.md` section 34.
+- H3.27 sets `P_GBA_STYLE_SPECIES_ICONS` and
+  `P_GBA_STYLE_SPECIES_FOOTPRINTS` to `FALSE` so TcgBenchUi, the party menu
+  (`HAND`), the Pok�dex and Summary use the updated 32x32 icons and footprints,
+  while `P_GBA_STYLE_SPECIES_GFX` remains `TRUE`. It also persists the starter
+  species in `SaveBlock1` (`tcgFollowerSpecies`) and uses it for the overworld
+  follower when the TCG party is empty, surviving save/load, map changes,
+  buildings, warps and TCG battles. See `docs/tcg_overhaul.md` section 35.
 - The final ROM contains **no** `MGBA_LOG_ERROR` instrumentation and no
   `TCGINTRO`/`TCGBG`/`TCGCTRL`/`TCGMSG`/`TCGOPP`/`TCGVIS` strings. The H3.15-
   H3.17 logs, counters and helpers were removed in H3.18/H3.18b.
@@ -951,3 +958,21 @@ documented in `docs/tcg_overhaul.md` section 15.11 (G2.7).
     `audit_tcg_data.py` PASS (463 cards, 394 moves, 624 trainers/decks) and
     `validate_all_decks.py` PASS (871 decks, 0 errors). ROM SHA-256
     `6DE2D750341B0DB937AB964C8BD865D0084CC0001D23DA5435F185076A0E8032`.
+40. **H3.27 icon/footprint acceptance:** confirm `P_GBA_STYLE_SPECIES_GFX` is
+    `TRUE` while `P_GBA_STYLE_SPECIES_ICONS` and
+    `P_GBA_STYLE_SPECIES_FOOTPRINTS` are `FALSE`. Open TcgBenchUi during a TCG
+    battle, the party menu (`HAND`), the Pok�dex and the Summary screen; each
+    must show the updated 32x32 species icons, and the Pok�dex must show the
+    updated footprint. Verify no icon is blank or uses the old GBA art.
+41. **H3.27 follower acceptance:** choose Bulbasaur, Charmander and Squirtle in
+    Professor Oak's lab (separately or with fresh saves) and confirm the chosen
+    species follows the player. Save, reset and load; change maps; enter and
+    leave buildings; Fly/Teleport/warp; finish a TCG battle and heal at Nurse
+    Joy. The follower must not duplicate, must hide during scripted movement and
+    must reappear on the next field load.
+42. **H3.27 final build (2026-12-05):** `make firered -j12` **EXIT 0**, ROM
+    timestamp **2026-12-05 02:13:44**, EWRAM 93.91% (246,192 B / 256 KiB),
+    IWRAM 87.23% (28,584 B / 32 KiB), used ROM 46.20% (15,501,816 B / 32 MiB).
+    `audit_tcg_data.py` PASS (463 cards, 394 moves, 624 trainers/decks) and
+    `validate_all_decks.py` PASS (871 decks, 0 errors). ROM SHA-256
+    `4FB517872F815F7A675B9471C29995438EC8D06FCCBD73C2285D53DC4205D5E9`.

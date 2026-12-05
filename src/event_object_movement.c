@@ -37,6 +37,7 @@
 #include "sound.h"
 #include "sprite.h"
 #include "task.h"
+#include "tcg.h"
 #include "trainer_see.h"
 #include "trainer_hill.h"
 #include "util.h"
@@ -2335,7 +2336,17 @@ static bool8 GetMonInfo(struct Pokemon *mon, enum Species *species, bool32 *shin
 // Retrieve graphic information about the following Pokémon, if any
 bool8 GetFollowerInfo(enum Species *species, bool32 *shiny, bool32 *female)
 {
-    return GetMonInfo(GetFirstLiveMon(), species, shiny, female);
+    struct Pokemon *mon = GetFirstLiveMon();
+
+    if (mon != NULL)
+        return GetMonInfo(mon, species, shiny, female);
+
+    // TCG mode never keeps a live RPG party. Fall back to the starter saved
+    // when the player picked its deck in Professor Oak's lab.
+    *species = GetTcgFollowerSpecies();
+    *shiny = FALSE;
+    *female = FALSE;
+    return *species != SPECIES_NONE && *species < NUM_SPECIES;
 }
 
 // Update following Pokémon if any

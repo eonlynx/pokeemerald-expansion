@@ -329,6 +329,7 @@ void InitTcgSaveData(void)
     gSaveBlock1Ptr->isCurrentDeckDefault = TRUE;
     gSaveBlock1Ptr->currentDeckIndex = 0;
     gSaveBlock1Ptr->unlockedDefaultDecksMask = 0; // unlocked when the starter deck is received
+    gSaveBlock1Ptr->tcgFollowerSpecies = SPECIES_NONE;
 
     for (u32 i = 0; i < MAX_CUSTOM_DECKS; i++)
     {
@@ -401,6 +402,41 @@ u16 GetRandomCardIdFromSpecies(u16 species)
     return GetCardIdFromSpecies(species);
 }
 
+static u16 GetStarterSpeciesForDeck(u8 deckIndex)
+{
+    switch (deckIndex)
+    {
+    case DEFAULT_DECK_BULBASAUR:
+        return SPECIES_BULBASAUR;
+    case DEFAULT_DECK_SQUIRTLE:
+        return SPECIES_SQUIRTLE;
+    case DEFAULT_DECK_CHARMANDER:
+        return SPECIES_CHARMANDER;
+    default:
+        return SPECIES_NONE;
+    }
+}
+
+// Return the persistent TCG follower species. TCG mode does not keep an RPG
+// party, so the overworld follower reads this saved value instead.
+u16 GetTcgFollowerSpecies(void)
+{
+    u16 species = gSaveBlock1Ptr->tcgFollowerSpecies;
+
+    // Reject empty slots and invalid species IDs.
+    if (species != SPECIES_NONE && species < NUM_SPECIES)
+        return species;
+
+    return SPECIES_NONE;
+}
+
+void SetTcgFollowerSpecies(u16 species)
+{
+    if (species >= NUM_SPECIES)
+        species = SPECIES_NONE;
+    gSaveBlock1Ptr->tcgFollowerSpecies = species;
+}
+
 void GiveStarterDeck(u8 starterNum)
 {
     u8 deckIndex;
@@ -416,6 +452,9 @@ void GiveStarterDeck(u8 starterNum)
     gSaveBlock1Ptr->isCurrentDeckDefault = TRUE;
     gSaveBlock1Ptr->currentDeckIndex = deckIndex;
     gSaveBlock1Ptr->unlockedDefaultDecksMask |= (1 << deckIndex);
+    // Register the chosen starter as the persistent overworld follower for
+    // the rest of the save.
+    SetTcgFollowerSpecies(GetStarterSpeciesForDeck(deckIndex));
 
     const struct TcgDeck *deck = &gDefaultDecks[deckIndex];
     for (u32 i = 0; i < DECK_SIZE; i++)

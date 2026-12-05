@@ -5476,3 +5476,90 @@ script was changed.
   ROM 46.20% (15,501,592 B / 32 MiB). Only the standard linker RWX-segment
   warning remains.
 - ROM SHA-256: `6DE2D750341B0DB937AB964C8BD865D0084CC0001D23DA5435F185076A0E8032`.
+
+---
+
+## 35. H3.27: updated species icons/footprints and persistent starter follower
+
+H3.27 separates the species sprite style from the icon and footprint style, and
+gives TCG mode a persistent overworld follower even though the RPG party stays
+empty.
+
+### 35.1 Species icon and footprint style
+
+| Macro | Value | Effect |
+|:--|:--|:--|
+| `P_GBA_STYLE_SPECIES_GFX` | `TRUE` | Battle and overworld Pok�mon sprites keep the GBA-style graphics. |
+| `P_GBA_STYLE_SPECIES_ICONS` | `FALSE` | Icons use the updated 32x32 art (`icon.png`) instead of `icon_gba.png`. |
+| `P_GBA_STYLE_SPECIES_FOOTPRINTS` | `FALSE` | Pok�dex footprints use the updated art (`footprint.png`). |
+
+The icon table is generated in `src/data/graphics/pokemon.h`; with the macro
+`FALSE`, every `gMonIcon_*` entry selects the updated asset. The TCG UI does
+not read the table directly:
+
+- `TcgBenchUi` creates its 32x32 bench icons through `TcgCardIcon_CreateSprite()`,
+  which calls `CreateMonIcon()` for Pok�mon cards.
+- The party menu (`HAND`) uses `CreateMonIconIsEgg()` and the same
+  `TcgCardIcon_CreateSprite()` path for cards.
+- The Pok�dex and Summary screens use `CreateMonIcon()` and `DrawFootprint()`,
+  which read the same species graphics tables.
+
+Because all TCG cards use Gen 1-2 species, every updated icon and footprint
+asset is present, so no card falls back to a missing graphic.
+
+### 35.2 Persistent TCG follower
+
+`gPlayerParty` is intentionally emptied by `GiveStarterDeck()`, so the standard
+follower code (`GetFirstLiveMon()`) returns `NULL`. H3.27 adds a dedicated
+persistent value instead of repopulating the party:
+
+- `struct SaveBlock1` gets `u16 tcgFollowerSpecies` at the end of the existing
+  TCG Pocket block, after `customDecks`. It adds two bytes and keeps the
+  compile-time `SaveBlock1FreeSpace` assertion satisfied; no `FREE_*` control
+  was changed.
+- `InitTcgSaveData()` initializes it to `SPECIES_NONE`.
+- `GiveStarterDeck()` resolves the species from `starterNum`
+  (`0` = Bulbasaur, `1` = Squirtle, `2` = Charmander), stores it with
+  `SetTcgFollowerSpecies()`, and keeps the matching default deck assignment.
+- `Script_GiveStarterDeck()` still reads `VAR_STARTER_MON`, so the species is
+  resolved dynamically from the starter the player actually chose.
+- `GetTcgFollowerSpecies()` accepts only `SPECIES_NONE < species < NUM_SPECIES`
+  and rejects `0xFFFF` padding. `GiveStarterDeck()` is the only writer during
+  normal play; it persists the chosen starter immediately.
+- `GetFollowerInfo()` keeps the normal behavior when a live party monster
+  exists. When the party is empty it returns the saved TCG species with
+  `shiny = FALSE` and `female = FALSE`.
+
+### 35.3 Event and NPC lifecycle
+
+The existing follower lifecycle is reused; only the species source changed:
+
+- The starter script calls `UpdateFollowingPokemon()` immediately after the
+  deck is granted, so the follower exists as soon as the player receives the
+  starter.
+- Map loads and returns to the field call `UpdateFollowingPokemon()`, so the
+  follower survives save/load, map changes, doors and building transitions.
+- Fly removes the follower before the animation through
+  `RemoveFollowingPokemon()`; the return-to-field path spawns it again.
+- The Nurse Joy heal path (`Common_EventScript_OutOfCenterPartyHeal`) calls
+  `UpdateFollowingPokemon()` after healing, so the follower reappears without a
+  map reload.
+- TCG battles manipulate the party only for the battle; after the battle the
+  party is restored to empty, and the saved species keeps the follower valid.
+- `GetFollowerObject()` plus an idempotent `RemoveFollowingPokemon()` prevent
+  duplicate follower sprites. The follower is hidden during scripted movement,
+  oversized indoor maps, `FLAG_TEMP_HIDE_FOLLOWER`,
+  `B_FLAG_FOLLOWERS_DISABLED` and follower-NPC scenes. Temporary hide flags are
+  cleared on the next map load, restoring the sprite.
+
+### 35.4 H3.27 build (2026-12-05)
+
+- `py -3 tools/audit_tcg_data.py`: **PASS**.
+- `py -3 tools/validate_all_decks.py`: **PASS** (871 decks).
+- `git diff --check`: **PASS**.
+- Full `make firered -j12` build: **EXIT 0**.
+- `pokefirered.gba` timestamp: **2026-12-05 02:13:44**.
+- EWRAM 93.91% (246,192 B / 256 KiB), IWRAM 87.23% (28,584 B / 32 KiB),
+  ROM 46.20% (15,501,816 B / 32 MiB). Only the standard linker RWX-segment
+  warning remains.
+- ROM SHA-256: `4FB517872F815F7A675B9471C29995438EC8D06FCCBD73C2285D53DC4205D5E9`.
