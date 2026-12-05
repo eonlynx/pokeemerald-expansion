@@ -6242,3 +6242,13 @@ or `USE / SUMMARY / CANCEL` can no longer overwrite any hand card tile.
   ROM 46.21% (15,505,432 B / 32 MiB). Only the standard linker RWX-segment
   warning remains.
 - ROM SHA-256: `530B2FEACC9B3B13F9F3A4C623F9C9436E08BA7508218029C637D4D42F2970AA`.
+
+## 45. Music replacement plan
+
+The FireRed-to-TCG music audit is documented in
+[`docs/tcg_music_plan.md`](tcg_music_plan.md). It inventories 193 referenced
+FireRed BGM tracks, identifies 16 table-only entries, and provides a strict
+one-to-one mapping to a deduplicated TCG catalogue. The catalogue contains 51
+musical tracks after collapsing TCG1/TCG2 duplicates: 24 shared compositions,
+2 TCG1-only title/credits themes, and 25 TCG2-only tracks. The plan is
+documentation only; no source, audio, MIDI or ROM files were changed.

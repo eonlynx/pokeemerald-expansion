@@ -1164,3 +1164,10 @@ documented in `docs/tcg_overhaul.md` section 15.11 (G2.7).
     `validate_all_decks.py` PASS (871 decks, 0 errors, 0 name errors). ROM
     SHA-256
     `530B2FEACC9B3B13F9F3A4C623F9C9436E08BA7508218029C637D4D42F2970AA`.
+61. **Music replacement plan (research only):** the full FireRed-to-TCG
+    audit and strict 1:1 mapping are in
+    [`docs/tcg_music_plan.md`](tcg_music_plan.md). It covers 193 referenced
+    FireRed BGM tracks, lists 16 table-only entries, and deduplicates the TCG
+    catalogue to 51 musical tracks (24 shared TCG1/TCG2 compositions, 2
+    TCG1-only title/credits themes, 25 TCG2-only tracks). No source, audio,
+    MIDI or ROM files were changed in this phase.
