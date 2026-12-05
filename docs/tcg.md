@@ -1113,3 +1113,18 @@ documented in `docs/tcg_overhaul.md` section 15.11 (G2.7).
     `validate_all_decks.py` PASS (871 decks, 0 errors, 0 name errors). ROM
     SHA-256
     `C203A7C153358C31AC2F473B37C5AD0BB7DEDBD0889F479F30F25063F5FAC0DF`.
+57. **H3.35 trainer-deck adaptation acceptance:** start battles against several
+    trainers whose vanilla party has a Basic, a Stage 1 and/or a Stage 2.
+    Confirm their opening hand/deck uses the party species plus required
+    pre-evolutions, with same-phase replacements only. Verify every assigned
+    deck still has exactly 20 cards, no more than two copies per card/species,
+    and complete evolution lines. Confirm the rival still starts with one
+    Active and an empty Bench, and that no deck mutation happens after the
+    five-card hand is drawn.
+58. **H3.35 final build (2026-12-05):** `make firered -j12` **EXIT 0**, ROM
+    timestamp **2026-12-05 05:31:02**, EWRAM 93.91% (246,192 B / 256 KiB),
+    IWRAM 87.23% (28,584 B / 32 KiB), used ROM 46.21% (15,504,664 B / 32 MiB).
+    `audit_tcg_data.py` PASS (463 cards, 394 moves, 624 trainers/decks) and
+    `validate_all_decks.py` PASS (871 decks, 0 errors, 0 name errors). ROM
+    SHA-256
+    `7D8A52F0B340999B646D03CD903AF6A202852388B20476C78BB67AB467898FC8`.

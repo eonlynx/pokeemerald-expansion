@@ -6007,3 +6007,78 @@ signature Pokémon leads again when that species is present in the deck.
   ROM 46.20% (15,503,544 B / 32 MiB). Only the standard linker RWX-segment
   warning remains.
 - ROM SHA-256: `C203A7C153358C31AC2F473B37C5AD0BB7DEDBD0889F479F30F25063F5FAC0DF`.
+
+## 43. H3.35: trainer deck adaptation by evolution phase
+
+### 43.1 Opening setup invariant
+
+H3.31 had already removed the loop that created one temporary card monster per
+vanilla party member and placed it on the opponent field. The current trainer
+opening path is:
+
+1. Build and adapt the assigned 20-card deck.
+2. Shuffle it and draw five cards.
+3. Clear every opponent party slot.
+4. Place exactly one Basic from the opening hand as the Active in slot 0.
+5. Remove that card from the hand and set the opponent party count to 1.
+
+The Bench slots are never written during setup. H3.35 only rewrites entries in
+the temporary `struct TcgDeck`; it does not touch `gParties`, `gPartiesCount`
+or the field slots. Any Bench Pokémon that appears later comes from the AI's
+own turn through the normal field/Bench action path, not from deck setup.
+
+### 43.2 Substitution model
+
+Before H3.35, `BuildTemporaryTrainerDeck()` copied the matched theme deck
+verbatim. The offline matcher scores species affinity, but it does not
+guarantee that every vanilla party species and every required pre-evolution is
+present. H3.35 adds a runtime adaptation pass before the shuffle:
+
+- The trainer's party is read in vanilla order.
+- For each party species, the TCG evolution line is built from the card data:
+  Basic, then Stage 1, then Stage 2. Pre-evolutions are discovered through
+  each card's `preEvoSpecies` field.
+- For example, a party of Rattata (Basic) and Alakazam (Stage 2) produces the
+  ordered candidate list Rattata, Abra, Kadabra, Alakazam.
+- A deck card already matching the same species and phase satisfies that
+  candidate. Otherwise, one unused deck slot containing a Pokémon of the same
+  phase is replaced in place.
+- Stage 1 and Stage 2 lines are only kept when their required earlier stages
+  are present in the resulting deck.
+- If the deck has no slot for a later stage, the already-applied prefix is
+  kept. A deck with Basic and Stage 1 slots can therefore receive Abra and
+  Kadabra even when it has no Stage 2 slot for Alakazam.
+- If the party has more eligible cards than the deck has same-phase Pokémon
+  slots, replacements stop at the available maximum. Cards are never added,
+  so the deck stays at exactly 20 cards.
+- Trainer Item and Supporter slots are never replaced.
+- Every replacement is validated against the TCG deck rules: exactly 20
+  non-empty cards, at most two copies per card and per species, at least one
+  real Basic, and complete pre-evolution chains. Backtracking tries another
+  slot before dropping a candidate line. If the final deck is invalid, the
+  original assigned deck is restored.
+- Species without any TCG card (for example, a vanilla species that only
+  exists in the RPG data) are skipped because no legal card can represent
+  them.
+
+The adapted deck is then shuffled and the normal five-card opening hand is
+drawn. No deck card is rewritten after the hand exists.
+
+### 43.3 Audit result
+
+A local audit of the adaptation logic against the current card table, 624
+assigned decks and 624 trainer parties changed 198 decks, left every deck at
+20 cards, produced 0 invalid decks and required 0 fallbacks to the unmodified
+assigned deck.
+
+### 43.4 H3.35 build (2026-12-05)
+
+- `py -3 tools/audit_tcg_data.py`: **PASS**.
+- `py -3 tools/validate_all_decks.py`: **PASS** (871 decks, 0 name errors).
+- `git diff --check`: **PASS**.
+- Full `make firered -j12` build: **EXIT 0**.
+- `pokefirered.gba` timestamp: **2026-12-05 05:31:02**.
+- EWRAM 93.91% (246,192 B / 256 KiB), IWRAM 87.23% (28,584 B / 32 KiB),
+  ROM 46.21% (15,504,664 B / 32 MiB). Only the standard linker RWX-segment
+  warning remains.
+- ROM SHA-256: `7D8A52F0B340999B646D03CD903AF6A202852388B20476C78BB67AB467898FC8`.
