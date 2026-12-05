@@ -1132,23 +1132,19 @@ documented in `docs/tcg_overhaul.md` section 15.11 (G2.7).
     `validate_all_decks.py` PASS (871 decks, 0 errors, 0 name errors). ROM
     SHA-256
     `D8343AA7770111810BEC901A50F6FAB91075E3E78A433DCA1683414458B4D280`.
-59. **H3.37 ten-slot HAND acceptance:** open HAND in battle with 1 to 10 cards.
-    Verify all ten slots are visible in a 2x5 grid, filled left to right and
-    top to bottom, with empty slots still drawn. Confirm Left/Right moves
-    between columns of the same row, Up/Down moves between rows, Up from the
-    first row and Down from the last row reach CANCEL, and Up from CANCEL
-    returns to the last card. Confirm no page arrows appear and visual slot N
-    maps directly to hand index N for play, evolve, Trainer and Summary.
-    Verify every 14-tile card keeps the left Poké Ball socket and rounded
-    right border in normal, selected and empty states. Confirm the vanilla HP
-    prefix/frame and fill are complete on the upper row, with no card name;
-    the lower row shows `NoXXX` on the left and clean numeric HP or
-    `ITEM`/`SUPPORTER` on the right. Confirm CANCEL has no extra orange tile
-    and HAND never shows `You have no POKéMON.`
-60. **H3.37 final build (2026-12-05):** `make firered -j12` **EXIT 0**, ROM
-    timestamp **2026-12-05 17:47:07**, EWRAM 94.30% (247,192 B / 256 KiB),
-    IWRAM 87.23% (28,584 B / 32 KiB), used ROM 46.21% (15,505,240 B / 32 MiB).
+59. **H3.40 clean ten-slot HAND acceptance:** open HAND with 1 to 10 cards and
+    verify all ten 14-tile cards are visible in a 2x5 grid. Each card must
+    keep the vanilla left Poké Ball socket and right rounded border in normal,
+    selected and empty states, with an animated Poké Ball. Confirm Pokémon
+    cards show the complete vanilla HP prefix/frame and fill on the upper row
+    and no name, with `NoXXX` on the lower-left and clean numeric HP on the
+    lower-right. Trainer cards must show code plus `ITEM`/`SUPPORTER`. Confirm
+    no page arrows appear, D-Pad navigation follows the 2x5 grid, and CANCEL
+    has no orange overlay.
+60. **H3.40 final build (2026-12-05):** `make firered -j12` **EXIT 0**, ROM
+    timestamp **2026-12-05 17:52:19**, EWRAM 94.30% (247,192 B / 256 KiB),
+    IWRAM 87.23% (28,584 B / 32 KiB), used ROM 46.21% (15,505,176 B / 32 MiB).
     `audit_tcg_data.py` PASS (463 cards, 394 moves, 624 trainers/decks) and
     `validate_all_decks.py` PASS (871 decks, 0 errors, 0 name errors). ROM
     SHA-256
-    `760A28AD525DC0C747F8DC7D737931FAA75256F95556BBAB7DDF9F22B6BD8EF0`.
+    `3AE4720CA8DCDB9A6855AC4F9F176BB61F5F82CC3DFCFB0E8667318A461CACF2`.

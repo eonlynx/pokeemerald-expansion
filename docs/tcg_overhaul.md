@@ -6069,80 +6069,62 @@ placed.
   warning remains.
 - ROM SHA-256: `D8343AA7770111810BEC901A50F6FAB91075E3E78A433DCA1683414458B4D280`.
 
-## 44. H3.37: ten-slot hand layout
+## 44. H3.40: clean ten-slot HAND rebuild
 
-The in-battle HAND view now shows all ten hand slots at once in a 2-column by
-5-row grid. `PARTY_SIZE` remains 6; the hand uses its own projection array and
-window set instead of changing the global party size.
+The previous ten-slot attempt was reverted to H3.36 and the HAND menu was
+rebuilt from the clean six-slot party menu. Earlier TCG work (H3.31-H3.36) is
+unchanged.
 
-### 44.1 Layout and slot mapping
+### 44.1 Vanilla card tilemap crop
 
-- The grid is filled left to right, then top to bottom:
-  - row 1: slot 0 (left), slot 1 (right);
-  - row 2: slot 2 (left), slot 3 (right);
-  - row 3: slot 4 (left), slot 5 (right);
-  - row 4: slot 6 (left), slot 7 (right);
-  - row 5: slot 8 (left), slot 9 (right).
-- Each card window is 14 tiles wide and 3 tiles high. The left column starts at
-  tile 1 and the right column at tile 16, leaving a one-tile gap.
-- Window IDs 0-5 hold the first six slots, ID 6 remains `WIN_MSG`, and IDs
-  7-10 hold slots 6-9. This preserves the existing message-window ID.
-- The hand projection lives in `sTcgHandMons[TCG_HAND_MAX]`; it does not
-  overwrite the real field party. `GetPartyMonFromPartyMenuId()` and the
-  hand-specific renderer read from that array while HAND is open.
-
-### 44.2 No pagination
-
-- `TCG_HAND_VISIBLE` is now 10 and `TcgHand_ClampScroll()` always keeps the
-  scroll offset at 0.
-- The scroll-arrow task, arrow sprites, `handScrollOffset` and the up/down
-  pagination branches were removed.
-- Visual slot `N` maps directly to `handIndex N` for every card action,
-  including play, evolve, Trainer use and Summary.
-
-### 44.3 Input
-
-- Left/Right moves between the two columns of the same row.
-- Up/Down moves between rows; Up from the first row and Down from the last row
-  move to CANCEL.
-- Up from CANCEL returns to the last card.
-- CANCEL remains the bottom-right button and closes HAND when the opening
-  Active has already been placed.
-
-### 44.4 Card frame and internal layout polish
-
-- The narrow hand card is built from the 18-column vanilla card tilemap by
-  removing only the middle body columns. It keeps the left end (columns 0-4,
-  including the Poké Ball socket and left border) and the right end (columns
-  9-17, including the vanilla HP prefix/frame and rounded right border). The
-  resulting pattern is 14 tiles wide and is used for all ten slots in normal,
+- The narrow hand card starts from the vanilla 18-column right-column card
+  tilemap.
+- Only the middle body columns are removed. The 14-column pattern keeps:
+  - columns 0-4: left Poké Ball socket and left border;
+  - columns 9-17: vanilla HP prefix/frame and rounded right border.
+- The same 14-column pattern is used for all ten slots and for normal,
   selected and empty states.
-- The decorative Poké Ball sprite is created for every hand slot at the same
-  relative left-edge position used by the vanilla party card, with the native
-  open/close animation.
-- Pokémon cards use the vanilla wide tilemap with the HP frame/prefix. Trainer
-  cards use the no-HP variant so they keep only their body, code and
-  `ITEM`/`SUPPORTER` label.
-- The card name is omitted entirely in HAND. The internal layout is:
-  - card number/level at x = 16 on the lower row;
-  - HP at x = 60, max HP at x = 84 on the lower row;
-  - the vanilla HP bar frame at x = 56, width 48 pixels, on the upper row.
-- Trainer cards put `ITEM`/`SUPPORTER` at the right edge of the lower row,
-  inside the closed card.
-- The hand CANCEL button keeps the vanilla window and Poké Ball sprite; the
-  hand path no longer repaints the BG1 palette area, which removes the orange
-  block over the button.
-- HAND suppresses the party `"You have no POKéMON."` message and keeps the
-  normal choose-card prompt while the hand is open.
+- The left column starts at tile 1 and the right column at tile 16. Each card
+  is 14 tiles wide and 3 tiles high.
 
-### 44.5 H3.37 build (2026-12-05)
+### 44.2 Poké Ball sprites
+
+- Every hand slot creates the native party-menu Poké Ball sprite.
+- The sprite uses the vanilla tiles, palette and open/close animation.
+- Its position uses the same relative offset as the vanilla right-column card:
+  the Poké Ball sits in the left socket and animates when the slot is selected
+  or deselected.
+
+### 44.3 Card content
+
+- The Pokémon/Trainer name is removed from HAND cards.
+- Pokémon cards keep the vanilla HP prefix and frame from the wide tilemap:
+  - HP bar frame at x = 56, width 48, on the upper row;
+  - card number at x = 16 on the lower row;
+  - numeric HP at x = 60 and max HP at x = 84 on the lower row.
+- Trainer cards use the no-HP tilemap and keep the card number on the left and
+  `ITEM`/`SUPPORTER` on the right.
+- The hand no longer shows the party `"You have no POKéMON."` message.
+
+### 44.4 Navigation and CANCEL
+
+- All ten slots are visible at once; hand scroll, arrows and pagination are
+  removed.
+- D-Pad Left/Right moves between columns of the same row; Up/Down moves
+  between rows. Up from the first row and Down from the last row reach CANCEL;
+  Up from CANCEL returns to the last card.
+- CANCEL keeps the vanilla window, tiles, palette and Poké Ball sprite. The
+  hand path does not repaint the BG1 palette area, so no orange block appears
+  over the button.
+
+### 44.5 H3.40 build (2026-12-05)
 
 - `py -3 tools/audit_tcg_data.py`: **PASS**.
 - `py -3 tools/validate_all_decks.py`: **PASS** (871 decks, 0 name errors).
 - `git diff --check`: **PASS**.
 - Full `make firered -j12` build: **EXIT 0**.
-- `pokefirered.gba` timestamp: **2026-12-05 17:47:07**.
+- `pokefirered.gba` timestamp: **2026-12-05 17:52:19**.
 - EWRAM 94.30% (247,192 B / 256 KiB), IWRAM 87.23% (28,584 B / 32 KiB),
-  ROM 46.21% (15,505,240 B / 32 MiB). Only the standard linker RWX-segment
+  ROM 46.21% (15,505,176 B / 32 MiB). Only the standard linker RWX-segment
   warning remains.
-- ROM SHA-256: `760A28AD525DC0C747F8DC7D737931FAA75256F95556BBAB7DDF9F22B6BD8EF0`.
+- ROM SHA-256: `3AE4720CA8DCDB9A6855AC4F9F176BB61F5F82CC3DFCFB0E8667318A461CACF2`.
