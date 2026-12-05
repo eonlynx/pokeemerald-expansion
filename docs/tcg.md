@@ -583,6 +583,12 @@ documented in `docs/tcg_overhaul.md` section 15.11 (G2.7).
   restores Repel/Super Repel/Max Repel/Escape Rope while remapping the affected
   Trainer cards to unique non-field items. Poké Mart entries now append the
   printed card code, e.g. `Potion NoB53`. See `docs/tcg_overhaul.md` section 30.
+- H3.23 unifies the Bench action menu with `FIGHT`, `ENERGY`, `SUMMARY` and
+  `DONE`. `FIGHT` opens the four-slot selector; only a usable Pokémon Power is
+  enabled, disabled attacks show `This move can't be used from the Bench!`,
+  and disabled Powers keep their specific block messages. Move Info now maps
+  each cursor slot to the card layout, fixing the second attack repeating the
+  first description. See `docs/tcg_overhaul.md` section 31.
 - The final ROM contains **no** `MGBA_LOG_ERROR` instrumentation and no
   `TCGINTRO`/`TCGBG`/`TCGCTRL`/`TCGMSG`/`TCGOPP`/`TCGVIS` strings. The H3.15-
   H3.17 logs, counters and helpers were removed in H3.18/H3.18b.
@@ -877,3 +883,18 @@ documented in `docs/tcg_overhaul.md` section 15.11 (G2.7).
     `audit_tcg_data.py` PASS (463 cards, 394 moves, 624 trainers/decks) and
     `validate_all_decks.py` PASS (871 decks, 0 errors). ROM SHA-256
     `CF97DC9C4722584CB9B5E74A2A40031D55C89785E12191CECB7CB3E20293FB80`.
+32. **H3.23 bench selector acceptance:** select a Bench Pokémon and confirm the
+    menu shows `FIGHT`, `ENERGY`, `SUMMARY`, `DONE`. `FIGHT` must open the
+    four-slot selector, with only a usable Power white and every attack,
+    Retreat or blocked Power gray. Press A on a gray attack to see
+    `This move can't be used from the Bench!` and remain in the selector; press
+    A on a blocked Power to see its specific block message. Open Move Info on
+    the Active and from the Bench: each of the four slots (Power, move 1,
+    move 2, Retreat) and both attack descriptions must be correct. Cards with
+    one attack, two attacks, and a Power plus attacks must all resolve.
+33. **H3.23 final build (2026-12-05):** `make firered -j12` **EXIT 0**, ROM
+    timestamp **2026-12-05 00:59:20**, EWRAM 93.68% (245,580 B / 256 KiB),
+    IWRAM 87.23% (28,584 B / 32 KiB), used ROM 75.28% (25,259,200 B / 32 MiB).
+    `audit_tcg_data.py` PASS (463 cards, 394 moves, 624 trainers/decks) and
+    `validate_all_decks.py` PASS (871 decks, 0 errors). ROM SHA-256
+    `FD10F1DD744BDFC09F8C86DB9296985A70383B6713226C6933B5B69704773C32`.

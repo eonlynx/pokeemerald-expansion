@@ -1227,12 +1227,10 @@ static void Task_HandlePokemonActionSubMenu(enum BattlerId battler)
             }
             if (slot > 0)
             {
-                if (!TcgPlayer_PowerUsableAtSlot(slot))
-                {
-                    PlaySE(SE_FAILURE);
-                    TcgPlayer_ShowFullScreenMessage(battler, TCG_TEXT_NO_USABLE_POWER);
-                    return;
-                }
+                // Bench FIGHT uses the same four-slot selector as the Active.
+                // The selector itself grays every non-Power slot, including a
+                // Power that is currently blocked, so the player can still
+                // inspect it and receive the specific block message.
                 PlaySE(SE_SELECT);
                 ActionSelectionDestroyCursorAt(gActionSelectionCursor[battler]);
                 TcgBenchUi_HideSelection();
@@ -1355,8 +1353,10 @@ static void InitPokemonActionSubMenu(enum BattlerId battler)
     }
     else
     {
-        // A Bench slot can only use its Power; there are no legal attacks.
-        fightGray = !TcgPlayer_PowerUsableAtSlot(slot);
+        // Bench FIGHT always opens the four-slot selector. The selector shows
+        // the Power slot as disabled when it cannot be used; the menu entry
+        // itself stays white so it can always be opened for inspection.
+        fightGray = FALSE;
     }
 
     if (side == B_SIDE_PLAYER)
@@ -4391,13 +4391,34 @@ static bool8 TcgBenchMoveVisible(u8 slot)
     return move != MOVE_NONE;
 }
 
+static void TcgBenchMoveMenu_CloseMoveInfo(enum BattlerId battler)
+{
+    if (!gBattleStruct->descriptionSubmenu)
+        return;
+
+    gBattleStruct->descriptionSubmenu = FALSE;
+    if (gCategoryIconSpriteId != 0xFF)
+    {
+        DestroySprite(&gSprites[gCategoryIconSpriteId]);
+        gCategoryIconSpriteId = 0xFF;
+    }
+
+    FillWindowPixelBuffer(B_WIN_MOVE_DESCRIPTION, BattleGetWindowFillValue(B_WIN_MOVE_DESCRIPTION));
+    ClearStdWindowAndFrame(B_WIN_MOVE_DESCRIPTION, FALSE);
+    CopyWindowToVram(B_WIN_MOVE_DESCRIPTION, COPYWIN_GFX);
+    MoveSelectionDisplayPPNumber(battler);
+    MoveSelectionDisplayMoveType(battler);
+}
+
 static void TcgBenchMoveMenu_Close(enum BattlerId battler)
 {
     u8 i;
 
+    TcgBenchMoveMenu_CloseMoveInfo(battler);
     for (i = 0; i < MAX_MON_MOVES; i++)
         MoveSelectionDestroyCursorAt(i);
 
+    TryToHideMoveInfoWindow();
     sTcgBenchMoveSlot = 0xFF;
     gBattle_BG0_X = 0;
     gBattle_BG0_Y = DISPLAY_HEIGHT;
@@ -4408,14 +4429,33 @@ static void TcgBenchMoveMenu_HandleInput(enum BattlerId battler)
 {
     u8 cursor = gMoveSelectionCursor[battler];
     u8 next = cursor;
+    const struct TcgCardInfo *info = NULL;
 
     if (TcgMessage_IsBusy())
         return;
+
+    if (gBattleStruct->descriptionSubmenu)
+    {
+        if (JOY_NEW(B_MOVE_DESCRIPTION_BUTTON) || JOY_NEW(A_BUTTON) || JOY_NEW(B_BUTTON))
+        {
+            PlaySE(SE_SELECT);
+            TcgBenchMoveMenu_CloseMoveInfo(battler);
+        }
+        return;
+    }
 
     if (JOY_NEW(B_BUTTON))
     {
         PlaySE(SE_SELECT);
         TcgBenchMoveMenu_Close(battler);
+        return;
+    }
+
+    if (JOY_NEW(B_MOVE_DESCRIPTION_BUTTON)
+     && !(B_MOVE_DESCRIPTION_BUTTON == L_BUTTON && gSaveBlock2Ptr->optionsButtonMode == OPTIONS_BUTTON_MODE_L_EQUALS_A))
+    {
+        gBattleStruct->descriptionSubmenu = TRUE;
+        TryMoveSelectionDisplayMoveDescription(battler);
         return;
     }
 
@@ -4456,34 +4496,43 @@ static void TcgBenchMoveMenu_HandleInput(enum BattlerId battler)
         MoveSelectionCreateCursorAt(next, 0);
         MoveSelectionDisplayPPNumber(battler);
         MoveSelectionDisplayMoveType(battler);
+        TryMoveSelectionDisplayMoveDescription(battler);
         return;
     }
 
     if (JOY_NEW(A_BUTTON))
     {
-        const struct TcgCardInfo *info = NULL;
-
         if (sTcgBenchMoveSlot < PARTY_SIZE)
             info = GetTcgCardInfo(GetMonCardId(&gParties[B_TRAINER_PLAYER][sTcgBenchMoveSlot]));
 
         if (cursor == 0 && info != NULL && info->pokemonPowerId != 0)
         {
             PlaySE(SE_SELECT);
-            TcgPlayer_TryUsePower(battler, sTcgBenchMoveSlot);
-            TcgFlow_ReturnToMainMenu(battler);
+            if (TcgPlayer_TryUsePower(battler, sTcgBenchMoveSlot))
+            {
+                // A successful Power owns its resolution (immediate or
+                // animation task). Clear the bench selector state before the
+                // normal action-menu return.
+                TryToHideMoveInfoWindow();
+                sTcgBenchMoveSlot = 0xFF;
+                if (gBattlerControllerFuncs[battler] == TcgBenchMoveMenu_HandleInput)
+                    TcgFlow_ReturnToMainMenu(battler);
+            }
+            // A rejected Power has already shown its specific block message;
+            // keep the four-slot selector open so the player can retry or back out.
+            return;
         }
-        else
-        {
-            PlaySE(SE_FAILURE);
-            TcgUi_ShowMessage(B_WIN_MSG, (cursor == 3)
-                ? TCG_TEXT_BENCH_CANNOT_RETREAT : TCG_TEXT_BENCH_CANNOT_ATTACK);
-        }
+
+        PlaySE(SE_FAILURE);
+        TcgUi_ShowMessage(B_WIN_MSG, (TcgBenchMoveAt(info, cursor) == MOVE_RETREAT)
+            ? TCG_TEXT_BENCH_CANNOT_RETREAT : TCG_TEXT_BENCH_CANNOT_ATTACK);
     }
 }
 
 static void TcgBenchMoveMenu_Open(enum BattlerId battler, u8 slot)
 {
     sTcgBenchMoveSlot = slot;
+    gBattleStruct->descriptionSubmenu = FALSE;
     gMoveSelectionCursor[battler] = 0;
     gBattle_BG0_X = 0;
     gBattle_BG0_Y = DISPLAY_HEIGHT * 2;
@@ -4492,8 +4541,7 @@ static void TcgBenchMoveMenu_Open(enum BattlerId battler, u8 slot)
     MoveSelectionCreateCursorAt(0, 0);
     MoveSelectionDisplayPPNumber(battler);
     MoveSelectionDisplayMoveType(battler);
-    // The bench move menu has no per-move description panel. Its BG0 row is
-    // outside the visible scroll, so no window clear is needed.
+    TryToAddMoveInfoWindow();
 
     gBattlerControllerFuncs[battler] = TcgBenchMoveMenu_HandleInput;
 }
@@ -4651,14 +4699,21 @@ static void TryMoveSelectionDisplayMoveDescription(enum BattlerId battler)
 static void MoveSelectionDisplayMoveDescription(enum BattlerId battler)
 {
     struct ChooseMoveStruct *moveInfo = (struct ChooseMoveStruct*)(&gBattleResources->bufferA[battler][4]);
+    bool8 bench = (sTcgBenchMoveSlot < PARTY_SIZE);
     u8 slot = gMoveSelectionCursor[battler];
-    enum Move move = moveInfo->moves[slot];
-    u16 cardId = GetMonData(&gParties[B_TRAINER_PLAYER][0], MON_DATA_EXP);
-    const struct TcgCardInfo *info = GetTcgCardInfo(cardId);
+    u8 costEnergySlot = 0;
+    bool8 puppetMaster = FALSE;
+    const struct TcgCardInfo *info = bench
+        ? GetTcgCardInfo(GetMonCardId(&gParties[B_TRAINER_PLAYER][sTcgBenchMoveSlot]))
+        : TcgPlayer_GetMoveInfo(&costEnergySlot, &puppetMaster);
+    enum Move move = bench ? TcgBenchMoveAt(info, slot) : moveInfo->moves[slot];
     u16 pwr = GetMovePower(move);
     u16 acc = GetMoveAccuracy(move);
     enum DamageCategory cat = GetBattleMoveCategory(move);
     const u8 *desc = GetMoveDescription(move);
+
+    (void)costEnergySlot;
+    (void)puppetMaster;
 
     if (move == MOVE_RETREAT)
     {
@@ -4668,19 +4723,28 @@ static void MoveSelectionDisplayMoveDescription(enum BattlerId battler)
     }
     else if (info != NULL && move != MOVE_NONE)
     {
-        if (slot == 0 && info->pokemonPowerId != 0)
+        bool8 hasPower = (info->pokemonPowerId != 0);
+        u8 move1Slot = hasPower ? 1 : 0;
+        u8 move2Slot = hasPower ? 2 : 1;
+
+        // Map the cursor slot to the card's actual layout. A card with a
+        // Pokemon Power uses slot 0 for the Power, slot 1 for move 1 and slot
+        // 2 for move 2; a card without a Power uses slots 0 and 1 for its two
+        // attacks. The move-ID checks keep Puppet Master-style cards correct
+        // if their projected move list does not follow that layout.
+        if (slot == 0 && hasPower)
         {
             pwr = 0;
             if (info->powerDescription != NULL && info->powerDescription[0] != EOS)
                 desc = info->powerDescription;
         }
-        else if (slot == 0 || (slot == 1 && info->pokemonPowerId == 0))
+        else if (slot == move1Slot || move == info->move1)
         {
             pwr = info->move1Damage;
             if (info->move1Description != NULL && info->move1Description[0] != EOS)
                 desc = info->move1Description;
         }
-        else
+        else if (slot == move2Slot || move == info->move2)
         {
             pwr = info->move2Damage;
             if (info->move2Description != NULL && info->move2Description[0] != EOS)

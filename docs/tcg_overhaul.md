@@ -5178,3 +5178,70 @@ the suffix; vanilla items and non-card shop goods are unchanged.
   warning remains.
 - ROM SHA-256: `CF97DC9C4722584CB9B5E74A2A40031D55C89785E12191CECB7CB3E20293FB80`.
 - No move animation, animation table or animation script was changed.
+
+---
+
+## 31. H3.23: bench action menu and Move Info descriptions
+
+H3.23 fixes two battle UI/flow regressions found in the post-H3.22 mGBA pass.
+Duel rules, the H3.22b `max(3, N)` prize rule, deck data, Trainer-card
+mappings and move animations are unchanged.
+
+### 31.1 Bench action menu
+
+Bench Pokémon previously used a separate `POWER` menu and a pre-check that
+refused to open the move selector whenever the Power was not currently usable.
+The Bench action menu now uses the same four options as the Active:
+
+- `FIGHT`, `ENERGY`, `SUMMARY`, `DONE`.
+- `FIGHT` always opens the same four-slot selector used by the Active. The
+  selector shares the move-name, cost/type, cursor and Move Info presentation.
+- Inside the selector only the Power slot can be enabled. A usable Power is
+  white; every attack, Retreat and a Power that fails its conditions, energy,
+  turn, status or Toxic Gas checks uses the same gray disabled style as an
+  Active attack without enough Energy.
+- Pressing A on a disabled attack shows
+  `This move can't be used from the Bench!` and keeps the selector open.
+  A disabled Power keeps its specific block message (already used, status,
+  Toxic Gas, passive, and so on) and also keeps the selector open.
+- A successful Power owns its normal resolution. Immediate Powers return to
+  the action menu; animated Powers keep the animation controller and return
+  through the existing task path. The temporary bench selector state is
+  cleared in both cases.
+
+### 31.2 Move Info description mapping
+
+`MoveSelectionDisplayMoveDescription()` used cursor-index tests instead of the
+card's actual move layout. For a card without a Power, slot 1 matched
+`slot == 1 && pokemonPowerId == 0` and displayed move 1's description and
+damage, so the second attack repeated the first. For a card with a Power,
+slot 1 fell into the move-2 branch even though it is move 1, which often
+produced the generic move description instead of the card text.
+
+The description now resolves the same `TcgCardInfo` used by the move-name list
+and maps the cursor to the card layout:
+
+- Power in slot 0, move 1 in slot 1, move 2 in slot 2 and Retreat in slot 3
+  when the card has a Power.
+- Move 1 in slot 0, move 2 in slot 1 and Retreat in slot 3 when it does not.
+- A move-ID fallback covers projected move lists, such as Puppet Master, that
+  do not follow that layout.
+- The bench selector uses the same function, so its Move Info panel also
+  resolves every bench slot correctly.
+
+This covers cards with one or two attacks, a Power plus one or two attacks,
+and Retreat. The data audit confirms that no card gives its two attack slots
+the same move ID.
+
+### 31.3 H3.23 build (2026-12-05)
+
+- Full `make firered -j12` build PASS; `git diff --check` PASS.
+- `py -3 tools/audit_tcg_data.py`: **PASS**.
+- `py -3 tools/validate_all_decks.py`: **PASS** (871 decks).
+- `pokefirered.gba` timestamp verified after the final link:
+  **2026-12-05 00:59:20**.
+- EWRAM 93.68% (245,580 B / 256 KiB), IWRAM 87.23% (28,584 B / 32 KiB),
+  ROM 75.28% (25,259,200 B / 32 MiB). Only the standard linker RWX-segment
+  warning remains.
+- ROM SHA-256: `FD10F1DD744BDFC09F8C86DB9296985A70383B6713226C6933B5B69704773C32`.
+- No move animation, animation table or animation script was changed.
