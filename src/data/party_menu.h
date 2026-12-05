@@ -64,10 +64,10 @@ static const struct PartyMenuBoxInfoRects sPartyBoxInfoRects[] =
         BlitBitmapToPartyWindow_HandColumn,
         {
              16,  3, 32, 13, // Nickname (unused in HAND)
-             16, 16, 32,  8, // Level / card number
-             54, 16,  8,  8, // Gender
-             60, 16, 24,  8, // HP
-             84, 16, 18,  8, // Max HP
+             16, 13, 32,  8, // Level / card number
+             54, 13,  8,  8, // Gender
+             60, 13, 24,  8, // HP
+             84, 13, 18,  8, // Max HP
              56, 10, 48,  3  // HP bar (vanilla frame/prefix in tilemap)
         },
         60, 4, 48, 16        // Description text
@@ -244,71 +244,60 @@ static const struct WindowTemplate sTcgHandPartyMenuWindowTemplate[] =
 {
     { // Slot 0: left column, row 1
         .bg = 0, .tilemapLeft = 1, .tilemapTop = 1,
-        .width = 14, .height = 3, .paletteNum = 3, .baseBlock = 0x63,
+        .width = 14, .height = 3, .paletteNum = 3, .baseBlock = 0x1DF,
     },
     { // Slot 1: right column, row 1
         .bg = 0, .tilemapLeft = 16, .tilemapTop = 1,
-        .width = 14, .height = 3, .paletteNum = 4, .baseBlock = 0x8D,
+        .width = 14, .height = 3, .paletteNum = 4, .baseBlock = 0x209,
     },
     { // Slot 2: left column, row 2
         .bg = 0, .tilemapLeft = 1, .tilemapTop = 4,
-        .width = 14, .height = 3, .paletteNum = 5, .baseBlock = 0xB7,
+        .width = 14, .height = 3, .paletteNum = 5, .baseBlock = 0x233,
     },
     { // Slot 3: right column, row 2
         .bg = 0, .tilemapLeft = 16, .tilemapTop = 4,
-        .width = 14, .height = 3, .paletteNum = 6, .baseBlock = 0xE1,
+        .width = 14, .height = 3, .paletteNum = 6, .baseBlock = 0x25D,
     },
     { // Slot 4: left column, row 3
         .bg = 0, .tilemapLeft = 1, .tilemapTop = 7,
-        .width = 14, .height = 3, .paletteNum = 7, .baseBlock = 0x10B,
+        .width = 14, .height = 3, .paletteNum = 7, .baseBlock = 0x287,
     },
     { // Slot 5: right column, row 3
         .bg = 0, .tilemapLeft = 16, .tilemapTop = 7,
-        .width = 14, .height = 3, .paletteNum = 8, .baseBlock = 0x135,
+        .width = 14, .height = 3, .paletteNum = 8, .baseBlock = 0x2B1,
     },
     [WIN_MSG] = {
         .bg = 2, .tilemapLeft = 1, .tilemapTop = 16,
-        .width = 28, .height = 4, .paletteNum = 14, .baseBlock = 0x207,
+        .width = 20, .height = 4, .paletteNum = 14, .baseBlock = 0x383,
     },
     { // Slot 6: left column, row 4
         .bg = 0, .tilemapLeft = 1, .tilemapTop = 10,
-        .width = 14, .height = 3, .paletteNum = 9, .baseBlock = 0x15F,
+        .width = 14, .height = 3, .paletteNum = 9, .baseBlock = 0x2DB,
     },
     { // Slot 7: right column, row 4
         .bg = 0, .tilemapLeft = 16, .tilemapTop = 10,
-        .width = 14, .height = 3, .paletteNum = 10, .baseBlock = 0x189,
+        .width = 14, .height = 3, .paletteNum = 10, .baseBlock = 0x305,
     },
     { // Slot 8: left column, row 5
         .bg = 0, .tilemapLeft = 1, .tilemapTop = 13,
-        .width = 14, .height = 3, .paletteNum = 11, .baseBlock = 0x1B3,
+        .width = 14, .height = 3, .paletteNum = 11, .baseBlock = 0x32F,
     },
     { // Slot 9: right column, row 5
         .bg = 0, .tilemapLeft = 16, .tilemapTop = 13,
-        .width = 14, .height = 3, .paletteNum = 12, .baseBlock = 0x1DD,
+        .width = 14, .height = 3, .paletteNum = 12, .baseBlock = 0x359,
     },
     DUMMY_WIN_TEMPLATE
 };
 
-static const struct WindowTemplate sTcgHandCancelButtonWindowTemplate =
+static const struct WindowTemplate sTcgHandDefaultMsgWindowTemplate =
 {
-    .bg = 0,
-    .tilemapLeft = 24,
+    .bg = 2,
+    .tilemapLeft = 1,
     .tilemapTop = 17,
-    .width = 6,
+    .width = 20,
     .height = 2,
-    .paletteNum = 3,
-    .baseBlock = 0x277,
-};
-
-static const struct WindowTemplate sTcgHandConfirmButtonWindowTemplate =
-{
-    .bg = 0,
-    .tilemapLeft = 24,
-    .tilemapTop = 16,
-    .width = 6,
-    .height = 2,
-    .paletteNum = 3,
-    .baseBlock = 0x283,
+    .paletteNum = 15,
+    .baseBlock = 0x3D3,
 };
 
 static const u8 sTcgHandSpriteCoords[TCG_HAND_MAX][4 * 2] =

@@ -1569,11 +1569,15 @@ void AnimatePartySlot(u8 slot, u8 animNum)
 
     if (sViewingTcgHand && slot == TCG_HAND_MAX + 1)
     {
-        // The hand CANCEL button is drawn by its window and Poké Ball sprite.
-        // Do not repaint the BG1 palette area: in the 2x5 hand layout that
-        // produced an orange block over the button.
+        // Use the vanilla CANCEL tilemap palette area, including the extra
+        // column at x=23 that belongs to the original button graphic.
+        if (animNum == 0)
+            SetBgTilemapPalette(1, 23, 17, 7, 2, 1);
+        else
+            SetBgTilemapPalette(1, 23, 17, 7, 2, 2);
         spriteId = sPartyMenuInternal->spriteIdCancelPokeball;
         PartyMenuStartSpriteAnim(spriteId, animNum);
+        ScheduleBgCopyTilemapToVram(1);
         return;
     }
 
@@ -2734,24 +2738,18 @@ static void CreateCancelConfirmWindows(bool8 chooseHalf)
     {
         if (chooseHalf == TRUE)
         {
-            confirmWindowId = AddWindow(sViewingTcgHand
-                ? &sTcgHandConfirmButtonWindowTemplate
-                : &sConfirmButtonWindowTemplate);
+            confirmWindowId = AddWindow(&sConfirmButtonWindowTemplate);
             FillWindowPixelBuffer(confirmWindowId, PIXEL_FILL(0));
             mainOffset = GetStringCenterAlignXOffset(FONT_SMALL, gMenuText_Confirm, 48);
             AddTextPrinterParameterized4(confirmWindowId, FONT_SMALL, mainOffset, 1, 0, 0, sFontColorTable[0], TEXT_SKIP_DRAW, gMenuText_Confirm);
             PutWindowTilemap(confirmWindowId);
             CopyWindowToVram(confirmWindowId, COPYWIN_GFX);
-            cancelWindowId = AddWindow(sViewingTcgHand
-                ? &sTcgHandCancelButtonWindowTemplate
-                : &sMultiCancelButtonWindowTemplate);
+            cancelWindowId = AddWindow(&sMultiCancelButtonWindowTemplate);
             offset = 0;
         }
         else
         {
-            cancelWindowId = AddWindow(sViewingTcgHand
-                ? &sTcgHandCancelButtonWindowTemplate
-                : &sCancelButtonWindowTemplate);
+            cancelWindowId = AddWindow(&sCancelButtonWindowTemplate);
             offset = 3;
         }
         FillWindowPixelBuffer(cancelWindowId, PIXEL_FILL(0));
@@ -2769,6 +2767,14 @@ static void CreateCancelConfirmWindows(bool8 chooseHalf)
         }
         PutWindowTilemap(cancelWindowId);
         CopyWindowToVram(cancelWindowId, COPYWIN_GFX);
+        if (sViewingTcgHand)
+        {
+            // Initialize the vanilla CANCEL button tilemap to its normal
+            // palette. Otherwise a previous selected state can leave the
+            // orange palette over the button.
+            SetBgTilemapPalette(1, 23, 17, 7, 2, 1);
+            ScheduleBgCopyTilemapToVram(1);
+        }
         ScheduleBgCopyTilemapToVram(0);
     }
 }
@@ -3224,7 +3230,9 @@ void DisplayPartyMenuStdMessage(u32 stringId)
             *windowPtr = AddWindow(&sOrderWhichApplianceMsgWindowTemplate);
             break;
         default:
-            *windowPtr = AddWindow(&sDefaultPartyMsgWindowTemplate);
+            *windowPtr = AddWindow(sViewingTcgHand
+                ? &sTcgHandDefaultMsgWindowTemplate
+                : &sDefaultPartyMsgWindowTemplate);
             break;
         }
 

@@ -6104,6 +6104,9 @@ unchanged.
   - numeric HP at x = 60 and max HP at x = 84 on the lower row.
 - Trainer cards use the no-HP tilemap and keep the card number on the left and
   `ITEM`/`SUPPORTER` on the right.
+- The lower text row uses y = 13 inside the slot window (3 pixels higher than
+  the previous pass), so the card number, numeric HP and `ITEM`/`SUPPORTER`
+  stay fully above the bottom border.
 - The hand no longer shows the party `"You have no POKéMON."` message.
 
 ### 44.4 Navigation and CANCEL
@@ -6113,9 +6116,15 @@ unchanged.
 - D-Pad Left/Right moves between columns of the same row; Up/Down moves
   between rows. Up from the first row and Down from the last row reach CANCEL;
   Up from CANCEL returns to the last card.
-- CANCEL keeps the vanilla window, tiles, palette and Poké Ball sprite. The
-  hand path does not repaint the BG1 palette area, so no orange block appears
-  over the button.
+- CANCEL now uses the exact vanilla `sCancelButtonWindowTemplate`: tilemap
+  position 24,17, size 6x2, palette 3 and `baseBlock` 0x1C7. Its BG1 palette
+  area is the vanilla `23, 17, 7, 2` region, including the extra left column
+  that belongs to the original button graphic.
+- The hand slot windows were moved to `baseBlock` 0x1DF-0x383, the hand
+  message window to 0x383 and the hand default message window to 0x3D3. This
+  keeps every hand window out of the vanilla CANCEL/confirm base-block range
+  (0x1C7-0x1DE), so no slot or message tilemap can overwrite the button.
+- The earlier custom CANCEL template/palette attempts were removed.
 
 ### 44.5 H3.40 build (2026-12-05)
 
@@ -6123,8 +6132,8 @@ unchanged.
 - `py -3 tools/validate_all_decks.py`: **PASS** (871 decks, 0 name errors).
 - `git diff --check`: **PASS**.
 - Full `make firered -j12` build: **EXIT 0**.
-- `pokefirered.gba` timestamp: **2026-12-05 17:52:19**.
+- `pokefirered.gba` timestamp: **2026-12-05 18:14:30**.
 - EWRAM 94.30% (247,192 B / 256 KiB), IWRAM 87.23% (28,584 B / 32 KiB),
-  ROM 46.21% (15,505,176 B / 32 MiB). Only the standard linker RWX-segment
+  ROM 46.21% (15,505,208 B / 32 MiB). Only the standard linker RWX-segment
   warning remains.
-- ROM SHA-256: `3AE4720CA8DCDB9A6855AC4F9F176BB61F5F82CC3DFCFB0E8667318A461CACF2`.
+- ROM SHA-256: `71E1D90B1EB3487D1D2E250A64833AEA577ADC4C31F73E6ECF55D32E4B89C993`.
