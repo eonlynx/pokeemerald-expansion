@@ -242,8 +242,8 @@ static const struct WindowTemplate sSinglePartyMenuWindowTemplate[] =
 // ID 6 is the message window (WIN_MSG), and IDs 7..10 are hand slots 6..9.
 static const struct WindowTemplate sTcgHandPartyMenuWindowTemplate[] =
 {
-    { // Slot 0: left column, row 1
-        .bg = 0, .tilemapLeft = 1, .tilemapTop = 1,
+    { // Slot 0: left column, row 1 (one tile higher)
+        .bg = 0, .tilemapLeft = 1, .tilemapTop = 0,
         .width = 14, .height = 3, .paletteNum = 3, .baseBlock = 0x1DF,
     },
     { // Slot 1: right column, row 1
@@ -251,7 +251,7 @@ static const struct WindowTemplate sTcgHandPartyMenuWindowTemplate[] =
         .width = 14, .height = 3, .paletteNum = 4, .baseBlock = 0x209,
     },
     { // Slot 2: left column, row 2
-        .bg = 0, .tilemapLeft = 1, .tilemapTop = 4,
+        .bg = 0, .tilemapLeft = 1, .tilemapTop = 3,
         .width = 14, .height = 3, .paletteNum = 5, .baseBlock = 0x233,
     },
     { // Slot 3: right column, row 2
@@ -259,7 +259,7 @@ static const struct WindowTemplate sTcgHandPartyMenuWindowTemplate[] =
         .width = 14, .height = 3, .paletteNum = 6, .baseBlock = 0x25D,
     },
     { // Slot 4: left column, row 3
-        .bg = 0, .tilemapLeft = 1, .tilemapTop = 7,
+        .bg = 0, .tilemapLeft = 1, .tilemapTop = 6,
         .width = 14, .height = 3, .paletteNum = 7, .baseBlock = 0x287,
     },
     { // Slot 5: right column, row 3
@@ -271,7 +271,7 @@ static const struct WindowTemplate sTcgHandPartyMenuWindowTemplate[] =
         .width = 20, .height = 4, .paletteNum = 14, .baseBlock = 0x383,
     },
     { // Slot 6: left column, row 4
-        .bg = 0, .tilemapLeft = 1, .tilemapTop = 10,
+        .bg = 0, .tilemapLeft = 1, .tilemapTop = 9,
         .width = 14, .height = 3, .paletteNum = 9, .baseBlock = 0x2DB,
     },
     { // Slot 7: right column, row 4
@@ -279,7 +279,7 @@ static const struct WindowTemplate sTcgHandPartyMenuWindowTemplate[] =
         .width = 14, .height = 3, .paletteNum = 10, .baseBlock = 0x305,
     },
     { // Slot 8: left column, row 5
-        .bg = 0, .tilemapLeft = 1, .tilemapTop = 13,
+        .bg = 0, .tilemapLeft = 1, .tilemapTop = 12,
         .width = 14, .height = 3, .paletteNum = 11, .baseBlock = 0x32F,
     },
     { // Slot 9: right column, row 5
@@ -302,15 +302,15 @@ static const struct WindowTemplate sTcgHandDefaultMsgWindowTemplate =
 
 static const u8 sTcgHandSpriteCoords[TCG_HAND_MAX][4 * 2] =
 {
-    { 16,  18,  20,  28,  50,  30,  14,  25},
+    { 16,  10,  20,  20,  50,  22,  14,  17},
     {136,  18, 140,  28, 170,  30, 134,  25},
-    { 16,  42,  20,  52,  50,  54,  14,  49},
+    { 16,  34,  20,  44,  50,  46,  14,  41},
     {136,  42, 140,  52, 170,  54, 134,  49},
-    { 16,  66,  20,  76,  50,  78,  14,  73},
+    { 16,  58,  20,  68,  50,  70,  14,  65},
     {136,  66, 140,  76, 170,  78, 134,  73},
-    { 16,  90,  20, 100,  50, 102,  14,  97},
+    { 16,  82,  20,  92,  50,  94,  14,  89},
     {136,  90, 140, 100, 170, 102, 134,  97},
-    { 16, 114,  20, 124,  50, 126,  14, 121},
+    { 16, 106,  20, 116,  50, 118,  14, 113},
     {136, 114, 140, 124, 170, 126, 134, 121},
 };
 

@@ -1144,10 +1144,12 @@ documented in `docs/tcg_overhaul.md` section 15.11 (G2.7).
     Verify CANCEL uses the vanilla window at baseBlock 0x1C7, palette 3 and
     the 23,17,7,2 BG1 palette area, with no overlap from slot or message
     windows and no white/orange overlay.
-60. **H3.40 final build (2026-12-05):** `make firered -j12` **EXIT 0**, ROM
-    timestamp **2026-12-05 18:14:30**, EWRAM 94.30% (247,192 B / 256 KiB),
+    Confirm the left column (slots 0,2,4,6,8) is one tile higher than the right
+    column, with its windows, icons and Poké Balls shifted together by 8 px.
+60. **H3.43 final build (2026-12-05):** `make firered -j12` **EXIT 0**, ROM
+    timestamp **2026-12-05 18:22:24**, EWRAM 94.30% (247,192 B / 256 KiB),
     IWRAM 87.23% (28,584 B / 32 KiB), used ROM 46.21% (15,505,208 B / 32 MiB).
     `audit_tcg_data.py` PASS (463 cards, 394 moves, 624 trainers/decks) and
     `validate_all_decks.py` PASS (871 decks, 0 errors, 0 name errors). ROM
     SHA-256
-    `71E1D90B1EB3487D1D2E250A64833AEA577ADC4C31F73E6ECF55D32E4B89C993`.
+    `246E3B1E51856A7F3A89D93614B61B4757DB705D6616E4681A2F0E09E3DB0D19`.

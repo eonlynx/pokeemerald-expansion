@@ -6137,3 +6137,26 @@ unchanged.
   ROM 46.21% (15,505,208 B / 32 MiB). Only the standard linker RWX-segment
   warning remains.
 - ROM SHA-256: `71E1D90B1EB3487D1D2E250A64833AEA577ADC4C31F73E6ECF55D32E4B89C993`.
+
+### 44.6 Staggered left column
+
+- The five left-column slots (0, 2, 4, 6, 8) are raised by one tile (8
+  pixels) relative to the right column (1, 3, 5, 7, 9).
+- Left-column window tops are 0, 3, 6, 9 and 12 tiles; right-column tops stay
+  at 1, 4, 7, 10 and 13.
+- The left-column card icons, Poké Balls and internal element coordinates are
+  shifted by the same 8 pixels. Right-column coordinates and the CANCEL button
+  are unchanged.
+- The message window and all `baseBlock` allocations are unchanged.
+
+### 44.7 H3.43 build (2026-12-05)
+
+- `py -3 tools/audit_tcg_data.py`: **PASS**.
+- `py -3 tools/validate_all_decks.py`: **PASS** (871 decks, 0 name errors).
+- `git diff --check`: **PASS**.
+- Full `make firered -j12` build: **EXIT 0**.
+- `pokefirered.gba` timestamp: **2026-12-05 18:22:24**.
+- EWRAM 94.30% (247,192 B / 256 KiB), IWRAM 87.23% (28,584 B / 32 KiB),
+  ROM 46.21% (15,505,208 B / 32 MiB). Only the standard linker RWX-segment
+  warning remains.
+- ROM SHA-256: `246E3B1E51856A7F3A89D93614B61B4757DB705D6616E4681A2F0E09E3DB0D19`.
