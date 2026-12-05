@@ -1113,3 +1113,22 @@ documented in `docs/tcg_overhaul.md` section 15.11 (G2.7).
     `validate_all_decks.py` PASS (871 decks, 0 errors, 0 name errors). ROM
     SHA-256
     `C203A7C153358C31AC2F473B37C5AD0BB7DEDBD0889F479F30F25063F5FAC0DF`.
+57. **H3.36 exact opening-Active acceptance:** verify that only the rival's
+    first vanilla party slot drives the preference, including Stage 1/2
+    species resolving back to their Basic. If that Basic is already in the
+    five-card hand, confirm there is no exchange and other Basics remain in
+    hand. If it is in the deck, confirm exactly one Basic from the hand is
+    exchanged and returned to the deck; when the hand has only one Basic, that
+    is the one replaced. If the hand has no Basic, confirm the preferred (or
+    default) Basic is exchanged in using the same opening-hand guarantee as
+    the player. If the preferred Basic is absent from the deck, confirm no
+    external card is injected and a default Basic is used. In all cases verify
+    1 Active, 0 Bench, 4 hand cards, 15 deck cards and the same 20 assigned
+    cards.
+58. **H3.36 final build (2026-12-05):** `make firered -j12` **EXIT 0**, ROM
+    timestamp **2026-12-05 16:56:10**, EWRAM 93.91% (246,192 B / 256 KiB),
+    IWRAM 87.23% (28,584 B / 32 KiB), used ROM 46.21% (15,504,120 B / 32 MiB).
+    `audit_tcg_data.py` PASS (463 cards, 394 moves, 624 trainers/decks) and
+    `validate_all_decks.py` PASS (871 decks, 0 errors, 0 name errors). ROM
+    SHA-256
+    `D8343AA7770111810BEC901A50F6FAB91075E3E78A433DCA1683414458B4D280`.

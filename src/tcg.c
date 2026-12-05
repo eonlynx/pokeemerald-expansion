@@ -511,6 +511,32 @@ u16 GetRandomCardIdFromSpecies(u16 species)
     return GetCardIdFromSpecies(species);
 }
 
+// Resolve a vanilla party species to the Basic Pokémon of its TCG evolution
+// line. A Basic species resolves to itself; Stage 1/2 species walk backwards
+// through preEvoSpecies (Ivysaur -> Bulbasaur, Alakazam -> Abra, etc.).
+static u16 ResolveVanillaBasicSpecies(u16 species)
+{
+    u8 depth;
+
+    if (species == SPECIES_NONE)
+        return SPECIES_NONE;
+
+    for (depth = 0; depth < 3; depth++)
+    {
+        u16 cardId = GetCardIdFromSpecies(species);
+        const struct TcgCardInfo *info = GetTcgCardInfo(cardId);
+
+        if (info == NULL)
+            return SPECIES_NONE;
+        if (info->cardType == CARD_TYPE_POKEMON_BASIC)
+            return info->species;
+        if (info->preEvoSpecies == SPECIES_NONE || info->preEvoSpecies == species)
+            return SPECIES_NONE;
+        species = info->preEvoSpecies;
+    }
+    return SPECIES_NONE;
+}
+
 static u16 GetStarterSpeciesForDeck(u8 deckIndex)
 {
     switch (deckIndex)
@@ -1080,51 +1106,126 @@ void InitTcgBattleState(void)
             oppDeck.cards[j] = tmp;
         }
 
-        // Guarantee at least one real Basic Pokémon in the opponent's opening
-        // hand. Prefer a Basic that matches the trainer's first vanilla party
-        // species (for example, the rival's starter), so the assigned deck does
-        // not change the signature opening Active on every shuffle.
-        u16 oppPreferredSpecies = GetMonData(&gParties[B_TRAINER_OPPONENT_A][0], MON_DATA_SPECIES);
-        s32 oppBasicIdx = -1;
-        s32 oppFallbackBasicIdx = -1;
-        for (u32 i = 0; i < DECK_SIZE; i++)
-        {
-            const struct TcgCardInfo *info = GetTcgCardInfo(oppDeck.cards[i]);
-            if (info && info->cardType == CARD_TYPE_POKEMON_BASIC && info->species != SPECIES_NONE
-             && info->cardId != CARD_MYSTERIOUS_FOSSIL && info->cardId != CARD_CLEFAIRY_DOLL)
-            {
-                if (oppFallbackBasicIdx < 0)
-                    oppFallbackBasicIdx = i;
-                if (info->species == oppPreferredSpecies)
-                {
-                    oppBasicIdx = i;
-                    break;
-                }
-            }
-        }
-        if (oppBasicIdx < 0)
-            oppBasicIdx = oppFallbackBasicIdx;
-        if (oppBasicIdx < 0)
-        {
-            // Defensive fallback: a valid trainer deck always has a Basic, but
-            // never leave the rival without an Active if the data is damaged.
-            u16 fallbackCard = GetCardIdFromSpecies(SPECIES_BULBASAUR);
-            if (fallbackCard != 0)
-            {
-                oppDeck.cards[0] = fallbackCard;
-                oppBasicIdx = 0;
-            }
-        }
-        if (oppBasicIdx > 0)
-        {
-            u16 tmp = oppDeck.cards[0];
-            oppDeck.cards[0] = oppDeck.cards[oppBasicIdx];
-            oppDeck.cards[oppBasicIdx] = tmp;
-        }
+        // The opening Active preference only inspects the first vanilla party
+        // slot. A Stage 1/2 species is resolved back to its Basic.
+        u16 oppPreferredSpecies = ResolveVanillaBasicSpecies(
+            GetMonData(&gParties[B_TRAINER_OPPONENT_A][0], MON_DATA_SPECIES));
 
+        // Draw the normal five-card hand first. The assigned deck is not
+        // rewritten unless the preferred Basic is outside the hand.
         for (u32 i = 0; i < 5; i++)
             gTcgBattleState.opponentHand[i] = oppDeck.cards[i];
         gTcgBattleState.opponentHandCount = 5;
+
+        s8 preferredHandIdx = -1;
+        s8 preferredDeckIdx = -1;
+        s8 defaultHandIdx = -1;
+        s8 defaultDeckIdx = -1;
+
+        for (u32 i = 0; i < 5; i++)
+        {
+            const struct TcgCardInfo *info = GetTcgCardInfo(gTcgBattleState.opponentHand[i]);
+
+            if (info != NULL
+             && info->cardType == CARD_TYPE_POKEMON_BASIC
+             && info->species != SPECIES_NONE
+             && info->cardId != CARD_MYSTERIOUS_FOSSIL
+             && info->cardId != CARD_CLEFAIRY_DOLL)
+            {
+                if (defaultHandIdx < 0)
+                    defaultHandIdx = i;
+                if (oppPreferredSpecies != SPECIES_NONE
+                 && info->species == oppPreferredSpecies
+                 && preferredHandIdx < 0)
+                    preferredHandIdx = i;
+            }
+        }
+
+        for (u32 i = 5; i < DECK_SIZE; i++)
+        {
+            const struct TcgCardInfo *info = GetTcgCardInfo(oppDeck.cards[i]);
+
+            if (info != NULL
+             && info->cardType == CARD_TYPE_POKEMON_BASIC
+             && info->species != SPECIES_NONE
+             && info->cardId != CARD_MYSTERIOUS_FOSSIL
+             && info->cardId != CARD_CLEFAIRY_DOLL)
+            {
+                if (defaultDeckIdx < 0)
+                    defaultDeckIdx = i;
+                if (oppPreferredSpecies != SPECIES_NONE
+                 && info->species == oppPreferredSpecies
+                 && preferredDeckIdx < 0)
+                    preferredDeckIdx = i;
+            }
+        }
+
+        s8 activeIdx = preferredHandIdx;
+
+        if (activeIdx < 0 && preferredDeckIdx >= 0)
+        {
+            // Case B: the preferred Basic is in the deck but outside the hand.
+            // Exchange exactly one Basic from the hand for the preferred
+            // Basic. If the hand has only one Basic, that is the one replaced;
+            // any other Basics stay in hand.
+            s8 swapHandIdx = -1;
+
+            for (u32 i = 0; i < 5; i++)
+            {
+                const struct TcgCardInfo *info = GetTcgCardInfo(gTcgBattleState.opponentHand[i]);
+
+                if (info != NULL
+                 && info->cardType == CARD_TYPE_POKEMON_BASIC
+                 && info->species != SPECIES_NONE
+                 && info->cardId != CARD_MYSTERIOUS_FOSSIL
+                 && info->cardId != CARD_CLEFAIRY_DOLL)
+                {
+                    swapHandIdx = i;
+                    break;
+                }
+            }
+
+            // No Basic in hand: this exchange also satisfies the opening
+            // Basic guarantee. Replace a non-Basic hand card instead.
+            if (swapHandIdx < 0)
+                swapHandIdx = 0;
+
+            u16 displacedCard = gTcgBattleState.opponentHand[swapHandIdx];
+            gTcgBattleState.opponentHand[swapHandIdx] = oppDeck.cards[preferredDeckIdx];
+            oppDeck.cards[preferredDeckIdx] = displacedCard;
+            activeIdx = swapHandIdx;
+        }
+
+        // Case A: no swap when the preferred Basic is already in the hand.
+        // If the preferred Basic is not in the deck at all, use the default
+        // Basic from the shuffled hand/deck.
+        if (activeIdx < 0)
+            activeIdx = defaultHandIdx;
+
+        if (activeIdx < 0 && defaultDeckIdx >= 0)
+        {
+            u16 displacedCard = gTcgBattleState.opponentHand[0];
+
+            gTcgBattleState.opponentHand[0] = oppDeck.cards[defaultDeckIdx];
+            oppDeck.cards[defaultDeckIdx] = displacedCard;
+            activeIdx = 0;
+        }
+
+        if (activeIdx < 0)
+        {
+            // Defensive fallback for damaged data. The swap keeps all 20 cards.
+            u16 fallbackCard = GetCardIdFromSpecies(SPECIES_BULBASAUR);
+
+            if (fallbackCard != 0)
+            {
+                u16 displacedCard = gTcgBattleState.opponentHand[0];
+
+                gTcgBattleState.opponentHand[0] = fallbackCard;
+                oppDeck.cards[0] = displacedCard;
+                activeIdx = 0;
+            }
+        }
+
         for (u32 i = 0; i < 15; i++)
             gTcgBattleState.opponentDeckRemaining[i] = oppDeck.cards[5 + i];
         gTcgBattleState.opponentDeckRemainingCount = 15;
@@ -1133,12 +1234,13 @@ void InitTcgBattleState(void)
             ZeroMonData(&gParties[B_TRAINER_OPPONENT_A][i]);
         gPartiesCount[B_TRAINER_OPPONENT_A] = 0;
 
-        if (oppBasicIdx >= 0)
+        if (activeIdx >= 0)
         {
-            u16 activeCardId = gTcgBattleState.opponentHand[0];
+            u16 activeCardId = gTcgBattleState.opponentHand[activeIdx];
+
             CreateTempMonFromCardId(&gParties[B_TRAINER_OPPONENT_A][0], activeCardId);
             TcgSetFieldCardStack(B_SIDE_OPPONENT, 0, activeCardId);
-            for (u32 i = 0; i + 1 < gTcgBattleState.opponentHandCount; i++)
+            for (u32 i = activeIdx; i + 1 < gTcgBattleState.opponentHandCount; i++)
                 gTcgBattleState.opponentHand[i] = gTcgBattleState.opponentHand[i + 1];
             gTcgBattleState.opponentHand[--gTcgBattleState.opponentHandCount] = 0;
             gPartiesCount[B_TRAINER_OPPONENT_A] = 1;

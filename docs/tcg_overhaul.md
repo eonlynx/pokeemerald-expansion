@@ -6007,3 +6007,64 @@ signature Pokémon leads again when that species is present in the deck.
   ROM 46.20% (15,503,544 B / 32 MiB). Only the standard linker RWX-segment
   warning remains.
 - ROM SHA-256: `C203A7C153358C31AC2F473B37C5AD0BB7DEDBD0889F479F30F25063F5FAC0DF`.
+
+## 43. H3.36: exact rival opening Active preference
+
+H3.36 narrows the H3.34 preference to the opening hand and Active choice only.
+It never changes the assigned 20-card deck, never adds cards and never places
+anything on the Bench.
+
+### 43.1 Preferred Basic resolution
+
+- Only the first vanilla party slot (`slot 0`) is inspected.
+- If that slot is a Basic, its species is the preferred species.
+- If it is a Stage 1 or Stage 2, the code walks backwards through the TCG card
+  `preEvoSpecies` chain until it reaches the Basic of that line:
+  Ivysaur -> Bulbasaur, Alakazam -> Abra, Charizard -> Charmander, and so on.
+- If the species has no TCG card, there is no preferred Basic and the default
+  opening selection is used.
+
+### 43.2 Opening-hand cases
+
+The five-card hand is drawn before the preferred Basic is selected:
+
+1. **Preferred Basic already in the opening hand:** no exchange is made. That
+   Basic becomes the Active and every other card, including other Basics,
+   stays in hand.
+2. **Preferred Basic in the deck but outside the hand:** exactly one Basic
+   from the hand is exchanged for it. If the hand has only one Basic, that is
+   the Basic replaced; if it has several, only one is replaced and the others
+   stay in hand. The displaced Basic goes back into the deck at the same deck
+   position, so no card is lost or duplicated. If the hand has no Basic, the
+   same opening-hand guarantee used for the player applies: the preferred
+   Basic (or the default Basic when the preferred one is absent) is exchanged
+   into the hand in place of a non-Basic card, so the hand always starts with
+   at least one Basic.
+3. **Preferred Basic not in the assigned deck:** no external card is injected.
+   The default Basic is chosen from the shuffled hand. If the hand has no
+   Basic, the first Basic from the remaining deck is exchanged into the hand.
+
+The chosen Basic is then removed from the hand and placed as the single
+opponent Active. The final opening counts are:
+
+- 1 Active Pokémon;
+- 0 Bench Pokémon;
+- 4 cards in hand;
+- 15 cards in the remaining deck;
+- 20 cards total from the original assigned deck.
+
+The deck order can change only through the single opening exchange. No card is
+rewritten during the duel, and the Bench is still cleared before the Active is
+placed.
+
+### 43.3 H3.36 build (2026-12-05)
+
+- `py -3 tools/audit_tcg_data.py`: **PASS**.
+- `py -3 tools/validate_all_decks.py`: **PASS** (871 decks, 0 name errors).
+- `git diff --check`: **PASS**.
+- Full `make firered -j12` build: **EXIT 0**.
+- `pokefirered.gba` timestamp: **2026-12-05 16:56:10**.
+- EWRAM 93.91% (246,192 B / 256 KiB), IWRAM 87.23% (28,584 B / 32 KiB),
+  ROM 46.21% (15,504,120 B / 32 MiB). Only the standard linker RWX-segment
+  warning remains.
+- ROM SHA-256: `D8343AA7770111810BEC901A50F6FAB91075E3E78A433DCA1683414458B4D280`.
