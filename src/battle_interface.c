@@ -195,6 +195,7 @@ static void SpriteCB_StatusSummaryBar_Exit(struct Sprite *);
 static void SpriteCB_StatusSummaryBalls_Enter(struct Sprite *);
 static void SpriteCB_StatusSummaryBalls_Exit(struct Sprite *);
 static void SpriteCB_StatusSummaryBalls_OnSwitchout(struct Sprite *);
+static void SetTcgPartyStatusBalls(struct HpAndStatus *partyInfo, bool8 isOpponent);
 
 static u8 GetStatusIconForBattlerId(u8, enum BattlerId);
 static s32 CalcNewBarValue(s32, s32, s32, s32 *, u8, u16);
@@ -1861,6 +1862,41 @@ void SwapHpBarsWithHpText(void)
 #define tIsBattleStart          data[10]
 #define tBlend                  data[15]
 
+// TCG mode has no RPG party, so the party status bar must read the prize
+// counters instead of gPlayerParty. The player's bar shows the prizes the
+// rival still needs (max(3, N) at battle start); the rival's bar shows the
+// prizes the player still needs (N, or 1 in a wild battle).
+static void SetTcgPartyStatusBalls(struct HpAndStatus *partyInfo, bool8 isOpponent)
+{
+    u8 target = isOpponent ? gTcgBattleState.playerPrizeTarget : gTcgBattleState.opponentPrizeTarget;
+    u8 points = isOpponent ? gTcgBattleState.playerPrizePoints : gTcgBattleState.opponentPrizePoints;
+    u8 remaining;
+    s32 i;
+
+    if (target > PARTY_SIZE)
+        target = PARTY_SIZE;
+    remaining = (points < target) ? target - points : 0;
+
+    for (i = 0; i < PARTY_SIZE; i++)
+    {
+        if (i < remaining)
+        {
+            partyInfo[i].hp = 1;
+            partyInfo[i].status = 0;
+        }
+        else if (i < target)
+        {
+            partyInfo[i].hp = 0;
+            partyInfo[i].status = 0;
+        }
+        else
+        {
+            partyInfo[i].hp = HP_EMPTY_SLOT;
+            partyInfo[i].status = 0;
+        }
+    }
+}
+
 u8 CreatePartyStatusSummarySprites(enum BattlerId battler, struct HpAndStatus *partyInfo, bool8 skipPlayer, bool8 isBattleStart)
 {
     bool8 isOpponent;
@@ -1915,6 +1951,9 @@ u8 CreatePartyStatusSummarySprites(enum BattlerId battler, struct HpAndStatus *p
         bar_pos2_X = -100;
         bar_data0 = 5;
     }
+
+    if (gBattleTypeFlags & BATTLE_TYPE_TCG)
+        SetTcgPartyStatusBalls(partyInfo, isOpponent);
 
     LoadCompressedSpriteSheetUsingHeap(&sStatusSummaryBarSpriteSheet);
     LoadSpriteSheet(&sStatusSummaryBallsSpriteSheet);

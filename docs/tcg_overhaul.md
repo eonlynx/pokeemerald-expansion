@@ -5708,3 +5708,59 @@ are excluded from both paths.
   ROM 46.20% (15,503,000 B / 32 MiB). Only the standard linker RWX-segment
   warning remains.
 - ROM SHA-256: `D0146C765D27E6ECE6A00BF2DD4800A885D6D3EE2E057B09BB3E60F74797D34B`.
+
+---
+
+## 38. H3.30: prize counts in the battle party-status balls
+
+H3.30 makes the battle-intro Party Status Balls show the TCG prize counts for
+both sides instead of the empty RPG party.
+
+### 38.1 Root cause
+
+The intro and switch summaries build an `HpAndStatus` array from
+`gParties[...]`, and `CreatePartyStatusSummarySprites()` draws one ball per
+slot. TCG mode intentionally keeps `gParties[B_TRAINER_PLAYER]` empty, so the
+player's bar rendered as all empty balls. The rival's bar looked correct only
+because the opponent party still contains the trainer's N team cards.
+
+### 38.2 Fix
+
+`SetTcgPartyStatusBalls()` is called from `CreatePartyStatusSummarySprites()`
+whenever `BATTLE_TYPE_TCG` is set:
+
+- **Player bar** (`isOpponent == FALSE`) uses
+  `gTcgBattleState.opponentPrizeTarget` and `opponentPrizePoints`:
+  - Trainer battle: `max(3, N)` at battle start, where N is the rival's
+    vanilla team size (3 when `N <= 3`, otherwise N).
+  - Wild battle: always 3.
+- **Rival bar** (`isOpponent == TRUE`) uses
+  `gTcgBattleState.playerPrizeTarget` and `playerPrizePoints`:
+  - Trainer battle: N.
+  - Wild battle: 1.
+- `remaining = max(0, target - points)`. The first `remaining` balls are
+  healthy, the next `target - remaining` balls are fainted, and the rest are
+  empty slots. This keeps the same bar layout as a normal party summary while
+  the prize counters change during the battle.
+- Ball status icons are cleared because the TCG bars represent prizes, not a
+  card's poison/burn/paralysis state.
+
+The override covers both party-summary producers: the battle intro in
+`battle_main.c` and `Cmd_drawpartystatussummary()` in
+`battle_script_commands.c`. Every controller (player, opponent, link,
+recorded and partner) reaches the same drawing function through
+`BtlController_HandleDrawPartyStatusSummary()`. `battle_gfx_sfx_util.c` and
+`battle_controller_player.c` only forward the draw request, so no other code
+computes the ball count from `gPlayerPartyCount`.
+
+### 38.3 H3.30 build (2026-12-05)
+
+- `py -3 tools/audit_tcg_data.py`: **PASS**.
+- `py -3 tools/validate_all_decks.py`: **PASS** (871 decks).
+- `git diff --check`: **PASS**.
+- Full `make firered -j12` build: **EXIT 0**.
+- `pokefirered.gba` timestamp: **2026-12-05 03:15:01**.
+- EWRAM 93.91% (246,192 B / 256 KiB), IWRAM 87.23% (28,584 B / 32 KiB),
+  ROM 46.20% (15,503,256 B / 32 MiB). Only the standard linker RWX-segment
+  warning remains.
+- ROM SHA-256: `A0D419411C9F78B5C1C95A8718C376E99106410B968D2AD82CBF4C0F22486038`.

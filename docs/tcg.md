@@ -623,10 +623,16 @@ documented in `docs/tcg_overhaul.md` section 15.11 (G2.7).
   decks on Pok?dex open, save load and collection refresh. Battle SEEN is set
   only when a card enters the field (`TcgSetFieldCardStack`/`TcgPushFieldCard`),
   never for the opponent's 20-card deck. The Viridian Old Man no longer starts
-  the capture tutorial battle; he gives a three-box TCG catching explanation
-  plus an adapted closing and the Teachy TV, and Oak's lab early-rival battle
-  no longer uses `BATTLE_TYPE_FIRST_BATTLE`. See
-  `docs/tcg_overhaul.md` section 37.
+  the capture tutorial battle; he restores the Pok?dex introduction and then
+  explains the TCG catching flow, shows an adapted closing and gives the
+  Teachy TV, and Oak's lab early-rival battle no longer uses
+  `BATTLE_TYPE_FIRST_BATTLE`. See `docs/tcg_overhaul.md` section 37.
+- H3.30 synchronizes the battle Party Status Balls with the TCG prize counters:
+  the player's bar shows `max(3, N)` (or 3 in wild battles) and the rival's bar
+  shows N (or 1 in wild battles), using the remaining prize points for
+  healthy/fainted balls. The drawing is centralized in
+  `CreatePartyStatusSummarySprites()`, so the intro and switch summaries never
+  read the empty `gPlayerPartyCount`. See `docs/tcg_overhaul.md` section 38.
 - The final ROM contains **no** `MGBA_LOG_ERROR` instrumentation and no
   `TCGINTRO`/`TCGBG`/`TCGCTRL`/`TCGMSG`/`TCGOPP`/`TCGVIS` strings. The H3.15-
   H3.17 logs, counters and helpers were removed in H3.18/H3.18b.
@@ -1024,3 +1030,16 @@ documented in `docs/tcg_overhaul.md` section 15.11 (G2.7).
     `audit_tcg_data.py` PASS (463 cards, 394 moves, 624 trainers/decks) and
     `validate_all_decks.py` PASS (871 decks, 0 errors). ROM SHA-256
     `D0146C765D27E6ECE6A00BF2DD4800A885D6D3EE2E057B09BB3E60F74797D34B`.
+47. **H3.30 party-status acceptance:** start trainer battles with N = 1..6 and
+    verify the rival bar shows N and the player bar shows `max(3, N)` healthy
+    balls. Start a wild battle and verify the player bar shows 3 and the rival
+    bar shows 1 whenever the summary is drawn. KO cards on both sides and
+    confirm the corresponding balls become fainted when the summary is redrawn
+    on a switch or faint. Confirm no bar is empty because of
+    `gPlayerPartyCount == 0`.
+48. **H3.30 final build (2026-12-05):** `make firered -j12` **EXIT 0**, ROM
+    timestamp **2026-12-05 03:15:01**, EWRAM 93.91% (246,192 B / 256 KiB),
+    IWRAM 87.23% (28,584 B / 32 KiB), used ROM 46.20% (15,503,256 B / 32 MiB).
+    `audit_tcg_data.py` PASS (463 cards, 394 moves, 624 trainers/decks) and
+    `validate_all_decks.py` PASS (871 decks, 0 errors). ROM SHA-256
+    `A0D419411C9F78B5C1C95A8718C376E99106410B968D2AD82CBF4C0F22486038`.
