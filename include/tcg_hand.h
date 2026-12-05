@@ -4,7 +4,7 @@
 #include "global.h"
 
 #define TCG_HAND_MAX 10
-#define TCG_HAND_VISIBLE 6
+#define TCG_HAND_VISIBLE TCG_HAND_MAX
 
 // The player's hand is a list of card IDs. It is deliberately independent from
 // struct Pokemon / gParties: a card is not a party member.

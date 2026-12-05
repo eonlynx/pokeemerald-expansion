@@ -6068,3 +6068,52 @@ placed.
   ROM 46.21% (15,504,120 B / 32 MiB). Only the standard linker RWX-segment
   warning remains.
 - ROM SHA-256: `D8343AA7770111810BEC901A50F6FAB91075E3E78A433DCA1683414458B4D280`.
+
+## 44. H3.37: ten-slot hand layout
+
+The in-battle HAND view now shows all ten hand slots at once in a 2-column by
+5-row grid. `PARTY_SIZE` remains 6; the hand uses its own projection array and
+window set instead of changing the global party size.
+
+### 44.1 Layout and slot mapping
+
+- The grid is filled left to right, then top to bottom:
+  - row 1: slot 0 (left), slot 1 (right);
+  - row 2: slot 2 (left), slot 3 (right);
+  - row 3: slot 4 (left), slot 5 (right);
+  - row 4: slot 6 (left), slot 7 (right);
+  - row 5: slot 8 (left), slot 9 (right).
+- Each card window is 13 tiles wide and 3 tiles high. The left column starts at
+  tile 1 and the right column at tile 15, leaving a one-tile gap.
+- Window IDs 0-5 hold the first six slots, ID 6 remains `WIN_MSG`, and IDs
+  7-10 hold slots 6-9. This preserves the existing message-window ID.
+- The hand projection lives in `sTcgHandMons[TCG_HAND_MAX]`; it does not
+  overwrite the real field party. `GetPartyMonFromPartyMenuId()` and the
+  hand-specific renderer read from that array while HAND is open.
+
+### 44.2 No pagination
+
+- `TCG_HAND_VISIBLE` is now 10 and `TcgHand_ClampScroll()` always keeps the
+  scroll offset at 0.
+- The scroll-arrow task, arrow sprites, `handScrollOffset` and the up/down
+  pagination branches were removed.
+- Visual slot `N` maps directly to `handIndex N` for every card action,
+  including play, evolve, Trainer use and Summary.
+
+### 44.3 Input
+
+- Left/Right moves between the two columns of the same row.
+- Up/Down moves between rows; Up from the first row and Down from the last row
+  move to CANCEL.
+- Up from CANCEL returns to the last card.
+- CANCEL remains the bottom-right button and closes HAND when the opening
+  Active has already been placed.
+
+### 44.4 H3.37 build (2026-12-05)
+
+- Full `make firered -j12` build: **EXIT 0**.
+- `pokefirered.gba` timestamp: **2026-12-05 17:22:02**.
+- EWRAM 94.30% (247,192 B / 256 KiB), IWRAM 87.23% (28,584 B / 32 KiB),
+  ROM 46.21% (15,504,856 B / 32 MiB). Only the standard linker RWX-segment
+  warning remains.
+- ROM SHA-256: `B97C10AFAA7168D7FC33E66FAEFE32DCB8E8AF7A1633E247BCB7402783FAF5BF`.

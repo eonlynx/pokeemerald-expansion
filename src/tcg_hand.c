@@ -56,10 +56,6 @@ u8 TcgHand_GetCount(void)
 
 void TcgHand_ClampScroll(void)
 {
-    if (gTcgHand.count <= TCG_HAND_VISIBLE)
-        gTcgHand.scroll = 0;
-    else if (gTcgHand.scroll + TCG_HAND_VISIBLE > gTcgHand.count)
-        gTcgHand.scroll = gTcgHand.count - TCG_HAND_VISIBLE;
-    else if (gTcgHand.scroll >= gTcgHand.count)
-        gTcgHand.scroll = gTcgHand.count - 1;
+    // All ten hand slots are visible at once; there is no pagination.
+    gTcgHand.scroll = 0;
 }

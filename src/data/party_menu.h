@@ -59,6 +59,19 @@ static const struct PartyMenuBoxInfoRects sPartyBoxInfoRects[] =
         },
         77, 4, 64, 16        // Description text
     },
+    [PARTY_BOX_HAND_COLUMN] =
+    {
+        BlitBitmapToPartyWindow_HandColumn,
+        {
+             16,  3, 40, 13, // Nickname
+             22, 12, 32,  8, // Level
+             54, 12,  8,  8, // Gender
+             82, 12, 20,  8, // HP
+             96, 12, 20,  8, // Max HP
+             68, 10, 40,  3  // HP bar
+        },
+        60, 4, 48, 16        // Description text
+    },
 };
 
 
@@ -223,6 +236,93 @@ static const struct WindowTemplate sSinglePartyMenuWindowTemplate[] =
         .baseBlock = 0x1DF,
     },
     DUMMY_WIN_TEMPLATE
+};
+
+// TCG HAND: 2 columns x 5 rows. Window IDs 0..5 are the first six slots,
+// ID 6 is the message window (WIN_MSG), and IDs 7..10 are hand slots 6..9.
+static const struct WindowTemplate sTcgHandPartyMenuWindowTemplate[] =
+{
+    { // Slot 0: left column, row 1
+        .bg = 0, .tilemapLeft = 1, .tilemapTop = 1,
+        .width = 13, .height = 3, .paletteNum = 3, .baseBlock = 0x63,
+    },
+    { // Slot 1: right column, row 1
+        .bg = 0, .tilemapLeft = 15, .tilemapTop = 1,
+        .width = 13, .height = 3, .paletteNum = 4, .baseBlock = 0x8A,
+    },
+    { // Slot 2: left column, row 2
+        .bg = 0, .tilemapLeft = 1, .tilemapTop = 4,
+        .width = 13, .height = 3, .paletteNum = 5, .baseBlock = 0xB1,
+    },
+    { // Slot 3: right column, row 2
+        .bg = 0, .tilemapLeft = 15, .tilemapTop = 4,
+        .width = 13, .height = 3, .paletteNum = 6, .baseBlock = 0xD8,
+    },
+    { // Slot 4: left column, row 3
+        .bg = 0, .tilemapLeft = 1, .tilemapTop = 7,
+        .width = 13, .height = 3, .paletteNum = 7, .baseBlock = 0xFF,
+    },
+    { // Slot 5: right column, row 3
+        .bg = 0, .tilemapLeft = 15, .tilemapTop = 7,
+        .width = 13, .height = 3, .paletteNum = 8, .baseBlock = 0x126,
+    },
+    [WIN_MSG] = {
+        .bg = 2, .tilemapLeft = 1, .tilemapTop = 16,
+        .width = 28, .height = 4, .paletteNum = 14, .baseBlock = 0x1E9,
+    },
+    { // Slot 6: left column, row 4
+        .bg = 0, .tilemapLeft = 1, .tilemapTop = 10,
+        .width = 13, .height = 3, .paletteNum = 9, .baseBlock = 0x14D,
+    },
+    { // Slot 7: right column, row 4
+        .bg = 0, .tilemapLeft = 15, .tilemapTop = 10,
+        .width = 13, .height = 3, .paletteNum = 10, .baseBlock = 0x174,
+    },
+    { // Slot 8: left column, row 5
+        .bg = 0, .tilemapLeft = 1, .tilemapTop = 13,
+        .width = 13, .height = 3, .paletteNum = 11, .baseBlock = 0x19B,
+    },
+    { // Slot 9: right column, row 5
+        .bg = 0, .tilemapLeft = 15, .tilemapTop = 13,
+        .width = 13, .height = 3, .paletteNum = 12, .baseBlock = 0x1C2,
+    },
+    DUMMY_WIN_TEMPLATE
+};
+
+static const struct WindowTemplate sTcgHandCancelButtonWindowTemplate =
+{
+    .bg = 0,
+    .tilemapLeft = 24,
+    .tilemapTop = 17,
+    .width = 6,
+    .height = 2,
+    .paletteNum = 3,
+    .baseBlock = 0x259,
+};
+
+static const struct WindowTemplate sTcgHandConfirmButtonWindowTemplate =
+{
+    .bg = 0,
+    .tilemapLeft = 24,
+    .tilemapTop = 16,
+    .width = 6,
+    .height = 2,
+    .paletteNum = 3,
+    .baseBlock = 0x265,
+};
+
+static const u8 sTcgHandSpriteCoords[TCG_HAND_MAX][4 * 2] =
+{
+    { 16,  18,  20,  28,  50,  30,  16,  12},
+    {128,  18, 132,  28, 162,  30, 128,  12},
+    { 16,  42,  20,  52,  50,  54,  16,  36},
+    {128,  42, 132,  52, 162,  54, 128,  36},
+    { 16,  66,  20,  76,  50,  78,  16,  60},
+    {128,  66, 132,  76, 162,  78, 128,  60},
+    { 16,  90,  20, 100,  50, 102,  16,  84},
+    {128,  90, 132, 100, 162, 102, 128,  84},
+    { 16, 114,  20, 124,  50, 126,  16, 108},
+    {128, 114, 132, 124, 162, 126, 128, 108},
 };
 
 static const struct WindowTemplate sDoublePartyMenuWindowTemplate[] =
