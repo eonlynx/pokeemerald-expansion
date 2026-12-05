@@ -6160,3 +6160,27 @@ unchanged.
   ROM 46.21% (15,505,208 B / 32 MiB). Only the standard linker RWX-segment
   warning remains.
 - ROM SHA-256: `246E3B1E51856A7F3A89D93614B61B4757DB705D6616E4681A2F0E09E3DB0D19`.
+
+### 44.8 Hand icon bounce fix
+
+- The vanilla `AnimateSelectedPartyIcon()` contains an old six-slot special
+  case: `x == 16` applies `y2 = -4`, while every other x applies `x2 = -4`.
+  In the new 2x5 grid this made left icons sit too high and right icons move
+  horizontally when selected.
+- HAND now bypasses that special case. Every Pokémon icon starts at
+  `x2 = 0, y2 = 0`, and the selected state uses the vanilla
+  `SpriteCB_BouncePartyMonIcon` callback, which only changes `y2` for the
+  vertical bounce. Deselection restores `x2 = 0, y2 = 0`.
+- Trainer-card icons keep their existing callback and vertical nudge.
+
+### 44.9 H3.44 build (2026-12-05)
+
+- `py -3 tools/audit_tcg_data.py`: **PASS**.
+- `py -3 tools/validate_all_decks.py`: **PASS** (871 decks, 0 name errors).
+- `git diff --check`: **PASS**.
+- Full `make firered -j12` build: **EXIT 0**.
+- `pokefirered.gba` timestamp: **2026-12-05 18:28:15**.
+- EWRAM 94.30% (247,192 B / 256 KiB), IWRAM 87.23% (28,584 B / 32 KiB),
+  ROM 46.21% (15,505,240 B / 32 MiB). Only the standard linker RWX-segment
+  warning remains.
+- ROM SHA-256: `118473CC89CE278AB3F71DCD308591E8CBFD54475367653015C30D8D0F5F1166`.

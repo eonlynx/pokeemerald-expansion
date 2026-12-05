@@ -5037,7 +5037,19 @@ static void AnimateSelectedPartyIcon(u8 spriteId, u8 animNum)
     }
 
     gSprites[spriteId].data[0] = 0;
-    if (animNum == 0)
+
+    if (sViewingTcgHand)
+    {
+        // The vanilla x==16 branch encodes the old six-slot layout. HAND uses
+        // a uniform 2x5 grid, so every icon starts at its exact base position
+        // and the selected callback only performs the vertical bounce.
+        gSprites[spriteId].x2 = 0;
+        gSprites[spriteId].y2 = 0;
+        gSprites[spriteId].callback = (animNum == 0)
+            ? SpriteCB_UpdatePartyMonIcon
+            : SpriteCB_BouncePartyMonIcon;
+    }
+    else if (animNum == 0)
     {
         if (gSprites[spriteId].x == 16)
         {

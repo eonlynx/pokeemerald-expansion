@@ -1146,10 +1146,13 @@ documented in `docs/tcg_overhaul.md` section 15.11 (G2.7).
     windows and no white/orange overlay.
     Confirm the left column (slots 0,2,4,6,8) is one tile higher than the right
     column, with its windows, icons and Poké Balls shifted together by 8 px.
-60. **H3.43 final build (2026-12-05):** `make firered -j12` **EXIT 0**, ROM
-    timestamp **2026-12-05 18:22:24**, EWRAM 94.30% (247,192 B / 256 KiB),
-    IWRAM 87.23% (28,584 B / 32 KiB), used ROM 46.21% (15,505,208 B / 32 MiB).
+    Verify Pokémon icons start at `x2=0, y2=0` and only bounce vertically when
+    selected; they must not move down or sideways. Trainer icons keep their
+    existing bounce.
+60. **H3.44 final build (2026-12-05):** `make firered -j12` **EXIT 0**, ROM
+    timestamp **2026-12-05 18:28:15**, EWRAM 94.30% (247,192 B / 256 KiB),
+    IWRAM 87.23% (28,584 B / 32 KiB), used ROM 46.21% (15,505,240 B / 32 MiB).
     `audit_tcg_data.py` PASS (463 cards, 394 moves, 624 trainers/decks) and
     `validate_all_decks.py` PASS (871 decks, 0 errors, 0 name errors). ROM
     SHA-256
-    `246E3B1E51856A7F3A89D93614B61B4757DB705D6616E4681A2F0E09E3DB0D19`.
+    `118473CC89CE278AB3F71DCD308591E8CBFD54475367653015C30D8D0F5F1166`.
