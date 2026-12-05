@@ -5974,3 +5974,36 @@ writes item tiles, matching the sprite it actually created.
   ROM 46.20% (15,503,480 B / 32 MiB). Only the standard linker RWX-segment
   warning remains.
 - ROM SHA-256: `7EDBFAA7B3EF0F6ED851B7E1C27A3261C3E9A7FD4564B7E7D4D956C368575F1F`.
+
+## 42. H3.34: preserve the trainer's signature opening Active
+
+H3.31 made the rival's opening Active the first Basic Pokémon in the shuffled
+assigned deck. That fixed the pre-filled Bench, but it also meant the rival
+could open with Growlithe, Magmar or Eevee instead of the starter Charmander
+that its vanilla party led with before H3.31.
+
+H3.34 keeps the H3.31 rules and only changes which Basic is promoted into the
+opening hand:
+
+1. Read the first vanilla party species before clearing the opponent party.
+2. While scanning the shuffled 20-card deck, remember the first real Basic as
+   a fallback.
+3. Prefer a Basic whose `species` matches that first vanilla party species.
+4. Swap the chosen Basic to deck index 0, draw the 5-card hand, and promote
+   `opponentHand[0]` as the single Active exactly as before.
+
+The deck itself is still the pre-assigned 20-card trainer deck. Nothing is
+rewritten at runtime; only the opening draw order is adjusted so the trainer's
+signature Pokémon leads again when that species is present in the deck.
+
+### 42.1 H3.34 build (2026-12-05)
+
+- `py -3 tools/audit_tcg_data.py`: **PASS**.
+- `py -3 tools/validate_all_decks.py`: **PASS** (871 decks, 0 name errors).
+- `git diff --check`: **PASS**.
+- Full `make firered -j12` build: **EXIT 0**.
+- `pokefirered.gba` timestamp: **2026-12-05 05:17:59**.
+- EWRAM 93.91% (246,192 B / 256 KiB), IWRAM 87.23% (28,584 B / 32 KiB),
+  ROM 46.20% (15,503,544 B / 32 MiB). Only the standard linker RWX-segment
+  warning remains.
+- ROM SHA-256: `C203A7C153358C31AC2F473B37C5AD0BB7DEDBD0889F479F30F25063F5FAC0DF`.

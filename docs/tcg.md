@@ -1099,3 +1099,17 @@ documented in `docs/tcg_overhaul.md` section 15.11 (G2.7).
     `validate_all_decks.py` PASS (871 decks, 0 errors, 0 name errors). ROM
     SHA-256
     `7EDBFAA7B3EF0F6ED851B7E1C27A3261C3E9A7FD4564B7E7D4D956C368575F1F`.
+55. **H3.34 signature-Active acceptance:** start battles against several
+    trainers and confirm the opening Active is the first vanilla party species
+    when the assigned 20-card deck contains a matching Basic. Check that the
+    Oak's Lab rival leads with the chosen starter again, the Bench is still
+    empty, and the deck remains the same 20-card assigned deck. Trainers whose
+    first species has no Basic in the deck must still fall back to another
+    Basic.
+56. **H3.34 final build (2026-12-05):** `make firered -j12` **EXIT 0**, ROM
+    timestamp **2026-12-05 05:17:59**, EWRAM 93.91% (246,192 B / 256 KiB),
+    IWRAM 87.23% (28,584 B / 32 KiB), used ROM 46.20% (15,503,544 B / 32 MiB).
+    `audit_tcg_data.py` PASS (463 cards, 394 moves, 624 trainers/decks) and
+    `validate_all_decks.py` PASS (871 decks, 0 errors, 0 name errors). ROM
+    SHA-256
+    `C203A7C153358C31AC2F473B37C5AD0BB7DEDBD0889F479F30F25063F5FAC0DF`.

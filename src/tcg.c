@@ -1080,18 +1080,30 @@ void InitTcgBattleState(void)
             oppDeck.cards[j] = tmp;
         }
 
-        // Guarantee at least one real Basic Pokémon in the opponent's opening hand.
+        // Guarantee at least one real Basic Pokémon in the opponent's opening
+        // hand. Prefer a Basic that matches the trainer's first vanilla party
+        // species (for example, the rival's starter), so the assigned deck does
+        // not change the signature opening Active on every shuffle.
+        u16 oppPreferredSpecies = GetMonData(&gParties[B_TRAINER_OPPONENT_A][0], MON_DATA_SPECIES);
         s32 oppBasicIdx = -1;
+        s32 oppFallbackBasicIdx = -1;
         for (u32 i = 0; i < DECK_SIZE; i++)
         {
             const struct TcgCardInfo *info = GetTcgCardInfo(oppDeck.cards[i]);
             if (info && info->cardType == CARD_TYPE_POKEMON_BASIC && info->species != SPECIES_NONE
              && info->cardId != CARD_MYSTERIOUS_FOSSIL && info->cardId != CARD_CLEFAIRY_DOLL)
             {
-                oppBasicIdx = i;
-                break;
+                if (oppFallbackBasicIdx < 0)
+                    oppFallbackBasicIdx = i;
+                if (info->species == oppPreferredSpecies)
+                {
+                    oppBasicIdx = i;
+                    break;
+                }
             }
         }
+        if (oppBasicIdx < 0)
+            oppBasicIdx = oppFallbackBasicIdx;
         if (oppBasicIdx < 0)
         {
             // Defensive fallback: a valid trainer deck always has a Basic, but
