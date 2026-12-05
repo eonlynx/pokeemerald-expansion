@@ -2578,6 +2578,7 @@ void GetFollowerAction(struct ScriptContext *ctx) // Essentially a big switch fo
     u32 emotion;
     struct ObjectEvent *objEvent = GetFollowerObject();
     struct Pokemon *mon = GetFirstLiveMon();
+    struct Pokemon tcgMon;
     u8 emotion_weight[FOLLOWER_EMOTION_LENGTH] =
     {
         [FOLLOWER_EMOTION_HAPPY] = 10,
@@ -2594,6 +2595,8 @@ void GetFollowerAction(struct ScriptContext *ctx) // Essentially a big switch fo
     };
     u32 i, j;
     bool32 pickedCondition = FALSE;
+    if (mon == NULL && GetTcgFollowerMon(&tcgMon))
+        mon = &tcgMon;
     if (mon == NULL) // failsafe
     {
         ScriptCall(ctx, EventScript_FollowerLovesYou);
@@ -5630,7 +5633,8 @@ static bool32 TryStartFollowerTransformEffect(struct ObjectEvent *objectEvent, s
     }
 
     if (OW_FOLLOWERS_COPY_WILD_PKMN
-        && (MonKnowsMove(mon = GetFirstLiveMon(), MOVE_TRANSFORM)
+        && (mon = GetFirstLiveMon()) != NULL
+        && (MonKnowsMove(mon, MOVE_TRANSFORM)
          || (ability = GetMonAbility(mon)) == ABILITY_IMPOSTER || ability == ABILITY_ILLUSION)
         && (Random() & 0xFFFF) < 18 && GetLocalWildMon(FALSE))
     {
@@ -7694,6 +7698,8 @@ static void ObjectEventSetPokeballGfx(struct ObjectEvent *objEvent)
         struct Pokemon *mon = GetFirstLiveMon();
         if (mon)
             ball = GetMonData(mon, MON_DATA_POKEBALL);
+        else if (GetTcgFollowerSpecies() != SPECIES_NONE)
+            ball = BALL_POKE;
         else
             ball = BALL_STRANGE;
     }

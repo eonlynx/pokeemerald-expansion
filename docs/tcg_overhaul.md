@@ -5563,3 +5563,72 @@ The existing follower lifecycle is reused; only the species source changed:
   ROM 46.20% (15,501,816 B / 32 MiB). Only the standard linker RWX-segment
   warning remains.
 - ROM SHA-256: `4FB517872F815F7A675B9471C29995438EC8D06FCCBD73C2285D53DC4205D5E9`.
+
+---
+
+## 36. H3.28: TCG follower interaction fallback
+
+H3.28 fixes the follower interaction when TCG mode has no RPG party.
+
+### 36.1 Root cause
+
+`EventScript_Follower` buffers `STR_VAR_1` with `bufferlivemonnickname` and
+plays `playfirstmoncry`. Both commands were backed directly by
+`GetFirstLiveMon()`. In TCG mode `gPlayerParty` is empty, so the returned
+pointer was `NULL` and `GetMonData(NULL, MON_DATA_NICKNAME)` produced the
+`"Bad Egg"` name. `GetFollowerAction()` also had a `mon == NULL` failsafe that
+always selected `EventScript_FollowerLovesYou`, so every interaction showed
+the adoration line instead of a normal follower reaction.
+
+### 36.2 Fixes
+
+- `BufferFirstLiveMonNickname()` now checks `GetFirstLiveMon()`. If it is
+  `NULL`, it copies `GetSpeciesName(GetTcgFollowerSpecies())` into the target
+  string var instead of reading party slot 0.
+- `PlayFirstMonCry()` now plays `PlayCry_Script(GetTcgFollowerSpecies(),
+  CRY_MODE_NORMAL)` when no live party monster exists, so `playfirstmoncry`
+  uses the real starter cry.
+- `GetTcgFollowerMon()` (new in `src/tcg.c`) builds a valid temporary
+  `struct Pokemon` from the saved follower species with `CreateMonWithIVs`,
+  full HP, a valid Ability, the species base friendship, no status and the
+  egg/bad-egg flags cleared.
+- `GetFollowerAction()` uses that temporary monster when the party is empty.
+  Emotion weights, friendship, HP percentage, status, Ability and type
+  effectiveness now use real follower data instead of the forced
+  `EventScript_FollowerLovesYou` fallback.
+- `ScrCmd_bufferleadmonspeciesname()` and `ScrCmd_bufferpartymonnick()` fall
+  back to the saved follower species name when the party is empty. This also
+  protects field-move and sibling scripts that buffer a party nickname.
+- `TryStartFollowerTransformEffect()` now checks `GetFirstLiveMon()` for
+  `NULL` before calling `MonKnowsMove()` or `GetMonAbility()`.
+- `ObjectEventSetPokeballGfx()` uses a regular Poké Ball for the TCG follower
+  instead of the Strange Ball fallback.
+
+### 36.3 Follower audit
+
+The remaining `GetFirstLiveMon()` consumers were reviewed:
+
+| Caller | TCG behavior |
+|:--|:--|
+| `GetFollowerInfo()` | Uses the saved species (H3.27). |
+| `GetFollowerAction()` | Uses the temporary follower monster (H3.28). |
+| `TryStartFollowerTransformEffect()` | `NULL` guard; no transform effect without a live party. |
+| `IsFollowerFieldMoveUser()` | `NULL` guard; returns `FALSE` when there is no party monster. |
+| `ObjectEventSetPokeballGfx()` | Regular Poké Ball for the TCG follower. |
+| Fishing follower bonus | `NULL` guard; no friendship bonus without a live party. |
+| Battle and storage code | Runs only with a populated party or compares pointers. |
+
+No remaining follower path calls `GetMonData()` on a `NULL` monster, and no
+follower dialogue buffers the `"Bad Egg"` nickname.
+
+### 36.4 H3.28 build (2026-12-05)
+
+- `py -3 tools/audit_tcg_data.py`: **PASS**.
+- `py -3 tools/validate_all_decks.py`: **PASS** (871 decks).
+- `git diff --check`: **PASS**.
+- Full `make firered -j12` build: **EXIT 0**.
+- `pokefirered.gba` timestamp: **2026-12-05 02:26:20**.
+- EWRAM 93.91% (246,192 B / 256 KiB), IWRAM 87.23% (28,584 B / 32 KiB),
+  ROM 46.20% (15,502,040 B / 32 MiB). Only the standard linker RWX-segment
+  warning remains.
+- ROM SHA-256: `43F8F1E84D015E3319040E143DBB9BA44CC09A0BAA808B66DCA997E98768181D`.

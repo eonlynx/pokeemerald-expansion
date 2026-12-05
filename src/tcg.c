@@ -437,6 +437,25 @@ void SetTcgFollowerSpecies(u16 species)
     gSaveBlock1Ptr->tcgFollowerSpecies = species;
 }
 
+// Build a valid temporary party mon for the persistent TCG follower. TCG mode
+// keeps gPlayerParty empty, but follower interaction code still needs mon data
+// (friendship, HP, status, Ability and types) to pick messages and effects.
+bool8 GetTcgFollowerMon(struct Pokemon *mon)
+{
+    u16 species = GetTcgFollowerSpecies();
+    u16 hp;
+
+    if (species == SPECIES_NONE)
+        return FALSE;
+
+    CreateMonWithIVs(mon, species, 1, 0, (struct OriginalTrainerId){0}, 15);
+    hp = mon->maxHP;
+    SetMonData(mon, MON_DATA_HP, &hp);
+    mon->box.isBadEgg = FALSE;
+    mon->box.isEgg = FALSE;
+    return TRUE;
+}
+
 void GiveStarterDeck(u8 starterNum)
 {
     u8 deckIndex;

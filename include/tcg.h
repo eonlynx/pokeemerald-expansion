@@ -292,6 +292,7 @@ bool8 ValidateDeck(const struct TcgDeck *deck);
 void InitTcgSaveData(void);
 u16 GetTcgFollowerSpecies(void);
 void SetTcgFollowerSpecies(u16 species);
+bool8 GetTcgFollowerMon(struct Pokemon *mon);
 void TcgBattle_NormalizeFormat(void);
 void InitTcgBattleState(void);
 void BeginTcgTurn(u8 side);

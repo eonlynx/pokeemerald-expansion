@@ -2115,35 +2115,72 @@ bool8 ScrCmd_bufferspeciesname(struct ScriptContext *ctx)
 bool8 ScrCmd_bufferleadmonspeciesname(struct ScriptContext *ctx)
 {
     u8 stringVarIndex = ScriptReadByte(ctx);
+    enum Species species;
 
     Script_RequestEffects(SCREFF_V1);
 
     u8 *dest = GetStringVar(stringVarIndex);
-    u8 partyIndex = GetLeadMonIndex();
-    enum Species species = GetMonData(&gParties[B_TRAINER_PLAYER][partyIndex], MON_DATA_SPECIES);
-    StringCopy(dest, GetSpeciesName(species));
+    if (CalculatePlayerPartyCount() == 0)
+    {
+        species = GetTcgFollowerSpecies();
+    }
+    else
+    {
+        u8 partyIndex = GetLeadMonIndex();
+        species = GetMonData(&gParties[B_TRAINER_PLAYER][partyIndex], MON_DATA_SPECIES);
+    }
+    if (species != SPECIES_NONE)
+        StringCopy(dest, GetSpeciesName(species));
+    else
+        dest[0] = EOS;
     return FALSE;
 }
 
 void BufferFirstLiveMonNickname(struct ScriptContext *ctx)
 {
     u8 stringVarIndex = ScriptReadByte(ctx);
+    u8 *dest = GetStringVar(stringVarIndex);
+    struct Pokemon *mon;
 
     Script_RequestEffects(SCREFF_V1);
 
-    GetMonData(GetFirstLiveMon(), MON_DATA_NICKNAME, GetStringVar(stringVarIndex));
-    StringGet_Nickname(GetStringVar(stringVarIndex));
+    mon = GetFirstLiveMon();
+    if (mon != NULL)
+    {
+        GetMonData(mon, MON_DATA_NICKNAME, dest);
+        StringGet_Nickname(dest);
+    }
+    else
+    {
+        enum Species species = GetTcgFollowerSpecies();
+        if (species != SPECIES_NONE)
+            StringCopy(dest, GetSpeciesName(species));
+        else
+            dest[0] = EOS;
+    }
 }
 
 bool8 ScrCmd_bufferpartymonnick(struct ScriptContext *ctx)
 {
     u8 stringVarIndex = ScriptReadByte(ctx);
     u16 partyIndex = VarGet(ScriptReadHalfword(ctx));
+    u8 *dest = GetStringVar(stringVarIndex);
 
     Script_RequestEffects(SCREFF_V1);
 
-    GetMonData(&gParties[B_TRAINER_PLAYER][partyIndex], MON_DATA_NICKNAME, GetStringVar(stringVarIndex));
-    StringGet_Nickname(GetStringVar(stringVarIndex));
+    if (CalculatePlayerPartyCount() == 0)
+    {
+        enum Species species = GetTcgFollowerSpecies();
+        if (species != SPECIES_NONE)
+            StringCopy(dest, GetSpeciesName(species));
+        else
+            dest[0] = EOS;
+    }
+    else
+    {
+        GetMonData(&gParties[B_TRAINER_PLAYER][partyIndex], MON_DATA_NICKNAME, dest);
+        StringGet_Nickname(dest);
+    }
     return FALSE;
 }
 
@@ -2726,9 +2763,19 @@ bool8 ScrCmd_playmoncry(struct ScriptContext *ctx)
 
 void PlayFirstMonCry(struct ScriptContext *ctx)
 {
+    struct Pokemon *mon;
+    enum Species species;
+
     Script_RequestEffects(SCREFF_V1 | SCREFF_HARDWARE);
 
-    PlayCry_Script(GetMonData(GetFirstLiveMon(), MON_DATA_SPECIES), CRY_MODE_NORMAL);
+    mon = GetFirstLiveMon();
+    if (mon != NULL)
+        species = GetMonData(mon, MON_DATA_SPECIES);
+    else
+        species = GetTcgFollowerSpecies();
+
+    if (species != SPECIES_NONE)
+        PlayCry_Script(species, CRY_MODE_NORMAL);
 }
 
 bool8 ScrCmd_waitmoncry(struct ScriptContext *ctx)

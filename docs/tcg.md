@@ -610,6 +610,13 @@ documented in `docs/tcg_overhaul.md` section 15.11 (G2.7).
   species in `SaveBlock1` (`tcgFollowerSpecies`) and uses it for the overworld
   follower when the TCG party is empty, surviving save/load, map changes,
   buildings, warps and TCG battles. See `docs/tcg_overhaul.md` section 35.
+- H3.28 fixes follower interaction with an empty TCG party.
+  `bufferlivemonnickname` and `playfirstmoncry` now fall back to
+  `GetTcgFollowerSpecies()` (species name and real cry), and
+  `GetFollowerAction()` uses a temporary follower monster instead of the forced
+  adoration script. `bufferpartymonnick`, `bufferleadmonspeciesname`, the
+  follower transform effect and the Pok? Ball graphic were audited too. See
+  `docs/tcg_overhaul.md` section 36.
 - The final ROM contains **no** `MGBA_LOG_ERROR` instrumentation and no
   `TCGINTRO`/`TCGBG`/`TCGCTRL`/`TCGMSG`/`TCGOPP`/`TCGVIS` strings. The H3.15-
   H3.17 logs, counters and helpers were removed in H3.18/H3.18b.
@@ -976,3 +983,16 @@ documented in `docs/tcg_overhaul.md` section 15.11 (G2.7).
     `audit_tcg_data.py` PASS (463 cards, 394 moves, 624 trainers/decks) and
     `validate_all_decks.py` PASS (871 decks, 0 errors). ROM SHA-256
     `4FB517872F815F7A675B9471C29995438EC8D06FCCBD73C2285D53DC4205D5E9`.
+43. **H3.28 follower-interaction acceptance:** talk to the TCG follower with
+    Bulbasaur, Charmander and Squirtle. The message must use the species name
+    (never `Bad Egg`), play the matching cry, and show normal ambient/emotion
+    text instead of always `is regarding you with adoration!`. Repeat in
+    different maps and weather, after save/load, and with each starter. Trigger
+    a field move and confirm its nickname message also uses the follower
+    species.
+44. **H3.28 final build (2026-12-05):** `make firered -j12` **EXIT 0**, ROM
+    timestamp **2026-12-05 02:26:20**, EWRAM 93.91% (246,192 B / 256 KiB),
+    IWRAM 87.23% (28,584 B / 32 KiB), used ROM 46.20% (15,502,040 B / 32 MiB).
+    `audit_tcg_data.py` PASS (463 cards, 394 moves, 624 trainers/decks) and
+    `validate_all_decks.py` PASS (871 decks, 0 errors). ROM SHA-256
+    `43F8F1E84D015E3319040E143DBB9BA44CC09A0BAA808B66DCA997E98768181D`.
