@@ -5930,3 +5930,47 @@ old 6x5 span: the grid is 116 pixels wide and 90 pixels tall versus the old
   ROM 46.20% (15,503,352 B / 32 MiB). Only the standard linker RWX-segment
   warning remains.
 - ROM SHA-256: `ACEB049887EBF94E9A0D5DB395A168125709F6372808A2A36AAB722F1BA8B34E`.
+
+## 41. H3.33: card icon alignment
+
+Trainer item art is 24x24 and `CopyItemIconPicTo4x4Buffer()` places it in the
+top-left of its 32x32 sprite. Pokémon icons fill the full 32x32 sprite. Each UI
+expects a different anchor, so H3.33 offsets the icon sprite per context
+instead of changing the shared tile copy:
+
+- **Bag Pokémon:** the preview cell is sized for the 24x24 item art. Pokémon
+  icons now use `x2 = 20` / `y2 = 82` instead of `24` / `88`, moving them 4
+  pixels left and 6 pixels up. Bag item icons are unchanged.
+- **Deck (PC Storage):** item icons are shifted `+4` pixels right and down so
+  they center inside the same 32x32 slot as Pokémon icons. This applies to the
+  initial box fill, single-slot refreshes and the incoming scroll column.
+- **Hand (party menu):** item icons use the 4-pixel base offset plus a 2-pixel
+  extra downward nudge (`TCG_HAND_ITEM_ICON_EXTRA_Y`), for 6 pixels down total;
+  their horizontal position was already correct.
+- **PC Storage preview:** the item is drawn at a 16-pixel tile offset inside
+  the 64x64 portrait; the portrait sprite gets `x2 = 4` / `y2 = 4` for items so
+  the art is centered at 20 pixels. Pokémon previews reset both offsets to 0.
+- **Summary screen:** the item icon sprite moves from `(40, 64)` to
+  `(44, 68)`, centering the 24x24 art in the 64x64 Pokémon portrait.
+- **Bench:** item icons also shift `+4` right and down to match the full-size
+  Pokémon icons.
+- The deck cursor position is intentionally unchanged.
+
+`TCG_ITEM_ICON_OFFSET_X` and `TCG_ITEM_ICON_OFFSET_Y` in
+`include/tcg_card_icons.h` hold the 4-pixel item offset. The incoming box-scroll
+column now starts at `BOX_MON_ICON_BASE_Y` instead of the old `44`, and its item
+icons keep the destination x offset so they do not snap back after scrolling.
+`InitBoxMonSprites()` now uses the `count` sprite index consistently when it
+writes item tiles, matching the sprite it actually created.
+
+### 41.1 H3.33 build (2026-12-05)
+
+- `py -3 tools/audit_tcg_data.py`: **PASS**.
+- `py -3 tools/validate_all_decks.py`: **PASS** (871 decks, 0 name errors).
+- `git diff --check`: **PASS**.
+- Full `make firered -j12` build: **EXIT 0**.
+- `pokefirered.gba` timestamp: **2026-12-05 04:45:58**.
+- EWRAM 93.91% (246,192 B / 256 KiB), IWRAM 87.23% (28,584 B / 32 KiB),
+  ROM 46.20% (15,503,480 B / 32 MiB). Only the standard linker RWX-segment
+  warning remains.
+- ROM SHA-256: `7EDBFAA7B3EF0F6ED851B7E1C27A3261C3E9A7FD4564B7E7D4D956C368575F1F`.

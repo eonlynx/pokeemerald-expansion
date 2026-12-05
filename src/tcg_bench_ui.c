@@ -563,6 +563,19 @@ static void TcgBenchUi_UpdateSide(u8 side, bool32 visible)
                                               TcgBenchUi_SlotX(side, slot) + 20,
                                               TcgBenchUi_SlotY(side) + 16,
                                               0);
+            if (iconId < MAX_SPRITES)
+            {
+                const struct TcgCardInfo *info = GetTcgCardInfo(cardId);
+
+                // Item art is 24x24 in a 32x32 slot; align it with the
+                // full-size Pokémon icons in the bench panels.
+                if (info != NULL
+                 && (info->cardType == CARD_TYPE_TRAINER_ITEM || info->cardType == CARD_TYPE_TRAINER_SUPPORTER))
+                {
+                    gSprites[iconId].x += TCG_ITEM_ICON_OFFSET_X;
+                    gSprites[iconId].y += TCG_ITEM_ICON_OFFSET_Y;
+                }
+            }
             sTcgBenchIconSpriteIds[side][slot - 1] = iconId;
             sTcgBenchIconCardIds[side][slot - 1] = cardId;
             sTcgBenchIconHp[side][slot - 1] = 0;

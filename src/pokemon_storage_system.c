@@ -3770,6 +3770,10 @@ static void LoadDisplayMonGfx(enum Species species, u32 pid, bool32 isEgg)
             }
             CpuCopy32(sStorage->tileBuffer, sStorage->displayMonTilePtr, MON_PIC_SIZE);
             LoadPalette(GetItemIconPalette(itemId), sStorage->displayMonPalOffset, PLTT_SIZE_4BPP);
+            // The 24x24 item art is copied at a 16-pixel tile offset inside the
+            // 64x64 portrait. Nudge it to 20 pixels so it is centered.
+            sStorage->displayMonSprite->x2 = TCG_ITEM_ICON_OFFSET_X;
+            sStorage->displayMonSprite->y2 = TCG_ITEM_ICON_OFFSET_Y;
             sStorage->displayMonSprite->invisible = FALSE;
         }
         else
@@ -3777,6 +3781,8 @@ static void LoadDisplayMonGfx(enum Species species, u32 pid, bool32 isEgg)
             LoadSpecialPokePicIsEgg(sStorage->tileBuffer, species, pid, TRUE, isEgg);
             CpuCopy32(sStorage->tileBuffer, sStorage->displayMonTilePtr, MON_PIC_SIZE);
             LoadPalette(sStorage->displayMonPalette, sStorage->displayMonPalOffset, PLTT_SIZE_4BPP);
+            sStorage->displayMonSprite->x2 = 0;
+            sStorage->displayMonSprite->y2 = 0;
             sStorage->displayMonSprite->invisible = FALSE;
         }
     }
@@ -4275,10 +4281,10 @@ static void InitBoxMonSprites(u8 boxId)
                 personality = GetBoxMonDataAt(boxId, boxPosition, MON_DATA_PERSONALITY);
                 sStorage->boxMonsSprites[count] = CreateMonIconSprite(species, personality, BOX_MON_ICON_SPACING_X * j + BOX_MON_ICON_BASE_X, BOX_MON_ICON_SPACING_Y * i + BOX_MON_ICON_BASE_Y, 2, 19 - j, isEgg);
 
-                if (sStorage->boxMonsSprites[boxPosition] != NULL)
+                if (sStorage->boxMonsSprites[count] != NULL)
                 {
                     if (ShouldBoxmonSpriteBeTransparent(boxId, boxPosition))
-                        sStorage->boxMonsSprites[boxPosition]->oam.objMode = ST_OAM_OBJ_BLEND;
+                        sStorage->boxMonsSprites[count]->oam.objMode = ST_OAM_OBJ_BLEND;
 
                     u32 cardId = GetBoxMonDataAt(boxId, boxPosition, MON_DATA_EXP);
                     const struct TcgCardInfo *info = GetTcgCardInfo(cardId);
@@ -4290,9 +4296,11 @@ static void InitBoxMonSprites(u8 boxId)
                         DecompressDataWithHeaderWram(GetItemIconPic(itemId), decompBuffer);
                         CopyItemIconPicTo4x4Buffer(decompBuffer, buffer4x4);
                         TcgCardIcon_RemapItemIconToSharedPalette(itemId, buffer4x4);
-                        u16 tileNum = sStorage->boxMonsSprites[boxPosition]->oam.tileNum;
+                        u16 tileNum = sStorage->boxMonsSprites[count]->oam.tileNum;
                         CpuCopy32(buffer4x4, (void *)(OBJ_VRAM0) + tileNum * TILE_SIZE_4BPP, 0x200);
-                        sStorage->boxMonsSprites[boxPosition]->oam.paletteNum = GetOrCreateItemSpritePalette(itemId);
+                        sStorage->boxMonsSprites[count]->oam.paletteNum = GetOrCreateItemSpritePalette(itemId);
+                        sStorage->boxMonsSprites[count]->x += TCG_ITEM_ICON_OFFSET_X;
+                        sStorage->boxMonsSprites[count]->y += TCG_ITEM_ICON_OFFSET_Y;
                     }
                 }
             }
@@ -4336,6 +4344,8 @@ static void CreateBoxMonIconAtPos(u8 boxPosition)
                 u16 tileNum = sStorage->boxMonsSprites[boxPosition]->oam.tileNum;
                 CpuCopy32(buffer4x4, (void *)(OBJ_VRAM0) + tileNum * TILE_SIZE_4BPP, 0x200);
                 sStorage->boxMonsSprites[boxPosition]->oam.paletteNum = GetOrCreateItemSpritePalette(itemId);
+                sStorage->boxMonsSprites[boxPosition]->x += TCG_ITEM_ICON_OFFSET_X;
+                sStorage->boxMonsSprites[boxPosition]->y += TCG_ITEM_ICON_OFFSET_Y;
             }
         }
     }
@@ -4419,7 +4429,7 @@ static void DestroyBoxMonIconsInColumn(u8 column)
 static u8 CreateBoxMonIconsInColumn(u8 column, u16 distance, s16 speed)
 {
     s32 i;
-    u16 y = 44;
+    u16 y = BOX_MON_ICON_BASE_Y;
     s16 xDest = BOX_MON_ICON_SPACING_X * column + BOX_MON_ICON_BASE_X;
     u16 x = xDest - ((distance + 1) * speed);
     u8 subpriority = 19 - column;
@@ -4456,6 +4466,9 @@ static u8 CreateBoxMonIconsInColumn(u8 column, u16 distance, s16 speed)
                     u16 tileNum = sStorage->boxMonsSprites[boxPosition]->oam.tileNum;
                     CpuCopy32(buffer4x4, (void *)(OBJ_VRAM0) + tileNum * TILE_SIZE_4BPP, 0x200);
                     sStorage->boxMonsSprites[boxPosition]->oam.paletteNum = GetOrCreateItemSpritePalette(itemId);
+                    sStorage->boxMonsSprites[boxPosition]->x += TCG_ITEM_ICON_OFFSET_X;
+                    sStorage->boxMonsSprites[boxPosition]->y += TCG_ITEM_ICON_OFFSET_Y;
+                    sStorage->boxMonsSprites[boxPosition]->sScrollInDestX = xDest + TCG_ITEM_ICON_OFFSET_X;
                 }
                 iconsCreated++;
             }

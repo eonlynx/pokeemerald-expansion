@@ -4828,7 +4828,10 @@ static void CreatePartyMonIconSprite(struct Pokemon *mon, struct PartyMenuBox *m
     if (info != NULL
      && (info->cardType == CARD_TYPE_TRAINER_ITEM || info->cardType == CARD_TYPE_TRAINER_SUPPORTER))
     {
-        u8 spriteId = TcgCardIcon_CreateSprite(cardId, menuBox->spriteCoords[0], menuBox->spriteCoords[1], 1);
+        u8 spriteId = TcgCardIcon_CreateSprite(cardId,
+                                               menuBox->spriteCoords[0],
+                                               menuBox->spriteCoords[1] + TCG_ITEM_ICON_OFFSET_Y + TCG_HAND_ITEM_ICON_EXTRA_Y,
+                                               1);
         menuBox->monSpriteId = spriteId;
         if (spriteId < MAX_SPRITES)
             sTcgTrainerIconSpriteIds[menuBox->windowId] = spriteId;

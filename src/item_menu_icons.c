@@ -481,6 +481,7 @@ void AddBagItemIconSprite(enum Item itemId, u8 id)
     {
         u8 iconSpriteId = MAX_SPRITES;
         enum Item iconItem = itemId;
+        bool32 isMonIcon = FALSE;
 
         // Either TAG_ITEM_ICON or TAG_ITEM_ICON_ALT
         FreeSpriteTilesByTag(id + TAG_ITEM_ICON);
@@ -491,6 +492,7 @@ void AddBagItemIconSprite(enum Item itemId, u8 id)
             const struct TcgCardInfo *cardInfo = GetTcgCardInfo(itemId);
             if (cardInfo != NULL && cardInfo->species != SPECIES_NONE)
             {
+                isMonIcon = TRUE;
                 struct SpriteSheet spriteSheet = {
                     .data = GetMonIconTiles(cardInfo->species, FALSE),
                     .size = 0x200,
@@ -555,8 +557,11 @@ void AddBagItemIconSprite(enum Item itemId, u8 id)
         if (iconSpriteId != MAX_SPRITES)
         {
             *spriteId = iconSpriteId;
-            gSprites[iconSpriteId].x2 = 24;
-            gSprites[iconSpriteId].y2 = 88;
+            // The bag preview cell is sized for the 24x24 item art, which sits
+            // at the top-left of the 32x32 sprite. Center the full 32x32
+            // Pokémon icon on that same 24x24 area.
+            gSprites[iconSpriteId].x2 = isMonIcon ? 20 : 24;
+            gSprites[iconSpriteId].y2 = isMonIcon ? 82 : 88;
         }
     }
 }

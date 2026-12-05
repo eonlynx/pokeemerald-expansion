@@ -36,6 +36,7 @@
 #include "pokemon_storage_system.h"
 #include "pokemon_summary_screen.h"
 #include "tcg.h"
+#include "tcg_card_icons.h"
 #include "pokerus.h"
 #include "region_map.h"
 #include "scanline_effect.h"
@@ -5034,8 +5035,10 @@ static u8 CreateMonSprite(struct Pokemon *unused)
         u8 iconSpriteId = AddItemIconSprite(TAG_SUMMARY_TRAINER_ICON, TAG_SUMMARY_TRAINER_ICON, itemId);
         if (iconSpriteId != MAX_SPRITES)
         {
-            gSprites[iconSpriteId].x = 40;
-            gSprites[iconSpriteId].y = 64;
+            // Item art is 24x24 in the top-left of a 32x32 sprite; nudge it
+            // right/down so it is centered like the 64x64 Pokémon portrait.
+            gSprites[iconSpriteId].x = 40 + TCG_ITEM_ICON_OFFSET_X;
+            gSprites[iconSpriteId].y = 64 + TCG_ITEM_ICON_OFFSET_Y;
             gSprites[iconSpriteId].oam.priority = 0;
             return iconSpriteId;
         }

@@ -1084,3 +1084,18 @@ documented in `docs/tcg_overhaul.md` section 15.11 (G2.7).
     `validate_all_decks.py` PASS (871 decks, 0 errors, 0 name errors). ROM
     SHA-256
     `ACEB049887EBF94E9A0D5DB395A168125709F6372808A2A36AAB722F1BA8B34E`.
+53. **H3.33 icon-alignment acceptance:** in the bag, verify Pokémon icons sit
+    centered in the preview cell relative to item icons. In PC Storage decks,
+    verify item icons are centered in their 32x32 slots and stay aligned while
+    scrolling; do not change the deck cursor. In the party hand, verify item
+    icons moved down only (4-pixel base plus a 2-pixel extra nudge), with no
+    horizontal change. Check the PC Storage preview and the summary portrait:
+    item icons must be centered like the Pokémon portrait. Check the battle
+    bench item icons as well. Confirm bag item icons themselves did not move.
+54. **H3.33 final build (2026-12-05):** `make firered -j12` **EXIT 0**, ROM
+    timestamp **2026-12-05 04:45:58**, EWRAM 93.91% (246,192 B / 256 KiB),
+    IWRAM 87.23% (28,584 B / 32 KiB), used ROM 46.20% (15,503,480 B / 32 MiB).
+    `audit_tcg_data.py` PASS (463 cards, 394 moves, 624 trainers/decks) and
+    `validate_all_decks.py` PASS (871 decks, 0 errors, 0 name errors). ROM
+    SHA-256
+    `7EDBFAA7B3EF0F6ED851B7E1C27A3261C3E9A7FD4564B7E7D4D956C368575F1F`.
