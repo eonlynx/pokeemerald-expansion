@@ -8176,3 +8176,113 @@ and any card slot using them is covered by the sweep above.
   `5FD5D9FB7DDE908AC0D043CBD27978A3C83D430C2C2467DC7CCC0F39295A1F0F`.
 - EWRAM 94.30% (247,204 B / 256 KiB), IWRAM 87.83% (28,780 B / 32 KiB),
   ROM 46.46%.
+
+## 64. H3.59: Recover, card-slot effects, PlusPower and the opening draw
+
+### 64.1 Recover froze before its animation because the discard ran too early
+
+`MOVE_RECOVER` is a shared `DAMAGE_CATEGORY_STATUS` row with 0 power. The
+Starmie card (set B, number 25) prints 0 damage and owns
+`EFFECT_TCG_DISCARD_USER_ENERGY`, so the card - not the shared row - is the
+authority for what Recover does.
+
+The discard itself was implemented inside `ApplyModifiersAfterDmgRoll()`, the
+damage-roll helper. That runs before `CANCELER_MOVE_ANIMATION`: the game
+discarded the Energy and queued the feedback while the move was still in the
+pre-animation phase. For a 0-damage status move the same phase also emitted a
+health-bar update for 0 damage, and the deferred message queue outlived the
+point where the move had a clean animation handshake. The battle stopped after
+`"Starmie used Recover!"` without starting the animation.
+
+H3.59 moves `EFFECT_TCG_DISCARD_USER_ENERGY` out of the damage roll and into
+`TcgMove_ApplyPostAnimationEffect()`. `CancelerHealthBarUpdate()` now skips
+0-damage updates, so a utility move cannot wait on an empty HP-bar transition.
+Recover then:
+
+- checks that the Active has the card's printed Energy type (Water for Starmie)
+  in `TcgMove_CanUse()`; without it the move is blocked in the selector with
+  the normal "not enough Energy" message;
+- discards exactly one Energy of that type with
+  `DiscardEnergyTypeFromSlot()`;
+- heals every damage counter (`hp = maxHP`) and emits the matching negative
+  health-bar update;
+- shows `"no effect"` and changes nothing if a forced/AI use has no typed
+  Energy.
+
+The same zero-damage discard pattern covered the other Recover cards
+(`MOVE_RECOVER`, cards 269 and 462) and the utility cards Scavenge
+(`MOVE_COSMIC_POWER`, card 277) and Barrier (`MOVE_BARRIER`, card 303). The 17
+damaging cards that use the same effect (Ember, Flamethrower, Sacred Fire,
+Fire Spin, Fire Blast, Fireworks and Thunderbolt variants) now discard the
+card's own printed Energy type after their animation instead of an arbitrary
+Energy before it.
+
+### 64.2 Star Freeze and slot 0 / slot 1
+
+The Energy that disappeared when Star Freeze was used came from Recover's
+pre-animation discard: the previous move had already mutated the Energy count
+before freezing. With the discard moved after the animation and restricted to
+the card's typed Energy, Star Freeze cannot execute Recover's effect.
+
+H3.59 also removes every ad-hoc `move == info->move1` effect lookup from the
+attack pipeline. `TcgMove_GetCardMoveSlot()` and `TcgMove_GetCardEffect()` are
+now the single authority for the card slot, and they are used by:
+
+- the deterministic card damage in `DoMoveDamageCalcVars()`;
+- the effect switch in `ApplyModifiersAfterDmgRoll()`;
+- the post-animation switch in `TcgMove_ApplyPostAnimationEffect()`;
+- self-damage and Bench-damage amount lookups.
+
+If a card stores the same `MOVE_*` id in both attack slots, the helper falls
+back to `gBattleStruct->chosenMovePositions`, removing the Pokemon Power
+offset used by the four-slot menu (Power, move 1, move 2, Retreat). The 697
+card attack slots were audited for `move1 == move2` ambiguity and for correct
+menu-index propagation through `PlayerHandleChooseMove()` -> `bufferB[2]` ->
+`chosenMovePositions` -> `gBattleMons.moves[]`.
+
+### 64.3 PlusPower and the 48 Trainer cards
+
+PlusPower requested `B_ANIM_STRONG_WINDS`, whose script loads the windstorm
+background. `TcgAnim_ChangesBackground()` did not list that animation, so the
+post-animation visual restore removed the background before the player could
+see it. PlusPower now uses `B_ANIM_STATS_CHANGE`, which the Trainer animation
+launcher already expands to the visible attack-up sparkle. `B_ANIM_STRONG_WINDS`,
+`B_ANIM_TAILWIND` and `B_ANIM_ZMOVE_ACTIVATE` were added to the
+background-changing list as well.
+
+`LaunchBattleAnimation()` also falls back to `B_ANIM_STATS_CHANGE` when a
+general animation id is out of range or has no script, so a bad card animation
+can no longer leave an empty animation task alive forever.
+
+`tools/audit_tcg_trainer_animations.py` now checks all 48 Trainer cards. Every
+rule points at a defined, non-null `sBattleAnims_General` script, and every
+script that loads a background appears in `TcgAnim_ChangesBackground()`.
+Besides PlusPower, the audit fixed/verified Gust of Wind (Tailwind), Computer
+Error (Z-Move activation) and Rocket's Sneak Attack (Gulp Missile placeholder).
+
+### 64.4 Opening hand order
+
+The duel now follows the requested order:
+
+1. draw the five-card opening hand;
+2. draw the Turn 1 card, leaving six cards;
+3. choose the Active, leaving five cards in hand plus the Active.
+
+The draw happens in `PlayerOpenInitialActiveHand()` before the hand menu opens,
+and the opponent mirrors it while its opening hand is built. `BeginTcgTurn()`
+still skips its draw on the first turn because that card was already drawn, so
+the hand cannot jump to seven cards. The remaining deck is 14 cards and the
+five-card hand invariant used by the opening repair is preserved.
+
+### 64.5 H3.59 validation
+
+- `py -3 tools/audit_tcg_data.py`: **PASS**.
+- `py -3 tools/audit_tcg_move_flow.py`: **PASS**.
+- `py -3 tools/audit_tcg_trainer_animations.py`: **PASS**.
+- `py -3 tools/validate_all_decks.py`: **PASS** (871 decks, 0 errors).
+- `git diff --check`: **PASS**.
+- Clean `make firered -j12` with `TCG_DEBUG_LOGS=0`: **EXIT 0**, ROM
+  15,590,200 B, SHA-256
+  `E94C773BD0FFE17483D851B7F1A8718CD01C2A4D5763867CA68BE0AC29CE3DDB`.
+- EWRAM 94.30% (247,204 B / 256 KiB), IWRAM 87.83% (28,780 B / 32 KiB),
+  ROM 46.46%.

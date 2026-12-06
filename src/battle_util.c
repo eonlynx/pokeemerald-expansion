@@ -7726,13 +7726,11 @@ static inline s32 DoMoveDamageCalcVars(struct DamageContext *ctx)
     // TCG Pocket: deterministic card damage
     if (infoAtk != NULL)
     {
-        if (ctx->move == infoAtk->move1)
-            dmg = infoAtk->move1Damage;
-        else if (ctx->move == infoAtk->move2)
-            dmg = infoAtk->move2Damage;
-        else
-            dmg = 0;
+        u16 cardDamage = 0;
 
+        if (!TcgMove_GetCardEffect(ctx->battlerAtk, ctx->move, NULL, &cardDamage))
+            cardDamage = 0;
+        dmg = cardDamage;
         dmg = ApplyModifiersAfterDmgRoll(ctx, dmg);
         return dmg;
     }
@@ -7841,10 +7839,8 @@ void TcgMove_ApplyPostAnimationEffect(enum BattlerId battlerAtk, enum BattlerId 
      & (MOVE_RESULT_MISSED | MOVE_RESULT_FAILED | MOVE_RESULT_DOESNT_AFFECT_FOE | MOVE_RESULT_PROTECTED))
         return;
 
-    if (move == infoAtk->move1)
-        tcgEffect = infoAtk->move1Effect;
-    else
-        tcgEffect = infoAtk->move2Effect;
+    if (!TcgMove_GetCardEffect(battlerAtk, move, &tcgEffect, NULL))
+        return;
 
     // All five TCG condition riders target the Defending Pokémon. If a shared
     // vanilla target table resolved the move to the user, retarget the opposing
@@ -7955,6 +7951,43 @@ void TcgMove_ApplyPostAnimationEffect(enum BattlerId battlerAtk, enum BattlerId 
         else
         {
             TcgEffect_ShowNoEffect(GetBattlerSide(battlerDef), 0, TRUE);
+        }
+        break;
+    case EFFECT_TCG_DISCARD_USER_ENERGY:
+        {
+            u8 atkSide = GetBattlerSide(battlerAtk);
+            u8 energyType = (infoAtk != NULL) ? infoAtk->energyType : NUM_ENERGY_TYPES;
+            bool8 discarded;
+
+            if (energyType < NUM_ENERGY_TYPES)
+                discarded = DiscardEnergyTypeFromSlot(atkSide, 0, energyType, 1);
+            else
+                discarded = (gTcgBattleState.slotEnergyCount[atkSide][0] > 0);
+
+            if (discarded)
+                TcgEffect_ShowEnergyDiscard(atkSide, 0, 1, TRUE);
+            else
+                TcgEffect_ShowNoEffect(atkSide, 0, TRUE);
+
+            // Recover-style cards discard the typed Energy and then remove
+            // every damage counter from the user. The heal lives in the
+            // post-animation phase so no HP/energy mutation can happen before
+            // the attack animation starts.
+            if (discarded && IsHealingMove(move))
+            {
+                u16 maxHp = gBattleMons[battlerAtk].maxHP;
+                u16 oldHp = gBattleMons[battlerAtk].hp;
+
+                gBattleMons[battlerAtk].hp = maxHp;
+                SetMonData(GetBattlerMon(battlerAtk), MON_DATA_HP, &gBattleMons[battlerAtk].hp);
+                if (maxHp > oldHp)
+                {
+                    BtlController_EmitHealthBarUpdate(battlerAtk, B_COMM_TO_CONTROLLER,
+                        (u16)(0 - (maxHp - oldHp)));
+                    MarkBattlerForControllerExec(battlerAtk);
+                    TcgEffect_ShowHeal(atkSide, 0, maxHp - oldHp, TRUE);
+                }
+            }
         }
         break;
     default:
@@ -8140,14 +8173,7 @@ s32 ApplyModifiersAfterDmgRoll(struct DamageContext *ctx, s32 dmg)
     // Card data is authoritative: several cards can share one vanilla move for
     // animation purposes, so the move's own effect is only a fallback.
     u16 tcgEffect = 0;
-    if (infoAtk != NULL)
-    {
-        if (ctx->move == infoAtk->move1)
-            tcgEffect = infoAtk->move1Effect;
-        else if (ctx->move == infoAtk->move2)
-            tcgEffect = infoAtk->move2Effect;
-    }
-    if (tcgEffect == 0)
+    if (!TcgMove_GetCardEffect(ctx->battlerAtk, ctx->move, &tcgEffect, NULL))
         tcgEffect = GetMoveEffect(ctx->move);
 
     switch (tcgEffect)
@@ -8191,17 +8217,6 @@ s32 ApplyModifiersAfterDmgRoll(struct DamageContext *ctx, s32 dmg)
             {
                 TcgEffect_ShowText(COMPOUND_STRING("No recoil damage."), TRUE);
             }
-        }
-        break;
-    case EFFECT_TCG_DISCARD_USER_ENERGY:
-        {
-            u8 atkSide = GetBattlerSide(ctx->battlerAtk);
-            u8 before = gTcgBattleState.slotEnergyCount[atkSide][0];
-            DiscardEnergyFromSlot(atkSide, 0, 1);
-            if (before > gTcgBattleState.slotEnergyCount[atkSide][0])
-                TcgEffect_ShowEnergyDiscard(atkSide, 0, before - gTcgBattleState.slotEnergyCount[atkSide][0], TRUE);
-            else
-                TcgEffect_ShowNoEffect(atkSide, 0, TRUE);
         }
         break;
     case EFFECT_TCG_DISCARD_TARGET_ENERGY:
@@ -8313,12 +8328,7 @@ s32 ApplyModifiersAfterDmgRoll(struct DamageContext *ctx, s32 dmg)
             // Selfdestruct hits each Active Pokémon for the printed damage.
             u16 selfDamage = 20;
             if (infoAtk != NULL)
-            {
-                if (ctx->move == infoAtk->move1)
-                    selfDamage = infoAtk->move1Damage;
-                else if (ctx->move == infoAtk->move2)
-                    selfDamage = infoAtk->move2Damage;
-            }
+                TcgMove_GetCardEffect(ctx->battlerAtk, ctx->move, NULL, &selfDamage);
             if (gBattleMons[ctx->battlerAtk].hp > selfDamage)
                 gBattleMons[ctx->battlerAtk].hp -= selfDamage;
             else

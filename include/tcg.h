@@ -214,6 +214,7 @@ struct TcgBattleState {
     u8 opponentActiveRevealed:1;     // Rival Active sprite/healthbox already sent out
     u8 opponentOpeningTurnActive:1;  // Opponent is running the pre-setup Turn 1
     u8 opponentOpeningTurnDone:1;    // Opponent pre-setup Turn 1 finished
+    u8 openingTurnDrawDone:1;        // Opening Turn 1 draw already taken
     u8 phase;                       // enum TcgBattlePhase
     u8 pendingFaintAnimMask;        // Battlers awaiting the TCG switch-in script
     u8 pendingPromotionSide;        // Player awaiting manual KO promotion, 0xFF if none
@@ -366,6 +367,12 @@ bool8 TcgMove_IsDamaging(enum BattlerId battler, enum Move move);
 bool8 TcgMove_HasTcgEffect(enum BattlerId battler, enum Move move);
 bool8 TcgMove_IsCardMove(enum BattlerId battler, enum Move move);
 bool8 TcgMove_UsesCardEffect(enum BattlerId battler, enum Move move);
+// Authoritative card-slot resolution: card data, not the shared move row,
+// decides which effect/damage belongs to the attack that was selected.
+u8 TcgMove_GetCardMoveSlot(enum BattlerId battler, enum Move move);
+bool8 TcgMove_GetCardEffect(enum BattlerId battler, enum Move move, u16 *effect, u16 *damage);
+u8 TcgSlotEnergyCountOfType(u8 side, u8 slot, u8 energyType);
+bool8 DiscardEnergyTypeFromSlot(u8 side, u8 slot, u8 energyType, u8 count);
 const u8 *TcgMove_GetBattleScript(enum BattlerId battler, enum Move move);
 void TcgStatus_Reset(void);
 void TcgStatus_Set(enum BattlerId battler, u32 status);

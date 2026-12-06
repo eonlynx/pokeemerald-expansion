@@ -551,12 +551,15 @@ bool32 TcgAnim_ChangesBackground(u16 animId)
     case B_ANIM_SWAMP:
     case B_ANIM_SEA_OF_FIRE:
     case B_ANIM_RAINBOW:
+    case B_ANIM_TAILWIND:
+    case B_ANIM_ZMOVE_ACTIVATE:
     case B_ANIM_ULTRA_BURST:
     case B_ANIM_MAX_SET_WEATHER:
     case B_ANIM_TOTEM_FLARE:
     case B_ANIM_BEAK_BLAST_SETUP:
     case B_ANIM_MEGA_EVOLUTION:
     case B_ANIM_PRIMAL_REVERSION:
+    case B_ANIM_STRONG_WINDS:
         return TRUE;
     default:
         return FALSE;

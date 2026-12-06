@@ -61,6 +61,7 @@ for match in move_pattern.finditer(moves_text):
         "strikeCount": number("strikeCount", 1),
         "multiHit": field("multiHit", "FALSE") == "TRUE",
         "twoTurn": field("twoTurnEffect", "FALSE") == "TRUE",
+        "battleAnimScript": field("battleAnimScript"),
     }
 
 # ---------------------------------------------------------------------------
@@ -151,6 +152,33 @@ for slot in slots:
     # enters the TCG effect pipeline; flag it as data to review.
     if slot["damage"] == 0 and slot["effect"] == "EFFECT_HIT":
         warnings.append(f"{slot['card']} move{slot['slot']} {slot['move']}: zero-damage EFFECT_HIT slot")
+    if move.get("battleAnimScript") is None:
+        errors.append(f"{slot['card']} move{slot['slot']} {slot['move']}: no battleAnimScript")
+
+# Every TCG effect used by a card must have a handler in the damage phase or the
+# post-animation phase. An unhandled effect would leave the move without its
+# result and, in the worst case, without the state transition that closes it.
+battle_util = read(ROOT / "src/battle_util.c")
+handled_effects = {resolve_effect(effect) for effect in re.findall(r"case (EFFECT_TCG_[A-Z0-9_]+):", battle_util)}
+for slot in slots:
+    if slot["effect"] != "EFFECT_HIT" and resolve_effect(slot["effect"]) not in handled_effects:
+        errors.append(f"{slot['card']} move{slot['slot']} {slot['move']}: "
+                      f"unhandled effect {slot['effect']}")
+
+# Duplicate move IDs on one card make the shared move row ambiguous. The engine
+# now resolves that with TcgMove_GetCardMoveSlot(), but keep the data visible.
+by_card = {}
+for slot in slots:
+    by_card.setdefault(slot["card"], {})[slot["slot"]] = slot["move"]
+ambiguous = [card for card, pair in by_card.items()
+             if pair.get(1) is not None and pair.get(1) == pair.get(2)]
+if ambiguous:
+    warnings.append(f"Cards with the same move in both slots: {ambiguous}")
+
+discard_slots = [s for s in slots if s["effect"] == "EFFECT_TCG_DISCARD_USER_ENERGY"]
+zero_damage_discard = [s for s in discard_slots if s["damage"] == 0]
+print(f"Discard-user-Energy slots: {len(discard_slots)} "
+      f"(zero damage: {len(zero_damage_discard)})")
 
 # ---------------------------------------------------------------------------
 # 4. Report

@@ -1265,6 +1265,10 @@ void InitTcgBattleState(void)
             gTcgBattleState.opponentDeckRemaining[i] = oppDeck.cards[5 + i];
         gTcgBattleState.opponentDeckRemainingCount = 15;
 
+        // Mirror the player's opening order: five-card hand, then the Turn 1
+        // draw (six), then the Active is removed from hand.
+        DrawCardForOpponent();
+
         for (u32 i = 0; i < PARTY_SIZE; i++)
             ZeroMonData(&gParties[B_TRAINER_OPPONENT_A][i]);
         gPartiesCount[B_TRAINER_OPPONENT_A] = 0;
@@ -1367,10 +1371,9 @@ void BeginTcgTurn(u8 side)
         gTcgBattleState.goopGasActive[B_SIDE_OPPONENT] = FALSE;
     }
 
-    // TCG Pocket: draw one card at the start of every turn except the very
-    // first turn of the duel. The opening five were already drawn before the
-    // Active choice; drawing again here made the hand look like a second,
-    // different opening hand immediately after the Active was placed.
+    // TCG Pocket: the five-card opening hand is drawn before the Active
+    // choice, then the Turn 1 card is drawn just before that choice. The first
+    // BeginTcgTurn must not draw again or the hand would jump to seven.
     if (gBattleTurnCounter != 0)
     {
         if (side == B_SIDE_PLAYER)
@@ -1518,6 +1521,48 @@ void DiscardEnergyFromSlot(u8 side, u8 slot, u8 count)
         if (battler < gBattlersCount)
             gTcgBattleState.activeEnergyCount[battler] = gTcgBattleState.slotEnergyCount[side][0];
     }
+}
+
+u8 TcgSlotEnergyCountOfType(u8 side, u8 slot, u8 energyType)
+{
+    if (side >= NUM_BATTLE_SIDES || slot >= PARTY_SIZE || energyType >= NUM_ENERGY_TYPES)
+        return 0;
+    return gTcgBattleState.slotEnergyByType[side][slot][energyType];
+}
+
+// Discard count units of one specific Energy type. Returns TRUE only when the
+// full amount was present; otherwise nothing is discarded. Cards that require a
+// typed Energy (Recover asks for Water, Ember for Fire, Thunderbolt for
+// Lightning) must never silently consume an unrelated Energy.
+bool8 DiscardEnergyTypeFromSlot(u8 side, u8 slot, u8 energyType, u8 count)
+{
+    u8 discarded = 0;
+
+    if (side >= NUM_BATTLE_SIDES || slot >= PARTY_SIZE || count == 0)
+        return FALSE;
+    if (energyType >= NUM_ENERGY_TYPES)
+    {
+        DiscardEnergyFromSlot(side, slot, count);
+        return TRUE;
+    }
+    if (gTcgBattleState.slotEnergyByType[side][slot][energyType] < count)
+        return FALSE;
+
+    while (discarded < count)
+    {
+        gTcgBattleState.slotEnergyByType[side][slot][energyType]--;
+        gTcgBattleState.slotEnergyCount[side][slot]--;
+        discarded++;
+    }
+
+    if (slot == 0)
+    {
+        u8 battler = GetBattlerAtPosition(side == B_SIDE_PLAYER ? B_POSITION_PLAYER_LEFT : B_POSITION_OPPONENT_LEFT);
+        if (battler < gBattlersCount)
+            gTcgBattleState.activeEnergyCount[battler] = gTcgBattleState.slotEnergyCount[side][0];
+    }
+
+    return TRUE;
 }
 
 void TcgSetFieldCardStack(u8 side, u8 slot, u16 cardId)
@@ -1875,7 +1920,11 @@ bool8 TcgMove_CanUse(u8 side, const struct TcgCardInfo *info, u8 moveSlot)
     case EFFECT_TCG_HEAL_USER:
         return GetMonData(&own[0], MON_DATA_HP) < GetMonData(&own[0], MON_DATA_MAX_HP);
     case EFFECT_TCG_DISCARD_USER_ENERGY:
-        return gTcgBattleState.slotEnergyCount[side][0] > 0;
+        if (gTcgBattleState.slotEnergyCount[side][0] == 0)
+            return FALSE;
+        if (info->energyType < NUM_ENERGY_TYPES)
+            return TcgSlotEnergyCountOfType(side, 0, info->energyType) > 0;
+        return TRUE;
     case EFFECT_TCG_DISCARD_TARGET_ENERGY:
         return gTcgBattleState.slotEnergyCount[side ^ 1][0] > 0;
     case EFFECT_TCG_SWITCH_OPPONENT:
@@ -2899,30 +2948,59 @@ const struct TcgCardInfo *GetTcgEffectiveBattleCard(u8 battler)
 // card itself deals damage (for example Leech Seed) or has a TCG effect with
 // zero printed damage. These helpers are the authoritative check for the move
 // resolution pipeline.
-bool8 TcgMove_IsDamaging(enum BattlerId battler, enum Move move)
+// Authoritative card-slot resolution. A card can share one vanilla move ID
+// between its two attacks; the move ID alone is then ambiguous. When that
+// happens, fall back to the submitted move position, removing the Pokemon
+// Power offset used by the four-slot menus (Power, move 1, move 2, Retreat).
+u8 TcgMove_GetCardMoveSlot(enum BattlerId battler, enum Move move)
 {
     const struct TcgCardInfo *info = GetTcgEffectiveBattleCard(battler);
 
     if (info == NULL)
+        return 0xFF;
+    if (info->move1 != move && info->move2 != move)
+        return 0xFF;
+
+    if (info->move1 == info->move2)
+    {
+        u8 pos = 0;
+
+        if (gBattleStruct != NULL && battler < MAX_BATTLERS_COUNT)
+            pos = gBattleStruct->chosenMovePositions[battler];
+        if (info->pokemonPowerId != 0 && pos > 0)
+            pos--;
+        return (pos == 0) ? 0 : 1;
+    }
+
+    return (move == info->move2) ? 1 : 0;
+}
+
+bool8 TcgMove_GetCardEffect(enum BattlerId battler, enum Move move, u16 *effect, u16 *damage)
+{
+    const struct TcgCardInfo *info = GetTcgEffectiveBattleCard(battler);
+    u8 slot = TcgMove_GetCardMoveSlot(battler, move);
+
+    if (info == NULL || slot == 0xFF)
         return FALSE;
-    if (move == info->move1)
-        return info->move1Damage > 0;
-    if (move == info->move2)
-        return info->move2Damage > 0;
-    return FALSE;
+    if (effect != NULL)
+        *effect = (slot == 0) ? info->move1Effect : info->move2Effect;
+    if (damage != NULL)
+        *damage = (slot == 0) ? info->move1Damage : info->move2Damage;
+    return TRUE;
+}
+
+bool8 TcgMove_IsDamaging(enum BattlerId battler, enum Move move)
+{
+    u16 damage = 0;
+
+    return TcgMove_GetCardEffect(battler, move, NULL, &damage) && damage > 0;
 }
 
 bool8 TcgMove_HasTcgEffect(enum BattlerId battler, enum Move move)
 {
-    const struct TcgCardInfo *info = GetTcgEffectiveBattleCard(battler);
+    u16 effect = EFFECT_HIT;
 
-    if (info == NULL)
-        return FALSE;
-    if (move == info->move1)
-        return info->move1Effect != EFFECT_HIT;
-    if (move == info->move2)
-        return info->move2Effect != EFFECT_HIT;
-    return FALSE;
+    return TcgMove_GetCardEffect(battler, move, &effect, NULL) && effect != EFFECT_HIT;
 }
 
 bool8 TcgMove_IsCardMove(enum BattlerId battler, enum Move move)

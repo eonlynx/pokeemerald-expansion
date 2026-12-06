@@ -487,6 +487,14 @@ void PlayerOpenInitialActiveHand(enum BattlerId battler)
 
     sPlayerInitialHandOpening = TRUE;
     gTcgBattleState.phase = TCG_PHASE_CHOOSE_ACTIVE;
+    // Opening order: draw the five-card hand, draw the Turn 1 card (six total),
+    // then choose the Active (five cards remain in hand). The first BeginTcgTurn
+    // still skips its draw so this card is not drawn twice.
+    if (!gTcgBattleState.openingTurnDrawDone)
+    {
+        gTcgBattleState.openingTurnDrawDone = TRUE;
+        DrawCardForPlayer();
+    }
     gBattlerInMenuId = battler;
     BeginNormalPaletteFade(PALETTES_ALL, 0, 0, 0x10, RGB_BLACK);
     gBattlerControllerFuncs[battler] = Task_OpenInitialHandAfterFade;

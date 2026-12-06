@@ -3031,6 +3031,8 @@ static enum CancelerResult CancelerHealthBarUpdate(struct BattleCalcValues *cv)
             continue;
 
         s32 dmgUpdate = min(gBattleStruct->moveDamage[battlerDef], 10000);
+        if (dmgUpdate == 0)
+            continue;
         BtlController_EmitHealthBarUpdate(battlerDef, B_COMM_TO_CONTROLLER, dmgUpdate);
         MarkBattlerForControllerExec(battlerDef);
         if (IsOnPlayerSide(battlerDef) && dmgUpdate > 0)

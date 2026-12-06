@@ -440,6 +440,16 @@ void LaunchBattleAnimation(u32 animType, u32 animId)
     {
     case ANIM_TYPE_GENERAL:
     default:
+        // Trainer cards and Pokemon Powers can request a general animation id
+        // from card data. If the id is out of range or has no script, fall back
+        // to the visible stat-change sparkle instead of leaving an empty
+        // animation task alive forever.
+        if (animId >= NUM_B_ANIMS_GENERAL || sBattleAnims_General[animId] == NULL)
+        {
+            animId = B_ANIM_STATS_CHANGE;
+            if (gBattleSpritesDataPtr != NULL)
+                gBattleSpritesDataPtr->animationData->animArg = STAT_ANIM_PLUS1 + STAT_ATK;
+        }
         sBattleAnimScriptPtr = sBattleAnims_General[animId];
         break;
     case ANIM_TYPE_MOVE:
