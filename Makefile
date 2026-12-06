@@ -39,6 +39,9 @@ ANALYZE      ?= 0
 UNUSED_ERROR ?= 0
 # Count deprecated warnings as errors. Used by RH-Hideout's repo
 DEPRECATED_ERROR ?= 0
+# Compiles the TCG diagnostic [TCG-*] traces into the ROM (mGBA error log).
+# Off by default. Enable with `make firered -j12 TCG_DEBUG_LOGS=1`.
+TCG_DEBUG_LOGS ?= 0
 # Adds -Og and -g flags, which optimize the build for debugging and include debug info respectively
 DEBUG        ?= 0
 # Adds -flto flag, which increases link time but results in a more efficient binary (especially in audio processing)
@@ -158,7 +161,7 @@ O_LEVEL ?= g
 else
 O_LEVEL ?= 2
 endif
-CPPFLAGS := $(INCLUDE_CPP_ARGS) -Wno-trigraphs -DMODERN=1 -DTESTING=$(TEST) -D$(GAME_VERSION) -std=gnu17
+CPPFLAGS := $(INCLUDE_CPP_ARGS) -Wno-trigraphs -DMODERN=1 -DTESTING=$(TEST) -DTCG_DEBUG_LOGS=$(TCG_DEBUG_LOGS) -D$(GAME_VERSION) -std=gnu17
 ifeq ($(RELEASE),1)
 	override CPPFLAGS += -DRELEASE
 	ifeq ($(USE_LTO_ON_RELEASE),1)

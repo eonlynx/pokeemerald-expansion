@@ -21,7 +21,8 @@
 #define TCG_MSG_QUEUE_SIZE      8
 #define TCG_MSG_LENGTH          192
 #define TCG_MSG_MAX_WAIT        180
-#define TCG_MSG_WATCHDOG_FRAMES 600
+#define TCG_MSG_WATCHDOG_FRAMES 300
+#define TCG_MSG_HANG_FRAMES 120
 #define TCG_EFFECT_MSG_SIZE     8
 #define TCG_EFFECT_MSG_LENGTH   96
 
@@ -59,6 +60,63 @@ static EWRAM_DATA u8 sTcgEffectMessageCount;
 
 static void TcgMessage_Copy(u8 *dest, const u8 *src);
 static void Task_TcgMessage(u8 taskId);
+
+#if TCG_DEBUG_LOGS
+static void TcgMessage_LogHang(const char *where)
+{
+    u32 taskFunc = 0;
+
+    if (sTcgMessageTaskId < NUM_TASKS && gTasks[sTcgMessageTaskId].isActive)
+        taskFunc = (u32)gTasks[sTcgMessageTaskId].func;
+
+    TCG_LOG(
+        "[TCG-HANG] msg-%s count=%d active=%d task=%d/%08X susp=%d win=%d fallback=%d print=%d age=%u cool=%u",
+        where, sTcgMessageCount, sTcgCurrentActive, sTcgMessageTaskId, taskFunc,
+        sTcgUiSuspended, (s32)sTcgCurrentMessage.windowId, sTcgFallbackActive,
+        (sTcgFallbackActive ? TcgMessage_IsPrinting(sTcgFallbackWindow) : 0),
+        gMain.vblankCounter1 - sTcgMessageLastProgressFrame, sTcgMessageCooldownFrame);
+}
+#else
+#define TcgMessage_LogHang(where) ((void)0)
+#endif
+
+u32 TcgMessage_GetProgressAge(void)
+{
+    return gMain.vblankCounter1 - sTcgMessageLastProgressFrame;
+}
+
+bool32 TcgMessage_IsBusyRaw(void)
+{
+    if (sTcgMessageCount != 0 || sTcgCurrentActive)
+        return TRUE;
+
+    if (sTcgMessageTaskId < NUM_TASKS
+     && gTasks[sTcgMessageTaskId].isActive
+     && gTasks[sTcgMessageTaskId].func == Task_TcgMessage)
+        return TRUE;
+
+    // A fallback print is only a live owner until its deadline. A stale
+    // fallback must not make the rival monitor believe the turn is advancing.
+    return sTcgFallbackActive
+        && gMain.vblankCounter1 < sTcgFallbackDeadlineFrame;
+}
+
+#if TCG_DEBUG_LOGS
+void TcgMessage_LogState(u32 tag)
+{
+    u32 taskFunc = 0;
+
+    if (sTcgMessageTaskId < NUM_TASKS && gTasks[sTcgMessageTaskId].isActive)
+        taskFunc = (u32)gTasks[sTcgMessageTaskId].func;
+
+    TCG_LOG(
+        "[TCG-MSG] tag=%d count=%d cur=%d susp=%d task=%d/%08X win=%d fallback=%d print=%d age=%u",
+        tag, sTcgMessageCount, sTcgCurrentActive, sTcgUiSuspended,
+        sTcgMessageTaskId, taskFunc, (s32)sTcgCurrentMessage.windowId,
+        sTcgFallbackActive, TcgMessage_IsPrinting(B_WIN_MSG),
+        gMain.vblankCounter1 - sTcgMessageLastProgressFrame);
+}
+#endif
 static void TcgUi_Begin(u8 windowId);
 static void TcgUi_End(void);
 static void TcgMessage_TouchProgress(void);
@@ -96,6 +154,10 @@ void TcgMessage_Print(u8 windowId, const u8 *text)
     // Single print pipeline: palette -> fill/place -> printer. Keeping this in
     // one function prevents engine prints, TcgMessage and TcgUi from restoring
     // the palette or placing the window in different orders.
+    TCG_LOG(
+        "[TCG-MSG] print win=%d len=%d bg0=%d/%d",
+        windowId, text != NULL ? StringLength(text) : 0,
+        gBattle_BG0_X, gBattle_BG0_Y);
     TcgMessage_PrepareWindow(windowId);
     BattlePutTextOnWindow(text, windowId);
 }
@@ -166,6 +228,12 @@ static void TcgUi_End(void)
 
 void TcgMessage_Reset(void)
 {
+    TCG_LOG(
+        "[TCG-MSG] reset count=%d cur=%d task=%d susp=%d fallback=%d age=%u",
+        sTcgMessageCount, sTcgCurrentActive, sTcgMessageTaskId,
+        sTcgUiSuspended, sTcgFallbackActive,
+        gMain.vblankCounter1 - sTcgMessageLastProgressFrame);
+
     if (sTcgMessageTaskId < NUM_TASKS
      && gTasks[sTcgMessageTaskId].isActive
      && gTasks[sTcgMessageTaskId].func == Task_TcgMessage)
@@ -211,6 +279,9 @@ void TcgEffect_QueueMessage(const u8 *text)
 
 void TcgEffect_FlushMessages(void)
 {
+    if (sTcgEffectMessageCount != 0)
+        TCG_LOG( "[TCG-MSG] flush count=%d", sTcgEffectMessageCount);
+
     for (u8 i = 0; i < sTcgEffectMessageCount; i++)
         TcgUi_ShowMessage(B_WIN_MSG, sTcgEffectMessages[i]);
     sTcgEffectMessageCount = 0;
@@ -218,6 +289,10 @@ void TcgEffect_FlushMessages(void)
 
 void TcgMessage_Show(u8 windowId, const u8 *text)
 {
+    TCG_LOG(
+        "[TCG-MSG] show win=%d len=%d bg0=%d/%d",
+        windowId, text != NULL ? StringLength(text) : 0,
+        gBattle_BG0_X, gBattle_BG0_Y);
     TcgMessage_Print(windowId, text);
     sTcgFallbackWindow = windowId;
     sTcgFallbackActive = TRUE;
@@ -248,6 +323,10 @@ bool32 TcgMessage_Queue(u8 windowId, const u8 *text, u16 autoDelay)
     sTcgMessageTail = (sTcgMessageTail + 1) % TCG_MSG_QUEUE_SIZE;
     sTcgMessageCount++;
 
+    TCG_LOG(
+        "[TCG-MSG] queue win=%d auto=%d count=%d task=%d susp=%d",
+        windowId, autoDelay, sTcgMessageCount, sTcgMessageTaskId, sTcgUiSuspended);
+
     if (sTcgMessageTaskId != TASK_NONE
      && sTcgMessageTaskId < NUM_TASKS
      && gTasks[sTcgMessageTaskId].isActive
@@ -259,6 +338,8 @@ bool32 TcgMessage_Queue(u8 windowId, const u8 *text, u16 autoDelay)
     {
         // Roll back this entry so a failed owner never leaves a message that
         // nobody can print. The caller may fail open with a direct fallback.
+        TCG_LOG(
+            "[TCG-MSG] queue-task-failed task=%d count=%d", taskId, sTcgMessageCount);
         sTcgMessageTail = (sTcgMessageTail + TCG_MSG_QUEUE_SIZE - 1) % TCG_MSG_QUEUE_SIZE;
         sTcgMessageCount--;
         return FALSE;
@@ -316,12 +397,20 @@ bool32 TcgMessage_IsBusy(void)
         {
             // The queue lost its owner. Do not wait forever for a printer that
             // nobody advances.
+            TcgMessage_LogHang("lost-owner");
             TcgMessage_Reset();
             return FALSE;
         }
 
+        if (gMain.vblankCounter1 - sTcgMessageLastProgressFrame > TCG_MSG_HANG_FRAMES
+         && gMain.vblankCounter1 - sTcgMessageLastProgressFrame <= TCG_MSG_HANG_FRAMES + 1)
+        {
+            TcgMessage_LogHang("slow");
+        }
+
         if (gMain.vblankCounter1 - sTcgMessageLastProgressFrame > TCG_MSG_WATCHDOG_FRAMES)
         {
+            TcgMessage_LogHang("timeout");
             TcgMessage_Reset();
             return FALSE;
         }
@@ -334,6 +423,7 @@ bool32 TcgMessage_IsBusy(void)
     {
         if (gMain.vblankCounter1 - sTcgMessageLastProgressFrame > TCG_MSG_WATCHDOG_FRAMES)
         {
+            TcgMessage_LogHang("idle-timeout");
             TcgMessage_Reset();
             return FALSE;
         }
@@ -349,6 +439,15 @@ bool32 TcgMessage_IsBusy(void)
         sTcgFallbackActive = FALSE;
         sTcgFallbackWindow = 0xFF;
         sTcgFallbackDeadlineFrame = 0;
+        TcgUi_End();
+    }
+
+    // UI suspension is only ever opened by the queue/fallback owner. If no
+    // owner remains, a leaked suspend would block every player menu forever
+    // while the last "drew cards" line stays on screen. Release it here.
+    if (sTcgUiSuspended)
+    {
+        TcgMessage_LogHang("ui-leak");
         TcgUi_End();
     }
     return FALSE;
@@ -369,6 +468,7 @@ static void Task_TcgMessage(u8 taskId)
     case 0:
         if (sTcgMessageCount == 0)
         {
+            TCG_LOG( "[TCG-MSG] drained");
             sTcgCurrentActive = FALSE;
             sTcgMessageTaskId = TASK_NONE;
             TcgUi_End();
@@ -387,14 +487,25 @@ static void Task_TcgMessage(u8 taskId)
         // effectively infinite delay in the rival message handshake.
         if (data[2] <= 0 || data[2] > TCG_MSG_MAX_WAIT)
             data[2] = TCG_MSG_MAX_WAIT;
+        data[3] = 0;
+        TCG_LOG(
+            "[TCG-MSG] pop win=%d auto=%d remaining=%d",
+            sTcgCurrentMessage.windowId, data[2], sTcgMessageCount);
         TcgUi_Begin(sTcgCurrentMessage.windowId);
         TcgMessage_Print(sTcgCurrentMessage.windowId, sTcgCurrentMessage.text);
         TcgMessage_TouchProgress();
         data[0] = 1;
         break;
     case 1:
+        if (++data[3] == TCG_MSG_HANG_FRAMES)
+        {
+            TcgMessage_LogHang("print");
+        }
         if (!TcgMessage_IsPrinting(sTcgCurrentMessage.windowId))
         {
+            TCG_LOG(
+                "[TCG-MSG] printed win=%d frames=%d",
+                sTcgCurrentMessage.windowId, data[3]);
             data[1] = 0;
             TcgMessage_TouchProgress();
             data[0] = 2;
@@ -404,6 +515,9 @@ static void Task_TcgMessage(u8 taskId)
         data[1]++;
         if (JOY_NEW(A_BUTTON) || data[1] >= data[2])
         {
+            TCG_LOG(
+                "[TCG-MSG] done win=%d hold=%d/%d",
+                sTcgCurrentMessage.windowId, data[1], data[2]);
             sTcgMessageCooldownFrame = gMain.vblankCounter1 + 2;
             sTcgCurrentActive = FALSE;
             TcgMessage_TouchProgress();

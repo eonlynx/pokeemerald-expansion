@@ -7233,3 +7233,106 @@ sentinel make that case advance deterministically to the next AI step.
   ROM 46.45% (15,585,688 B / 32 MiB).
 - ROM SHA-256:
   `C8AD851034A75DF2BC504E2D9EBE4A1BB655DF13ED2511B71890E99F4635C02D`.
+
+## 53. H3.48: progress-aware rival recovery and opt-in diagnostics
+
+### 53.1 Same root cause as the historical softlocks
+
+Yes. Every earlier TCG softlock fix attacked the same invariant: no
+continuation may wait forever on a message, animation or controller owner that
+can be lost.
+
+- `dc2789bfb7` (H3.7) made the rival Energy continuation wait a fixed 60
+  frames and then reset the message owner instead of depending on
+  `TcgMessage_IsBusy()`.
+- `0961acc63a` (H3.11) centralized the engine answer in
+  `TcgOpponent_SubmitAction()` and added per-step bounds.
+- `61697c1c25` (H3.13) contributed the recovery primitive that survived:
+  destroy the async owners, reset the message/animation owners and emit one
+  deterministic pass. Its 900-frame trigger did **not** survive.
+- `fa38048dfd` (H3.17) removed that 900-frame trigger because it counted from
+  turn start and fired during a valid 90-frame message hold, desynchronizing
+  the engine. Only the per-task bounds remained.
+- `efbbda444f` (H3.15) provided the mGBA state-dump format that located the
+  H3.17 false positive; H3.18 removed it from release builds.
+- `6caf09885e` (H3.46) cleared the stale `animFromTableActive` and submitted
+  sentinels. That was necessary but not sufficient: it did not restore a
+  central owner, so the freeze persisted.
+
+H3.48 therefore does not reintroduce either discarded theory. It reuses only
+the verified H3.13 recovery primitive and applies the H3.17 lesson by replacing
+the time-from-turn-start trigger with a progress-aware one.
+
+The gap left by H3.17 is that a per-task timeout only runs while its task is
+alive. If the turn driver or the message owner is lost after a Trainer result
+(Bill, Professor Oak, or any other Item/Supporter/Power/move effect), nothing
+owns `TcgTurn_IsBusy()`: `OpponentHandleChooseAction()` keeps returning because
+the turn is "busy", the engine keeps the CHOOSEACTION bit marked, and the last
+"drew cards" line stays on screen forever. This is the same failure class as the
+Energy and Attach Energy softlocks, not a Bill/Oak-specific effect.
+
+### 53.2 Structural fix
+
+- A single progress-aware `Task_TcgOpponentMonitor` is armed for every rival
+  turn, including the opening turn. It is not a time-from-turn-start watchdog.
+  A frame counts as progress when any of these is true:
+  - the turn-driver state/step or the finished/submitted signature changed;
+  - the TCG message owner still exists (`TcgMessage_IsBusyRaw()`);
+  - a TCG table or move animation still owns the engine.
+- Only frames with no owner and no driver transition accumulate. At 120 such
+  frames the monitor dumps `[TCG-HANG] monitor` plus the `[TCG-OPP]` snapshot;
+  at 600 it performs the verified H3.13 recovery primitive: destroy the
+  turn/field/Trainer tasks, reset the message and animation owners, clear the
+  submitted sentinel, restore the player controller and emit one deterministic
+  pass, or finish the opening turn. It does not restore H3.13's 900-frame
+  time-from-turn-start trigger.
+- Trainer, field and turn waits log at 120 frames and keep their own bounded
+  resets. `TcgMessage_IsBusy()` also releases a leaked UI suspension
+  (`[TCG-HANG] msg-ui-leak`), so a lost queue can never keep the player menu
+  hidden behind the last rival message.
+
+All 48 Trainer cards, 60 Pokemon Powers and 394 moves use this same
+message/animation/SubmitAction pipeline, so the recovery covers every category
+without per-card patches.
+
+### 53.3 Opt-in diagnostics
+
+All diagnostics are behind one macro in `include/tcg.h`:
+
+```text
+TCG_DEBUG_LOGS = 0   (default; format strings and calls compiled out)
+TCG_DEBUG_LOGS = 1   (mGBA Tools -> View Logs -> Error)
+```
+
+Build the diagnostic ROM with:
+
+```text
+make firered -j12 TCG_DEBUG_LOGS=1
+```
+
+Active tags:
+
+- `[TCG-OPP] tag=...` turn-driver snapshot: task, state, step, finished,
+  submitted, force, message, animation, exec flags, main function and script
+  pointer.
+- `[TCG-AI] state/step` driver transitions plus 60-frame heartbeats.
+- `[TCG-ACT] trainer-state / field-state` Item, Supporter and Power actions.
+- `[TCG-MSG] show/queue/pop/print/printed/done/reset/drained` message owner
+  lifecycle.
+- `[TCG-HANG] monitor`, `msg-*`, `ai-step`, `trainer-*` 120-frame detectors.
+- `[TCG-HANG] supervisor-recover` the deterministic 600-frame recovery.
+
+### 53.4 H3.48 validation
+
+- `py -3 tools/audit_tcg_data.py`: **PASS**.
+- `py -3 tools/validate_all_decks.py`: **PASS** (871 decks, 0 errors).
+- `git diff --check`: **PASS**.
+- Clean default `make firered -j12`: **EXIT 0**, ROM 15,586,616 B,
+  SHA-256 `378560FCEDE60D2817167F380CE8046AD75430C3058D596C27C17C15024C8E15`.
+- Diagnostic `make firered -j12 TCG_DEBUG_LOGS=1`: **EXIT 0**, ROM
+  15,590,008 B, SHA-256
+  `65BA0DC1B0CD695AFF97F6CA69AB289363AD8989E9DA7DB9B9D5EC9A515DD50B`.
+- Both builds: EWRAM 94.30% (247,200 B / 256 KiB), IWRAM 87.83% (28,780 B /
+  32 KiB). ROM is 46.45% in the default build and 46.46% with diagnostics.
+  Diagnostics add only 3,392 B of ROM and no EWRAM/IWRAM; with the flag off the
+  strings and calls are compiled out.

@@ -221,6 +221,13 @@ bool32 TcgMessage_IsBusy(void);
 bool32 TcgMessage_IsPrinting(u8 windowId);
 void TcgMessage_PrepareWindow(u8 windowId);
 void TcgMessage_Print(u8 windowId, const u8 *text);
+u32 TcgMessage_GetProgressAge(void);
+#if TCG_DEBUG_LOGS
+void TcgMessage_LogState(u32 tag);
+#else
+#define TcgMessage_LogState(tag) ((void)0)
+#endif
+bool32 TcgMessage_IsBusyRaw(void);
 
 void TcgEffect_ResetMessages(void);
 void TcgEffect_QueueMessage(const u8 *text);

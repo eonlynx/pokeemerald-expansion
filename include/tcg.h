@@ -7,6 +7,23 @@
 #include "constants/battle_move_effects.h"
 #include "constants/tcg_cards.h"
 
+// TCG diagnostic logging. Compiled out by default: the format strings and
+// call sites disappear, so a normal ROM carries no log text or mGBA traffic.
+// Enable on demand with:
+//     make firered -j12 TCG_DEBUG_LOGS=1
+// The [TCG-HANG] watchdog and the [TCG-OPP]/[TCG-MSG]/[TCG-ACT] traces then
+// appear in mGBA's Tools -> View Logs -> Error tab.
+#ifndef TCG_DEBUG_LOGS
+#define TCG_DEBUG_LOGS 0
+#endif
+
+#if TCG_DEBUG_LOGS
+#include "gba/isagbprint.h"
+#define TCG_LOG(...) DebugPrintfLevel(MGBA_LOG_ERROR, __VA_ARGS__)
+#else
+#define TCG_LOG(...) ((void)0)
+#endif
+
 // Retreat is not a real card attack. U-turn provides a distinct switch-out
 // animation, so Teleport remains available for cards that actually use it.
 #define MOVE_RETREAT MOVE_U_TURN
