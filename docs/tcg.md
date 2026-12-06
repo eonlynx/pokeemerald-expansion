@@ -1213,7 +1213,7 @@ documented in `docs/tcg_overhaul.md` section 15.11 (G2.7).
     87.24% (28,588 B / 32 KiB), used ROM 46.44% (15,582,040 B / 32 MiB),
     SHA-256
     `F9996132B14FB5F3462DB223A01D5C6A6D46A11374D81040100837609B8953A5`.
-64. **FireRed prefixes, retreat flow and message centralisation (H3.39g):**
+64. **FireRed prefixes, retreat flow and message centralisation (H3.39h):**
     player/rival/wild text is now asymmetric in the FireRed way: player by
     name, rival trainer by **`<CLASE> <NOMBRE>`** (for example
     `LEADER BROCK` or `ELITE FOUR LORELEI`), opponent Pokémon as
@@ -1241,8 +1241,13 @@ documented in `docs/tcg_overhaul.md` section 15.11 (G2.7).
     `<PLAYER> reordered the top 5 cards!`, `<PLAYER> searched for a card!`,
     and the rival uses `<CLASE> <NOMBRE> took a POKéMON!`,
     `<CLASE> <NOMBRE> dragged out a POKéMON!`, and
-    `<CLASE> <NOMBRE> removed an Energy card!`. H3.39g final build:
+    `<CLASE> <NOMBRE> removed an Energy card!`. Perspective is now explicit:
+    when the rival plays Imposter Oak or its Revenge, the result reads
+    `LEADER BROCK shuffled your hand; draw 4!`; when the player plays it, the
+    result reads `LEADER BROCK shuffled its hand; drew 4!`. Rocket's Sneak
+    Attack and The Rocket's Trap likewise name the rival as the actor. H3.39h
+    final build:
     `make firered -j12` **EXIT 0**, EWRAM 94.30% (247,192 B / 256 KiB), IWRAM
-    87.51% (28,676 B / 32 KiB), used ROM 46.44% (15,582,360 B / 32 MiB),
+    87.51% (28,676 B / 32 KiB), used ROM 46.44% (15,582,328 B / 32 MiB),
     SHA-256
-    `639C210287B958889F91ECAC40F775EFB052403EF6A323CC7C473B5F6EB7CC47`.
+    `8F8BB5526A44508E32111ED10088C8CDF7EE9C0138968C7CF6806042E08E6AEE`.

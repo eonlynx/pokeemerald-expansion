@@ -3838,16 +3838,52 @@ bool8 ExecutePokemonPower(u16 cardId, u8 slot, u8 battler)
         }
         break;
     case 23:
-        TcgEffect_ShowText(COMPOUND_STRING("Recovered a Fossil from the discard!"), FALSE);
+        {
+            u8 name[POKEMON_NAME_LENGTH + 8];
+            u8 line[64];
+            u8 *ptr;
+            TcgMessage_GetSlotName(side, slot, name);
+            ptr = StringCopy(line, name);
+            ptr = StringCopy(ptr, COMPOUND_STRING(" recovered\na Fossil!"));
+            *ptr = EOS;
+            TcgEffect_ShowText(line, FALSE);
+        }
         break;
     case 26:
-        TcgEffect_ShowText(COMPOUND_STRING("Searched the deck for Magnemite!"), FALSE);
+        {
+            u8 name[POKEMON_NAME_LENGTH + 8];
+            u8 line[64];
+            u8 *ptr;
+            TcgMessage_GetSlotName(side, slot, name);
+            ptr = StringCopy(line, name);
+            ptr = StringCopy(ptr, COMPOUND_STRING(" searched\nfor Magnemite!"));
+            *ptr = EOS;
+            TcgEffect_ShowText(line, FALSE);
+        }
         break;
     case 34:
-        TcgEffect_ShowText(COMPOUND_STRING("Fossil evolutions returned to hand!"), FALSE);
+        {
+            u8 name[POKEMON_NAME_LENGTH + 8];
+            u8 line[64];
+            u8 *ptr;
+            TcgMessage_GetSlotName(side, slot, name);
+            ptr = StringCopy(line, name);
+            ptr = StringCopy(ptr, COMPOUND_STRING(" recovered\nFossil evolutions!"));
+            *ptr = EOS;
+            TcgEffect_ShowText(line, FALSE);
+        }
         break;
     case 36:
-        TcgEffect_ShowText(COMPOUND_STRING("Discarded 1 card and drew 1 card!"), FALSE);
+        {
+            u8 name[POKEMON_NAME_LENGTH + 8];
+            u8 line[64];
+            u8 *ptr;
+            TcgMessage_GetSlotName(side, slot, name);
+            ptr = StringCopy(line, name);
+            ptr = StringCopy(ptr, COMPOUND_STRING(" discarded\n1 card and drew 1!"));
+            *ptr = EOS;
+            TcgEffect_ShowText(line, FALSE);
+        }
         break;
     case 37:
     case 38:
@@ -3875,19 +3911,64 @@ bool8 ExecutePokemonPower(u16 cardId, u8 slot, u8 battler)
         }
         break;
     case 39:
-        TcgEffect_ShowText(COMPOUND_STRING("Recovered POKéMON\nfrom the discard!"), FALSE);
+        {
+            u8 name[POKEMON_NAME_LENGTH + 8];
+            u8 line[64];
+            u8 *ptr;
+            TcgMessage_GetSlotName(side, slot, name);
+            ptr = StringCopy(line, name);
+            ptr = StringCopy(ptr, COMPOUND_STRING(" recovered\nPOKéMON!"));
+            *ptr = EOS;
+            TcgEffect_ShowText(line, FALSE);
+        }
         break;
     case 43:
-        TcgEffect_ShowText(COMPOUND_STRING("Redistributed damage\namong the foe's POKéMON!"), FALSE);
+        {
+            u8 name[POKEMON_NAME_LENGTH + 8];
+            u8 line[64];
+            u8 *ptr;
+            TcgMessage_GetSlotName(side, slot, name);
+            ptr = StringCopy(line, name);
+            ptr = StringCopy(ptr, COMPOUND_STRING(" redistributed\ndamage!"));
+            *ptr = EOS;
+            TcgEffect_ShowText(line, FALSE);
+        }
         break;
     case 52:
-        TcgEffect_ShowText(COMPOUND_STRING("Special Conditions were cleared!"), FALSE);
+        {
+            u8 name[POKEMON_NAME_LENGTH + 8];
+            u8 line[64];
+            u8 *ptr;
+            TcgMessage_GetSlotName(side, slot, name);
+            ptr = StringCopy(line, name);
+            ptr = StringCopy(ptr, COMPOUND_STRING(" cleared\nSpecial Conditions!"));
+            *ptr = EOS;
+            TcgEffect_ShowText(line, FALSE);
+        }
         break;
     case 56:
-        TcgEffect_ShowText(COMPOUND_STRING("Searched the deck for an Evolution!"), FALSE);
+        {
+            u8 name[POKEMON_NAME_LENGTH + 8];
+            u8 line[64];
+            u8 *ptr;
+            TcgMessage_GetSlotName(side, slot, name);
+            ptr = StringCopy(line, name);
+            ptr = StringCopy(ptr, COMPOUND_STRING(" searched\nfor an Evolution!"));
+            *ptr = EOS;
+            TcgEffect_ShowText(line, FALSE);
+        }
         break;
     case 58:
-        TcgEffect_ShowText(COMPOUND_STRING("Drew 1 card and returned 1 to the deck!"), FALSE);
+        {
+            u8 name[POKEMON_NAME_LENGTH + 8];
+            u8 line[64];
+            u8 *ptr;
+            TcgMessage_GetSlotName(side, slot, name);
+            ptr = StringCopy(line, name);
+            ptr = StringCopy(ptr, COMPOUND_STRING(" drew 1 card\nand returned 1!"));
+            *ptr = EOS;
+            TcgEffect_ShowText(line, FALSE);
+        }
         break;
     case 59:
         {

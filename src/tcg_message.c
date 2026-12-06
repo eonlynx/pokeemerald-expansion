@@ -662,12 +662,12 @@ void TcgMessage_BuildPlayerTrainerResult(u16 cardId, u8 target, const u8 *target
     case CARD_IMPOSTER_PROF_OAK:
         TcgMessage_GetSideName(B_SIDE_OPPONENT, ptr);
         ptr += StringLength(ptr);
-        ptr = StringCopy(ptr, COMPOUND_STRING(" shuffles hand;\ndraws 5!"));
+        ptr = StringCopy(ptr, COMPOUND_STRING(" shuffled\nits hand; drew 5!"));
         break;
     case CARD_IMPOSTER_OAK_REVENGE:
         TcgMessage_GetSideName(B_SIDE_OPPONENT, ptr);
         ptr += StringLength(ptr);
-        ptr = StringCopy(ptr, COMPOUND_STRING(" shuffles hand;\ndraws 4!"));
+        ptr = StringCopy(ptr, COMPOUND_STRING(" shuffled\nits hand; drew 4!"));
         break;
     case CARD_LASS:
         ptr = StringCopy(ptr, TCG_TEXT_LASS_RESULT);
@@ -783,19 +783,23 @@ void TcgMessage_BuildOpponentTrainerResult(u16 cardId, u8 *line)
         ptr = StringCopy(ptr, TCG_TEXT_COMPUTER_ERROR_RESULT);
         break;
     case CARD_IMPOSTER_PROF_OAK:
-        ptr = StringCopy(ptr, COMPOUND_STRING("Your hand was\nshuffled; draw 5!"));
+        ptr = StringCopy(ptr, sideName);
+        ptr = StringCopy(ptr, COMPOUND_STRING(" shuffled\nyour hand; draw 5!"));
         break;
     case CARD_IMPOSTER_OAK_REVENGE:
-        ptr = StringCopy(ptr, COMPOUND_STRING("Your hand was\nshuffled; draw 4!"));
+        ptr = StringCopy(ptr, sideName);
+        ptr = StringCopy(ptr, COMPOUND_STRING(" shuffled\nyour hand; draw 4!"));
         break;
     case CARD_LASS:
         ptr = StringCopy(ptr, TCG_TEXT_LASS_RESULT);
         break;
     case CARD_ROCKET_SNEAK_ATTACK:
-        ptr = StringCopy(ptr, TCG_TEXT_OPPONENT_ROCKET_SNEAK_RESULT);
+        ptr = StringCopy(ptr, sideName);
+        ptr = StringCopy(ptr, COMPOUND_STRING(" shuffled\nyour Trainer card away!"));
         break;
     case CARD_THE_ROCKETS_TRAP:
-        ptr = StringCopy(ptr, COMPOUND_STRING("Up to 3 of your\ncards were shuffled!"));
+        ptr = StringCopy(ptr, sideName);
+        ptr = StringCopy(ptr, COMPOUND_STRING(" shuffled\n3 of your cards away!"));
         break;
     case CARD_GAMBLER:
         ptr = StringCopy(ptr, sideName);
@@ -843,11 +847,11 @@ void TcgMessage_BuildOpponentTrainerResult(u16 cardId, u8 *line)
         break;
     case CARD_FOSSIL_EXCAVATION:
         ptr = StringCopy(ptr, sideName);
-        ptr = StringCopy(ptr, COMPOUND_STRING(" recovered a Fossil\nfrom the discard!"));
+        ptr = StringCopy(ptr, COMPOUND_STRING(" recovered\na Fossil!"));
         break;
     case CARD_NIGHTLY_GARBAGE_RUN:
         ptr = StringCopy(ptr, sideName);
-        ptr = StringCopy(ptr, COMPOUND_STRING(" recovered a POKéMON\nfrom the discard!"));
+        ptr = StringCopy(ptr, COMPOUND_STRING(" recovered\na POKéMON!"));
         break;
     case CARD_POTION:
     case CARD_SUPER_POTION:

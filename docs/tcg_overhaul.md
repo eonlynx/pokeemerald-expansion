@@ -6631,16 +6631,16 @@ helpers produce the correct subject:
 
 Wild encounters never use a trainer name or a trainer-only phrase.
 
-### 47.7 H3.39g validation
+### 47.7 H3.39h validation
 
 - `py -3 tools/audit_tcg_data.py`: **PASS**.
 - `py -3 tools/validate_all_decks.py`: **PASS** (871 decks, 0 errors).
 - `git diff --check`: **PASS**.
 - Full `make firered -j12` build: **EXIT 0**.
 - EWRAM 94.30% (247,192 B / 256 KiB), IWRAM 87.51% (28,676 B / 32 KiB),
-  ROM 46.44% (15,582,360 B / 32 MiB).
+  ROM 46.44% (15,582,328 B / 32 MiB).
 - ROM SHA-256:
-  `639C210287B958889F91ECAC40F775EFB052403EF6A323CC7C473B5F6EB7CC47`.
+  `8F8BB5526A44508E32111ED10088C8CDF7EE9C0138968C7CF6806042E08E6AEE`.
 
 ### 47.9 Complete TCG battle-text audit
 
@@ -6824,63 +6824,64 @@ Every `TCG_TEXT_*` constant in the central catalog and every inline literal in `
 | `TcgMessage_BuildOpponentRetreat(): `\nstepped in!`` | `\nstepped in!` | `sText_PkmnThatsEnough`, `sText_GoPkmn`, `sText_Trainer1WithdrewPkmn`, `sText_Trainer1SentOutPkmn` | `\nstepped in!` |
 | `TcgMessage_BuildOpponentRetreat(): `\nwithdrew `` | `\nwithdrew ` | `sText_PkmnThatsEnough`, `sText_GoPkmn`, `sText_Trainer1WithdrewPkmn`, `sText_Trainer1SentOutPkmn` | `\nwithdrew ` |
 | `TcgMessage_BuildOpponentRetreat(): ` sent\nout `` | ` sent\nout ` | `sText_PkmnThatsEnough`, `sText_GoPkmn`, `sText_Trainer1WithdrewPkmn`, `sText_Trainer1SentOutPkmn` | ` sent\nout ` |
-| `TcgMessage_BuildPlayerTrainerResult(): ` healed\nall POKéMON!`` | — (nuevo) | `sText_PlayerUsedItem` / `sText_PkmnsItem...` / `sText_PkmnThatsEnough` | ` healed\nall POKéMON!` |
-| `TcgMessage_BuildPlayerTrainerResult(): ` placed\na POKéMON!`` | — (nuevo) | `sText_PlayerUsedItem` / `sText_PkmnsItem...` / `sText_PkmnThatsEnough` | ` placed\na POKéMON!` |
+| `TcgMessage_BuildPlayerTrainerResult(): ` healed\nall POKéMON!`` | ` healed\nall POKéMON!` | `sText_PlayerUsedItem` / `sText_PkmnsItem...` / `sText_PkmnThatsEnough` | ` healed\nall POKéMON!` |
+| `TcgMessage_BuildPlayerTrainerResult(): ` placed\na POKéMON!`` | ` placed\na POKéMON!` | `sText_PlayerUsedItem` / `sText_PkmnsItem...` / `sText_PkmnThatsEnough` | ` placed\na POKéMON!` |
 | `TcgMessage_BuildPlayerTrainerResult(): ` was placed\non your Bench!`` | ` was placed\non your Bench!` | `sText_PlayerUsedItem` / `sText_PkmnsItem...` / `sText_PkmnThatsEnough` | ` was placed\non your Bench!` |
 | `TcgMessage_BuildPlayerTrainerResult(): `Go! `` | `Go! ` | `sText_PlayerUsedItem` / `sText_PkmnsItem...` / `sText_PkmnThatsEnough` | `Go! ` |
 | `TcgMessage_BuildPlayerTrainerResult(): ` drew 2 cards!`` | ` drew 2 cards!` | `sText_PlayerUsedItem` / `sText_PkmnsItem...` / `sText_PkmnThatsEnough` | ` drew 2 cards!` |
-| `TcgMessage_BuildPlayerTrainerResult(): ` shuffles hand;\ndraws 5!`` | ` shuffles hand;\ndraws 5!` | `sText_PlayerUsedItem` / `sText_PkmnsItem...` / `sText_PkmnThatsEnough` | ` shuffles hand;\ndraws 5!` |
-| `TcgMessage_BuildPlayerTrainerResult(): ` shuffles hand;\ndraws 4!`` | ` shuffles hand;\ndraws 4!` | `sText_PlayerUsedItem` / `sText_PkmnsItem...` / `sText_PkmnThatsEnough` | ` shuffles hand;\ndraws 4!` |
-| `TcgMessage_BuildPlayerTrainerResult(): ` shuffled a\nTrainer card away!`` | `Looked at the top 7 cards\nand took a POKéMON!` | `sText_PlayerUsedItem` / `sText_PkmnsItem...` / `sText_PkmnThatsEnough` | ` shuffled a\nTrainer card away!` |
-| `TcgMessage_BuildPlayerTrainerResult(): ` shuffled up to\n3 cards away!`` | `Moved a POKéMON card\ninto the deck!` | `sText_PlayerUsedItem` / `sText_PkmnsItem...` / `sText_PkmnThatsEnough` | ` shuffled up to\n3 cards away!` |
-| `TcgMessage_BuildPlayerTrainerResult(): ` reordered the\ntop 5 cards!`` | `Drew an Evolution\ncard!` | `sText_PlayerUsedItem` / `sText_PkmnsItem...` / `sText_PkmnThatsEnough` | ` reordered the\ntop 5 cards!` |
-| `TcgMessage_BuildPlayerTrainerResult(): ` put a card\non the deck!`` | `Searched the deck for\nan Evolution!` | `sText_PlayerUsedItem` / `sText_PkmnsItem...` / `sText_PkmnThatsEnough` | ` put a card\non the deck!` |
-| `TcgMessage_BuildPlayerTrainerResult(): ` put an\nEvolution on deck!`` | `Searched the deck for\na card!` | `sText_PlayerUsedItem` / `sText_PkmnsItem...` / `sText_PkmnThatsEnough` | ` put an\nEvolution on deck!` |
-| `TcgMessage_BuildPlayerTrainerResult(): ` took\na POKéMON!`` | `Recovered a Fossil\nfrom the discard!` | `sText_PlayerUsedItem` / `sText_PkmnsItem...` / `sText_PkmnThatsEnough` | ` took\na POKéMON!` |
-| `TcgMessage_BuildPlayerTrainerResult(): ` moved a card\ninto the deck!`` | `Recovered POKéMON\nfrom the discard!` | `sText_PlayerUsedItem` / `sText_PkmnsItem...` / `sText_PkmnThatsEnough` | ` moved a card\ninto the deck!` |
-| `TcgMessage_BuildPlayerTrainerResult(): ` drew an\nEvolution card!`` | `Traded a POKéMON card\nwith the deck!` | `sText_PlayerUsedItem` / `sText_PkmnsItem...` / `sText_PkmnThatsEnough` | ` drew an\nEvolution card!` |
-| `TcgMessage_BuildPlayerTrainerResult(): ` searched\nfor an Evolution!`` | `Shuffled 2 cards\ninto the deck!` | `sText_PlayerUsedItem` / `sText_PkmnsItem...` / `sText_PkmnThatsEnough` | ` searched\nfor an Evolution!` |
-| `TcgMessage_BuildPlayerTrainerResult(): ` searched\nfor a card!`` | — (nuevo) | `sText_PlayerUsedItem` / `sText_PkmnsItem...` / `sText_PkmnThatsEnough` | ` searched\nfor a card!` |
-| `TcgMessage_BuildPlayerTrainerResult(): ` recovered\na Fossil!`` | — (nuevo) | `sText_PlayerUsedItem` / `sText_PkmnsItem...` / `sText_PkmnThatsEnough` | ` recovered\na Fossil!` |
-| `TcgMessage_BuildPlayerTrainerResult(): ` recovered\na POKéMON!`` | — (nuevo) | `sText_PlayerUsedItem` / `sText_PkmnsItem...` / `sText_PkmnThatsEnough` | ` recovered\na POKéMON!` |
-| `TcgMessage_BuildPlayerTrainerResult(): ` traded\na card!`` | — (nuevo) | `sText_PlayerUsedItem` / `sText_PkmnsItem...` / `sText_PkmnThatsEnough` | ` traded\na card!` |
-| `TcgMessage_BuildPlayerTrainerResult(): ` shuffled\n2 cards!`` | — (nuevo) | `sText_PlayerUsedItem` / `sText_PkmnsItem...` / `sText_PkmnThatsEnough` | ` shuffled\n2 cards!` |
+| `TcgMessage_BuildPlayerTrainerResult(): ` shuffled\nits hand; drew 5!`` | ` shuffles hand;\ndraws 5!` | `sText_PlayerUsedItem` / `sText_PkmnsItem...` / `sText_PkmnThatsEnough` | ` shuffled\nits hand; drew 5!` |
+| `TcgMessage_BuildPlayerTrainerResult(): ` shuffled\nits hand; drew 4!`` | ` shuffles hand;\ndraws 4!` | `sText_PlayerUsedItem` / `sText_PkmnsItem...` / `sText_PkmnThatsEnough` | ` shuffled\nits hand; drew 4!` |
+| `TcgMessage_BuildPlayerTrainerResult(): ` shuffled a\nTrainer card away!`` | ` shuffled a\nTrainer card away!` | `sText_PlayerUsedItem` / `sText_PkmnsItem...` / `sText_PkmnThatsEnough` | ` shuffled a\nTrainer card away!` |
+| `TcgMessage_BuildPlayerTrainerResult(): ` shuffled up to\n3 cards away!`` | ` shuffled up to\n3 cards away!` | `sText_PlayerUsedItem` / `sText_PkmnsItem...` / `sText_PkmnThatsEnough` | ` shuffled up to\n3 cards away!` |
+| `TcgMessage_BuildPlayerTrainerResult(): ` reordered the\ntop 5 cards!`` | ` reordered the\ntop 5 cards!` | `sText_PlayerUsedItem` / `sText_PkmnsItem...` / `sText_PkmnThatsEnough` | ` reordered the\ntop 5 cards!` |
+| `TcgMessage_BuildPlayerTrainerResult(): ` put a card\non the deck!`` | ` put a card\non the deck!` | `sText_PlayerUsedItem` / `sText_PkmnsItem...` / `sText_PkmnThatsEnough` | ` put a card\non the deck!` |
+| `TcgMessage_BuildPlayerTrainerResult(): ` put an\nEvolution on deck!`` | ` put an\nEvolution on deck!` | `sText_PlayerUsedItem` / `sText_PkmnsItem...` / `sText_PkmnThatsEnough` | ` put an\nEvolution on deck!` |
+| `TcgMessage_BuildPlayerTrainerResult(): ` took\na POKéMON!`` | ` took\na POKéMON!` | `sText_PlayerUsedItem` / `sText_PkmnsItem...` / `sText_PkmnThatsEnough` | ` took\na POKéMON!` |
+| `TcgMessage_BuildPlayerTrainerResult(): ` moved a card\ninto the deck!`` | ` moved a card\ninto the deck!` | `sText_PlayerUsedItem` / `sText_PkmnsItem...` / `sText_PkmnThatsEnough` | ` moved a card\ninto the deck!` |
+| `TcgMessage_BuildPlayerTrainerResult(): ` drew an\nEvolution card!`` | ` drew an\nEvolution card!` | `sText_PlayerUsedItem` / `sText_PkmnsItem...` / `sText_PkmnThatsEnough` | ` drew an\nEvolution card!` |
+| `TcgMessage_BuildPlayerTrainerResult(): ` searched\nfor an Evolution!`` | ` searched\nfor an Evolution!` | `sText_PlayerUsedItem` / `sText_PkmnsItem...` / `sText_PkmnThatsEnough` | ` searched\nfor an Evolution!` |
+| `TcgMessage_BuildPlayerTrainerResult(): ` searched\nfor a card!`` | ` searched\nfor a card!` | `sText_PlayerUsedItem` / `sText_PkmnsItem...` / `sText_PkmnThatsEnough` | ` searched\nfor a card!` |
+| `TcgMessage_BuildPlayerTrainerResult(): ` recovered\na Fossil!`` | ` recovered\na Fossil!` | `sText_PlayerUsedItem` / `sText_PkmnsItem...` / `sText_PkmnThatsEnough` | ` recovered\na Fossil!` |
+| `TcgMessage_BuildPlayerTrainerResult(): ` recovered\na POKéMON!`` | ` recovered\na POKéMON!` | `sText_PlayerUsedItem` / `sText_PkmnsItem...` / `sText_PkmnThatsEnough` | ` recovered\na POKéMON!` |
+| `TcgMessage_BuildPlayerTrainerResult(): ` traded\na card!`` | ` traded\na card!` | `sText_PlayerUsedItem` / `sText_PkmnsItem...` / `sText_PkmnThatsEnough` | ` traded\na card!` |
+| `TcgMessage_BuildPlayerTrainerResult(): ` shuffled\n2 cards!`` | ` shuffled\n2 cards!` | `sText_PlayerUsedItem` / `sText_PkmnsItem...` / `sText_PkmnThatsEnough` | ` shuffled\n2 cards!` |
 | `TcgMessage_BuildOpponentTrainerResult(): ` drew\ncards!`` | ` drew\ncards!` | `sText_Trainer1UsedItem` / `sText_Trainer1SentOutPkmn` | ` drew\ncards!` |
 | `TcgMessage_BuildOpponentTrainerResult(): ` drew 2 cards!`` | ` drew 2 cards!` | `sText_Trainer1UsedItem` / `sText_Trainer1SentOutPkmn` | ` drew 2 cards!` |
-| `TcgMessage_BuildOpponentTrainerResult(): `Your hand was\nshuffled; draw 5!`` | `Your hand was\nshuffled; draw 5!` | `sText_Trainer1UsedItem` / `sText_Trainer1SentOutPkmn` | `Your hand was\nshuffled; draw 5!` |
-| `TcgMessage_BuildOpponentTrainerResult(): `Your hand was\nshuffled; draw 4!`` | `Your hand was\nshuffled; draw 4!` | `sText_Trainer1UsedItem` / `sText_Trainer1SentOutPkmn` | `Your hand was\nshuffled; draw 4!` |
-| `TcgMessage_BuildOpponentTrainerResult(): `Up to 3 of your\ncards were shuffled!`` | — (nuevo) | `sText_Trainer1UsedItem` / `sText_Trainer1SentOutPkmn` | `Up to 3 of your\ncards were shuffled!` |
+| `TcgMessage_BuildOpponentTrainerResult(): ` shuffled\nyour hand; draw 5!`` | `Your hand was\nshuffled; draw 5!` | `sText_Trainer1UsedItem` / `sText_Trainer1SentOutPkmn` | ` shuffled\nyour hand; draw 5!` |
+| `TcgMessage_BuildOpponentTrainerResult(): ` shuffled\nyour hand; draw 4!`` | `Your hand was\nshuffled; draw 4!` | `sText_Trainer1UsedItem` / `sText_Trainer1SentOutPkmn` | ` shuffled\nyour hand; draw 4!` |
+| `TcgMessage_BuildOpponentTrainerResult(): ` shuffled\nyour Trainer card away!`` | `Up to 3 of your\ncards were shuffled!` | `sText_Trainer1UsedItem` / `sText_Trainer1SentOutPkmn` | ` shuffled\nyour Trainer card away!` |
+| `TcgMessage_BuildOpponentTrainerResult(): ` shuffled\n3 of your cards away!`` | — (nuevo) | `sText_Trainer1UsedItem` / `sText_Trainer1SentOutPkmn` | ` shuffled\n3 of your cards away!` |
 | `TcgMessage_BuildOpponentTrainerResult(): ` shuffled its\nhand away!`` | ` shuffled its\nhand away!` | `sText_Trainer1UsedItem` / `sText_Trainer1SentOutPkmn` | ` shuffled its\nhand away!` |
 | `TcgMessage_BuildOpponentTrainerResult(): ` reordered the\ntop 5 cards!`` | ` reordered the\ntop 5 cards!` | `sText_Trainer1UsedItem` / `sText_Trainer1SentOutPkmn` | ` reordered the\ntop 5 cards!` |
 | `TcgMessage_BuildOpponentTrainerResult(): ` put a card\non its deck!`` | ` put a card\non its deck!` | `sText_Trainer1UsedItem` / `sText_Trainer1SentOutPkmn` | ` put a card\non its deck!` |
 | `TcgMessage_BuildOpponentTrainerResult(): ` put an\nEvolution on deck!`` | ` put an\nEvolution on deck!` | `sText_Trainer1UsedItem` / `sText_Trainer1SentOutPkmn` | ` put an\nEvolution on deck!` |
 | `TcgMessage_BuildOpponentTrainerResult(): ` recovered\na card!`` | ` recovered\na card!` | `sText_Trainer1UsedItem` / `sText_Trainer1SentOutPkmn` | ` recovered\na card!` |
 | `TcgMessage_BuildOpponentTrainerResult(): ` got a\nBasic POKéMON!`` | ` got a\nBasic POKéMON!` | `sText_Trainer1UsedItem` / `sText_Trainer1SentOutPkmn` | ` got a\nBasic POKéMON!` |
-| `TcgMessage_BuildOpponentTrainerResult(): ` took\na POKéMON!`` | ` looked at the\ntop 7 cards!` | `sText_Trainer1UsedItem` / `sText_Trainer1SentOutPkmn` | ` took\na POKéMON!` |
+| `TcgMessage_BuildOpponentTrainerResult(): ` took\na POKéMON!`` | ` took\na POKéMON!` | `sText_Trainer1UsedItem` / `sText_Trainer1SentOutPkmn` | ` took\na POKéMON!` |
 | `TcgMessage_BuildOpponentTrainerResult(): ` moved a card\ninto the deck!`` | ` moved a card\ninto the deck!` | `sText_Trainer1UsedItem` / `sText_Trainer1SentOutPkmn` | ` moved a card\ninto the deck!` |
 | `TcgMessage_BuildOpponentTrainerResult(): ` drew an\nEvolution card!`` | ` drew an\nEvolution card!` | `sText_Trainer1UsedItem` / `sText_Trainer1SentOutPkmn` | ` drew an\nEvolution card!` |
 | `TcgMessage_BuildOpponentTrainerResult(): ` searched for\nan Evolution!`` | ` searched for\nan Evolution!` | `sText_Trainer1UsedItem` / `sText_Trainer1SentOutPkmn` | ` searched for\nan Evolution!` |
 | `TcgMessage_BuildOpponentTrainerResult(): ` searched for\na card!`` | ` searched for\na card!` | `sText_Trainer1UsedItem` / `sText_Trainer1SentOutPkmn` | ` searched for\na card!` |
-| `TcgMessage_BuildOpponentTrainerResult(): ` recovered a Fossil\nfrom the discard!`` | ` recovered a Fossil\nfrom the discard!` | `sText_Trainer1UsedItem` / `sText_Trainer1SentOutPkmn` | ` recovered a Fossil\nfrom the discard!` |
-| `TcgMessage_BuildOpponentTrainerResult(): ` recovered a POKéMON\nfrom the discard!`` | ` recovered a POKéMON\nfrom the discard!` | `sText_Trainer1UsedItem` / `sText_Trainer1SentOutPkmn` | ` recovered a POKéMON\nfrom the discard!` |
+| `TcgMessage_BuildOpponentTrainerResult(): ` recovered\na Fossil!`` | ` recovered a Fossil\nfrom the discard!` | `sText_Trainer1UsedItem` / `sText_Trainer1SentOutPkmn` | ` recovered\na Fossil!` |
+| `TcgMessage_BuildOpponentTrainerResult(): ` recovered\na POKéMON!`` | ` recovered a POKéMON\nfrom the discard!` | `sText_Trainer1UsedItem` / `sText_Trainer1SentOutPkmn` | ` recovered\na POKéMON!` |
 | `TcgMessage_BuildOpponentTrainerResult(): ` restored\n`` | ` restored\n` | `sText_Trainer1UsedItem` / `sText_Trainer1SentOutPkmn` | ` restored\n` |
 | `TcgMessage_BuildOpponentTrainerResult(): `'s HP!`` | `'s HP!` | `sText_Trainer1UsedItem` / `sText_Trainer1SentOutPkmn` | `'s HP!` |
 | `TcgMessage_BuildOpponentTrainerResult(): ` cured\n`` | ` cured\n` | `sText_Trainer1UsedItem` / `sText_Trainer1SentOutPkmn` | ` cured\n` |
 | `TcgMessage_BuildOpponentTrainerResult(): ` healed\nall its POKéMON!`` | ` healed\nall its POKéMON!` | `sText_Trainer1UsedItem` / `sText_Trainer1SentOutPkmn` | ` healed\nall its POKéMON!` |
 | `TcgMessage_BuildOpponentTrainerResult(): ` placed\na Basic POKéMON!`` | ` placed\na Basic POKéMON!` | `sText_Trainer1UsedItem` / `sText_Trainer1SentOutPkmn` | ` placed\na Basic POKéMON!` |
 | `TcgMessage_BuildOpponentTrainerResult(): ` sent\nout `` | ` sent\nout ` | `sText_Trainer1UsedItem` / `sText_Trainer1SentOutPkmn` | ` sent\nout ` |
-| `TcgMessage_BuildOpponentTrainerResult(): ` dragged out\na POKéMON!`` | `Dragged out a\nPOKéMON!` | `sText_Trainer1UsedItem` / `sText_Trainer1SentOutPkmn` | ` dragged out\na POKéMON!` |
+| `TcgMessage_BuildOpponentTrainerResult(): ` dragged out\na POKéMON!`` | ` dragged out\na POKéMON!` | `sText_Trainer1UsedItem` / `sText_Trainer1SentOutPkmn` | ` dragged out\na POKéMON!` |
 | `TcgMessage_BuildOpponentTrainerResult(): ` returned\nto hand!`` | ` returned\nto hand!` | `sText_Trainer1UsedItem` / `sText_Trainer1SentOutPkmn` | ` returned\nto hand!` |
 | `TcgMessage_BuildOpponentTrainerResult(): ` was shuffled\ninto the deck!`` | ` was shuffled\ninto the deck!` | `sText_Trainer1UsedItem` / `sText_Trainer1SentOutPkmn` | ` was shuffled\ninto the deck!` |
 | `TcgMessage_BuildOpponentTrainerResult(): ` devolved!`` | ` devolved!` | `sText_Trainer1UsedItem` / `sText_Trainer1SentOutPkmn` | ` devolved!` |
 | `TcgMessage_BuildOpponentTrainerResult(): ` evolved!`` | ` evolved!` | `sText_Trainer1UsedItem` / `sText_Trainer1SentOutPkmn` | ` evolved!` |
-| `TcgMessage_BuildOpponentTrainerResult(): ` removed\nan Energy card!`` | `Removed Energy from\na POKéMON!` | `sText_Trainer1UsedItem` / `sText_Trainer1SentOutPkmn` | ` removed\nan Energy card!` |
+| `TcgMessage_BuildOpponentTrainerResult(): ` removed\nan Energy card!`` | ` removed\nan Energy card!` | `sText_Trainer1UsedItem` / `sText_Trainer1SentOutPkmn` | ` removed\nan Energy card!` |
 | `TcgMessage_BuildOpponentTrainerResult(): `'s Attack\nrose!`` | `'s Attack\nrose!` | `sText_Trainer1UsedItem` / `sText_Trainer1SentOutPkmn` | `'s Attack\nrose!` |
 | `TcgMessage_BuildOpponentTrainerResult(): `'s Defense\nrose!`` | `'s Defense\nrose!` | `sText_Trainer1UsedItem` / `sText_Trainer1SentOutPkmn` | `'s Defense\nrose!` |
 | `TcgMessage_BuildOpponentTrainerResult(): ` fell asleep!`` | ` fell asleep!` | `sText_Trainer1UsedItem` / `sText_Trainer1SentOutPkmn` | ` fell asleep!` |
 | `TcgMessage_BuildOpponentTrainerResult(): ` became\nconfused!`` | ` became\nconfused!` | `sText_Trainer1UsedItem` / `sText_Trainer1SentOutPkmn` | ` became\nconfused!` |
 | `TcgMessage_BuildOpponentTrainerResult(): `Digger dealt\n10 damage!`` | `Digger dealt\n10 damage!` | `sText_Trainer1UsedItem` / `sText_Trainer1SentOutPkmn` | `Digger dealt\n10 damage!` |
-| `TcgMessage_BuildOpponentTrainerResult(): ` placed\na POKéMON!`` | `Placed a POKéMON\non its Bench!` | `sText_Trainer1UsedItem` / `sText_Trainer1SentOutPkmn` | ` placed\na POKéMON!` |
+| `TcgMessage_BuildOpponentTrainerResult(): ` placed\na POKéMON!`` | ` placed\na POKéMON!` | `sText_Trainer1UsedItem` / `sText_Trainer1SentOutPkmn` | ` placed\na POKéMON!` |
 | `TcgMessage_BuildOpponentTrainerResult(): ` traded a card\nwith the deck!`` | ` traded a card\nwith the deck!` | `sText_Trainer1UsedItem` / `sText_Trainer1SentOutPkmn` | ` traded a card\nwith the deck!` |
 | `TcgMessage_BuildOpponentTrainerResult(): ` shuffled 2 cards\ninto the deck!`` | ` shuffled 2 cards\ninto the deck!` | `sText_Trainer1UsedItem` / `sText_Trainer1SentOutPkmn` | ` shuffled 2 cards\ninto the deck!` |
 | `TcgMessage_BuildOpponentTrainerResult(): `'s effect\nresolved!`` | `'s effect\nresolved!` | `sText_Trainer1UsedItem` / `sText_Trainer1SentOutPkmn` | `'s effect\nresolved!` |
