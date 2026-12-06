@@ -2260,7 +2260,11 @@ destroyed or recycled icon is recreated on the next post-effect refresh.
 - EWRAM 94.30% (247,204 B / 256 KiB), IWRAM 87.83% (28,780 B / 32 KiB),
   ROM 46.46%.
 
-## 61. H3.56: keep the 32x32 bench icons visible during animations
+## 61. H3.56: keep the 32x32 bench icons visible during animations (priority corrected by H3.57)
+
+> H3.57 found that the H3.55/H3.56 "behind BG0" value of priority 2 was
+> itself placing the icons behind BG2/BG3. The group now uses priority 1 and is
+> reasserted on every animation priority change.
 
 ### 61.1 Exact hiding path
 
@@ -2316,5 +2320,62 @@ animations; the HP text and the 32x32 icon now share the same lifetime.
 - Clean `make firered -j12` with `TCG_DEBUG_LOGS=0`: **EXIT 0**, ROM
   15,588,856 B, SHA-256
   `50C82F6508A5A2BDD0CC7A0DD730074A7758BFF2E45A8D5EA5D0FAC1DEE4C7BA`.
+- EWRAM 94.30% (247,204 B / 256 KiB), IWRAM 87.83% (28,780 B / 32 KiB),
+  ROM 46.46%.
+
+## 62. H3.57: bench-icon priority versus BG2/BG3 and animation refresh
+
+### 62.1 Why the icons vanished at Yes/No
+
+H3.55 pushed the bench group to OAM priority 2 whenever a Yes/No prompt was
+open. The battle background uses:
+
+| Layer | Priority |
+|:--|--:|
+| BG0 (text/windows, including `B_WIN_YESNO`) | 0 |
+| BG1 | 0 |
+| BG2 | 1 |
+| BG3 (battlefield) | 3 |
+
+An OBJ at priority 2 is behind BG2 (priority 1), so the icon, its HP label and
+the lower healthbox frame could be hidden by the battlefield background. The
+symptom was reproducible at `END TURN` because that path explicitly calls
+`TcgBench_SetGroupPriority()`.
+
+H3.57 uses **priority 1**, which is behind BG0 (the Yes/No window) but still in
+front of BG2/BG3 like the normal lower healthbox. `TcgBench_RestoreGroupPriority()`
+returns the icons to priority 0 and the healthboxes/HP to priority 1 after the
+prompt closes.
+
+### 62.2 Why the icons still vanished during animations
+
+`UpdateOamPriorityInAllHealthboxes()` runs at the start and end of every battle
+animation and changes the lower healthbox priority (and, for non-TCG battles,
+visibility). H3.56 had decoupled icon visibility from the healthbox, but the
+animation path still changed the lower pair independently and could leave the
+icon layer unreasserted while the effect owned the screen.
+
+H3.57 calls `UpdateTcgBenchHealthboxes()` at the end of
+`UpdateOamPriorityInAllHealthboxes()` for TCG singles. That pass:
+
+- forces the lower healthbox pair visible;
+- passes `visible = TRUE` to every occupied bench slot
+  (`UpdateTcgBenchIcon()` no longer reads `healthbox.invisible`);
+- recreates any icon whose sprite/images/callback/palette was recycled;
+- reapplies the active priority override, if any.
+
+The group therefore remains continuously visible through attacks,
+background-changing moves, Pokemon Powers, Trainer cards, coin flips, Retreat
+and send-out animations. Priority 1 keeps it in front of the battlefield while
+still allowing BG0 windows and their cursors to render in front.
+
+### 62.3 H3.57 validation
+
+- `py -3 tools/audit_tcg_data.py`: **PASS**.
+- `py -3 tools/validate_all_decks.py`: **PASS** (871 decks, 0 errors).
+- `git diff --check`: **PASS**.
+- Clean `make firered -j12` with `TCG_DEBUG_LOGS=0`: **EXIT 0**, ROM
+  15,588,888 B, SHA-256
+  `FAC0701DB5E1FEC33120E8B7D6E224484041EC6032D55218C205CB1A87F62268`.
 - EWRAM 94.30% (247,204 B / 256 KiB), IWRAM 87.83% (28,780 B / 32 KiB),
   ROM 46.46%.

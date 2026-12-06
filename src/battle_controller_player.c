@@ -2314,10 +2314,10 @@ static void TcgPlayer_ShowEndTurnConfirm(enum BattlerId battler)
     ActionSelectionDestroyCursorAt(gActionSelectionCursor[battler]);
     TcgBenchUi_HideSelection();
 
-    // The lower healthbox/bench group is normally in front of the background.
-    // While the Yes/No window is open, push it behind BG0 so the window and
-    // cursor are never covered by the player's lower healthbox.
-    TcgBench_SetGroupPriority(2);
+    // BG0 is priority 0, but BG2/BG3 use 1/3. Priority 2 would push the
+    // sprite behind the battlefield. Priority 1 is behind BG0 (the Yes/No
+    // window) and still in front of the field background.
+    TcgBench_SetGroupPriority(1);
 
     gBattle_BG0_X = 0;
     gBattle_BG0_Y = 0;
@@ -5262,8 +5262,9 @@ static void PlayerHandleYesNoBox(enum BattlerId battler)
 {
     if (IsOnPlayerSide(battler))
     {
-        // Keep the bench group behind the Yes/No window and its cursor.
-        TcgBench_SetGroupPriority(2);
+        // Keep the bench group behind BG0 (the Yes/No window) without pushing
+        // it behind the BG2/BG3 battlefield layers.
+        TcgBench_SetGroupPriority(1);
         HandleBattleWindow(YESNOBOX_X_Y, 0);
         BattlePutTextOnWindow(gText_BattleYesNoChoice, B_WIN_YESNO);
         gMultiUsePlayerCursor = 1;

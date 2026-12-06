@@ -1509,6 +1509,12 @@ void UpdateOamPriorityInAllHealthboxes(u8 priority, bool32 hideHPBoxes)
             }
         }
     }
+
+    // TCG bench icons are an independent layer from the active healthbox.
+    // Reassert them on every animation priority change so a hidden/freed
+    // healthbox path can never leave the icons behind or invisible.
+    if ((gBattleTypeFlags & BATTLE_TYPE_TCG) && !IsDoubleBattle())
+        UpdateTcgBenchHealthboxes();
 }
 
 static const s16 sBattlerHealthboxCoords[BATTLE_COORDS_COUNT][MAX_BATTLERS_COUNT][2] =
