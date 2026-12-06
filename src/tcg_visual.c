@@ -43,7 +43,6 @@ static EWRAM_DATA u8 sTcgEnergySettleMask;
 static EWRAM_DATA u8 sTcgEnergySettleTaskId;
 static EWRAM_DATA u16 sTcgEnergySettleFrames;
 
-#define TCG_SWITCH_SMOKE_FRAMES 20
 #define TCG_SWITCH_SMOKE_MAX_FRAMES 180
 static EWRAM_DATA u8 sTcgSwitchSmokeMask;
 static EWRAM_DATA u8 sTcgSwitchSmokeTaskId;
@@ -807,27 +806,71 @@ static void Task_TcgSwitchSmoke(u8 taskId)
         for (side = 0; side < NUM_BATTLE_SIDES; side++)
         {
             enum BattlerId battler;
+            u8 oldSpriteId;
+            struct Pokemon *mon;
 
             if (!(sTcgSwitchSmokeMask & (1u << side)))
                 continue;
 
-            TcgBattlerVisual_SwitchChange(side);
-            TcgBattlerVisual_ForceVisible(side);
-
             battler = GetBattlerAtPosition(side == B_SIDE_PLAYER
                 ? B_POSITION_PLAYER_LEFT : B_POSITION_OPPONENT_LEFT);
-            if (battler < gBattlersCount)
-                InitAndLaunchSpecialAnimation(battler, battler, battler, B_ANIM_BALL_THROW);
+            if (battler >= gBattlersCount)
+                continue;
+
+            // Vanilla return-to-ball completion: free the outgoing sprite,
+            // then run the same send-out routine used by
+            // CONTROLLER_SWITCHINANIM. B_ANIM_BALL_THROW is a catching throw
+            // from the player trainer position; it is not the send-out.
+            oldSpriteId = gBattlerSpriteIds[battler];
+            if (oldSpriteId < MAX_SPRITES && gSprites[oldSpriteId].inUse)
+            {
+                FreeSpriteOamMatrix(&gSprites[oldSpriteId]);
+                DestroySprite(&gSprites[oldSpriteId]);
+            }
+            gBattlerSpriteIds[battler] = MAX_SPRITES;
+            if (!IsOnPlayerSide(battler))
+                HideBattlerShadowSprite(battler);
+            if (gHealthboxSpriteIds[battler] < MAX_SPRITES)
+                SetHealthboxSpriteInvisible(gHealthboxSpriteIds[battler]);
+
+            gBattleResources->bufferA[battler][1] = 0;
+            mon = GetBattlerMon(battler);
+            BattleLoadMonSpriteGfx(mon, battler);
+            StartSendOutAnim(battler, FALSE, FALSE, FALSE);
         }
         sTcgSwitchSmokePhase = 2;
         sTcgSwitchSmokeFrames = 0;
         return;
 
     case 2:
-        if ((TcgSpecialAnimationActive() || TcgAnim_IsBusy() || !IsBattleAnimScriptIdle())
+    {
+        bool32 ballActive = FALSE;
+
+        if (gBattleSpritesDataPtr != NULL)
+        {
+            for (u8 s = 0; s < NUM_BATTLE_SIDES; s++)
+            {
+                enum BattlerId b;
+
+                if (!(sTcgSwitchSmokeMask & (1u << s)))
+                    continue;
+                b = GetBattlerAtPosition(s == B_SIDE_PLAYER
+                    ? B_POSITION_PLAYER_LEFT : B_POSITION_OPPONENT_LEFT);
+                if (b < gBattlersCount
+                 && gBattleSpritesDataPtr->healthBoxesData[b].ballAnimActive)
+                {
+                    ballActive = TRUE;
+                    break;
+                }
+            }
+        }
+
+        if ((ballActive || TcgSpecialAnimationActive() || TcgAnim_IsBusy()
+          || !IsBattleAnimScriptIdle())
          && sTcgSwitchSmokeFrames < TCG_SWITCH_SMOKE_MAX_FRAMES)
             return;
-        if (TcgSpecialAnimationActive() || TcgAnim_IsBusy() || !IsBattleAnimScriptIdle())
+        if (ballActive || TcgSpecialAnimationActive() || TcgAnim_IsBusy()
+         || !IsBattleAnimScriptIdle())
         {
             TcgAnim_Reset();
             return;
@@ -842,16 +885,33 @@ static void Task_TcgSwitchSmoke(u8 taskId)
 
             battler = GetBattlerAtPosition(side == B_SIDE_PLAYER
                 ? B_POSITION_PLAYER_LEFT : B_POSITION_OPPONENT_LEFT);
+            if (battler >= gBattlersCount)
+                continue;
+
+            // Finish the controller-side send-out bookkeeping that
+            // BtlController_HandleSwitchInTryShinyAnim() normally performs.
+            if (gBattleControllerData[battler] < MAX_SPRITES
+             && gSprites[gBattleControllerData[battler]].inUse)
+                DestroySprite(&gSprites[gBattleControllerData[battler]]);
+            if (!IsOnPlayerSide(battler))
+                SetBattlerShadowSpriteCallback(battler,
+                    GetMonData(GetBattlerMon(battler), MON_DATA_SPECIES));
+            if (gHealthboxSpriteIds[battler] < MAX_SPRITES)
+                SetHealthboxSpriteVisible(gHealthboxSpriteIds[battler]);
+
+            TcgBattlerVisual_SwitchChange(side);
+            TcgBattlerVisual_ForceVisible(side);
+
             if (battler < gBattlersCount)
                 DoBounceEffect(battler, BOUNCE_MON, 7, 1);
         }
-
         sTcgSwitchSmokeTaskId = TASK_NONE;
         sTcgSwitchSmokeMask = 0;
         sTcgSwitchSmokeFrames = 0;
         sTcgSwitchSmokePhase = 0;
         DestroyTask(taskId);
         return;
+    }
     }
 }
 

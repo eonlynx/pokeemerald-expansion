@@ -7661,7 +7661,11 @@ Energy themes: Psychic moved from `B_ANIM_HELD_ITEM_EFFECT` to
   shared by the draw/search/take families rather than forced into unrelated
   effects.
 
-## 58. H3.53: vanilla Retreat return and send-out animations
+## 58. H3.53: vanilla Retreat return and send-out animations (send-out superseded by H3.54)
+
+> Historical note: H3.54 replaced the H3.53 `B_ANIM_BALL_THROW` send-out step.
+> That animation throws from the player catching position; H3.54 uses
+> `StartSendOutAnim()`. The H3.53 return-animation fix remains valid.
 
 ### 58.1 Exact root cause
 
@@ -7720,5 +7724,122 @@ KO send-outs already use the vanilla battle script
 - `git diff --check`: **PASS**.
 - Clean `make firered -j12` with `TCG_DEBUG_LOGS=0`: **EXIT 0**, ROM
   15,587,736 B, SHA-256 `581D1B408501CB9D7C5274288704E2478CFC38525FB627F45B3E1A5DA39750C5`.
+- EWRAM 94.30% (247,200 B / 256 KiB), IWRAM 87.83% (28,780 B / 32 KiB),
+  ROM 46.46%.
+
+## 59. H3.54: vanilla send-out position and retrospective audit
+
+### 59.1 What master/FireRed does
+
+In vanilla, a manual switch is two different operations:
+
+1. `Cmd_returnatktoball` emits `CONTROLLER_RETURNMONTOBALL`.
+   `Controller_ReturnMonToBall()` launches the **SPECIAL** animation
+   `B_ANIM_SWITCH_OUT_PLAYER_MON` / `B_ANIM_SWITCH_OUT_OPPONENT_MON`. That
+   script uses `AnimTask_SwitchOutBallEffect` at
+   `gBattlerSpriteIds[gBattleAnimAttacker]`, so the outgoing Pokemon is
+   retrieved on its own platform. Once it finishes, `FreeMonSprite()` removes
+   the old battler sprite.
+2. `Cmd_switchinanim` emits `CONTROLLER_SWITCHINANIM`.
+   `BtlController_HandleSwitchInAnim()` calls `StartSendOutAnim()`, which
+   chooses the player/opponent Poke Ball send-out type and throws the ball from
+   the correct trainer side to the battler platform.
+
+`B_ANIM_BALL_THROW` is **not** the send-out. Its script starts
+`AnimTask_ThrowBall`, which creates the ball at fixed player coordinates
+`(32, 80)` and targets `gBattleAnimTarget`. It is the catching/Safari throw,
+not a switch-in.
+
+### 59.2 The H3.54 correction
+
+H3.53 had the return animation correct, but its phase 2 used the special
+`B_ANIM_BALL_THROW` for the send-out. That is why a retreat looked like the
+player throwing a ball at the rival.
+
+`Task_TcgSwitchSmoke()` now follows the vanilla split:
+
+1. **Return:** `InitAndLaunchSpecialAnimation(..., B_ANIM_SWITCH_OUT_*_MON)`.
+2. **Free + send-out:** destroy the outgoing battler sprite, hide its active
+   healthbox, set `gBattleResources->bufferA[battler][1] = 0`,
+   `BattleLoadMonSpriteGfx()` and `StartSendOutAnim(battler, FALSE, FALSE,
+   FALSE)` (the same core used by `CONTROLLER_SWITCHINANIM`).
+3. **Finish:** wait for `ballAnimActive` to clear, destroy
+   `gBattleControllerData`, restore the shadow callback and healthbox,
+   `TcgBattlerVisual_SwitchChange()`, then bounce.
+
+This is executed for both the player and the rival, so the ball always leaves
+from the correct trainer side and returns/enters on the correct platform.
+KO send-outs still use the untouched vanilla
+`BattleScript_FaintedMonSendOutNew` (`returnatktoball`, `switchinanim`,
+`waitstate`).
+
+### 59.3 Retrospective audit: H3.19 to H3.54
+
+**What worked and is now an invariant**
+
+- `H3.45`: a promotion-sentinel battler must never index
+  `gParties[trainer][PARTY_SIZE]`; `GetBattlerMon()` and the opponent refresh
+  path return/skip an empty slot.
+- `H3.50`: the five-card opening hand is drawn before the Active choice, the
+  first player does not draw on Turn 1, and the lower healthbox plus bench
+  icons are one atomic group.
+- `H3.51`: global sprite rebuilds must not run from `TcgAnim_Reset()` or
+  `TcgAnim_RestoreBattleVisuals()` while an animation still owns the engine.
+- `H3.53`: GENERAL and SPECIAL animation tables are not interchangeable.
+  Special IDs must go through `InitAndLaunchSpecialAnimation()`.
+- `H3.54`: send-out uses `StartSendOutAnim()`, never the catching
+  `B_ANIM_BALL_THROW`.
+
+**What failed and why**
+
+- `H3.49`: `TcgBattlerVisual_EnsureValid()` rebuilt species/sprite state from
+  every animation boundary. It blocked general animations and broke `Sing` and
+  `Bill`; reverted by H3.51.
+- `H3.46`: clearing only the animation/submit sentinels did not replace the
+  missing central owner; H3.48 added the progress-aware monitor.
+- `H3.13/H3.17`: the 900-frame time-from-turn-start watchdog fired during valid
+  message holds. H3.48 replaced it with a progress-aware trigger.
+- `H3.41/H3.43`: broad animation resets and unconditional textbox reloads
+  displaced the printer; completion must stay in the engine's hands.
+- `H3.52`: card-level animation remaps alone could not remove the Pokeblock
+  because the retreat transition itself used special IDs in the general queue.
+
+**Recurring error patterns**
+
+- `gBattleMons` vs `gParties` vs `TcgField` state desynchronization.
+- GENERAL vs SPECIAL animation table collisions.
+- Resetting an animation/queue owner while it is still active.
+- Coupling turn continuation to a message/printer owner that may be lost.
+- `PARTY_SIZE` used as an index instead of a sentinel.
+- Bench visibility coupled to the Active healthbox instead of the lower
+  healthbox.
+- VRAM `baseBlock` / OAM slot reuse overwriting battler or UI tiles.
+
+**Dead or obsolete code removed**
+
+- H3.51 removed `TcgBattlerSpriteOwnsSlot()`,
+  `TcgBattlerVisual_EnsureBattler()`, `TcgBattlerVisual_EnsureValid()`, the
+  strict 64x64/callback validation and the `battle_anim_throw.c` callback edit.
+- H3.53 removed the special-ID-through-general-queue path.
+- H3.54 removed the unused `TCG_SWITCH_SMOKE_FRAMES` constant and stopped using
+  `B_ANIM_BALL_THROW` for send-out.
+
+**Structural consolidations**
+
+- One special-animation launcher for switch-out and send-out.
+- One atomic bench group owned by the lower healthbox.
+- One opening-hand repair path with the five-card/Basic invariant.
+- One progress-aware rival monitor instead of a time-based global watchdog.
+- One per-card animation table with coherent shared families; no Safari,
+  Substitute, Transform, Minimize or general-queue special IDs.
+
+### 59.4 H3.54 validation
+
+- `py -3 tools/audit_tcg_data.py`: **PASS**.
+- `py -3 tools/validate_all_decks.py`: **PASS** (871 decks, 0 errors).
+- `git diff --check`: **PASS**.
+- Clean `make firered -j12` with `TCG_DEBUG_LOGS=0`: **EXIT 0**, ROM
+  15,588,120 B, SHA-256
+  `A03D1DE9DBA86F85AD79D22F79D3566214D01ACD5FAF743269FCF32EA0853CA7`.
 - EWRAM 94.30% (247,200 B / 256 KiB), IWRAM 87.83% (28,780 B / 32 KiB),
   ROM 46.46%.
