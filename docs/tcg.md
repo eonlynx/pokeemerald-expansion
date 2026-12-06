@@ -1680,7 +1680,11 @@ Active tags:
   Diagnostics add only 3,392 B of ROM and no EWRAM/IWRAM; with the flag off the
   strings and calls are compiled out.
 
-## 54. H3.49: Safari Pokeblock throw replaced the player's Active sprite
+## 54. H3.49: Safari Pokeblock throw replaced the player's Active sprite (global guard reverted in H3.51)
+
+> Historical note: H3.51 reverted the global `TcgBattlerVisual_EnsureValid`
+> hooks and the `battle_anim_throw.c` callback edit described below. Only the
+> per-card animation remap from this section remains in the build.
 
 ### 54.1 Exact trigger
 
@@ -1847,3 +1851,75 @@ real card change.
   `2E4AA46EB03BA54E4F0F7754E704A7ECCF16BE9C3D074B331521BB5C999AB8D0`.
 - EWRAM 94.30% (247,200 B / 256 KiB), IWRAM 87.83% (28,780 B / 32 KiB),
   ROM 46.46%.
+
+## 56. H3.51: revert the global Pokeblock guard, keep only the animation remap
+
+### 56.1 What broke
+
+H3.49 added a global `TcgBattlerVisual_EnsureValid()` and called it from
+`TcgAnim_Reset()`, `TcgAnim_RestoreBattleVisuals()` and `TcgTurn_Begin()`.
+That function did much more than check visibility:
+
+- it called `SyncBattlerStructFromPartyMon()` and `GetBattlerMon()`;
+- it reloaded the dex/species graphics with `BattleLoadMonSpriteGfx()`;
+- it copied frame 0 with `HandleSpeciesGfxDataChange()`;
+- it could hide an old slot and allocate a new `CreateBattlerSprite()`.
+
+Those operations ran at every animation reset and turn boundary, including
+while the engine still owned an active animation. The result was:
+
+- general battle animations stopped running;
+- `Sing` from Lapras stayed on `"Lapras used Sing!"` because the animation
+  owner/controller handshake was disturbed before the move could finish;
+- the rival's `Bill` re-entered the party/species path while the Trainer task
+  was still resolving and surfaced `invalid species` again.
+
+The `battle_anim_throw.c` edit in the same commit also changed the Safari
+Pokeblock cleanup callback. It was not needed once the TCG cards stopped using
+the Safari animation and was reverted with the global guard.
+
+### 56.2 Surgical revert
+
+Reverted to the pre-H3.49 versions:
+
+- `include/tcg_visual.h`: removed the `TcgBattlerVisual_EnsureValid()`
+  declaration.
+- `src/battle_anim_throw.c`: restored the original
+  `SpriteCB_ThrowPokeBlock_Free()`.
+- `src/tcg_visual.c`: removed `TcgBattlerSpriteOwnsSlot()`, the strict
+  64x64/callback validation, `TcgBattlerVisual_EnsureBattler()`,
+  `TcgBattlerVisual_EnsureValid()`, the animation request logging and the
+  `TcgSettleBattlerVisual()` rewrite.
+- `src/tcg_turn.c`: removed the `EnsureValid()` calls.
+
+The H3.50 bench/healthbox improvements are untouched: the two
+`UpdateTcgBenchHealthboxes()` calls in `TcgAnim_Reset()` and
+`TcgAnim_RestoreBattleVisuals()`, the turn-start call in `TcgTurn_Begin()`,
+the opening draw order, the Basic guarantee and the lower-healthbox group all
+remain.
+
+### 56.3 The real Pokeblock fix: change only the card mapping
+
+The pink cube came from the TCG data assigning Safari animations to cards that
+have nothing to do with the Safari Zone. The clean fix is a data-level remap,
+not an animation-engine guard:
+
+- `CARD_POKEMON_CENTER`: `B_ANIM_POKEBLOCK_THROW` -> `B_ANIM_SIMPLE_HEAL`.
+- `CARD_MR_FUJI`: `B_ANIM_SAFARI_REACTION` -> `B_ANIM_HELD_ITEM_EFFECT`.
+- Power 16 (Moltres: Firegiver): `B_ANIM_POKEBLOCK_THROW` ->
+  `B_ANIM_HELD_ITEM_EFFECT`.
+
+No TCG card, Power or move now requests `B_ANIM_POKEBLOCK_THROW` or
+`B_ANIM_SAFARI_REACTION`. The standard animation engine, `Sing`, `Bill` and
+all other effects are left on their normal pipeline.
+
+### 56.4 H3.51 validation
+
+- `py -3 tools/audit_tcg_data.py`: **PASS**.
+- `py -3 tools/validate_all_decks.py`: **PASS** (871 decks, 0 errors).
+- `git diff --check`: **PASS**.
+- Clean `make firered -j12` with `TCG_DEBUG_LOGS=0`: **EXIT 0**, ROM
+  15,587,096 B, SHA-256
+  `8164F439E959B1D35F7A3196ED37B9EC9D2F759CFADDB05A3D57332CBA76D4C9`.
+- EWRAM 94.30% (247,200 B / 256 KiB), IWRAM 87.83% (28,780 B / 32 KiB),
+  ROM 46.45%.

@@ -30,12 +30,6 @@ void TcgBattlerVisual_PlaySwitchTransition(u8 side);
 // animation has released its palette tags.
 void TcgBattlerVisual_Settle(u8 side);
 
-// Universal post-animation/turn-start guard. Validates that the battler still
-// owns a 64x64 battler sprite with a neutral callback and rebuilds it when an
-// animation, Safari script or particle reused the slot. It never destroys a
-// sprite that still belongs to an active animation.
-void TcgBattlerVisual_EnsureValid(u8 side);
-
 // Thematic Energy-attachment animation. Returns a distinct safe general
 // animation for every Energy type and queues it through TcgAnim_Request().
 u8 TcgEnergy_GetAnimation(u8 energyType);

@@ -3,7 +3,6 @@
 #include "tcg.h"
 #include "battle.h"
 #include "battle_anim.h"
-#include "battle_main.h"
 #include "battle_gfx_sfx_util.h"
 #include "battle_interface.h"
 #include "main.h"
@@ -54,9 +53,7 @@ static void Task_TcgAnimQueue(u8 taskId);
 static void Task_TcgVisualSettle(u8 taskId);
 static void Task_TcgEnergySettle(u8 taskId);
 static void Task_TcgSwitchSmoke(u8 taskId);
-static bool32 TcgBattlerSpriteOwnsSlot(enum BattlerId battler);
 static bool32 TcgBattlerSpriteIsValid(enum BattlerId battler);
-static void TcgBattlerVisual_EnsureBattler(enum BattlerId battler);
 
 static void TcgBattlerVisual_ForceVisible(u8 side)
 {
@@ -141,10 +138,6 @@ void TcgAnim_Reset(void)
         }
     }
 
-    // Every reset is a safe boundary: restore a battler slot that a Safari
-    // throw, Minimize/Transform or another script may have repurposed.
-    TcgBattlerVisual_EnsureValid(B_SIDE_PLAYER);
-    TcgBattlerVisual_EnsureValid(B_SIDE_OPPONENT);
     UpdateTcgBenchHealthboxes();
 }
 
@@ -164,11 +157,6 @@ void TcgAnim_RestoreBattleVisuals(void)
     SetGpuReg(REG_OFFSET_BLDALPHA, 0);
     SetGpuReg(REG_OFFSET_BLDY, 0);
 
-    // Universal post-animation sprite proof. Safari/Pokeblock, Minimize,
-    // Transform and similar scripts can replace the battler slot or install a
-    // non-neutral callback; restore both Actives before the next message/UI.
-    TcgBattlerVisual_EnsureValid(B_SIDE_PLAYER);
-    TcgBattlerVisual_EnsureValid(B_SIDE_OPPONENT);
     // The bench group lives on its own lower-healthbox layer. A full-screen
     // move animation may have hidden or freed its icons/palettes; rebuild the
     // complete group as soon as the animation layer is idle.
@@ -205,9 +193,6 @@ bool32 TcgAnim_RequestPairWithArg(enum BattlerId attacker, enum BattlerId target
      || gBattleOutcome != 0
      || gBattleSpritesDataPtr == NULL)
         return FALSE;
-
-    TCG_LOG("[TCG-ANIM] req atk=%d tgt=%d anim=%d arg=%d",
-        attacker, target, animId, argument);
 
     if (sTcgAnimCount >= TCG_ANIM_QUEUE_SIZE)
     {
@@ -282,6 +267,8 @@ static void Task_TcgAnimQueue(u8 taskId)
 static void TcgSettleBattlerVisual(u8 side)
 {
     enum BattlerId battler;
+    struct Pokemon *mon;
+    u8 spriteId;
 
     if (side >= NUM_BATTLE_SIDES)
         return;
@@ -291,7 +278,33 @@ static void TcgSettleBattlerVisual(u8 side)
     if (battler >= gBattlersCount)
         return;
 
-    TcgBattlerVisual_EnsureBattler(battler);
+    SyncBattlerStructFromPartyMon(battler);
+    mon = GetBattlerMon(battler);
+    if (GetMonData(mon, MON_DATA_SPECIES) == SPECIES_NONE)
+        return;
+
+    spriteId = gBattlerSpriteIds[battler];
+    if (spriteId < MAX_SPRITES
+     && spriteId == gBattleStruct->trainerSlideSpriteIds[battler])
+        return; // Never overwrite the rival/player Trainer portrait.
+
+    if (TcgBattlerSpriteIsValid(battler))
+    {
+        // Reload the palette only after the previous animation has fully
+        // released its tags. The sprite already carries paletteNum == battler
+        // from its creation; never rewrite palette banks or another sprite.
+        BattleLoadMonSpriteGfx(mon, battler);
+        gSprites[spriteId].invisible = FALSE;
+        gSprites[spriteId].x2 = 0;
+        gSprites[spriteId].y2 = 0;
+    }
+
+    if (gHealthboxSpriteIds[battler] < MAX_SPRITES
+     && gSprites[gHealthboxSpriteIds[battler]].inUse)
+    {
+        UpdateNickInHealthbox(gHealthboxSpriteIds[battler], mon);
+        UpdateHealthboxAttribute(gHealthboxSpriteIds[battler], mon, HEALTHBOX_ALL);
+    }
 }
 
 static void Task_TcgVisualSettle(u8 taskId)
@@ -536,7 +549,7 @@ bool32 TcgAnim_ChangesBackground(u16 animId)
     }
 }
 
-static bool32 TcgBattlerSpriteOwnsSlot(enum BattlerId battler)
+static bool32 TcgBattlerSpriteIsValid(enum BattlerId battler)
 {
     u8 spriteId;
     enum BattlerPosition position;
@@ -558,157 +571,10 @@ static bool32 TcgBattlerSpriteOwnsSlot(enum BattlerId battler)
     if (gSprites[spriteId].images != gMonSpritesGfxPtr->frameImages[position])
         return FALSE;
 
-    return gSprites[spriteId].oam.paletteNum == battler;
-}
-
-static bool32 TcgBattlerSpriteIsValid(enum BattlerId battler)
-{
-    u8 spriteId;
-
-    if (!TcgBattlerSpriteOwnsSlot(battler))
+    if (gSprites[spriteId].oam.paletteNum != battler)
         return FALSE;
 
-    spriteId = gBattlerSpriteIds[battler];
-
-    // A 64x64 battler OAM is part of the contract. Minimize, Transform,
-    // Substitute and the Safari throw scripts can leave a different shape/size.
-    if (gSprites[spriteId].oam.shape != SPRITE_SHAPE(64x64)
-     || gSprites[spriteId].oam.size != SPRITE_SIZE(64x64))
-        return FALSE;
-
-    // Safari animations install SpriteCB_TrainerThrowObject on the battler.
-    // Only the two neutral battle callbacks are valid after an animation.
-    return gSprites[spriteId].callback == SpriteCallbackDummy
-        || gSprites[spriteId].callback == SpriteCallbackDummy_2;
-}
-
-static void TcgBattlerVisual_EnsureBattler(enum BattlerId battler)
-{
-    struct Pokemon *mon;
-    u8 spriteId;
-    bool32 owns;
-    bool32 idle;
-
-    if (battler >= gBattlersCount)
-        return;
-    if (gMain.callback2 != BattleMainCB2 || gMonSpritesGfxPtr == NULL)
-        return;
-    if (gBattlerPartyIndexes[battler] >= PARTY_SIZE)
-        return;
-
-    SyncBattlerStructFromPartyMon(battler);
-    mon = GetBattlerMon(battler);
-    if (mon == NULL
-     || GetMonData(mon, MON_DATA_SPECIES) == SPECIES_NONE
-     || GetMonData(mon, MON_DATA_HP) == 0)
-        return;
-    if (gBattleStruct->battlerState[battler].notOnField)
-        return;
-
-    spriteId = gBattlerSpriteIds[battler];
-    if (spriteId < MAX_SPRITES
-     && spriteId == gBattleStruct->trainerSlideSpriteIds[battler])
-        return; // Never overwrite the rival/player Trainer portrait.
-
-    owns = TcgBattlerSpriteOwnsSlot(battler);
-    idle = !TcgAnim_IsBusy() && !gAnimScriptActive && IsBattleAnimScriptIdle();
-
-    if (owns && TcgBattlerSpriteIsValid(battler))
-    {
-        // Slot still belongs to this battler: refresh the frame buffer, copy
-        // frame 0 to the OAM tiles and reload the palette. This repairs an
-        // animation that overwrote tiles/palette without touching the slot.
-        BattleLoadMonSpriteGfx(mon, battler);
-        HandleSpeciesGfxDataChange(battler, battler, SPECIES_GFX_CHANGE_FORM_CHANGE_INSTANT);
-        gSprites[spriteId].data[2] = GetMonData(mon, MON_DATA_SPECIES);
-        gSprites[spriteId].invisible = FALSE;
-        gSprites[spriteId].x2 = 0;
-        gSprites[spriteId].y2 = 0;
-        gSprites[spriteId].callback = SpriteCallbackDummy;
-    }
-    else if (!idle)
-    {
-        // An animation still owns the callback/size (or the whole slot). Do not
-        // rebuild under it; the turn-start hook retries once the animation
-        // engine is idle.
-        if (owns)
-        {
-            gSprites[spriteId].invisible = FALSE;
-            gSprites[spriteId].x2 = 0;
-            gSprites[spriteId].y2 = 0;
-        }
-        return;
-    }
-    else
-    {
-        // The slot is stale: the old battler sprite was repurposed or a
-        // particle (for example the Safari Pokeblock) reused the freed index.
-        // idle is true here, so no animation owns it. Hide the leftover unless
-        // the slot actually belongs to a healthbox or another UI sprite.
-        bool32 isUiSprite = FALSE;
-
-        if (spriteId < MAX_SPRITES && gSprites[spriteId].inUse)
-        {
-            for (u8 b = 0; b < gBattlersCount; b++)
-            {
-                if (spriteId == gHealthboxSpriteIds[b])
-                {
-                    isUiSprite = TRUE;
-                    break;
-                }
-            }
-            if (!isUiSprite)
-                gSprites[spriteId].invisible = TRUE;
-        }
-
-        TCG_LOG(
-            "[TCG-VIS] rebuild b=%d old=%d d0=%d cb=%08X shape=%d size=%d species=%d idle=%d",
-            battler, spriteId,
-            (spriteId < MAX_SPRITES && gSprites[spriteId].inUse) ? gSprites[spriteId].data[0] : -1,
-            (spriteId < MAX_SPRITES) ? (u32)gSprites[spriteId].callback : 0,
-            (spriteId < MAX_SPRITES) ? gSprites[spriteId].oam.shape : -1,
-            (spriteId < MAX_SPRITES) ? gSprites[spriteId].oam.size : -1,
-            GetMonData(mon, MON_DATA_SPECIES), idle);
-
-        gBattlerSpriteIds[battler] = MAX_SPRITES;
-        BattleLoadMonSpriteGfx(mon, battler);
-        CreateBattlerSprite(battler);
-        spriteId = gBattlerSpriteIds[battler];
-        if (spriteId < MAX_SPRITES && gSprites[spriteId].inUse)
-        {
-            gSprites[spriteId].data[0] = battler;
-            gSprites[spriteId].data[2] = GetMonData(mon, MON_DATA_SPECIES);
-            gSprites[spriteId].oam.paletteNum = battler;
-            gSprites[spriteId].x2 = 0;
-            gSprites[spriteId].y2 = 0;
-            gSprites[spriteId].callback = SpriteCallbackDummy;
-            StartSpriteAnim(&gSprites[spriteId], 0);
-            HandleSpeciesGfxDataChange(battler, battler, SPECIES_GFX_CHANGE_FORM_CHANGE_INSTANT);
-            gSprites[spriteId].invisible = FALSE;
-        }
-    }
-
-    if (gHealthboxSpriteIds[battler] < MAX_SPRITES
-     && gSprites[gHealthboxSpriteIds[battler]].inUse)
-    {
-        UpdateNickInHealthbox(gHealthboxSpriteIds[battler], mon);
-        UpdateHealthboxAttribute(gHealthboxSpriteIds[battler], mon, HEALTHBOX_ALL);
-    }
-}
-
-void TcgBattlerVisual_EnsureValid(u8 side)
-{
-    enum BattlerId battler;
-
-    if (side >= NUM_BATTLE_SIDES)
-        return;
-
-    battler = GetBattlerAtPosition(side == B_SIDE_PLAYER
-        ? B_POSITION_PLAYER_LEFT : B_POSITION_OPPONENT_LEFT);
-    if (battler >= gBattlersCount)
-        return;
-
-    TcgBattlerVisual_EnsureBattler(battler);
+    return TRUE;
 }
 
 void TcgBattlerVisual_SwitchChange(u8 side)
