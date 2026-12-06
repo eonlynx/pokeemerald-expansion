@@ -56,7 +56,7 @@ void TcgTurn_SetBusy(bool32 busy)
 
 void TcgTurn_ShowBanner(enum BattleSide side)
 {
-    u8 line[32];
+    u8 line[48];
     u8 *ptr;
 
     TcgMessage_GetSideName(side, line);

@@ -3074,13 +3074,32 @@ void TcgTriggerOnPlayPower(u8 side, u8 slot, u16 cardId)
             if (count > 0)
             {
                 u8 start = Random() % count;
+                u8 target = 0xFF;
+                u8 name[POKEMON_NAME_LENGTH + 8];
+
                 for (u8 i = 0; i < count; i++)
                 {
-                    u8 target = foeSlots[(start + i) % count];
-                    if (TcgReturnSlotToHand(foeSide, target))
+                    u8 t = foeSlots[(start + i) % count];
+                    TcgMessage_GetSlotName(foeSide, t, name);
+                    if (TcgReturnSlotToHand(foeSide, t))
+                    {
+                        target = t;
                         break;
+                    }
                 }
-                TcgEffect_ShowText(COMPOUND_STRING("Power of Darkness returned\na POKéMON to hand!"), FALSE);
+                if (target != 0xFF)
+                {
+                    u8 line[64];
+                    u8 *ptr = StringCopy(line, COMPOUND_STRING("Power of Darkness returned\n"));
+                    ptr = StringCopy(ptr, name);
+                    ptr = StringCopy(ptr, COMPOUND_STRING(" to hand!"));
+                    *ptr = EOS;
+                    TcgEffect_ShowText(line, FALSE);
+                }
+                else
+                {
+                    TcgEffect_ShowText(COMPOUND_STRING("Power of Darkness failed!"), FALSE);
+                }
             }
             else
             {
@@ -3725,16 +3744,37 @@ bool8 ExecutePokemonPower(u16 cardId, u8 slot, u8 battler)
         break;
     case 6:
     case 27:
-        TcgEffect_ShowText(COMPOUND_STRING("Damage was dealt to\na POKéMON!"), FALSE);
+        {
+            u8 line[64];
+            u8 *ptr = StringCopy(line, info->name);
+            ptr = StringCopy(ptr, COMPOUND_STRING(" dealt\ndamage!"));
+            *ptr = EOS;
+            TcgEffect_ShowText(line, FALSE);
+        }
         break;
     case 7:
     case 13:
     case 25:
     case 44:
-        TcgEffect_ShowText(COMPOUND_STRING("A Special Condition was applied!"), FALSE);
+        {
+            u8 line[64];
+            u8 *ptr = StringCopy(line, info->name);
+            ptr = StringCopy(ptr, COMPOUND_STRING(" applied\na Special Condition!"));
+            *ptr = EOS;
+            TcgEffect_ShowText(line, FALSE);
+        }
         break;
     case 18:
-        TcgEffect_ShowText(COMPOUND_STRING("The Active POKéMON\nreturned to hand!"), FALSE);
+        {
+            u8 line[64];
+            u8 name[POKEMON_NAME_LENGTH + 8];
+            u8 *ptr;
+            TcgMessage_GetSlotName(side ^ 1, 0, name);
+            ptr = StringCopy(line, name);
+            ptr = StringCopy(ptr, COMPOUND_STRING(" returned\nto hand!"));
+            *ptr = EOS;
+            TcgEffect_ShowText(line, FALSE);
+        }
         break;
     case 19:
         TcgEffect_ShowText(COMPOUND_STRING("Rebirth healed all damage!"), FALSE);
@@ -3775,7 +3815,16 @@ bool8 ExecutePokemonPower(u16 cardId, u8 slot, u8 battler)
         TcgEffect_ShowText(COMPOUND_STRING("Drew 1 card and returned 1 to the deck!"), FALSE);
         break;
     case 59:
-        TcgEffect_ShowText(COMPOUND_STRING("The Benched POKéMON\nstepped in!"), FALSE);
+        {
+            u8 name[POKEMON_NAME_LENGTH + 8];
+            u8 line[64];
+            u8 *ptr;
+            TcgMessage_GetSlotName(side, 0, name);
+            ptr = StringCopy(line, name);
+            ptr = StringCopy(ptr, COMPOUND_STRING(" stepped\nin!"));
+            *ptr = EOS;
+            TcgEffect_ShowText(line, FALSE);
+        }
         break;
     case 60:
         TcgEffect_ShowText(COMPOUND_STRING("Placed a POKéMON\non the Bench!"), FALSE);
@@ -3790,7 +3839,7 @@ bool8 ExecutePokemonPower(u16 cardId, u8 slot, u8 battler)
 
 void Tcg_ShowBattlerText(enum BattlerId battler, const u8 *suffix)
 {
-    u8 nickname[POKEMON_NAME_LENGTH + 1];
+    u8 nickname[POKEMON_NAME_LENGTH + 8];
     u8 line[64];
     u8 *ptr;
 

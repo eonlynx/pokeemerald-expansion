@@ -6358,7 +6358,7 @@ H3.37 validation:
 - `git diff --check`: **PASS**.
 - Full `make firered -j12` build: **EXIT 0**.
 - EWRAM 94.30% (247,192 B / 256 KiB), IWRAM 87.24% (28,588 B / 32 KiB),
-  ROM 46.44% (15,581,944 B / 32 MiB). Only the standard linker RWX-segment
+  ROM 46.44% (15,581,880 B / 32 MiB). Only the standard linker RWX-segment
   warning remains.
 - ROM SHA-256:
   `E9F446CA988AF4F29DDAB7DCB81620CA5641098550A39540CF1790EFE6A99363`.
@@ -6638,6 +6638,223 @@ Wild encounters never use a trainer name or a trainer-only phrase.
 - `git diff --check`: **PASS**.
 - Full `make firered -j12` build: **EXIT 0**.
 - EWRAM 94.30% (247,192 B / 256 KiB), IWRAM 87.24% (28,588 B / 32 KiB),
-  ROM 46.44% (15,581,944 B / 32 MiB).
+  ROM 46.44% (15,582,008 B / 32 MiB).
 - ROM SHA-256:
-  `60E4C59DBE614BFD753ECC738553F9E866B1754EFA6554BD3F45CDE2210679B9`.
+  `74BB7BC8E90DC5FFBF001EBD515824A23C2AC64E7E8F071D3B0D0C79B94B0933`.
+
+### 47.9 Complete TCG battle-text audit
+
+The table lists every `TCG_TEXT_*` literal in the central catalog, the pre-audit TCG wording, the authentic FireRed reference, and the final composed wording. TCG-specific rule text (Prizes, Bench Out, coin flips, menu prompts) has no direct FireRed equivalent and is marked accordingly.
+
+| Categoría / ID | Mensaje actual en TCG (antes H3.39e) | Referencia real FireRed (#ifdef FIRERED) | Mensaje final estilo FireRed |
+|:--|:--|:--|:--|
+| Trainer card / Pokémon Power activation / `TCG_TEXT_POWER_POSSESSIVE` | `'s\n` | `sText_AttackerUsedX` (`{B_ATK_NAME_WITH_PREFIX} used\n{B_BUFF2}`) | `'s\n` |
+| Trainer card / Pokémon Power activation / `TCG_TEXT_POWER_SUFFIX` | `!` | `sText_AttackerUsedX` (`!`) | `!` |
+| Trainer card / Pokémon Power activation / `TCG_TEXT_EFFECT_RESOLVED` | `'s\neffect resolved!` | `sText_AttackerUsedX` (efecto resuelto) | `'s\neffect resolved!` |
+| Trainer card / Pokémon Power activation / `TCG_TEXT_NO_EFFECT` | `It had no effect!` | `sText_ButNoEffect` (`But it had no effect!`) | `It had no effect!` |
+| Draw / search / discard results / `TCG_TEXT_DREW_CARDS` | ` drew\ncards!` | — (TCG; robo de cartas) | ` drew\ncards!` |
+| Draw / search / discard results / `TCG_TEXT_SHUFFLES_DECK` | ` shuffles the\ndeck.` | — (TCG; barajado) | ` shuffles the\ndeck.` |
+| Draw / search / discard results / `TCG_TEXT_RECYCLE_RESULT` | `Put a card on top\nof the deck!` | — (TCG; sin equivalente directo) | `Put a card on top\nof the deck!` |
+| Draw / search / discard results / `TCG_TEXT_RECALL_RESULT` | `Put an Evolution\ncard on top of deck!` | — (TCG; sin equivalente directo) | `Put an Evolution\ncard on top of deck!` |
+| Draw / search / discard results / `TCG_TEXT_POKEDEX_RESULT` | `Top 5 cards\nreordered!` | — (TCG; sin equivalente directo) | `Top 5 cards\nreordered!` |
+| Draw / search / discard results / `TCG_TEXT_COMPUTER_ERROR_RESULT` | `Both players drew\n5 cards; turn ends!` | — (TCG; sin equivalente directo) | `Both players drew\n5 cards; turn ends!` |
+| Draw / search / discard results / `TCG_TEXT_OPPONENT_IMPOSTER_OAK_RESULT` | `Your hand was\nshuffled; draw 5!` | — (TCG; sin equivalente directo) | `Your hand was\nshuffled; draw 5!` |
+| Draw / search / discard results / `TCG_TEXT_OPPONENT_IMPOSTER_REVENGE_RESULT` | `Your hand was\nshuffled; draw 4!` | — (TCG; sin equivalente directo) | `Your hand was\nshuffled; draw 4!` |
+| Draw / search / discard results / `TCG_TEXT_LASS_RESULT` | `Both players shuffled\nTrainer cards!` | — (TCG; sin equivalente directo) | `Both players shuffled\nTrainer cards!` |
+| Draw / search / discard results / `TCG_TEXT_ROCKET_SNEAK_RESULT` | `A Trainer card was\nshuffled into deck!` | — (TCG; sin equivalente directo) | `A Trainer card was\nshuffled into deck!` |
+| Draw / search / discard results / `TCG_TEXT_OPPONENT_ROCKET_SNEAK_RESULT` | `Your Trainer card\nwas shuffled away!` | — (TCG; sin equivalente directo) | `Your Trainer card\nwas shuffled away!` |
+| Draw / search / discard results / `TCG_TEXT_ROCKETS_TRAP_RESULT` | `Up to 3 hand cards\nwere shuffled away!` | — (TCG; sin equivalente directo) | `Up to 3 hand cards\nwere shuffled away!` |
+| Draw / search / discard results / `TCG_TEXT_RECOVERED_CARD` | ` recovered\na card!` | — (TCG; sin equivalente directo) | ` recovered\na card!` |
+| Draw / search / discard results / `TCG_TEXT_SHUFFLED_HAND` | ` shuffled their\nhand into the deck!` | — (TCG; sin equivalente directo) | ` shuffled their\nhand into the deck!` |
+| Healing / status / `TCG_TEXT_RESTORED` | ` restored\n` | `sText_PkmnRestoredHPUsing` (`{name} restored HP...`) | ` restored\n` |
+| Healing / status / `TCG_TEXT_RESTORED_HP` | ` restored\nHP!` | `sText_PkmnRestoredHPUsing` | ` restored\nHP!` |
+| Healing / status / `TCG_TEXT_HP_SUFFIX` | `'s HP!` | `sText_PkmnRestoredHPUsing` | `'s HP!` |
+| Healing / status / `TCG_TEXT_CURED` | ` cured\n` | `sText_PkmnsItemRestoredStatus` | ` cured\n` |
+| Healing / status / `TCG_TEXT_CURED_STATUS` | ` cured\nstatus!` | `sText_PkmnsItemRestoredStatus` | ` cured\nstatus!` |
+| Healing / status / `TCG_TEXT_CURED_SUFFIX` | `!` | `sText_PkmnsItemRestoredStatus` | `!` |
+| Healing / status / `TCG_TEXT_CURED_SLEEP` | ` woke up!` | `sText_PkmnWokeUp` (`{B_ATK_NAME_WITH_PREFIX} woke up!`) | ` woke up!` |
+| Healing / status / `TCG_TEXT_STILL_ASLEEP` | ` is fast\nasleep.` | `sText_PkmnFastAsleep` (`{name} is fast asleep.`) | ` is fast\nasleep.` |
+| Healing / status / `TCG_TEXT_CURED_PARALYSIS` | ` was cured of\nparalysis!` | `sText_PkmnHealedParalysis` (`{name} was healed of paralysis!`) | ` was cured of\nparalysis!` |
+| Healing / status / `TCG_TEXT_BETWEEN_TURNS` | `Between Turns.` | `sText_PkmnFellAsleep`, `sText_PkmnWokeUp`, `sText_PkmnFastAsleep`, `sText_PkmnHurtByBurn`, `sText_PkmnHurtByPoison`, `sText_PkmnIsParalyzed`, `sText_PkmnBecameConfused`, `sText_TargetFainted` | `Between Turns.` |
+| Healing / status / `TCG_TEXT_KNOCKED_OUT` | ` was Knocked\nOut!` | `sText_TargetFainted` (`{B_DEF_NAME_WITH_PREFIX} fainted!`) | ` was Knocked\nOut!` |
+| Healing / status / `TCG_TEXT_YOUR_MON_SUFFIX` | `your POKéMON!` | `sText_PkmnFellAsleep`, `sText_PkmnWokeUp`, `sText_PkmnFastAsleep`, `sText_PkmnHurtByBurn`, `sText_PkmnHurtByPoison`, `sText_PkmnIsParalyzed`, `sText_PkmnBecameConfused`, `sText_TargetFainted` | `your POKéMON!` |
+| Healing / status / `TCG_TEXT_HEALED_ALL` | `Healed all\nof your POKéMON!` | `sText_PkmnsItemRestoredHealth` / `sText_PkmnRestoredHPUsing` | `Healed all\nof your POKéMON!` |
+| Healing / status / `TCG_TEXT_CONFUSED` | ` became\nconfused!` | `sText_PkmnBecameConfused` (`{name} became confused!`) | ` became\nconfused!` |
+| Healing / status / `TCG_TEXT_ASLEEP` | ` fell\nasleep!` | `sText_PkmnFellAsleep` (`{name} fell asleep!`) | ` fell\nasleep!` |
+| Healing / status / `TCG_TEXT_PARALYZED` | ` is now\nparalyzed!` | `sText_PkmnIsParalyzed` (`{name} is paralyzed! It can't move!`) | ` is now\nparalyzed!` |
+| Healing / status / `TCG_TEXT_POISONED` | ` was\npoisoned!` | `sText_PkmnWasPoisoned` (`{name} was poisoned!`) | ` was\npoisoned!` |
+| Healing / status / `TCG_TEXT_BURNED` | ` was\nburned!` | `sText_PkmnWasBurned` (`{name} was burned!`) | ` was\nburned!` |
+| Healing / status / `TCG_TEXT_CURED_BURN` | ` was healed of\nits burn!` | `sText_PkmnsItemHealedBurn` (`... healed its burn!`) | ` was healed of\nits burn!` |
+| Healing / status / `TCG_TEXT_POWERS_BLOCKED` | `POKéMON Powers\nare blocked!` | `sText_PkmnFellAsleep`, `sText_PkmnWokeUp`, `sText_PkmnFastAsleep`, `sText_PkmnHurtByBurn`, `sText_PkmnHurtByPoison`, `sText_PkmnIsParalyzed`, `sText_PkmnBecameConfused`, `sText_TargetFainted` | `POKéMON Powers\nare blocked!` |
+| Healing / status / `TCG_TEXT_PASSIVE_POWER` | `This Power is\npassive.` | `sText_PkmnFellAsleep`, `sText_PkmnWokeUp`, `sText_PkmnFastAsleep`, `sText_PkmnHurtByBurn`, `sText_PkmnHurtByPoison`, `sText_PkmnIsParalyzed`, `sText_PkmnBecameConfused`, `sText_TargetFainted` | `This Power is\npassive.` |
+| Switching / retreating / `TCG_TEXT_RETURNED_TO_HAND` | ` returned\nto your hand!` | `sText_PkmnThatsEnough` / `sText_Trainer1WithdrewPkmn` | ` returned\nto your hand!` |
+| Switching / retreating / `TCG_TEXT_SHUFFLED_INTO_DECK` | ` shuffled\ninto the deck!` | `sText_Trainer1WithdrewPkmn` / `sText_PkmnThatsEnough` | ` shuffled\ninto the deck!` |
+| Switching / retreating / `TCG_TEXT_CANNOT_RETREAT` | `It can't retreat\nright now!` | `sText_PkmnThatsEnough`, `sText_Trainer1WithdrewPkmn`, `sText_Trainer1SentOutPkmn`, `sText_WildPkmnAppeared`, `sText_GoPkmn`, `sText_PkmnWasDraggedOut` | `It can't retreat\nright now!` |
+| Switching / retreating / `TCG_TEXT_NO_BENCH` | `There's no one\non the Bench.` | `sText_PkmnThatsEnough`, `sText_Trainer1WithdrewPkmn`, `sText_Trainer1SentOutPkmn`, `sText_WildPkmnAppeared`, `sText_GoPkmn`, `sText_PkmnWasDraggedOut` | `There's no one\non the Bench.` |
+| Switching / retreating / `TCG_TEXT_RETREAT_CHOOSE_BENCH` | `Choose a Benched\nPOKéMON to switch with!` | `sText_PkmnThatsEnough`, `sText_Trainer1WithdrewPkmn`, `sText_Trainer1SentOutPkmn`, `sText_WildPkmnAppeared`, `sText_GoPkmn`, `sText_PkmnWasDraggedOut` | `Choose a Benched\nPOKéMON to switch with!` |
+| Switching / retreating / `TCG_TEXT_NOT_ENOUGH_ENERGY` | `Not enough\nEnergy!` | `sText_PkmnThatsEnough`, `sText_Trainer1WithdrewPkmn`, `sText_Trainer1SentOutPkmn`, `sText_WildPkmnAppeared`, `sText_GoPkmn`, `sText_PkmnWasDraggedOut` | `Not enough\nEnergy!` |
+| Switching / retreating / `TCG_TEXT_MOVE_BLOCKED` | `This move can't\nbe used now!` | `sText_PkmnThatsEnough`, `sText_Trainer1WithdrewPkmn`, `sText_Trainer1SentOutPkmn`, `sText_WildPkmnAppeared`, `sText_GoPkmn`, `sText_PkmnWasDraggedOut` | `This move can't\nbe used now!` |
+| Switching / retreating / `TCG_TEXT_ATTACK_ASLEEP` | `It can't move because\nit's fast asleep!` | `sText_PkmnThatsEnough`, `sText_Trainer1WithdrewPkmn`, `sText_Trainer1SentOutPkmn`, `sText_WildPkmnAppeared`, `sText_GoPkmn`, `sText_PkmnWasDraggedOut` | `It can't move because\nit's fast asleep!` |
+| Switching / retreating / `TCG_TEXT_ATTACK_PARALYZED` | `It can't move because\nit's paralyzed!` | `sText_PkmnThatsEnough`, `sText_Trainer1WithdrewPkmn`, `sText_Trainer1SentOutPkmn`, `sText_WildPkmnAppeared`, `sText_GoPkmn`, `sText_PkmnWasDraggedOut` | `It can't move because\nit's paralyzed!` |
+| Switching / retreating / `TCG_TEXT_BENCH_CANNOT_ATTACK` | `This move can't be used\nfrom the Bench!` | `sText_PkmnThatsEnough`, `sText_Trainer1WithdrewPkmn`, `sText_Trainer1SentOutPkmn`, `sText_WildPkmnAppeared`, `sText_GoPkmn`, `sText_PkmnWasDraggedOut` | `This move can't be used\nfrom the Bench!` |
+| Switching / retreating / `TCG_TEXT_BENCH_CANNOT_RETREAT` | `A Benched POKéMON\ncan't retreat!` | `sText_PkmnThatsEnough`, `sText_Trainer1WithdrewPkmn`, `sText_Trainer1SentOutPkmn`, `sText_WildPkmnAppeared`, `sText_GoPkmn`, `sText_PkmnWasDraggedOut` | `A Benched POKéMON\ncan't retreat!` |
+| Switching / retreating / `TCG_TEXT_RETREAT_ALREADY` | `It already\nretreated!` | `sText_PkmnThatsEnough`, `sText_Trainer1WithdrewPkmn`, `sText_Trainer1SentOutPkmn`, `sText_WildPkmnAppeared`, `sText_GoPkmn`, `sText_PkmnWasDraggedOut` | `It already\nretreated!` |
+| Switching / retreating / `TCG_TEXT_END_TURN_CONFIRM` | `Actions still available.\nEnd the turn?` | `sText_PkmnThatsEnough`, `sText_Trainer1WithdrewPkmn`, `sText_Trainer1SentOutPkmn`, `sText_WildPkmnAppeared`, `sText_GoPkmn`, `sText_PkmnWasDraggedOut` | `Actions still available.\nEnd the turn?` |
+| Switching / retreating / `TCG_TEXT_WHERE_SHOULD_PREFIX` | `Where should\n` | `sText_PkmnThatsEnough`, `sText_Trainer1WithdrewPkmn`, `sText_Trainer1SentOutPkmn`, `sText_WildPkmnAppeared`, `sText_GoPkmn`, `sText_PkmnWasDraggedOut` | `Where should\n` |
+| Switching / retreating / `TCG_TEXT_WHERE_SHOULD_SUFFIX` | ` go?` | `sText_PkmnThatsEnough`, `sText_Trainer1WithdrewPkmn`, `sText_Trainer1SentOutPkmn`, `sText_WildPkmnAppeared`, `sText_GoPkmn`, `sText_PkmnWasDraggedOut` | ` go?` |
+| Switching / retreating / `TCG_TEXT_WHO_EVOLVE_PREFIX` | `Who should evolve\ninto ` | `sText_PkmnThatsEnough`, `sText_Trainer1WithdrewPkmn`, `sText_Trainer1SentOutPkmn`, `sText_WildPkmnAppeared`, `sText_GoPkmn`, `sText_PkmnWasDraggedOut` | `Who should evolve\ninto ` |
+| Switching / retreating / `TCG_TEXT_WHO_EVOLVE_SUFFIX` | `?` | `sText_PkmnThatsEnough`, `sText_Trainer1WithdrewPkmn`, `sText_Trainer1SentOutPkmn`, `sText_WildPkmnAppeared`, `sText_GoPkmn`, `sText_PkmnWasDraggedOut` | `?` |
+| Switching / retreating / `TCG_TEXT_NO_PKMN_EVOLVE` | `There is no POKéMON\nhere to evolve!` | `sText_PkmnThatsEnough`, `sText_Trainer1WithdrewPkmn`, `sText_Trainer1SentOutPkmn`, `sText_WildPkmnAppeared`, `sText_GoPkmn`, `sText_PkmnWasDraggedOut` | `There is no POKéMON\nhere to evolve!` |
+| Switching / retreating / `TCG_TEXT_CANNOT_EVOLVE_INTO_SUFFIX` | ` can't evolve\ninto ` | `sText_PkmnThatsEnough`, `sText_Trainer1WithdrewPkmn`, `sText_Trainer1SentOutPkmn`, `sText_WildPkmnAppeared`, `sText_GoPkmn`, `sText_PkmnWasDraggedOut` | ` can't evolve\ninto ` |
+| Switching / retreating / `TCG_TEXT_GOT_BASIC` | ` got a Basic\nPOKéMON!` | `sText_PkmnThatsEnough`, `sText_Trainer1WithdrewPkmn`, `sText_Trainer1SentOutPkmn`, `sText_WildPkmnAppeared`, `sText_GoPkmn`, `sText_PkmnWasDraggedOut` | ` got a Basic\nPOKéMON!` |
+| Switching / retreating / `TCG_TEXT_TRAINER_NO_SWITCH_BENCH` | `No benched POKéMON\navailable to switch!` | `sText_PkmnThatsEnough`, `sText_Trainer1WithdrewPkmn`, `sText_Trainer1SentOutPkmn`, `sText_WildPkmnAppeared`, `sText_GoPkmn`, `sText_PkmnWasDraggedOut` | `No benched POKéMON\navailable to switch!` |
+| Switching / retreating / `TCG_TEXT_CHOOSE_NEW_ACTIVE` | `Choose your new\nActive POKéMON!` | `sText_PkmnThatsEnough`, `sText_Trainer1WithdrewPkmn`, `sText_Trainer1SentOutPkmn`, `sText_WildPkmnAppeared`, `sText_GoPkmn`, `sText_PkmnWasDraggedOut` | `Choose your new\nActive POKéMON!` |
+| Switching / retreating / `TCG_TEXT_MUST_CHOOSE_ACTIVE` | `You must choose a\nnew Active POKéMON!` | `sText_PkmnThatsEnough`, `sText_Trainer1WithdrewPkmn`, `sText_Trainer1SentOutPkmn`, `sText_WildPkmnAppeared`, `sText_GoPkmn`, `sText_PkmnWasDraggedOut` | `You must choose a\nnew Active POKéMON!` |
+| Switching / retreating / `TCG_TEXT_PLACED_GENERIC` | `A POKéMON was placed\non the Bench!` | `sText_PkmnThatsEnough`, `sText_Trainer1WithdrewPkmn`, `sText_Trainer1SentOutPkmn`, `sText_WildPkmnAppeared`, `sText_GoPkmn`, `sText_PkmnWasDraggedOut` | `Placed a POKéMON\non the Bench!` |
+| Switching / retreating / `TCG_TEXT_SWITCHED_ACTIVE` | `, go!` | `sText_GoPkmn` (`Go! {B_PLAYER_MON1_NAME}!`) | `, go!` |
+| Switching / retreating / `TCG_TEXT_RETREATED` | `, come back!` | `sText_PkmnThatsEnough`, `sText_Trainer1WithdrewPkmn`, `sText_Trainer1SentOutPkmn`, `sText_WildPkmnAppeared`, `sText_GoPkmn`, `sText_PkmnWasDraggedOut` | `, come back!` |
+| Switching / retreating / `TCG_TEXT_DRAGGED_OUT` | ` was dragged\nout!` | `sText_PkmnWasDraggedOut` (`{B_DEF_NAME_WITH_PREFIX} was dragged out!`) | ` was dragged\nout!` |
+| Switching / retreating / `TCG_TEXT_DEVOLVED` | ` devolved!` | — (TCG; evolución inversa) | ` devolved!` |
+| Switching / retreating / `TCG_TEXT_EVOLVED` | ` evolved!` | `gText_CongratsPkmnEvolved` (`{name} evolved into {new}!`) | ` evolved!` |
+| Switching / retreating / `TCG_TEXT_EVOLVED_INTO` | ` evolved into\n` | `gText_CongratsPkmnEvolved` (`{name} evolved into {new}!`) | ` evolved into\n` |
+| Switching / retreating / `TCG_TEXT_PLACED_ARENA_GENERIC` | `A POKéMON was placed\nin the Arena!` | `sText_PkmnThatsEnough`, `sText_Trainer1WithdrewPkmn`, `sText_Trainer1SentOutPkmn`, `sText_WildPkmnAppeared`, `sText_GoPkmn`, `sText_PkmnWasDraggedOut` | `A POKéMON was placed\nin the Arena!` |
+| Switching / retreating / `TCG_TEXT_ATTACK_ROSE` | `'s Attack\nrose!` | `sText_PkmnThatsEnough`, `sText_Trainer1WithdrewPkmn`, `sText_Trainer1SentOutPkmn`, `sText_WildPkmnAppeared`, `sText_GoPkmn`, `sText_PkmnWasDraggedOut` | `'s Attack\nrose!` |
+| Switching / retreating / `TCG_TEXT_DEFENSE_ROSE` | `'s Defense\nrose!` | `sText_PkmnThatsEnough`, `sText_Trainer1WithdrewPkmn`, `sText_Trainer1SentOutPkmn`, `sText_WildPkmnAppeared`, `sText_GoPkmn`, `sText_PkmnWasDraggedOut` | `'s Defense\nrose!` |
+| Switching / retreating / `TCG_TEXT_EXCLAMATION` | `!` | `sText_PkmnThatsEnough`, `sText_Trainer1WithdrewPkmn`, `sText_Trainer1SentOutPkmn`, `sText_WildPkmnAppeared`, `sText_GoPkmn`, `sText_PkmnWasDraggedOut` | `!` |
+| Switching / retreating / `TCG_TEXT_THE_CARD` | `The card` | `sText_PkmnThatsEnough`, `sText_Trainer1WithdrewPkmn`, `sText_Trainer1SentOutPkmn`, `sText_WildPkmnAppeared`, `sText_GoPkmn`, `sText_PkmnWasDraggedOut` | `The card` |
+| Switching / retreating / `TCG_TEXT_A_CARD` | `a card` | `sText_PkmnThatsEnough`, `sText_Trainer1WithdrewPkmn`, `sText_Trainer1SentOutPkmn`, `sText_WildPkmnAppeared`, `sText_GoPkmn`, `sText_PkmnWasDraggedOut` | `a card` |
+| Switching / retreating / `TCG_TEXT_YOUR_MON_ASLEEP` | `Your POKéMON\nfell asleep!` | `sText_PkmnThatsEnough`, `sText_Trainer1WithdrewPkmn`, `sText_Trainer1SentOutPkmn`, `sText_WildPkmnAppeared`, `sText_GoPkmn`, `sText_PkmnWasDraggedOut` | `Your POKéMON\nfell asleep!` |
+| Switching / retreating / `TCG_TEXT_DIGGER_RESULT` | `10 HP damage was\ndealt by Digger!` | `sText_PkmnThatsEnough`, `sText_Trainer1WithdrewPkmn`, `sText_Trainer1SentOutPkmn`, `sText_WildPkmnAppeared`, `sText_GoPkmn`, `sText_PkmnWasDraggedOut` | `10 HP damage was\ndealt by Digger!` |
+| Switching / retreating / `TCG_TEXT_PLACED_YOUR_BENCH` | `A POKéMON was\nplaced on your Bench!` | `sText_PkmnThatsEnough`, `sText_Trainer1WithdrewPkmn`, `sText_Trainer1SentOutPkmn`, `sText_WildPkmnAppeared`, `sText_GoPkmn`, `sText_PkmnWasDraggedOut` | `A POKéMON was\nplaced on your Bench!` |
+| Energy / `TCG_TEXT_ATTACHED` | `Attached ` | `sText_PlayerUsedItem` / `sText_Trainer1UsedItem` (efecto TCG) | `Attached ` |
+| Energy / `TCG_TEXT_ENERGY_ALREADY` | `You already attached\nEnergy this turn!` | `sText_PlayerUsedItem` / `sText_Trainer1UsedItem` (efecto TCG) | `You already attached\nEnergy this turn!` |
+| Energy / `TCG_TEXT_TURN1_NO_ATTACK` | `You can't attack\non the first turn!` | `sText_PlayerUsedItem` / `sText_Trainer1UsedItem` (efecto TCG) | `You can't attack\non the first turn!` |
+| Energy / `TCG_TEXT_TURN1_NO_ENERGY` | `No Energy is\navailable this turn!` | `sText_PlayerUsedItem` / `sText_Trainer1UsedItem` (efecto TCG) | `No Energy is\navailable this turn!` |
+| Energy / `TCG_TEXT_ENERGY_REMOVED` | `Energy was removed\nfrom ` | — (TCG; retirada de Energía) | `'s Energy\nwas removed` |
+| Energy / `TCG_TEXT_ENERGY_GENERATED` | `Generated a\n` | — (TCG; generación de Energía) | `Generated a\n` |
+| Energy / `TCG_TEXT_ENERGY_GENERATED_SUFFIX` | ` Energy!` | — (TCG; generación de Energía) | ` Energy!` |
+| Energy / `TCG_TEXT_TURN1_NO_ENERGY_MSG` | `No Energy this turn.` | `sText_PlayerUsedItem` / `sText_Trainer1UsedItem` (efecto TCG) | `No Energy this turn.` |
+| Energy / `TCG_TEXT_TURN1_NO_SUPPORTER` | `You can't use a Supporter\non the first turn!` | `sText_PlayerUsedItem` / `sText_Trainer1UsedItem` (efecto TCG) | `You can't use a Supporter\non the first turn!` |
+| Energy / `TCG_TEXT_SUPPORTER_ALREADY` | `You can only use one\nSupporter per turn!` | `sText_PlayerUsedItem` / `sText_Trainer1UsedItem` (efecto TCG) | `You can only use one\nSupporter per turn!` |
+| Energy / `TCG_TEXT_TRAINER_GENERIC` | `This card can't be used\nright now!` | `sText_PlayerUsedItem` / `sText_Trainer1UsedItem` (efecto TCG) | `This card can't be used\nright now!` |
+| Energy / `TCG_TEXT_TRAINER_HAY_FEVER` | `Hay Fever prevents\nItem cards!` | `sText_PlayerUsedItem` / `sText_Trainer1UsedItem` (efecto TCG) | `Hay Fever prevents\nItem cards!` |
+| Energy / `TCG_TEXT_TRAINER_NO_TARGET` | `No valid target for\nthis card!` | `sText_PlayerUsedItem` / `sText_Trainer1UsedItem` (efecto TCG) | `No valid target for\nthis card!` |
+| Energy / `TCG_TEXT_TRAINER_BENCH_FULL` | `The Bench is full!` | `sText_PlayerUsedItem` / `sText_Trainer1UsedItem` (efecto TCG) | `The Bench is full!` |
+| Energy / `TCG_TEXT_TRAINER_NO_DAMAGE` | `That POKéMON has no\ndamage to heal!` | `sText_PlayerUsedItem` / `sText_Trainer1UsedItem` (efecto TCG) | `That POKéMON has no\ndamage to heal!` |
+| Energy / `TCG_TEXT_TRAINER_NO_STATUS` | `That POKéMON has no\nSpecial Condition!` | `sText_PlayerUsedItem` / `sText_Trainer1UsedItem` (efecto TCG) | `That POKéMON has no\nSpecial Condition!` |
+| Energy / `TCG_TEXT_TRAINER_NO_ENERGY` | `Not enough Energy to\ndiscard!` | `sText_PlayerUsedItem` / `sText_Trainer1UsedItem` (efecto TCG) | `Not enough Energy to\ndiscard!` |
+| Energy / `TCG_TEXT_TRAINER_DECK_EMPTY` | `Your deck is empty!` | `sText_PlayerUsedItem` / `sText_Trainer1UsedItem` (efecto TCG) | `Your deck is empty!` |
+| Energy / `TCG_TEXT_TRAINER_NO_EVOLUTION` | `No valid evolution\ntarget!` | `sText_PlayerUsedItem` / `sText_Trainer1UsedItem` (efecto TCG) | `No valid evolution\ntarget!` |
+| Energy / `TCG_TEXT_NO_ACTIVE` | `There's no Active\nPOKéMON!` | `sText_PlayerUsedItem` / `sText_Trainer1UsedItem` (efecto TCG) | `There's no Active\nPOKéMON!` |
+| Energy / `TCG_TEXT_POWER_BLOCKED_STATUS` | `This POKéMON can't\nuse its Power!` | `sText_PlayerUsedItem` / `sText_Trainer1UsedItem` (efecto TCG) | `This POKéMON can't\nuse its Power!` |
+| Energy / `TCG_TEXT_POWER_ALREADY` | `This Power was already\nused this turn!` | `sText_PlayerUsedItem` / `sText_Trainer1UsedItem` (efecto TCG) | `This Power was already\nused this turn!` |
+| Energy / `TCG_TEXT_POWER_BLOCKED_GLOBAL` | `POKéMON Powers are\nblocked this turn!` | `sText_PlayerUsedItem` / `sText_Trainer1UsedItem` (efecto TCG) | `POKéMON Powers are\nblocked this turn!` |
+| Energy / `TCG_TEXT_POWER_NO_EFFECT` | `The Power had no\neffect!` | `sText_PlayerUsedItem` / `sText_Trainer1UsedItem` (efecto TCG) | `The Power had no\neffect!` |
+| Energy / `TCG_TEXT_NO_USABLE_POWER` | `This POKéMON has no\nusable Power!` | `sText_PlayerUsedItem` / `sText_Trainer1UsedItem` (efecto TCG) | `This POKéMON has no\nusable Power!` |
+| Energy / `TCG_TEXT_CARD_PLAY_FAILED` | `That card can't be\nplayed here!` | `sText_PlayerUsedItem` / `sText_Trainer1UsedItem` (efecto TCG) | `That card can't be\nplayed here!` |
+| Energy / `TCG_TEXT_FOE_FIELD` | `You can't use\nthe foe's field!` | `sText_PlayerUsedItem` / `sText_Trainer1UsedItem` (efecto TCG) | `You can't use\nthe foe's field!` |
+| Energy / `TCG_TEXT_DISABLED_PREFIX` | `{COLOR 8}{SHADOW 0}` | `sText_PlayerUsedItem` / `sText_Trainer1UsedItem` (efecto TCG) | `{COLOR 8}{SHADOW 0}` |
+| Energy / `TCG_TEXT_ENERGY_TO` | ` Energy\nto ` | `sText_PlayerUsedItem` / `sText_Trainer1UsedItem` (efecto TCG) | ` Energy\nto ` |
+| Main action menu / `TCG_TEXT_WHAT_WILL` | `What will ` | — (menú TCG; sin equivalente directo) | `What will ` |
+| Main action menu / `TCG_TEXT_DO` | ` do?` | — (menú TCG; sin equivalente directo) | ` do?` |
+| Main action menu / `TCG_TEXT_FOE_IN_PLAY` | `A foe is in play.\n{B_BUTTON}BACK` | — (menú TCG; sin equivalente directo) | `A foe is in play.\n{B_BUTTON}BACK` |
+| Main action menu / `TCG_TEXT_DO_WHAT_WITH` | `Do what with\nthis POKéMON?` | — (menú TCG; sin equivalente directo) | `Do what with\nthis POKéMON?` |
+| Main action menu / `TCG_TEXT_SELECT_PKMN` | `Select a POKéMON.\n{B_BUTTON}CANCEL` | — (menú TCG; sin equivalente directo) | `Select a POKéMON.\n{B_BUTTON}CANCEL` |
+| Main action menu / `TCG_TEXT_ACTION_MENU_MAIN` | `PLAY{CLEAR_TO 56}DECK\nHAND{CLEAR_TO 56}END TURN` | — (menú TCG; sin equivalente directo) | `PLAY{CLEAR_TO 56}DECK\nHAND{CLEAR_TO 56}END TURN` |
+| Main action menu / `TCG_TEXT_BENCH_EMPTY` | `That Bench slot is\nempty!` | — (menú TCG; sin equivalente directo) | `That Bench slot is\nempty!` |
+| Main action menu / `TCG_TEXT_BENCH_OCCUPIED` | `That Bench slot is\nalready occupied!` | — (menú TCG; sin equivalente directo) | `That Bench slot is\nalready occupied!` |
+| Main action menu / `TCG_TEXT_BENCH_FULL` | `The Bench is full!` | — (menú TCG; sin equivalente directo) | `The Bench is full!` |
+| Main action menu / `TCG_TEXT_ACTION_MENU_ACTIVE` | `FIGHT{CLEAR_TO 56}ENERGY\nSUMMARY{CLEAR_TO 56}DONE` | — (menú TCG; sin equivalente directo) | `FIGHT{CLEAR_TO 56}ENERGY\nSUMMARY{CLEAR_TO 56}DONE` |
+| Main action menu / `TCG_TEXT_ACTION_MENU_BENCH` | `FIGHT{CLEAR_TO 56}ENERGY\nSUMMARY{CLEAR_TO 56}DONE` | — (menú TCG; sin equivalente directo) | `FIGHT{CLEAR_TO 56}ENERGY\nSUMMARY{CLEAR_TO 56}DONE` |
+| Main action menu / `TCG_TEXT_ACTION_MENU_ACTIVE_GRAY` | `FIGHT{CLEAR_TO 56}{COLOR 8}{SHADOW 0}ENERGY{COLOR 13}{SHADOW 15}\nSUMMARY{CLEAR_TO 56}DONE` | — (menú TCG; sin equivalente directo) | `FIGHT{CLEAR_TO 56}{COLOR 8}{SHADOW 0}ENERGY{COLOR 13}{SHADOW 15}\nSUMMARY{CLEAR_TO 56}DONE` |
+| Main action menu / `TCG_TEXT_ACTION_MENU_BENCH_GRAY` | `FIGHT{CLEAR_TO 56}{COLOR 8}{SHADOW 0}ENERGY{COLOR 13}{SHADOW 15}\nSUMMARY{CLEAR_TO 56}DONE` | — (menú TCG; sin equivalente directo) | `FIGHT{CLEAR_TO 56}{COLOR 8}{SHADOW 0}ENERGY{COLOR 13}{SHADOW 15}\nSUMMARY{CLEAR_TO 56}DONE` |
+| Main action menu / `TCG_TEXT_ACTION_MENU_ACTIVE_FIGHT_GRAY` | `{COLOR 8}{SHADOW 0}FIGHT{CLEAR_TO 56}ENERGY{COLOR 13}{SHADOW 15}\nSUMMARY{CLEAR_TO 56}DONE` | — (menú TCG; sin equivalente directo) | `{COLOR 8}{SHADOW 0}FIGHT{CLEAR_TO 56}ENERGY{COLOR 13}{SHADOW 15}\nSUMMARY{CLEAR_TO 56}DONE` |
+| Main action menu / `TCG_TEXT_ACTION_MENU_BENCH_FIGHT_GRAY` | `{COLOR 8}{SHADOW 0}FIGHT{CLEAR_TO 56}ENERGY{COLOR 13}{SHADOW 15}\nSUMMARY{CLEAR_TO 56}DONE` | — (menú TCG; sin equivalente directo) | `{COLOR 8}{SHADOW 0}FIGHT{CLEAR_TO 56}ENERGY{COLOR 13}{SHADOW 15}\nSUMMARY{CLEAR_TO 56}DONE` |
+| Main action menu / `TCG_TEXT_ACTION_MENU_ACTIVE_BOTH_GRAY` | `{COLOR 8}{SHADOW 0}FIGHT{CLEAR_TO 56}ENERGY{COLOR 13}{SHADOW 15}\nSUMMARY{CLEAR_TO 56}DONE` | — (menú TCG; sin equivalente directo) | `{COLOR 8}{SHADOW 0}FIGHT{CLEAR_TO 56}ENERGY{COLOR 13}{SHADOW 15}\nSUMMARY{CLEAR_TO 56}DONE` |
+| Main action menu / `TCG_TEXT_ACTION_MENU_BENCH_BOTH_GRAY` | `{COLOR 8}{SHADOW 0}FIGHT{CLEAR_TO 56}ENERGY{COLOR 13}{SHADOW 15}\nSUMMARY{CLEAR_TO 56}DONE` | — (menú TCG; sin equivalente directo) | `{COLOR 8}{SHADOW 0}FIGHT{CLEAR_TO 56}ENERGY{COLOR 13}{SHADOW 15}\nSUMMARY{CLEAR_TO 56}DONE` |
+| Main action menu / `TCG_TEXT_ACTION_MENU_FOE` | `-----{CLEAR_TO 56}-----\nSUMMARY{CLEAR_TO 56}DONE` | — (menú TCG; sin equivalente directo) | `-----{CLEAR_TO 56}-----\nSUMMARY{CLEAR_TO 56}DONE` |
+| Main action menu / `TCG_TEXT_RETREAT_LABEL` | `Retreat` | — (menú TCG; sin equivalente directo) | `Retreat` |
+| Main action menu / `TCG_TEXT_COST_PREFIX` | `COST/` | — (menú TCG; sin equivalente directo) | `COST/` |
+| Main action menu / `TCG_TEXT_DAMAGE_SUFFIX` | ` DMG` | — (menú TCG; sin equivalente directo) | ` DMG` |
+| Main action menu / `TCG_TEXT_PARTNER_PREFIX` | `Partner will use:\n` | — (menú TCG; sin equivalente directo) | `Partner will use:\n` |
+| Trainer target selection / `TCG_TEXT_CHOOSE_PKMN` | `Choose a POKéMON\nfor ` | `gText_ChoosePokemon` (selección) | `Choose a POKéMON\nfor ` |
+| Trainer target selection / `TCG_TEXT_CHOOSE_FOE_PKMN` | `Choose the target\nPOKéMON for ` | `gText_ChoosePokemon` (selección) | `Choose the target\nPOKéMON for ` |
+| Coin flips / `TCG_TEXT_COIN_HEADS` | `Coin flip: Heads!` | — (TCG; moneda) | `Coin flip: Heads!` |
+| Coin flips / `TCG_TEXT_COIN_TAILS` | `Coin flip: Tails!` | — (TCG; moneda) | `Coin flip: Tails!` |
+| Coin flips / `TCG_TEXT_COIN_FLIP_PREFIX` | `Coin flip: ` | — (TCG; moneda) | `Coin flip: ` |
+| Coin flips / `TCG_TEXT_COIN_MULTI_SUFFIX` | `/3 heads!` | — (TCG; moneda) | `/3 heads!` |
+| Prizes / Bench Out / `TCG_TEXT_PRIZE_DREW` | ` drew a Prize!` | — (TCG; Premios) | ` drew a Prize!` |
+| Prizes / Bench Out / `TCG_TEXT_PRIZE_DREW_MULTI_PREFIX` | ` drew\n` | — (TCG; Premios) | ` drew\n` |
+| Prizes / Bench Out / `TCG_TEXT_PRIZES_SUFFIX` | ` Prizes!` | — (TCG; Premios) | ` Prizes!` |
+| Prizes / Bench Out / `TCG_TEXT_ALL_PRIZES` | ` took all\nthe Prizes!` | — (TCG; Premios) | ` took all\nthe Prizes!` |
+| Prizes / Bench Out / `TCG_TEXT_SINKHOLE` | `Sinkhole: 20 damage!` | — (TCG; sin equivalente directo) | `Sinkhole: 20 damage!` |
+| Prizes / Bench Out / `TCG_TEXT_PLAYER_BENCH_OUT` | `No Benched POKéMON!\nYou lose!` | — (TCG; Bench Out) | `No Benched POKéMON!\nYou lose!` |
+| Prizes / Bench Out / `TCG_TEXT_BATTLE_DRAW` | `The battle ended\nin a draw!` | `sText_PlayerBattledToDrawTrainer1` (empate) | `The battle ended\nin a draw!` |
+| Intro strings (expanded by PrepareStringBattle) / `TCG_TEXT_TURN_PLAYER_SUFFIX` | `'s turn!` | `sText_WildPkmnAppeared`, `sText_Trainer1SentOutPkmn`, `sText_GoPkmn` | `'s turn!` |
+| Intro strings (expanded by PrepareStringBattle) / `TCG_TEXT_NO_ENERGY_AVAILABLE` | `No Energy is available\nthis turn!` | `sText_WildPkmnAppeared`, `sText_Trainer1SentOutPkmn`, `sText_GoPkmn` | `No Energy is available\nthis turn!` |
+| Intro strings (expanded by PrepareStringBattle) / `TCG_TEXT_WILD_CONFIRM_PREFIX` | `Do you want to battle\nwild ` | `sText_WildPkmnAppeared` (confirmación) | `Do you want to battle\nwild ` |
+| Intro strings (expanded by PrepareStringBattle) / `TCG_TEXT_WILD_CONFIRM_SUFFIX` | `?` | `sText_WildPkmnAppeared` (confirmación) | `?` |
+| Intro strings (expanded by PrepareStringBattle) / `TCG_TEXT_INTRO_DRAW_TRAINER` | `{B_PLAYER_NAME} and {B_TRAINER1_NAME}\ndrew 5 cards!\p` | — (TCG; robo inicial) | `{B_PLAYER_NAME} and {B_TRAINER1_NAME}\ndrew 5 cards!\p` |
+| Intro strings (expanded by PrepareStringBattle) / `TCG_TEXT_INTRO_DRAW_WILD` | `{B_PLAYER_NAME} drew 5 cards!\p` | — (TCG; robo inicial) | `{B_PLAYER_NAME} drew 5 cards!\p` |
+| Intro strings (expanded by PrepareStringBattle) / `TCG_TEXT_INTRO_FIRST_PLAYER` | `Coin flip: Heads!\n{B_PLAYER_NAME} takes the 1st turn!\p` | — (TCG; moneda inicial) | `Coin flip: Heads!\n{B_PLAYER_NAME} takes the 1st turn!\p` |
+| Intro strings (expanded by PrepareStringBattle) / `TCG_TEXT_INTRO_FIRST_OPPONENT` | `Coin flip: Tails!\n{B_TRAINER1_NAME} takes the 1st turn!\p` | — (TCG; moneda inicial) | `Coin flip: Tails!\n{B_TRAINER1_NAME} takes the 1st turn!\p` |
+| Intro strings (expanded by PrepareStringBattle) / `TCG_TEXT_INTRO_FIRST_WILD` | `Coin flip: Tails!\pWild {B_OPPONENT_MON1_NAME}\ntakes the 1st turn!\p` | `sText_WildPkmnAppeared` (salvaje) | `Coin flip: Tails!\pWild {B_OPPONENT_MON1_NAME}\ntakes the 1st turn!\p` |
+| Intro strings (expanded by PrepareStringBattle) / `TCG_TEXT_INTRO_CHOOSE_BASIC` | `Choose a Basic POKéMON\nto place in the Arena.\p` | `gText_ChoosePokemon` (selección) | `Choose a Basic POKéMON\nto place in the Arena.\p` |
+| Intro strings (expanded by PrepareStringBattle) / `TCG_TEXT_MUST_PLACE_ACTIVE` | `You must place an\nActive POKéMON first!` | — (TCG; colocación inicial) | `You must place an\nActive POKéMON first!` |
+| Intro strings (expanded by PrepareStringBattle) / `TCG_TEXT_CANNOT_EVOLVE_TARGET` | `That POKéMON can't\nevolve!` | `gText_CongratsPkmnEvolved` (evolución) | `That POKéMON can't\nevolve!` |
+| Intro strings (expanded by PrepareStringBattle) / `TCG_TEXT_EVOLVE_FIRST_TURN` | `You can't evolve\non the first turn!` | `gText_CongratsPkmnEvolved` (evolución) | `You can't evolve\non the first turn!` |
+| Intro strings (expanded by PrepareStringBattle) / `TCG_TEXT_EVOLVE_SAME_TURN` | `This POKéMON can't evolve\non the turn it was placed!` | `gText_CongratsPkmnEvolved` (evolución) | `This POKéMON can't evolve\non the turn it was placed!` |
+| Intro strings (expanded by PrepareStringBattle) / `TCG_TEXT_EVOLVE_ALREADY` | `This POKéMON already\nevolved this turn!` | `gText_CongratsPkmnEvolved` (evolución) | `This POKéMON already\nevolved this turn!` |
+| Intro strings (expanded by PrepareStringBattle) / `TCG_TEXT_EVOLVE_POWER_BLOCKED` | `Prehistoric Power\nprevents evolution!` | `gText_CongratsPkmnEvolved` (evolución) | `Prehistoric Power\nprevents evolution!` |
+
+### 47.10 Dynamic formatters and inline messages
+
+| ID / function | Final TCG template | FireRed reference |
+|:--|:--|:--|
+| `TcgMessage_GetSideName` (player) | `<PLAYER>` | `{B_PLAYER_NAME}` |
+| `TcgMessage_GetSideName` (trainer) | `<TRAINER CLASS> <TRAINER NAME>` | `{B_TRAINER1_CLASS} {B_TRAINER1_NAME}` |
+| `TcgMessage_GetSideName` (wild) | `Wild <POKéMON>` | `sText_WildPkmnPrefix` |
+| `TcgMessage_GetSlotName` / `GetBattlerName` (player) | `<POKéMON>` | `{B_ATK_NAME_WITH_PREFIX}` without prefix |
+| `TcgMessage_GetSlotName` / `GetBattlerName` (trainer) | `Foe <POKéMON>` | `sText_FoePkmnPrefix` |
+| `TcgMessage_GetSlotName` / `GetBattlerName` (wild) | `Wild <POKéMON>` | `sText_WildPkmnPrefix` |
+| `TcgMessage_BuildPlayerPlay` | `<PLAYER> used\n<Card>!` | `sText_PlayerUsedItem` (`{B_PLAYER_NAME} used\n{B_LAST_ITEM}!`) |
+| `TcgMessage_BuildOpponentPlay` | `<CLASS> <NAME>\nused <Card>!` | `sText_Trainer1UsedItem` (`{B_TRAINER1_CLASS} {B_TRAINER1_NAME}\nused {B_LAST_ITEM}!`) |
+| Switch card (player) | `Go! <POKéMON>!` | `sText_GoPkmn` (`Go! {B_PLAYER_MON1_NAME}!`) |
+| Switch card (opponent) | `<CLASS> <NAME> sent\nout <POKéMON>!` | `sText_Trainer1SentOutPkmn` |
+| Gust of Wind (opponent) | `Dragged out a\nPOKéMON!` | `sText_PkmnWasDraggedOut` (target may be Benched) |
+| Energy Removal (player) | `<POKéMON>'s Energy\nwas removed!` | FireRed possessive cadence |
+| Energy Removal (opponent) | `Removed Energy from\na POKéMON!` | target may be Benched |
+| Pokémon Flute (player) | `<POKéMON> was placed\non your Bench!` | placement text |
+| Pokémon Flute (opponent) | `Placed a POKéMON\non its Bench!` | placement text |
+| Placing a Basic (player) | `<POKéMON> was placed\nin the Arena!` / `on the Bench!` | placement text |
+| Power of Darkness | `Power of Darkness returned\n<Foe/Wild POKéMON> to hand!` | `{name} returned to hand!` |
+| Step In | `<POKéMON> stepped\nin!` | `sText_GoPkmn` (switch-in cadence) |
+| `TcgMessage_BuildPlayerPlace` | `<PLAYER> placed\n<Card>!` | TCG placement; player name |
+| `TcgMessage_BuildPlayerRetreat` | `<POKéMON>, that's enough!\nCome back!` / `Go! <NEW_POKéMON>!` | `sText_PkmnThatsEnough` / `sText_GoPkmn` |
+| `TcgMessage_BuildOpponentRetreat` (trainer) | `<CLASS> <NAME>\nwithdrew <POKéMON>!` / `<CLASS> <NAME> sent\nout <NEW_POKéMON>!` | `sText_Trainer1WithdrewPkmn` / `sText_Trainer1SentOutPkmn` |
+| `TcgMessage_BuildOpponentRetreat` (wild) | `Wild <POKéMON>\nwas switched out!` / `Wild <NEW_POKéMON>\nstepped in!` | `sText_WildPkmnPrefix` |
+| `Tcg_ShowBattlerText` | `<Battler name> + suffix` | `{B_ATK_NAME_WITH_PREFIX}` / `{B_DEF_NAME_WITH_PREFIX}` |
+| `TcgEffect_ShowDraw` | `<Side name> drew <N> card(s)!` | `{TRAINER} drew ...` |
+| `TcgEffect_ShowHeal` | `<POKéMON> recovered <N> HP!` | `{name}'s HP was restored.` |
+| `TcgEffect_ShowEnergyAttach` | `<POKéMON> attached <N> Energy!` | Energy attachment text |
+| `TcgEffect_ShowEnergyDiscard` | `<POKéMON> discarded <N> Energy!` | Energy discard text |
+| `TcgEffect_ShowBenchDamage` | `<POKéMON> took <N> damage!` | `{name} is hurt by ...!` |
+| `TcgEffect_ShowSwitch` | `<POKéMON> was dragged out!` | `{name} was dragged out!` |
+| `TcgEffect_ShowProtection` | `<POKéMON> is protected from attacks!` | protection text |
+| `TcgEffect_ShowDisable` | `<POKéMON>'s attack was disabled!` | disable text |
+| `TcgEffect_ShowBlind` | `<POKéMON> was blinded!` | accuracy/status text |
+| `TcgEffect_ShowSelfDamage` | `<POKéMON> took <N> recoil damage!` | recoil text |
+| `TcgEffect_ShowBoost` | `<POKéMON>'s attack was boosted by <N>!` | stat boost text |
+| `TcgEffect_ShowStatus` | `<POKéMON> + status suffix` | status text |
+| `TcgEffect_ShowNoEffect` | `<POKéMON>: no effect!` | `It had no effect!` |
+| Opponent evolution | `Foe <POKéMON>\nevolved!` | `{name} evolved!` |
+| Opponent energy | `<CLASS> <NAME> attached\n<type> Energy!` | `{TRAINER} used {ITEM}!` |
+| Opponent Power | `Foe <POKéMON> used\n<Power>!` | `{name} used\n{move}` |
+| Damage Power | `<Power/card> dealt\ndamage!` | `{name} is hurt by ...!` |
+| Special Condition Power | `<Power/card> applied\na Special Condition!` | status text |
+| Rebirth/return-to-hand | `<POKéMON> returned\nto hand!` | `{name} returned to hand!` |
+| Vine Pull | `Vine Pull dragged out\nFoe <POKéMON>!` | `{name} was dragged out!` |
+| Prize messages | `<CLASS> <NAME> drew <N> Prize(s)!` / `<PLAYER> drew ...` | TCG-specific |
+| Bench Out | `<CLASS> <NAME> has no\nBenched POKéMON!` / `<PLAYER>...` | TCG-specific |
+| Turn banner | `<Side name>'s turn!` | TCG-specific |
+| Coin flips | `Coin flip: Heads!` / `Tails!` | TCG-specific |

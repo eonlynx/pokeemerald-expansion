@@ -149,9 +149,13 @@ bool8 TcgField_PlayBasic(u8 side, u16 cardId, u8 slot)
 
     if (side == B_SIDE_PLAYER)
     {
-        TcgUi_ShowMessage(B_WIN_MSG, (slot == 0)
-            ? TCG_TEXT_PLACED_ARENA_GENERIC
-            : TCG_TEXT_PLACED_GENERIC);
+        u8 line[64];
+        u8 *ptr = StringCopy(line, info->name);
+        ptr = StringCopy(ptr, (slot == 0)
+            ? COMPOUND_STRING(" was placed\nin the Arena!")
+            : COMPOUND_STRING(" was placed\non the Bench!"));
+        *ptr = EOS;
+        TcgUi_ShowMessage(B_WIN_MSG, line);
     }
 
     return TRUE;

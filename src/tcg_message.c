@@ -585,11 +585,12 @@ void TcgMessage_BuildPlayerTrainerResult(u16 cardId, u8 target, const u8 *target
         break;
     case CARD_POKEMON_FLUTE:
         ptr = StringCopy(ptr, targetNick);
-        ptr = StringCopy(ptr, COMPOUND_STRING(" was placed\non its Bench!"));
+        ptr = StringCopy(ptr, COMPOUND_STRING(" was placed\non your Bench!"));
         break;
     case CARD_SWITCH:
+        ptr = StringCopy(ptr, COMPOUND_STRING("Go! "));
         ptr = StringCopy(ptr, targetNick);
-        ptr = StringCopy(ptr, TCG_TEXT_SWITCHED_ACTIVE);
+        *ptr++ = CHAR_EXCL_MARK;
         break;
     case CARD_GUST_OF_WIND:
         ptr = StringCopy(ptr, targetNick);
@@ -614,8 +615,8 @@ void TcgMessage_BuildPlayerTrainerResult(u16 cardId, u8 target, const u8 *target
         break;
     case CARD_ENERGY_REMOVAL:
     case CARD_SUPER_ENERGY_REMOVAL:
-        ptr = StringCopy(ptr, TCG_TEXT_ENERGY_REMOVED);
         ptr = StringCopy(ptr, targetNick);
+        ptr = StringCopy(ptr, TCG_TEXT_ENERGY_REMOVED);
         ptr = StringCopy(ptr, TCG_TEXT_EXCLAMATION);
         break;
     case CARD_PLUSPOWER:
@@ -628,7 +629,7 @@ void TcgMessage_BuildPlayerTrainerResult(u16 cardId, u8 target, const u8 *target
         break;
     case CARD_SLEEP:
     {
-        u8 foeNick[POKEMON_NAME_LENGTH + 1];
+        u8 foeNick[POKEMON_NAME_LENGTH + 8];
         TcgMessage_GetSlotName(B_SIDE_OPPONENT, 0, foeNick);
         ptr = StringCopy(ptr, foeNick);
         ptr = StringCopy(ptr, TCG_TEXT_ASLEEP);
@@ -735,7 +736,7 @@ void TcgMessage_BuildOpponentTrainerResult(u16 cardId, u8 *line)
 {
     const struct TcgCardInfo *info = GetTcgCardInfo(cardId);
     const u8 *cardName = info ? info->name : TCG_TEXT_THE_CARD;
-    u8 sideName[POKEMON_NAME_LENGTH + 1];
+    u8 sideName[POKEMON_NAME_LENGTH + 24];
     u8 ownName[POKEMON_NAME_LENGTH + 8];
     u8 targetName[POKEMON_NAME_LENGTH + 8];
     u8 rawName[POKEMON_NAME_LENGTH + 1];
@@ -855,12 +856,12 @@ void TcgMessage_BuildOpponentTrainerResult(u16 cardId, u8 *line)
         break;
     case CARD_SWITCH:
         ptr = StringCopy(ptr, sideName);
-        ptr = StringCopy(ptr, COMPOUND_STRING(" sent out\n"));
+        ptr = StringCopy(ptr, COMPOUND_STRING(" sent\nout "));
         ptr = StringCopy(ptr, rawName);
         *ptr++ = CHAR_EXCL_MARK;
         break;
     case CARD_GUST_OF_WIND:
-        ptr = StringCopy(ptr, COMPOUND_STRING("A POKéMON was\ndragged out!"));
+        ptr = StringCopy(ptr, COMPOUND_STRING("Dragged out a\nPOKéMON!"));
         break;
     case CARD_SCOOP_UP:
     case CARD_SUPER_SCOOP_UP:
@@ -881,9 +882,7 @@ void TcgMessage_BuildOpponentTrainerResult(u16 cardId, u8 *line)
         break;
     case CARD_ENERGY_REMOVAL:
     case CARD_SUPER_ENERGY_REMOVAL:
-        ptr = StringCopy(ptr, COMPOUND_STRING("Energy was removed\nfrom "));
-        ptr = StringCopy(ptr, targetName);
-        *ptr++ = CHAR_EXCL_MARK;
+        ptr = StringCopy(ptr, COMPOUND_STRING("Removed Energy from\na POKéMON!"));
         break;
     case CARD_PLUSPOWER:
         ptr = StringCopy(ptr, ownName);
@@ -908,7 +907,7 @@ void TcgMessage_BuildOpponentTrainerResult(u16 cardId, u8 *line)
         ptr = StringCopy(ptr, COMPOUND_STRING("Digger dealt\n10 damage!"));
         break;
     case CARD_POKEMON_FLUTE:
-        ptr = StringCopy(ptr, COMPOUND_STRING("A POKéMON was\nplaced on your Bench!"));
+        ptr = StringCopy(ptr, COMPOUND_STRING("Placed a POKéMON\non its Bench!"));
         break;
     case CARD_POKEMON_TRADER:
         ptr = StringCopy(ptr, sideName);
@@ -934,7 +933,7 @@ void TcgMessage_BuildOpponentPlay(u16 cardId, u8 *line)
 
     TcgMessage_GetSideName(B_SIDE_OPPONENT, sideName);
     ptr = StringCopy(ptr, sideName);
-    ptr = StringCopy(ptr, COMPOUND_STRING(" used\n"));
+    ptr = StringCopy(ptr, COMPOUND_STRING("\nused "));
     ptr = StringCopy(ptr, (info != NULL && info->name != NULL) ? info->name : TCG_TEXT_A_CARD);
     *ptr++ = CHAR_EXCL_MARK;
     *ptr = EOS;
@@ -945,8 +944,9 @@ void TcgMessage_BuildOpponentPlay(u16 cardId, u8 *line)
 void TcgMessage_BuildPlayerPlay(u16 cardId, u8 *line)
 {
     const struct TcgCardInfo *info = GetTcgCardInfo(cardId);
-    u8 *ptr = StringCopy(line, COMPOUND_STRING("You used\n"));
+    u8 *ptr = StringCopy(line, gSaveBlock2Ptr->playerName);
 
+    ptr = StringCopy(ptr, COMPOUND_STRING(" used\n"));
     ptr = StringCopy(ptr, (info != NULL && info->name != NULL) ? info->name : TCG_TEXT_A_CARD);
     *ptr++ = CHAR_EXCL_MARK;
     *ptr = EOS;
