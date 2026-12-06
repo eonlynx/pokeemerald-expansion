@@ -6,7 +6,7 @@
 // Single source of truth for every TCG battle string and formatter.
 // Player, rival-trainer and wild encounters use the same FireRed prefixes:
 // the player is addressed by name, trainers by name, and wild Pokémon
-// with "The wild" when a sentence needs a subject.
+// with "Wild" when a sentence needs a subject.
 // Centralised TCG Pocket battle text.
 //
 // Every player-visible battle literal belongs in this file so translators and
@@ -21,7 +21,6 @@
 
 // --- Trainer card / Pokémon Power activation ---------------------------------
 #define TCG_TEXT_PLAYED_PREFIX              COMPOUND_STRING(" used\n")
-#define TCG_TEXT_OPPONENT_PLAYED_PREFIX     COMPOUND_STRING("The opposing player used\n")
 #define TCG_TEXT_POWER_POSSESSIVE           COMPOUND_STRING("'s\n")
 #define TCG_TEXT_POWER_SUFFIX               COMPOUND_STRING("!")
 #define TCG_TEXT_EFFECT_RESOLVED            COMPOUND_STRING("'s\neffect resolved!")
@@ -29,27 +28,19 @@
 
 // --- Draw / search / discard results ----------------------------------------
 #define TCG_TEXT_DREW_CARDS                 COMPOUND_STRING(" drew\ncards!")
-#define TCG_TEXT_OPPONENT_DREW_CARDS        COMPOUND_STRING("The opposing player drew\ncards!")
 #define TCG_TEXT_SHUFFLES_DECK              COMPOUND_STRING(" shuffles the\ndeck.")
-#define TCG_TEXT_OPPONENT_SHUFFLES_DECK     COMPOUND_STRING("The opposing player\nshuffles the deck.")
 #define TCG_TEXT_RECYCLE_RESULT             COMPOUND_STRING("Put a card on top\nof the deck!")
-#define TCG_TEXT_OPPONENT_RECYCLE_RESULT    COMPOUND_STRING("The opposing player\nput a card on its deck!")
 #define TCG_TEXT_RECALL_RESULT              COMPOUND_STRING("Put an Evolution\ncard on top of deck!")
-#define TCG_TEXT_OPPONENT_RECALL_RESULT     COMPOUND_STRING("The opposing player\nput an Evolution on deck!")
 #define TCG_TEXT_POKEDEX_RESULT             COMPOUND_STRING("Top 5 cards\nreordered!")
 #define TCG_TEXT_COMPUTER_ERROR_RESULT      COMPOUND_STRING("Both players drew\n5 cards; turn ends!")
-#define TCG_TEXT_IMPOSTER_OAK_RESULT        COMPOUND_STRING("The opposing player\nshuffles hand; draws 5!")
 #define TCG_TEXT_OPPONENT_IMPOSTER_OAK_RESULT COMPOUND_STRING("Your hand was\nshuffled; draw 5!")
-#define TCG_TEXT_IMPOSTER_REVENGE_RESULT    COMPOUND_STRING("The opposing player\nshuffles hand; draws 4!")
 #define TCG_TEXT_OPPONENT_IMPOSTER_REVENGE_RESULT COMPOUND_STRING("Your hand was\nshuffled; draw 4!")
 #define TCG_TEXT_LASS_RESULT                COMPOUND_STRING("Both players shuffled\nTrainer cards!")
 #define TCG_TEXT_ROCKET_SNEAK_RESULT        COMPOUND_STRING("A Trainer card was\nshuffled into deck!")
 #define TCG_TEXT_OPPONENT_ROCKET_SNEAK_RESULT COMPOUND_STRING("Your Trainer card\nwas shuffled away!")
 #define TCG_TEXT_ROCKETS_TRAP_RESULT        COMPOUND_STRING("Up to 3 hand cards\nwere shuffled away!")
 #define TCG_TEXT_RECOVERED_CARD             COMPOUND_STRING(" recovered\na card!")
-#define TCG_TEXT_OPPONENT_RECOVERED_CARD    COMPOUND_STRING("The opposing player\nrecovered a card!")
 #define TCG_TEXT_SHUFFLED_HAND               COMPOUND_STRING(" shuffled their\nhand into the deck!")
-#define TCG_TEXT_OPPONENT_SHUFFLED_HAND      COMPOUND_STRING("The opposing player\nshuffled its hand away!")
 
 // --- Healing / status --------------------------------------------------------
 #define TCG_TEXT_RESTORED                   COMPOUND_STRING(" restored\n")
@@ -95,13 +86,11 @@
 #define TCG_TEXT_NO_PKMN_EVOLVE             COMPOUND_STRING("There is no POKéMON\nhere to evolve!")
 #define TCG_TEXT_CANNOT_EVOLVE_INTO_SUFFIX  COMPOUND_STRING(" can't evolve\ninto ")
 #define TCG_TEXT_GOT_BASIC                  COMPOUND_STRING(" got a Basic\nPOKéMON!")
-#define TCG_TEXT_OPPONENT_GOT_BASIC         COMPOUND_STRING("The opposing player\ngot a Basic POKéMON!")
 #define TCG_TEXT_TRAINER_NO_SWITCH_BENCH    COMPOUND_STRING("No benched POKéMON\navailable to switch!")
 #define TCG_TEXT_PLAYED_SUFFIX              COMPOUND_STRING(" used\n")
 #define TCG_TEXT_CHOOSE_NEW_ACTIVE          COMPOUND_STRING("Choose your new\nActive POKéMON!")
 #define TCG_TEXT_MUST_CHOOSE_ACTIVE         COMPOUND_STRING("You must choose a\nnew Active POKéMON!")
 #define TCG_TEXT_PLACED_GENERIC             COMPOUND_STRING("A POKéMON was placed\non the Bench!")
-#define TCG_TEXT_PLACED_FOE_BENCH           COMPOUND_STRING("The opposing POKéMON\nwas placed on its Bench!")
 #define TCG_TEXT_SWITCHED_ACTIVE            COMPOUND_STRING(", go!")
 #define TCG_TEXT_RETREATED                  COMPOUND_STRING(", come back!")
 #define TCG_TEXT_DRAGGED_OUT                COMPOUND_STRING(" was dragged\nout!")
@@ -114,16 +103,7 @@
 #define TCG_TEXT_EXCLAMATION                COMPOUND_STRING("!")
 #define TCG_TEXT_THE_CARD                   COMPOUND_STRING("The card")
 #define TCG_TEXT_A_CARD                     COMPOUND_STRING("a card")
-#define TCG_TEXT_OPPONENT_HEALED_ALL        COMPOUND_STRING("The opposing player\nhealed all its POKéMON!")
-#define TCG_TEXT_OPPONENT_SWITCHED          COMPOUND_STRING("The opposing player\nsent out a POKéMON!")
-#define TCG_TEXT_OPPONENT_DEVOLVED          COMPOUND_STRING("The opposing POKéMON\ndevolved!")
-#define TCG_TEXT_OPPONENT_EVOLVED           COMPOUND_STRING("The opposing POKéMON\nevolved!")
-#define TCG_TEXT_OPPONENT_RETURNED          COMPOUND_STRING("The opposing POKéMON\nreturned to hand!")
-#define TCG_TEXT_OPPONENT_SHUFFLED          COMPOUND_STRING("The opposing POKéMON was\nshuffled into deck!")
-#define TCG_TEXT_OPPONENT_ATTACK_ROSE       COMPOUND_STRING("The opposing POKéMON's\nAttack rose!")
-#define TCG_TEXT_OPPONENT_DEFENSE_ROSE      COMPOUND_STRING("The opposing POKéMON's\nDefense rose!")
 #define TCG_TEXT_YOUR_MON_ASLEEP            COMPOUND_STRING("Your POKéMON\nfell asleep!")
-#define TCG_TEXT_OPPONENT_MON_CONFUSED      COMPOUND_STRING("The opposing POKéMON\nbecame confused!")
 #define TCG_TEXT_DIGGER_RESULT              COMPOUND_STRING("10 HP damage was\ndealt by Digger!")
 #define TCG_TEXT_PLACED_YOUR_BENCH          COMPOUND_STRING("A POKéMON was\nplaced on your Bench!")
 
@@ -154,15 +134,14 @@
 #define TCG_TEXT_POWER_NO_EFFECT            COMPOUND_STRING("The Power had no\neffect!")
 #define TCG_TEXT_NO_USABLE_POWER            COMPOUND_STRING("This POKéMON has no\nusable Power!")
 #define TCG_TEXT_CARD_PLAY_FAILED           COMPOUND_STRING("That card can't be\nplayed here!")
-#define TCG_TEXT_FOE_FIELD                  COMPOUND_STRING("You can't use\nthe opposing field!")
+#define TCG_TEXT_FOE_FIELD                  COMPOUND_STRING("You can't use\nthe foe's field!")
 #define TCG_TEXT_DISABLED_PREFIX            COMPOUND_STRING("{COLOR 8}{SHADOW 0}")
-#define TCG_TEXT_FOE_ATTACHED               COMPOUND_STRING("The opposing player\nattached ")
 #define TCG_TEXT_ENERGY_TO                  COMPOUND_STRING(" Energy\nto ")
 
 // --- Main action menu --------------------------------------------------------
 #define TCG_TEXT_WHAT_WILL                  COMPOUND_STRING("What will ")
 #define TCG_TEXT_DO                          COMPOUND_STRING(" do?")
-#define TCG_TEXT_FOE_IN_PLAY                COMPOUND_STRING("The opposing POKéMON\nin play.{B_BUTTON}BACK")
+#define TCG_TEXT_FOE_IN_PLAY                COMPOUND_STRING("A foe is in play.\n{B_BUTTON}BACK")
 #define TCG_TEXT_DO_WHAT_WITH               COMPOUND_STRING("Do what with\nthis POKéMON?")
 #define TCG_TEXT_SELECT_PKMN                COMPOUND_STRING("Select a POKéMON.\n{B_BUTTON}CANCEL")
 #define TCG_TEXT_ACTION_MENU_MAIN           COMPOUND_STRING("PLAY{CLEAR_TO 56}DECK\nHAND{CLEAR_TO 56}END TURN")
@@ -185,7 +164,7 @@
 
 // --- Trainer target selection ------------------------------------------------
 #define TCG_TEXT_CHOOSE_PKMN                COMPOUND_STRING("Choose a POKéMON\nfor ")
-#define TCG_TEXT_CHOOSE_FOE_PKMN            COMPOUND_STRING("Choose the opposing\nPOKéMON for ")
+#define TCG_TEXT_CHOOSE_FOE_PKMN            COMPOUND_STRING("Choose the target\nPOKéMON for ")
 
 // --- Coin flips --------------------------------------------------------------
 #define TCG_TEXT_COIN_HEADS                 COMPOUND_STRING("Coin flip: Heads!")
@@ -198,17 +177,12 @@
 #define TCG_TEXT_PRIZE_DREW_MULTI_PREFIX    COMPOUND_STRING(" drew\n")
 #define TCG_TEXT_PRIZES_SUFFIX              COMPOUND_STRING(" Prizes!")
 #define TCG_TEXT_ALL_PRIZES                 COMPOUND_STRING(" took all\nthe Prizes!")
-#define TCG_TEXT_OPPONENT_PRIZE_DREW        COMPOUND_STRING("The opposing player\ndrew a Prize!")
-#define TCG_TEXT_OPPONENT_PRIZE_MULTI       COMPOUND_STRING("The opposing player drew\n")
-#define TCG_TEXT_OPPONENT_ALL_PRIZES        COMPOUND_STRING("The opposing player\ntook all the Prizes!")
 #define TCG_TEXT_SINKHOLE                   COMPOUND_STRING("Sinkhole: 20 damage!")
 #define TCG_TEXT_PLAYER_BENCH_OUT           COMPOUND_STRING("No Benched POKéMON!\nYou lose!")
-#define TCG_TEXT_OPPONENT_BENCH_OUT         COMPOUND_STRING("The opposing player\nhas no Benched POKéMON!")
 #define TCG_TEXT_BATTLE_DRAW                COMPOUND_STRING("The battle ended\nin a draw!")
 
 // --- Intro strings (expanded by PrepareStringBattle) -------------------------
 #define TCG_TEXT_TURN_PLAYER_SUFFIX          COMPOUND_STRING("'s turn!")
-#define TCG_TEXT_TURN_OPPONENT               COMPOUND_STRING("The opposing side's turn!")
 #define TCG_TEXT_NO_ENERGY_AVAILABLE         COMPOUND_STRING("No Energy is available\nthis turn!")
 
 #define TCG_TEXT_WILD_CONFIRM_PREFIX         COMPOUND_STRING("Do you want to battle\nwild ")
@@ -217,7 +191,7 @@
 #define TCG_TEXT_INTRO_DRAW_WILD             COMPOUND_STRING("{B_PLAYER_NAME} drew 5 cards!\p")
 #define TCG_TEXT_INTRO_FIRST_PLAYER          COMPOUND_STRING("Coin flip: Heads!\n{B_PLAYER_NAME} takes the 1st turn!\p")
 #define TCG_TEXT_INTRO_FIRST_OPPONENT        COMPOUND_STRING("Coin flip: Tails!\n{B_TRAINER1_NAME} takes the 1st turn!\p")
-#define TCG_TEXT_INTRO_FIRST_WILD            COMPOUND_STRING("Coin flip: Tails!\pThe wild {B_OPPONENT_MON1_NAME}\ntakes the 1st turn!\p")
+#define TCG_TEXT_INTRO_FIRST_WILD            COMPOUND_STRING("Coin flip: Tails!\pWild {B_OPPONENT_MON1_NAME}\ntakes the 1st turn!\p")
 #define TCG_TEXT_INTRO_CHOOSE_BASIC          COMPOUND_STRING("Choose a Basic POKéMON\nto place in the Arena.\p")
 #define TCG_TEXT_MUST_PLACE_ACTIVE           COMPOUND_STRING("You must place an\nActive POKéMON first!")
 #define TCG_TEXT_CANNOT_EVOLVE_TARGET        COMPOUND_STRING("That POKéMON can't\nevolve!")

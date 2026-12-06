@@ -662,7 +662,16 @@ void HandleAction_Switch(void)
                      && GetMonData(&foe[s], MON_DATA_HP) > 0)
                     {
                         if (TcgForceSwitchSide(B_SIDE_OPPONENT, s))
-                            TcgUi_ShowMessageEx(B_WIN_MSG, COMPOUND_STRING("Vine Pull dragged out\nthe opposing POKéMON!"), 60);
+                        {
+                            u8 line[64];
+                            u8 name[POKEMON_NAME_LENGTH + 8];
+                            u8 *ptr = StringCopy(line, COMPOUND_STRING("Vine Pull dragged out\n"));
+                            TcgMessage_GetSlotName(B_SIDE_OPPONENT, 0, name);
+                            ptr = StringCopy(ptr, name);
+                            *ptr++ = CHAR_EXCL_MARK;
+                            *ptr = EOS;
+                            TcgUi_ShowMessageEx(B_WIN_MSG, line, 60);
+                        }
                         break;
                     }
                 }

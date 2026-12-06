@@ -1216,7 +1216,7 @@ documented in `docs/tcg_overhaul.md` section 15.11 (G2.7).
 64. **FireRed prefixes, retreat flow and message centralisation (H3.39b):**
     player/rival/wild text is now asymmetric in the FireRed way: player by
     name, rival trainer by trainer name, opponent Pokémon as
-    `The opposing <name>`, wild Pokémon as `The wild <name>`. Battle dialogue
+    `Foe <name>`, wild Pokémon as `Wild <name>`. Battle dialogue
     uses `POKéMON`; `{PKMN}` is kept only for compressed menu/class contexts.
     Manual Retreat now prints
     `<POKéMON>, that's enough!\nCome back!` then `Go! <NEW_POKéMON>!` for the
@@ -1228,6 +1228,6 @@ documented in `docs/tcg_overhaul.md` section 15.11 (G2.7).
     name, retreat and card formatters live in `src/tcg_message.c`;
     `include/tcg_battle_text.h` was removed. H3.39b final build:
     `make firered -j12` **EXIT 0**, EWRAM 94.30% (247,192 B / 256 KiB), IWRAM
-    87.24% (28,588 B / 32 KiB), used ROM 46.44% (15,582,136 B / 32 MiB),
+    87.24% (28,588 B / 32 KiB), used ROM 46.44% (15,582,104 B / 32 MiB),
     SHA-256
-    `9A62AAFD06E93DA0A793090EDA13756EC4C0AF5F71BF9A9444E269B92FE63076`.
+    `64217CA5E2502258677FFD4F6422F9A9A6438690942AD7E33D40CE1C38A0B279`.

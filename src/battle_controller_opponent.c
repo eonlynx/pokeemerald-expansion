@@ -1646,10 +1646,20 @@ static void Task_TcgOpponentFieldAction(u8 taskId)
                     TcgMessage_BuildOpponentPlay(cardId, line);
                     break;
                 case OPP_FIELD_EVOLVE:
-                    StringCopy(line, COMPOUND_STRING("The opposing POKéMON\nevolved!"));
+                    {
+                        u8 *ptr = line;
+                        TcgMessage_GetSlotName(B_SIDE_OPPONENT, 0, line);
+                        ptr = line + StringLength(line);
+                        StringCopy(ptr, COMPOUND_STRING("\nevolved!"));
+                    }
                     break;
                 case OPP_FIELD_ATTACH_ENERGY:
-                    StringCopy(line, COMPOUND_STRING("The opposing player\nattached an Energy card!"));
+                    {
+                        u8 *ptr = line;
+                        TcgMessage_GetSideName(B_SIDE_OPPONENT, line);
+                        ptr = line + StringLength(line);
+                        StringCopy(ptr, COMPOUND_STRING(" attached\nan Energy card!"));
+                    }
                     break;
                 case OPP_FIELD_RETREAT:
                     TcgMessage_BuildOpponentRetreat(slot, line, line2);
@@ -1708,10 +1718,15 @@ static void Task_TcgOpponentFieldAction(u8 taskId)
 
             // Announce before resolving so coin flips and results append after
             // the Power name in the message queue.
-            StringCopy(line, COMPOUND_STRING("The opposing POKéMON used\n"));
-            if (powerInfo != NULL && powerInfo->powerName != NULL)
-                StringCopy(line + StringLength(line), powerInfo->powerName);
-            StringCopy(line + StringLength(line), COMPOUND_STRING("!"));
+            {
+                u8 *ptr = line;
+                TcgMessage_GetSlotName(B_SIDE_OPPONENT, 0, line);
+                ptr = line + StringLength(line);
+                StringCopy(ptr, COMPOUND_STRING(" used\n"));
+                if (powerInfo != NULL && powerInfo->powerName != NULL)
+                    StringCopy(line + StringLength(line), powerInfo->powerName);
+                StringCopy(line + StringLength(line), COMPOUND_STRING("!"));
+            }
             TcgUi_ShowMessage(B_WIN_MSG, line);
 
             powerSuccess = ExecutePokemonPower(cardId, slot, battler);

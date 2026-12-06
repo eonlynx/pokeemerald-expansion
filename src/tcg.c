@@ -2107,8 +2107,20 @@ static bool8 TcgResolveFaintSlot(u8 side, u8 slot, bool8 queueAnimation)
         // after both sides have resolved every faint so a simultaneous KO
         // cannot turn a Bench Out into a draw merely because the other side
         // also reached its prize target in the same pass.
-        TcgUi_ShowMessage(B_WIN_MSG, (side == B_SIDE_PLAYER)
-            ? TCG_TEXT_PLAYER_BENCH_OUT : TCG_TEXT_OPPONENT_BENCH_OUT);
+        if (side == B_SIDE_PLAYER)
+        {
+            TcgUi_ShowMessage(B_WIN_MSG, TCG_TEXT_PLAYER_BENCH_OUT);
+        }
+        else
+        {
+            u8 line[64];
+            u8 *ptr;
+            TcgMessage_GetSideName(B_SIDE_OPPONENT, line);
+            ptr = line + StringLength(line);
+            ptr = StringCopy(ptr, COMPOUND_STRING(" has no\nBenched POKéMON!"));
+            *ptr = EOS;
+            TcgUi_ShowMessage(B_WIN_MSG, line);
+        }
         if (activeBattler < gBattlersCount)
         {
             gBattleMons[activeBattler].species = SPECIES_NONE;
@@ -2685,7 +2697,16 @@ void TcgHandleManualRetreatTriggers(u8 side, u8 retreatedSlot)
          && GetMonData(&foeParty[s], MON_DATA_HP) > 0)
         {
             if (TcgForceSwitchSide(foeSide, s))
-                TcgUi_ShowMessageEx(B_WIN_MSG, COMPOUND_STRING("Vine Pull dragged out\nthe opposing POKéMON!"), 60);
+            {
+                u8 line[64];
+                u8 name[POKEMON_NAME_LENGTH + 8];
+                u8 *ptr = StringCopy(line, COMPOUND_STRING("Vine Pull dragged out\n"));
+                TcgMessage_GetSlotName(foeSide, 0, name);
+                ptr = StringCopy(ptr, name);
+                *ptr++ = CHAR_EXCL_MARK;
+                *ptr = EOS;
+                TcgUi_ShowMessageEx(B_WIN_MSG, line, 60);
+            }
             break;
         }
     }
@@ -3059,7 +3080,7 @@ void TcgTriggerOnPlayPower(u8 side, u8 slot, u16 cardId)
                     if (TcgReturnSlotToHand(foeSide, target))
                         break;
                 }
-                TcgEffect_ShowText(COMPOUND_STRING("Power of Darkness returned\nthe opposing POKéMON to hand!"), FALSE);
+                TcgEffect_ShowText(COMPOUND_STRING("Power of Darkness returned\na POKéMON to hand!"), FALSE);
             }
             else
             {
@@ -3704,7 +3725,7 @@ bool8 ExecutePokemonPower(u16 cardId, u8 slot, u8 battler)
         break;
     case 6:
     case 27:
-        TcgEffect_ShowText(COMPOUND_STRING("Damage was dealt to\nthe opposing POKéMON!"), FALSE);
+        TcgEffect_ShowText(COMPOUND_STRING("Damage was dealt to\na POKéMON!"), FALSE);
         break;
     case 7:
     case 13:

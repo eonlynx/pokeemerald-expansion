@@ -6508,20 +6508,37 @@ still prints text.
 This follow-up applies six strict rules to the TCG battle text and message
 plumbing. It builds on the H3.39 audit.
 
-### 47.1 Opponent naming: "The opposing", not "Foe"
+### 47.1 Opponent naming: "Foe" and "Wild", not "The opposing"
 
-FireRed's `battle_message.c` defines the opponent Pokémon prefix as
-`sText_FoePkmnPrefix = "The opposing "` and uses `{B_DEF_NAME_WITH_PREFIX}` /
-`{B_ATK_NAME_WITH_PREFIX}`. TCG now follows that convention:
+The local expansion `master` branch is the unified Emerald-style table and uses
+`sText_FoePkmnPrefix = "The opposing "`. That is not the FireRed convention.
+The FireRed build uses `Foe ` for a rival trainer's Pokémon and `Wild ` for a
+wild Pokémon; trainer actions use the trainer name/class, as in
+`RIVAL BLUE sent out PIDGEOT!` or `ELITE FOUR LORELEI is about to use
+SLOWBRO.` TCG now follows that convention:
 
-- Player: `RED` / the raw nickname.
-- Rival trainer: the trainer name (`Brock used ...`, `Brock sent out ...`).
-- Opponent Pokémon: `The opposing <name>`.
-- Wild Pokémon: `The wild <name>`.
+- Player: `RED`.
+- Rival trainer action: trainer name/class.
+- Rival Pokémon: `Foe <name>`.
+- Wild Pokémon: `Wild <name>`.
 
-No player-facing string uses `Foe`, `The foe` or `The foe's` anymore. The
-internal `TCG_TEXT_FOE_*` macro names are kept only for source compatibility;
-their values use the FireRed prefixes.
+No player-facing TCG string uses `The opposing`, `the opposing`,
+`opposing Pokémon` or `the opposing player`. The internal `TCG_TEXT_FOE_*`
+macro names are kept only for source compatibility; their values use `Foe ` /
+`Wild `.
+
+Verified FireRed examples used as the reference:
+
+- `<BATTLER> fainted!` → `Foe CLOYSTER fainted!`
+- Wild encounter → `Wild PIDGEY appeared!`
+- Trainer switch-in → `RIVAL BLUE sent out PIDGEOT!`
+- Trainer about to use → `ELITE FOUR LORELEI is about to use SLOWBRO.`
+- Rival Pokémon move → `Foe SLOWBRO used YAWN!`
+
+The local expansion `master` branch is the unified Emerald-style table and
+still contains `sText_FoePkmnPrefix = "The opposing "`, which is why it cannot
+be used as the FireRed prefix reference. The FireRed strings above are the
+authoritative target for every TCG message.
 
 ### 47.2 `POKéMON` vs `{PKMN}`
 
@@ -6539,8 +6556,8 @@ card effect:
 
 - Player: `<POKEMON>, that's enough!\nCome back!` then `Go! <NEW_POKEMON>!`.
 - Rival: `<TRAINER> withdrew\n<POKEMON>!` then `<TRAINER> sent out\n<NEW_POKEMON>!`.
-- Wild: `The wild <POKEMON>\nwas switched out!` then
-  `The wild <NEW_POKEMON>\nstepped in!`.
+- Wild: `Wild <POKEMON>\nwas switched out!` then
+  `Wild <NEW_POKEMON>\nstepped in!`.
 
 The shared switch transition now requests the vanilla `B_ANIM_SWITCH_OUT_*`
 ball-return animation before committing the new sprite and `B_ANIM_BALL_THROW`
@@ -6557,8 +6574,8 @@ still use the common visual transition because the Active really changes.
 The same pass also normalised the untouched strings:
 
 - Turn banner: player/trainer/wild name + `'s turn!`.
-- Energy attachment: `The opposing player\nattached <type> Energy!` and the
-  player variant remains `Attached <type> Energy\nto <name>!`.
+- Energy attachment: `<TRAINER> attached\n<type> Energy!` and the player
+  variant remains `Attached <type> Energy\nto <name>!`.
 - Coin flips: `Heads`/`Tails` sentence case.
 - Status checkup: `woke up!`, `is fast asleep.`, `was cured of paralysis!`,
   `was healed of its burn!`.
@@ -6603,11 +6620,11 @@ helpers produce the correct subject:
 
 | Context | Player | Rival trainer | Wild |
 |:--|:--|:--|:--|
-| Draw cards | `RED drew 1 card!` | `Brock drew 1 card!` | `The wild Pikachu drew 1 card!` |
-| Turn banner | `RED's turn!` | `Brock's turn!` | `The wild Pikachu's turn!` |
-| Status | `Pikachu became confused!` | `The opposing Pikachu became confused!` | `The wild Pikachu became confused!` |
-| Switch out | `Pikachu, that's enough!\nCome back!` | `Brock withdrew\nPikachu!` | `The wild Pikachu\nwas switched out!` |
-| Switch in | `Go! Raichu!` | `Brock sent out\nRaichu!` | `The wild Raichu\nstepped in!` |
+| Draw cards | `RED drew 1 card!` | `Brock drew 1 card!` | `Wild Pikachu drew 1 card!` |
+| Turn banner | `RED's turn!` | `Brock's turn!` | `Wild Pikachu's turn!` |
+| Status | `Pikachu became confused!` | `Foe Pikachu became confused!` | `Wild Pikachu became confused!` |
+| Switch out | `Pikachu, that's enough!\nCome back!` | `Brock withdrew\nPikachu!` | `Wild Pikachu\nwas switched out!` |
+| Switch in | `Go! Raichu!` | `Brock sent out\nRaichu!` | `Wild Raichu\nstepped in!` |
 
 Wild encounters never use a trainer name or a trainer-only phrase.
 
@@ -6618,6 +6635,6 @@ Wild encounters never use a trainer name or a trainer-only phrase.
 - `git diff --check`: **PASS**.
 - Full `make firered -j12` build: **EXIT 0**.
 - EWRAM 94.30% (247,192 B / 256 KiB), IWRAM 87.24% (28,588 B / 32 KiB),
-  ROM 46.44% (15,582,136 B / 32 MiB).
+  ROM 46.44% (15,582,104 B / 32 MiB).
 - ROM SHA-256:
-  `9A62AAFD06E93DA0A793090EDA13756EC4C0AF5F71BF9A9444E269B92FE63076`.
+  `64217CA5E2502258677FFD4F6422F9A9A6438690942AD7E33D40CE1C38A0B279`.

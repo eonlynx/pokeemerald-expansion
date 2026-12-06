@@ -630,8 +630,8 @@ static void Task_TcgTrainerActivate(u8 taskId)
     case 2:
         {
             u8 targetSide = Tcg_TrainerTargetSide(cardId);
-            u8 targetNick[POKEMON_NAME_LENGTH + 1];
-            Tcg_GetSlotNickname(targetSide, target, targetNick);
+            u8 targetNick[POKEMON_NAME_LENGTH + 8];
+            TcgMessage_GetSlotName(targetSide, target, targetNick);
             bool8 success = TcgTrainerRules_ExecutePlayer(cardId, battler, target);
             TcgHandleDirectFaints();
             TcgPlayer_RefreshFieldGraphics();
@@ -4864,7 +4864,9 @@ static void Tcg_FormatPrizeMessage(u8 *line)
     }
     else if (gTcgBattleState.pendingOpponentAllPrizes)
     {
-        ptr = StringCopy(ptr, TCG_TEXT_OPPONENT_ALL_PRIZES);
+        TcgMessage_GetSideName(B_SIDE_OPPONENT, line);
+        ptr = line + StringLength(line);
+        ptr = StringCopy(ptr, COMPOUND_STRING(" took all\nthe Prizes!"));
     }
     else if (gTcgBattleState.pendingPlayerPrizes)
     {
@@ -4882,13 +4884,15 @@ static void Tcg_FormatPrizeMessage(u8 *line)
     }
     else if (gTcgBattleState.pendingOpponentPrizes)
     {
+        TcgMessage_GetSideName(B_SIDE_OPPONENT, line);
+        ptr = line + StringLength(line);
         if (gTcgBattleState.pendingOpponentPrizes == 1)
         {
-            ptr = StringCopy(ptr, TCG_TEXT_OPPONENT_PRIZE_DREW);
+            ptr = StringCopy(ptr, COMPOUND_STRING(" drew\na Prize!"));
         }
         else
         {
-            ptr = StringCopy(ptr, TCG_TEXT_OPPONENT_PRIZE_MULTI);
+            ptr = StringCopy(ptr, COMPOUND_STRING(" drew\n"));
             ptr = ConvertIntToDecimalStringN(ptr, gTcgBattleState.pendingOpponentPrizes, STR_CONV_MODE_LEFT_ALIGN, 2);
             ptr = StringCopy(ptr, TCG_TEXT_PRIZES_SUFFIX);
         }
@@ -4986,7 +4990,10 @@ static void Task_TcgTurnStartMessage(u8 taskId)
     case 2:
         if (gTcgBattleState.lastAttachedEnergyType[B_SIDE_OPPONENT] < NUM_ENERGY_TYPES)
         {
-            u8 *ptr = StringCopy(line, TCG_TEXT_FOE_ATTACHED);
+            u8 *ptr;
+            TcgMessage_GetSideName(B_SIDE_OPPONENT, line);
+            ptr = line + StringLength(line);
+            ptr = StringCopy(ptr, COMPOUND_STRING(" attached\n"));
             ptr = StringCopy(ptr, sTcgEnergyNames[gTcgBattleState.lastAttachedEnergyType[B_SIDE_OPPONENT]]);
             ptr = StringCopy(ptr, COMPOUND_STRING(" Energy!"));
             *ptr = EOS;
