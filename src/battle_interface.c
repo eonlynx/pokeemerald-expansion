@@ -36,6 +36,7 @@
 #include "constants/rgb.h"
 #include "constants/songs.h"
 #include "constants/items.h"
+#include "constants/pokemon_icon.h"
 #include "caps.h"
 
 #define HEALTHBOX_BG_INDEX 2
@@ -919,6 +920,20 @@ static void TcgBenchUi_PlaceIcon(struct Sprite *sprite, s16 x, s16 y)
     CalcCenterToCornerVec(sprite, sprite->oam.shape, sprite->oam.size, sprite->oam.affineMode);
 }
 
+static u16 TcgBenchIconPaletteTag(enum Species species, u32 personality)
+{
+    u8 palIndex;
+
+    species = SanitizeSpeciesId(species);
+    palIndex = gSpeciesInfo[species].iconPalIndex;
+#if P_GENDER_DIFFERENCES
+    if (gSpeciesInfo[species].iconSpriteFemale != NULL
+     && IsPersonalityFemale(species, personality))
+        palIndex = gSpeciesInfo[species].iconPalIndexFemale;
+#endif
+    return POKE_ICON_BASE_PAL_TAG + palIndex;
+}
+
 static void UpdateTcgBenchIcon(u8 side, u8 slot, struct Pokemon *mon, u8 healthboxId)
 {
     u16 species = GetMonData(mon, MON_DATA_SPECIES);
@@ -943,6 +958,13 @@ static void UpdateTcgBenchIcon(u8 side, u8 slot, struct Pokemon *mon, u8 healthb
      && sTcgBenchIconSpecies[side][slot - 1] == species
      && sTcgBenchIconPersonality[side][slot - 1] == personality)
     {
+        // Full-screen animations can free every OBJ palette without destroying
+        // the icon sprite. Reload the species icon palette and rebind the OAM
+        // bank so the icon cannot become an invisible/stale-palette sprite.
+        LoadMonIconPalettePersonality(species, personality);
+        gSprites[iconId].oam.paletteNum =
+            IndexOfSpritePaletteTag(TcgBenchIconPaletteTag(species, personality));
+
         // The slot anchor is fixed, so a species change can never move the
         // icon or the independent HP label.
         TcgBenchUi_PlaceIcon(&gSprites[iconId], layout.iconX, layout.iconY);
@@ -967,6 +989,11 @@ static void UpdateTcgBenchIcon(u8 side, u8 slot, struct Pokemon *mon, u8 healthb
 
 void UpdateTcgBenchHealthboxes(void)
 {
+    // ResetTcgBenchIcons() runs before the battle screen/sprite pool is ready.
+    // Never interpret the zeroed EWRAM sprite ids as live sprites in between.
+    if (!sTcgBenchIconsInitialized)
+        return;
+
     if (IsDoubleBattle() || (gBattleTypeFlags & BATTLE_TYPE_SAFARI))
         return;
 
@@ -979,14 +1006,21 @@ void UpdateTcgBenchHealthboxes(void)
         enum BattleTrainer trainer = (side == B_SIDE_PLAYER) ? B_TRAINER_PLAYER : B_TRAINER_OPPONENT_A;
         enum BattlerId activeBattler = (side == B_SIDE_PLAYER) ? B_BATTLER_0 : B_BATTLER_1;
         enum BattlerId activeHealthboxId = gHealthboxSpriteIds[activeBattler];
-        bool32 showBench = gTcgBattleState.phase == TCG_PHASE_BATTLE
-                        && activeHealthboxId < MAX_SPRITES
-                        && gSprites[activeHealthboxId].inUse
-                        && !gSprites[activeHealthboxId].invisible;
+        // The lower healthbox is the master of the bench group. It must be
+        // visible during the opening Active choice too, not only after the
+        // Active healthbox appears. The active healthbox visibility belongs to
+        // the move/animation layer and must never destroy or hide the bench.
+        bool32 showBench = gTcgBattleState.phase == TCG_PHASE_CHOOSE_ACTIVE
+                        || gTcgBattleState.phase == TCG_PHASE_BATTLE;
         u8 leftId = gHealthboxSpriteIds[benchIdx];
+
+        (void)activeHealthboxId;
 
         if (!showBench)
         {
+            // Hide the lower healthbox and every bench icon/HP label as one
+            // block. Do not destroy the icons: the next show/reconstruct pass
+            // must be able to reuse them.
             if (leftId < MAX_SPRITES && gSprites[leftId].inUse)
             {
                 u8 rightId = sTcgBenchRightSpriteIds[side];
@@ -994,6 +1028,23 @@ void UpdateTcgBenchHealthboxes(void)
                 gSprites[leftId].invisible = TRUE;
                 if (rightId < MAX_SPRITES && gSprites[rightId].inUse)
                     gSprites[rightId].invisible = TRUE;
+
+                for (u8 slot = 1; slot <= 3; slot++)
+                {
+                    UpdateTcgBenchIcon(side, slot, &gParties[trainer][slot], leftId);
+                    HideTcgBenchHp(side, slot);
+                }
+            }
+            else
+            {
+                for (u8 slot = 1; slot <= 3; slot++)
+                {
+                    u8 iconId = sTcgBenchIconSpriteIds[side][slot - 1];
+
+                    if (iconId < MAX_SPRITES && gSprites[iconId].inUse)
+                        gSprites[iconId].invisible = TRUE;
+                    HideTcgBenchHp(side, slot);
+                }
             }
             if (side == B_SIDE_OPPONENT)
                 UpdateTcgWildShortcutIcons(FALSE, 0, 0);

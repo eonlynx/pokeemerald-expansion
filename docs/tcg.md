@@ -1755,3 +1755,95 @@ With `TCG_DEBUG_LOGS=1`:
   `2D0C59654F1D95BC809DE378E0BC0BFB835115CEE2E56BBA27FD0EE585702216`.
 - Both builds: EWRAM 94.30% (247,200 B / 256 KiB), IWRAM 87.83% (28,780 B /
   32 KiB). Default ROM 46.45%, diagnostic ROM 46.47%.
+
+## 55. H3.50: opening draw order and atomic lower-healthbox/bench group
+
+### 55.1 Opening draw before the Active choice
+
+The five-card opening hand is built during `InitTcgBattleState()`: the deck is
+shuffled, a real Basic Pokemon is moved into the first five, and exactly five
+cards are placed in `gTcgHand` while fifteen remain in the deck. The intro
+message `"<PLAYER> and <RIVAL> drew 5 cards!"` is printed in
+`BATTLE_INTRO_STATE_TCG_DREW_CARDS_TEXT`, before
+`BATTLE_INTRO_STATE_TCG_CHOOSE_ACTIVE`.
+
+Three gaps remained:
+
+- `Task_OpenInitialHandAfterFade()` did not re-apply the five-card invariant
+  before opening the party menu, so a short/malformed hand could be filled
+  from the deck only after the Active was placed.
+- `TcgHand_RepairOpeningHand()` filled a short hand but did not guarantee that
+  one of the five cards was a real Basic Pokemon.
+- `BeginTcgTurn()` drew a card at the start of Turn 1. After the player placed
+  the Active (five cards minus one), that draw immediately produced a second
+  five-card hand with a different top card.
+
+H3.50:
+
+- calls `TcgHand_RepairOpeningHand()` in
+  `Task_OpenInitialHandAfterFade()` before `OpenHandPartyMenuInBattle()`;
+- guarantees a real Basic in the opening five by swapping one in from the
+  remaining deck, with the Bulbasaur fallback only for a deck that has no
+  Basic at all;
+- skips the turn-start draw while `gBattleTurnCounter == 0`. The first player
+  therefore starts Turn 1 with the four cards left after placing the Active,
+  one Active, no Bench and fifteen deck cards. Energy was already skipped for
+  the first player by `GenerateTurnEnergy()`.
+
+The second player's first turn still draws normally once the engine round
+counter has advanced.
+
+### 55.2 Bench group follows the lower healthbox, not the Active healthbox
+
+`UpdateTcgBenchHealthboxes()` previously used the Active healthbox
+(`gHealthboxSpriteIds[B_BATTLER_0/1]`) as the visibility source. Move
+animations hide that healthbox, so the bench code skipped its whole update and
+the 32x32 bench icons/HP labels could remain hidden or stale after the effect.
+
+H3.50 makes the lower healthbox (`gHealthboxSpriteIds[2 + side]`) the master of
+the group:
+
+- `showBench` is true during `TCG_PHASE_CHOOSE_ACTIVE` and `TCG_PHASE_BATTLE`,
+  independent of the Active healthbox.
+- The lower healthbox pair is created during the opening Active choice, so the
+  bench frame is visible before an Active exists. Empty slots show an empty
+  frame, not stale data.
+- When `showBench` is false, the lower healthbox, every bench icon and every
+  HP label are hidden as one block. Icons are not destroyed on a visibility
+  change; they are reused when the group returns.
+- When `showBench` is true, the pair is shown and every icon/HP label is
+  restored together. `CreateTcgBenchHealthboxPair()` still recreates a missing
+  pair after a menu teardown.
+
+Bench icons also reload their species icon palette in the in-place path.
+`FreeAllSpritePalettes`/full-screen animation cleanup can free every OBJ
+palette without destroying the icon sprite; the icon now reloads
+`LoadMonIconPalettePersonality()` and rebinds `oam.paletteNum` instead of
+remaining an invisible/stale-palette sprite.
+
+Restoration hooks call `UpdateTcgBenchHealthboxes()` from:
+
+- `TcgAnim_Reset()`;
+- `TcgAnim_RestoreBattleVisuals()`;
+- `TcgTurn_Begin()`;
+- `TcgFieldSelection_StartPending()` for the opening field selector.
+
+### 55.3 TcgBenchUi uses the same group owner
+
+`TcgBenchUi` now derives visibility from the lower healthbox
+(`gHealthboxSpriteIds[2 + side]`) instead of the Active healthbox. It creates
+its side during `TCG_PHASE_CHOOSE_ACTIVE`/`TCG_PHASE_BATTLE` and, when hidden,
+keeps its card-icon sprites and cached card IDs alive so a later show pass
+cannot lose the bench. Destruction is reserved for an empty/fainted slot or a
+real card change.
+
+### 55.4 H3.50 validation
+
+- `py -3 tools/audit_tcg_data.py`: **PASS**.
+- `py -3 tools/validate_all_decks.py`: **PASS** (871 decks, 0 errors).
+- `git diff --check`: **PASS**.
+- Clean `make firered -j12` with `TCG_DEBUG_LOGS=0`: **EXIT 0**, ROM
+  15,588,088 B, SHA-256
+  `2E4AA46EB03BA54E4F0F7754E704A7ECCF16BE9C3D074B331521BB5C999AB8D0`.
+- EWRAM 94.30% (247,200 B / 256 KiB), IWRAM 87.83% (28,780 B / 32 KiB),
+  ROM 46.46%.

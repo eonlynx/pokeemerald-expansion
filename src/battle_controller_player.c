@@ -468,6 +468,10 @@ static void Task_OpenInitialHandAfterFade(enum BattlerId battler)
     {
         sPlayerInitialHandOpening = FALSE;
         gBattlerControllerFuncs[battler] = CompleteInitialActiveSelection;
+        // The opening Active choice must always show the five cards drawn at
+        // battle start. Repair before the menu opens so a malformed/short hand
+        // cannot be filled from the deck only after the Active is placed.
+        TcgHand_RepairOpeningHand();
         CloseMainBattleScreen();
         FreeMonSpritesGfx();
         OpenHandPartyMenuInBattle();
@@ -1601,6 +1605,10 @@ static void TcgFieldSelection_StartPending(enum BattlerId battler)
     // right-hand action menu is not meaningful while a target is chosen.
     TcgFieldSelection_ShowStaticPrompt();
     TcgFieldSelection_RefreshCursor(targetSide, slot);
+    // The opening setup starts with no Active healthbox. The lower healthbox
+    // and the bench frames must already be part of the visible group so the
+    // player can inspect/select bench slots before placing the Active.
+    UpdateTcgBenchHealthboxes();
     gBattlerControllerFuncs[battler] = Task_HandleFieldSelection;
 }
 

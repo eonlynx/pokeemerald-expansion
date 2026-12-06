@@ -285,8 +285,10 @@ void TcgBenchUi_Reset(void)
 
 static bool32 TcgBenchUi_ActiveHealthboxVisible(u8 side)
 {
-    enum BattlerId battler = (side == B_SIDE_PLAYER) ? B_BATTLER_0 : B_BATTLER_1;
-    u8 id = gHealthboxSpriteIds[battler];
+    // The lower healthbox (bench pair) is the owner of the whole bench group.
+    // The active healthbox is hidden by move animations and must not control
+    // the bench panels or card icons.
+    u8 id = gHealthboxSpriteIds[2 + side];
 
     return id < MAX_SPRITES && gSprites[id].inUse && !gSprites[id].invisible;
 }
@@ -516,7 +518,19 @@ static void TcgBenchUi_UpdateSide(u8 side, bool32 visible)
         if (hpId < MAX_SPRITES && gSprites[hpId].inUse)
             gSprites[hpId].invisible = !visible;
 
-        if (!visible || species == SPECIES_NONE || hp == 0)
+        if (!visible)
+        {
+            // Visibility is a group property. Keep the card icon and its
+            // cached card ID alive so the next show pass is instantaneous and
+            // cannot lose the bench after a full-screen animation.
+            if (iconId < MAX_SPRITES && gSprites[iconId].inUse)
+                gSprites[iconId].invisible = TRUE;
+            if (hpId < MAX_SPRITES && gSprites[hpId].inUse)
+                gSprites[hpId].invisible = TRUE;
+            continue;
+        }
+
+        if (species == SPECIES_NONE || hp == 0)
         {
             if (iconId < MAX_SPRITES && gSprites[iconId].inUse)
             {
@@ -677,9 +691,11 @@ void TcgBenchUi_Update(void)
 
     for (side = 0; side < NUM_BATTLE_SIDES; side++)
     {
-        bool32 visible = TcgBenchUi_ActiveHealthboxVisible(side);
+        bool32 allowed = gTcgBattleState.phase == TCG_PHASE_CHOOSE_ACTIVE
+                      || gTcgBattleState.phase == TCG_PHASE_BATTLE;
+        bool32 visible = allowed && TcgBenchUi_ActiveHealthboxVisible(side);
 
-        if (visible)
+        if (allowed)
             TcgBenchUi_CreateSide(side);
 
         if (sTcgBenchSideCreated[side])

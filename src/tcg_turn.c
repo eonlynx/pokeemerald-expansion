@@ -32,6 +32,10 @@ bool32 TcgTurn_Begin(enum BattleSide side)
     // battler slot. Restore both Active sprites before any new UI is built.
     TcgBattlerVisual_EnsureValid(B_SIDE_PLAYER);
     TcgBattlerVisual_EnsureValid(B_SIDE_OPPONENT);
+    // The lower healthbox + bench icons are one atomic group. Reconstruct the
+    // group at every turn boundary so a prior move/Power/Trainer animation
+    // cannot leave the bench hidden for the rest of the duel.
+    UpdateTcgBenchHealthboxes();
     return TRUE;
 }
 

@@ -145,6 +145,7 @@ void TcgAnim_Reset(void)
     // throw, Minimize/Transform or another script may have repurposed.
     TcgBattlerVisual_EnsureValid(B_SIDE_PLAYER);
     TcgBattlerVisual_EnsureValid(B_SIDE_OPPONENT);
+    UpdateTcgBenchHealthboxes();
 }
 
 void TcgAnim_RestoreBattleVisuals(void)
@@ -168,6 +169,10 @@ void TcgAnim_RestoreBattleVisuals(void)
     // non-neutral callback; restore both Actives before the next message/UI.
     TcgBattlerVisual_EnsureValid(B_SIDE_PLAYER);
     TcgBattlerVisual_EnsureValid(B_SIDE_OPPONENT);
+    // The bench group lives on its own lower-healthbox layer. A full-screen
+    // move animation may have hidden or freed its icons/palettes; rebuild the
+    // complete group as soon as the animation layer is idle.
+    UpdateTcgBenchHealthboxes();
 }
 
 bool32 TcgAnim_IsBusy(void)

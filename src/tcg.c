@@ -1367,11 +1367,17 @@ void BeginTcgTurn(u8 side)
         gTcgBattleState.goopGasActive[B_SIDE_OPPONENT] = FALSE;
     }
 
-    // TCG Pocket: draw one card at the start of every turn, including Turn 1.
-    if (side == B_SIDE_PLAYER)
-        DrawCardForPlayer();
-    else
-        DrawCardForOpponent();
+    // TCG Pocket: draw one card at the start of every turn except the very
+    // first turn of the duel. The opening five were already drawn before the
+    // Active choice; drawing again here made the hand look like a second,
+    // different opening hand immediately after the Active was placed.
+    if (gBattleTurnCounter != 0)
+    {
+        if (side == B_SIDE_PLAYER)
+            DrawCardForPlayer();
+        else
+            DrawCardForOpponent();
+    }
 
     GenerateTurnEnergy(side);
 

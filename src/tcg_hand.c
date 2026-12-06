@@ -62,9 +62,23 @@ void TcgHand_ClampScroll(void)
     gTcgHand.scroll = 0;
 }
 
+static bool8 TcgHand_IsOpeningBasic(u16 cardId)
+{
+    const struct TcgCardInfo *info = GetTcgCardInfo(cardId);
+
+    // Mysterious Fossil and Clefairy Doll are Basic cards in the TCG rulebook
+    // but cannot be the starting Active in this implementation.
+    return info != NULL
+        && info->cardType == CARD_TYPE_POKEMON_BASIC
+        && info->species != SPECIES_NONE
+        && cardId != CARD_MYSTERIOUS_FOSSIL
+        && cardId != CARD_CLEFAIRY_DOLL;
+}
+
 void TcgHand_RepairOpeningHand(void)
 {
     u8 i = 0;
+    u8 basicSlot = 0xFF;
 
     // Remove holes first; TcgHand_AddCard refuses ID 0, which is how a short
     // or malformed deck previously produced a two-card opening hand.
@@ -93,6 +107,41 @@ void TcgHand_RepairOpeningHand(void)
     {
         if (!TcgHand_AddCard(CARD_BULBASAUR_LV12))
             break;
+    }
+
+    // The opening five must contain at least one real Basic Pokemon. The deck
+    // builder already tries to put one in the first five, but a malformed or
+    // custom deck can still miss it. Prefer swapping a Basic from the remaining
+    // deck so the 20-card total is preserved; only a deck with no Basic at all
+    // uses the hard fallback.
+    for (i = 0; i < gTcgHand.count && i < 5; i++)
+    {
+        if (TcgHand_IsOpeningBasic(gTcgHand.cards[i]))
+        {
+            basicSlot = i;
+            break;
+        }
+    }
+
+    if (basicSlot == 0xFF)
+    {
+        u16 *slot = &gTcgHand.cards[4];
+
+        for (i = 0; i < gTcgBattleState.playerDeckRemainingCount; i++)
+        {
+            if (TcgHand_IsOpeningBasic(gTcgBattleState.playerDeckRemaining[i]))
+            {
+                u16 tmp = *slot;
+
+                *slot = gTcgBattleState.playerDeckRemaining[i];
+                gTcgBattleState.playerDeckRemaining[i] = tmp;
+                basicSlot = 4;
+                break;
+            }
+        }
+
+        if (basicSlot == 0xFF)
+            *slot = CARD_BULBASAUR_LV12;
     }
 
     // Keep the 20-card total invariant: hand 5 + deck 15. Repairing a short
