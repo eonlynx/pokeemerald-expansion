@@ -559,6 +559,7 @@ void TcgMessage_BuildPlayerTrainerResult(u16 cardId, u8 target, const u8 *target
 {
     const struct TcgCardInfo *info = GetTcgCardInfo(cardId);
     const u8 *cardName = info ? info->name : TCG_TEXT_THE_CARD;
+    const u8 *subject = gSaveBlock2Ptr->playerName;
     u8 *ptr = line;
 
     switch (cardId)
@@ -577,11 +578,13 @@ void TcgMessage_BuildPlayerTrainerResult(u16 cardId, u8 target, const u8 *target
         ptr = StringCopy(ptr, TCG_TEXT_CURED_SUFFIX);
         break;
     case CARD_POKEMON_CENTER:
-        ptr = StringCopy(ptr, TCG_TEXT_HEALED_ALL);
+        ptr = StringCopy(ptr, subject);
+        ptr = StringCopy(ptr, COMPOUND_STRING(" healed\nall POKéMON!"));
         break;
     case CARD_REVIVE:
     case CARD_MAX_REVIVE:
-        ptr = StringCopy(ptr, TCG_TEXT_PLACED_GENERIC);
+        ptr = StringCopy(ptr, subject);
+        ptr = StringCopy(ptr, COMPOUND_STRING(" placed\na POKéMON!"));
         break;
     case CARD_POKEMON_FLUTE:
         ptr = StringCopy(ptr, targetNick);
@@ -670,23 +673,28 @@ void TcgMessage_BuildPlayerTrainerResult(u16 cardId, u8 target, const u8 *target
         ptr = StringCopy(ptr, TCG_TEXT_LASS_RESULT);
         break;
     case CARD_ROCKET_SNEAK_ATTACK:
-        ptr = StringCopy(ptr, TCG_TEXT_ROCKET_SNEAK_RESULT);
+        ptr = StringCopy(ptr, subject);
+        ptr = StringCopy(ptr, COMPOUND_STRING(" shuffled a\nTrainer card away!"));
         break;
     case CARD_THE_ROCKETS_TRAP:
-        ptr = StringCopy(ptr, TCG_TEXT_ROCKETS_TRAP_RESULT);
+        ptr = StringCopy(ptr, subject);
+        ptr = StringCopy(ptr, COMPOUND_STRING(" shuffled up to\n3 cards away!"));
         break;
     case CARD_GAMBLER:
         ptr = StringCopy(ptr, gSaveBlock2Ptr->playerName);
         ptr = StringCopy(ptr, TCG_TEXT_SHUFFLED_HAND);
         break;
     case CARD_POKEDEX:
-        ptr = StringCopy(ptr, TCG_TEXT_POKEDEX_RESULT);
+        ptr = StringCopy(ptr, subject);
+        ptr = StringCopy(ptr, COMPOUND_STRING(" reordered the\ntop 5 cards!"));
         break;
     case CARD_RECYCLE:
-        ptr = StringCopy(ptr, TCG_TEXT_RECYCLE_RESULT);
+        ptr = StringCopy(ptr, subject);
+        ptr = StringCopy(ptr, COMPOUND_STRING(" put a card\non the deck!"));
         break;
     case CARD_POKEMON_RETRANSFER:
-        ptr = StringCopy(ptr, TCG_TEXT_RECALL_RESULT);
+        ptr = StringCopy(ptr, subject);
+        ptr = StringCopy(ptr, COMPOUND_STRING(" put an\nEvolution on deck!"));
         break;
     case CARD_ITEM_FINDER:
         ptr = StringCopy(ptr, gSaveBlock2Ptr->playerName);
@@ -697,31 +705,40 @@ void TcgMessage_BuildPlayerTrainerResult(u16 cardId, u8 target, const u8 *target
         ptr = StringCopy(ptr, TCG_TEXT_GOT_BASIC);
         break;
     case CARD_MASTER_BALL:
-        ptr = StringCopy(ptr, COMPOUND_STRING("Looked at the top 7 cards\nand took a POKéMON!"));
+        ptr = StringCopy(ptr, subject);
+        ptr = StringCopy(ptr, COMPOUND_STRING(" took\na POKéMON!"));
         break;
     case CARD_BILLS_PC:
-        ptr = StringCopy(ptr, COMPOUND_STRING("Moved a POKéMON card\ninto the deck!"));
+        ptr = StringCopy(ptr, subject);
+        ptr = StringCopy(ptr, COMPOUND_STRING(" moved a card\ninto the deck!"));
         break;
     case CARD_MOON_STONE:
-        ptr = StringCopy(ptr, COMPOUND_STRING("Drew an Evolution\ncard!"));
+        ptr = StringCopy(ptr, subject);
+        ptr = StringCopy(ptr, COMPOUND_STRING(" drew an\nEvolution card!"));
         break;
     case CARD_THE_BOSSS_WAY:
-        ptr = StringCopy(ptr, COMPOUND_STRING("Searched the deck for\nan Evolution!"));
+        ptr = StringCopy(ptr, subject);
+        ptr = StringCopy(ptr, COMPOUND_STRING(" searched\nfor an Evolution!"));
         break;
     case CARD_COMPUTER_SEARCH:
-        ptr = StringCopy(ptr, COMPOUND_STRING("Searched the deck for\na card!"));
+        ptr = StringCopy(ptr, subject);
+        ptr = StringCopy(ptr, COMPOUND_STRING(" searched\nfor a card!"));
         break;
     case CARD_FOSSIL_EXCAVATION:
-        ptr = StringCopy(ptr, COMPOUND_STRING("Recovered a Fossil\nfrom the discard!"));
+        ptr = StringCopy(ptr, subject);
+        ptr = StringCopy(ptr, COMPOUND_STRING(" recovered\na Fossil!"));
         break;
     case CARD_NIGHTLY_GARBAGE_RUN:
-        ptr = StringCopy(ptr, COMPOUND_STRING("Recovered POKéMON\nfrom the discard!"));
+        ptr = StringCopy(ptr, subject);
+        ptr = StringCopy(ptr, COMPOUND_STRING(" recovered\na POKéMON!"));
         break;
     case CARD_POKEMON_TRADER:
-        ptr = StringCopy(ptr, COMPOUND_STRING("Traded a POKéMON card\nwith the deck!"));
+        ptr = StringCopy(ptr, subject);
+        ptr = StringCopy(ptr, COMPOUND_STRING(" traded\na card!"));
         break;
     case CARD_MAINTENANCE:
-        ptr = StringCopy(ptr, COMPOUND_STRING("Shuffled 2 cards\ninto the deck!"));
+        ptr = StringCopy(ptr, subject);
+        ptr = StringCopy(ptr, COMPOUND_STRING(" shuffled\n2 cards!"));
         break;
     default:
         ptr = StringCopy(ptr, cardName);
@@ -778,7 +795,7 @@ void TcgMessage_BuildOpponentTrainerResult(u16 cardId, u8 *line)
         ptr = StringCopy(ptr, TCG_TEXT_OPPONENT_ROCKET_SNEAK_RESULT);
         break;
     case CARD_THE_ROCKETS_TRAP:
-        ptr = StringCopy(ptr, TCG_TEXT_ROCKETS_TRAP_RESULT);
+        ptr = StringCopy(ptr, COMPOUND_STRING("Up to 3 of your\ncards were shuffled!"));
         break;
     case CARD_GAMBLER:
         ptr = StringCopy(ptr, sideName);
@@ -806,7 +823,7 @@ void TcgMessage_BuildOpponentTrainerResult(u16 cardId, u8 *line)
         break;
     case CARD_MASTER_BALL:
         ptr = StringCopy(ptr, sideName);
-        ptr = StringCopy(ptr, COMPOUND_STRING(" looked at the\ntop 7 cards!"));
+        ptr = StringCopy(ptr, COMPOUND_STRING(" took\na POKéMON!"));
         break;
     case CARD_BILLS_PC:
         ptr = StringCopy(ptr, sideName);
@@ -861,7 +878,8 @@ void TcgMessage_BuildOpponentTrainerResult(u16 cardId, u8 *line)
         *ptr++ = CHAR_EXCL_MARK;
         break;
     case CARD_GUST_OF_WIND:
-        ptr = StringCopy(ptr, COMPOUND_STRING("Dragged out a\nPOKéMON!"));
+        ptr = StringCopy(ptr, sideName);
+        ptr = StringCopy(ptr, COMPOUND_STRING(" dragged out\na POKéMON!"));
         break;
     case CARD_SCOOP_UP:
     case CARD_SUPER_SCOOP_UP:
@@ -882,7 +900,8 @@ void TcgMessage_BuildOpponentTrainerResult(u16 cardId, u8 *line)
         break;
     case CARD_ENERGY_REMOVAL:
     case CARD_SUPER_ENERGY_REMOVAL:
-        ptr = StringCopy(ptr, COMPOUND_STRING("Removed Energy from\na POKéMON!"));
+        ptr = StringCopy(ptr, sideName);
+        ptr = StringCopy(ptr, COMPOUND_STRING(" removed\nan Energy card!"));
         break;
     case CARD_PLUSPOWER:
         ptr = StringCopy(ptr, ownName);
@@ -907,7 +926,8 @@ void TcgMessage_BuildOpponentTrainerResult(u16 cardId, u8 *line)
         ptr = StringCopy(ptr, COMPOUND_STRING("Digger dealt\n10 damage!"));
         break;
     case CARD_POKEMON_FLUTE:
-        ptr = StringCopy(ptr, COMPOUND_STRING("Placed a POKéMON\non its Bench!"));
+        ptr = StringCopy(ptr, sideName);
+        ptr = StringCopy(ptr, COMPOUND_STRING(" placed\na POKéMON!"));
         break;
     case CARD_POKEMON_TRADER:
         ptr = StringCopy(ptr, sideName);

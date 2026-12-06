@@ -1213,7 +1213,7 @@ documented in `docs/tcg_overhaul.md` section 15.11 (G2.7).
     87.24% (28,588 B / 32 KiB), used ROM 46.44% (15,582,040 B / 32 MiB),
     SHA-256
     `F9996132B14FB5F3462DB223A01D5C6A6D46A11374D81040100837609B8953A5`.
-64. **FireRed prefixes, retreat flow and message centralisation (H3.39f):**
+64. **FireRed prefixes, retreat flow and message centralisation (H3.39g):**
     player/rival/wild text is now asymmetric in the FireRed way: player by
     name, rival trainer by **`<CLASE> <NOMBRE>`** (for example
     `LEADER BROCK` or `ELITE FOUR LORELEI`), opponent Pokémon as
@@ -1234,10 +1234,15 @@ documented in `docs/tcg_overhaul.md` section 15.11 (G2.7).
     `Moved 10 damage from\n<SOURCE> to <TARGET>!`; Summon Minions prints the
     placed Pokémon names; Rebirth, Prehistoric Dream, Energy Burn and the
     unknown-Power fallback use the acting Pokémon or Power name. Moon Stone
-    prints `Drew an Evolution card!` because its implemented effect searches
-    the deck for a Colorless Evolution card instead of evolving directly.
-    H3.39f final build:
+    prints `<PLAYER> drew an Evolution card!` because its implemented effect
+    searches the deck for a Colorless Evolution card instead of evolving
+    directly. Every Trainer-card result now starts with its actor instead of
+    being painted as a bare fragment: `<PLAYER> took a POKéMON!`,
+    `<PLAYER> reordered the top 5 cards!`, `<PLAYER> searched for a card!`,
+    and the rival uses `<CLASE> <NOMBRE> took a POKéMON!`,
+    `<CLASE> <NOMBRE> dragged out a POKéMON!`, and
+    `<CLASE> <NOMBRE> removed an Energy card!`. H3.39g final build:
     `make firered -j12` **EXIT 0**, EWRAM 94.30% (247,192 B / 256 KiB), IWRAM
-    87.51% (28,676 B / 32 KiB), used ROM 46.44% (15,582,552 B / 32 MiB),
+    87.51% (28,676 B / 32 KiB), used ROM 46.44% (15,582,360 B / 32 MiB),
     SHA-256
-    `E25077107D2B3FCF86AFB3284A89D92277404A17C0D50F64A30BC752AA5D02F0`.
+    `639C210287B958889F91ECAC40F775EFB052403EF6A323CC7C473B5F6EB7CC47`.
