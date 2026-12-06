@@ -3010,7 +3010,7 @@ u8 TcgPowerAnimation(u16 powerId)
         [13] = B_ANIM_SALT_CURE_DAMAGE,
         [14] = B_ANIM_TOTEM_FLARE,
         [15] = B_ANIM_MEGA_EVOLUTION,
-        [16] = B_ANIM_POKEBLOCK_THROW,
+        [16] = B_ANIM_HELD_ITEM_EFFECT, // Firegiver: never the Safari Pokeblock throw
         [17] = B_ANIM_RAIN_CONTINUES,
         [18] = B_ANIM_SMOKEBALL_ESCAPE,
         [19] = B_ANIM_HELD_ITEM_BERRY,

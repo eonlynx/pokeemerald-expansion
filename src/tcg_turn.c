@@ -2,6 +2,7 @@
 #include "tcg.h"
 #include "tcg_turn.h"
 #include "tcg_message.h"
+#include "tcg_visual.h"
 #include "tcg_message.h"
 #include "string_util.h"
 #include "constants/battle.h"
@@ -25,6 +26,12 @@ bool32 TcgTurn_Begin(enum BattleSide side)
     for (u8 battler = 0; battler < MAX_BATTLERS_COUNT; battler++)
         TcgStatus_SyncFromParty(battler);
     BeginTcgTurn(side);
+
+    // Universal turn-start guard: a Trainer/Power/move animation from the
+    // previous turn must not leave a particle or a trainer-throw callback in the
+    // battler slot. Restore both Active sprites before any new UI is built.
+    TcgBattlerVisual_EnsureValid(B_SIDE_PLAYER);
+    TcgBattlerVisual_EnsureValid(B_SIDE_OPPONENT);
     return TRUE;
 }
 

@@ -1679,3 +1679,79 @@ Active tags:
   32 KiB). ROM is 46.45% in the default build and 46.46% with diagnostics.
   Diagnostics add only 3,392 B of ROM and no EWRAM/IWRAM; with the flag off the
   strings and calls are compiled out.
+
+## 54. H3.49: Safari Pokeblock throw replaced the player's Active sprite
+
+### 54.1 Exact trigger
+
+The small pink cube is the Safari Pokeblock particle
+(`ANIM_TAG_POKEBLOCK` / `gPokeblockSpriteTemplate`). It was reached from
+`B_ANIM_POKEBLOCK_THROW`:
+
+- `CARD_POKEMON_CENTER` used `B_ANIM_POKEBLOCK_THROW`.
+- Pokemon Power 16 (Moltres: Firegiver) used `B_ANIM_POKEBLOCK_THROW`.
+- `CARD_MR_FUJI` used the sibling Safari script `B_ANIM_SAFARI_REACTION`.
+
+`gBattleAnimGeneral_PokeblockThrow` begins with
+`AnimTask_SetAttackerTargetLeftPos, 2, 0`. Argument 0 forces
+`gBattleAnimAttacker = B_POSITION_PLAYER_LEFT` and
+`gBattleAnimTarget = B_POSITION_OPPONENT_LEFT`, even when the rival is the side
+that used the card. The particle callback then executes:
+
+```c
+gSprites[gBattlerSpriteIds[gBattleAnimAttacker]].callback =
+    SpriteCB_TrainerThrowObject;
+```
+
+That overwrites the player's 64x64 Bulbasaur callback with the trainer-throw
+callback. `SpriteCB_ThrowPokeBlock_Free` destroys the Pokeblock and restarts
+frame 0, but it did not restore the battler callback. The healthbox stayed
+correct because it reads party data, not the battler sprite. The visible
+result was the Pokeblock particle at the player's Active position and no real
+backsprite.
+
+### 54.2 Structural fix
+
+- `CARD_POKEMON_CENTER` now uses `B_ANIM_SIMPLE_HEAL`.
+- `CARD_MR_FUJI` now uses `B_ANIM_HELD_ITEM_EFFECT`.
+- Firegiver (Power 16) now uses `B_ANIM_HELD_ITEM_EFFECT`.
+- `SpriteCB_ThrowPokeBlock_Free` now restores the attacker battler's
+  `SpriteCallbackDummy`, frame 0 and visibility before destroying the
+  Pokeblock. This also fixes the vanilla Safari throw cleanup.
+- New `TcgBattlerVisual_EnsureValid(side)` validates the whole battler slot:
+  - `gBattlerSpriteIds[battler]` is in use;
+  - `data[0]` is the battler;
+  - `images` is the battler frame buffer;
+  - `oam.paletteNum` is the battler;
+  - OAM is 64x64;
+  - callback is `SpriteCallbackDummy` or `SpriteCallbackDummy_2`.
+  If the slot still belongs to the battler, it reloads the species graphics,
+  copies frame 0 and reloads the palette. If a particle reused the slot, it
+  hides only an idle leftover and creates a fresh battler sprite; it never
+  destroys a sprite that an active animation may still own.
+- The guard runs from `TcgAnim_Reset()`, `TcgAnim_RestoreBattleVisuals()`,
+  `TcgSettleBattlerVisual()` and `TcgTurn_Begin()` for both sides. This covers
+  Minimize, Transform, Substitute, Smokescreen, Safari scripts and any future
+  animation that hides, shrinks or repurposes the Active sprite.
+
+### 54.3 Diagnostics
+
+With `TCG_DEBUG_LOGS=1`:
+
+- `[TCG-ANIM] req atk=... tgt=... anim=... arg=...` names every queued TCG
+  animation.
+- `[TCG-VIS] rebuild b=... old=... d0=... cb=... shape=... size=... species=...`
+  identifies the exact stale slot and why it was rebuilt.
+
+### 54.4 H3.49 validation
+
+- `py -3 tools/audit_tcg_data.py`: **PASS**.
+- `py -3 tools/validate_all_decks.py`: **PASS** (871 decks, 0 errors).
+- `git diff --check`: **PASS**.
+- Clean default `make firered -j12`: **EXIT 0**, ROM 15,587,512 B,
+  SHA-256 `8CD1DB8D4686419EF460673925E04AF622610029688D2173300F6188B4144898`.
+- Diagnostic `make firered -j12 TCG_DEBUG_LOGS=1`: **EXIT 0**, ROM
+  15,591,128 B, SHA-256
+  `2D0C59654F1D95BC809DE378E0BC0BFB835115CEE2E56BBA27FD0EE585702216`.
+- Both builds: EWRAM 94.30% (247,200 B / 256 KiB), IWRAM 87.83% (28,780 B /
+  32 KiB). Default ROM 46.45%, diagnostic ROM 46.47%.

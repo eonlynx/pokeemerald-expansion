@@ -2379,7 +2379,18 @@ static void SpriteCB_ThrowPokeBlock_Free(struct Sprite *sprite)
     {
         if (++sprite->data[0] > 0)
         {
-            StartSpriteAnim(&gSprites[gBattlerSpriteIds[gBattleAnimAttacker]], 0);
+            u8 battlerSpriteId = gBattlerSpriteIds[gBattleAnimAttacker];
+
+            // The throw installed SpriteCB_TrainerThrowObject on the battler.
+            // Restore the neutral callback as well as frame 0; otherwise the
+            // battler is left in the trainer-throw state and the Pokeblock
+            // particle becomes the visible sprite (the Safari throw in TCG).
+            if (battlerSpriteId < MAX_SPRITES && gSprites[battlerSpriteId].inUse)
+            {
+                StartSpriteAnim(&gSprites[battlerSpriteId], 0);
+                gSprites[battlerSpriteId].callback = SpriteCallbackDummy;
+                gSprites[battlerSpriteId].invisible = FALSE;
+            }
             DestroyAnimSprite(sprite);
         }
     }
