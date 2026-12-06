@@ -8,7 +8,7 @@
 #include "tcg_bench_ui.h"
 #include "tcg_visual.h"
 #include "tcg_trainer_rules.h"
-#include "tcg_battle_text.h"
+#include "tcg_message.h"
 #include "pokemon_storage_system.h"
 #include "battle.h"
 #include "battle_anim.h"
@@ -345,22 +345,12 @@ static void Tcg_ShowPendingPlacementMessage(void)
 {
     u16 cardId = gTcgBattleState.pendingPlacedCard;
     u8 slot = gTcgBattleState.pendingPlacedSlot;
-    const struct TcgCardInfo *info;
     u8 line[96];
-    u8 *ptr;
 
     if (cardId == 0)
         return;
 
-    info = GetTcgCardInfo(cardId);
-    ptr = StringCopy(line, gSaveBlock2Ptr->playerName);
-    ptr = StringCopy(ptr, COMPOUND_STRING(" placed\n"));
-    ptr = StringCopy(ptr, info ? info->name : COMPOUND_STRING("a card"));
-    ptr = StringCopy(ptr, COMPOUND_STRING("\non Bench "));
-    ptr = ConvertIntToDecimalStringN(ptr, slot, STR_CONV_MODE_LEFT_ALIGN, 1);
-    *ptr++ = CHAR_EXCL_MARK;
-    *ptr = EOS;
-
+    TcgMessage_BuildPlayerPlace(cardId, slot, line);
     TcgUi_ShowMessageEx(B_WIN_MSG, line, 90);
     gTcgBattleState.pendingPlacedCard = 0;
     gTcgBattleState.pendingPlacedSlot = 0;
@@ -581,182 +571,11 @@ static void Tcg_GetSlotNickname(u8 side, u8 slot, u8 *out)
     StringGet_Nickname(out);
 }
 
-static void Tcg_BuildTrainerResultMessage(u16 cardId, u8 target, const u8 *targetNick, u8 *line)
-{
-    const struct TcgCardInfo *info = GetTcgCardInfo(cardId);
-    const u8 *cardName = info ? info->name : TCG_TEXT_THE_CARD;
-    u8 *ptr = line;
-
-    switch (cardId)
-    {
-    case CARD_POTION:
-    case CARD_SUPER_POTION:
-        ptr = StringCopy(ptr, cardName);
-        ptr = StringCopy(ptr, TCG_TEXT_RESTORED);
-        ptr = StringCopy(ptr, targetNick);
-        ptr = StringCopy(ptr, TCG_TEXT_HP_SUFFIX);
-        break;
-    case CARD_FULL_HEAL:
-        ptr = StringCopy(ptr, cardName);
-        ptr = StringCopy(ptr, TCG_TEXT_CURED);
-        ptr = StringCopy(ptr, targetNick);
-        ptr = StringCopy(ptr, TCG_TEXT_CURED_SUFFIX);
-        break;
-    case CARD_POKEMON_CENTER:
-        ptr = StringCopy(ptr, TCG_TEXT_HEALED_ALL);
-        break;
-    case CARD_REVIVE:
-    case CARD_MAX_REVIVE:
-        ptr = StringCopy(ptr, TCG_TEXT_PLACED_GENERIC);
-        break;
-    case CARD_POKEMON_FLUTE:
-        ptr = StringCopy(ptr, TCG_TEXT_PLACED_FOE_BENCH);
-        break;
-    case CARD_SWITCH:
-        ptr = StringCopy(ptr, targetNick);
-        ptr = StringCopy(ptr, TCG_TEXT_SWITCHED_ACTIVE);
-        break;
-    case CARD_GUST_OF_WIND:
-        ptr = StringCopy(ptr, targetNick);
-        ptr = StringCopy(ptr, TCG_TEXT_DRAGGED_OUT);
-        break;
-    case CARD_SCOOP_UP:
-    case CARD_SUPER_SCOOP_UP:
-        ptr = StringCopy(ptr, targetNick);
-        ptr = StringCopy(ptr, TCG_TEXT_RETURNED_TO_HAND);
-        break;
-    case CARD_MR_FUJI:
-        ptr = StringCopy(ptr, targetNick);
-        ptr = StringCopy(ptr, TCG_TEXT_SHUFFLED_INTO_DECK);
-        break;
-    case CARD_DEVOLUTION_SPRAY:
-        ptr = StringCopy(ptr, targetNick);
-        ptr = StringCopy(ptr, TCG_TEXT_DEVOLVED);
-        break;
-    case CARD_POKEMON_BREEDER:
-        ptr = StringCopy(ptr, targetNick);
-        ptr = StringCopy(ptr, TCG_TEXT_EVOLVED);
-        break;
-    case CARD_ENERGY_REMOVAL:
-    case CARD_SUPER_ENERGY_REMOVAL:
-        ptr = StringCopy(ptr, TCG_TEXT_ENERGY_REMOVED);
-        ptr = StringCopy(ptr, targetNick);
-        ptr = StringCopy(ptr, TCG_TEXT_EXCLAMATION);
-        break;
-    case CARD_PLUSPOWER:
-        ptr = StringCopy(ptr, targetNick);
-        ptr = StringCopy(ptr, TCG_TEXT_ATTACK_ROSE);
-        break;
-    case CARD_DEFENDER:
-        ptr = StringCopy(ptr, targetNick);
-        ptr = StringCopy(ptr, TCG_TEXT_DEFENSE_ROSE);
-        break;
-    case CARD_SLEEP:
-    {
-        u8 foeNick[POKEMON_NAME_LENGTH + 1];
-        Tcg_GetSlotNickname(B_SIDE_OPPONENT, 0, foeNick);
-        ptr = StringCopy(ptr, foeNick);
-        ptr = StringCopy(ptr, TCG_TEXT_ASLEEP);
-        break;
-    }
-    case CARD_IMAKUNI:
-        ptr = StringCopy(ptr, targetNick);
-        ptr = StringCopy(ptr, TCG_TEXT_CONFUSED);
-        break;
-    case CARD_GOOP_GAS_ATTACK:
-        ptr = StringCopy(ptr, TCG_TEXT_POWERS_BLOCKED);
-        break;
-    case CARD_BILL:
-    case CARD_PROFESSOR_OAK:
-    case CARD_BILLS_TELEPORTER:
-    case CARD_CHALLENGE:
-        ptr = StringCopy(ptr, gSaveBlock2Ptr->playerName);
-        ptr = StringCopy(ptr, TCG_TEXT_DREW_CARDS);
-        break;
-    case CARD_HERE_COMES_TEAM_ROCKET:
-        ptr = StringCopy(ptr, gSaveBlock2Ptr->playerName);
-        ptr = StringCopy(ptr, COMPOUND_STRING(" drew 2 cards!"));
-        break;
-    case CARD_COMPUTER_ERROR:
-        ptr = StringCopy(ptr, TCG_TEXT_COMPUTER_ERROR_RESULT);
-        break;
-    case CARD_IMPOSTER_PROF_OAK:
-        ptr = StringCopy(ptr, TCG_TEXT_IMPOSTER_OAK_RESULT);
-        break;
-    case CARD_IMPOSTER_OAK_REVENGE:
-        ptr = StringCopy(ptr, TCG_TEXT_IMPOSTER_REVENGE_RESULT);
-        break;
-    case CARD_LASS:
-        ptr = StringCopy(ptr, TCG_TEXT_LASS_RESULT);
-        break;
-    case CARD_ROCKET_SNEAK_ATTACK:
-        ptr = StringCopy(ptr, TCG_TEXT_ROCKET_SNEAK_RESULT);
-        break;
-    case CARD_THE_ROCKETS_TRAP:
-        ptr = StringCopy(ptr, TCG_TEXT_ROCKETS_TRAP_RESULT);
-        break;
-    case CARD_GAMBLER:
-        ptr = StringCopy(ptr, gSaveBlock2Ptr->playerName);
-        ptr = StringCopy(ptr, TCG_TEXT_SHUFFLED_HAND);
-        break;
-    case CARD_POKEDEX:
-        ptr = StringCopy(ptr, TCG_TEXT_POKEDEX_RESULT);
-        break;
-    case CARD_RECYCLE:
-        ptr = StringCopy(ptr, TCG_TEXT_RECYCLE_RESULT);
-        break;
-    case CARD_POKEMON_RETRANSFER:
-        ptr = StringCopy(ptr, TCG_TEXT_RECALL_RESULT);
-        break;
-    case CARD_ITEM_FINDER:
-        ptr = StringCopy(ptr, gSaveBlock2Ptr->playerName);
-        ptr = StringCopy(ptr, TCG_TEXT_RECOVERED_CARD);
-        break;
-    case CARD_POKE_RECEIVER:
-        ptr = StringCopy(ptr, gSaveBlock2Ptr->playerName);
-        ptr = StringCopy(ptr, TCG_TEXT_GOT_BASIC);
-        break;
-    case CARD_MASTER_BALL:
-        ptr = StringCopy(ptr, COMPOUND_STRING("Looked at the top 7 cards\nand took a {PKMN}!"));
-        break;
-    case CARD_BILLS_PC:
-        ptr = StringCopy(ptr, COMPOUND_STRING("Moved a {PKMN} card\ninto the deck!"));
-        break;
-    case CARD_MOON_STONE:
-        ptr = StringCopy(ptr, COMPOUND_STRING("Evolved a {PKMN}!"));
-        break;
-    case CARD_THE_BOSSS_WAY:
-        ptr = StringCopy(ptr, COMPOUND_STRING("Searched the deck for\nan Evolution!"));
-        break;
-    case CARD_COMPUTER_SEARCH:
-        ptr = StringCopy(ptr, COMPOUND_STRING("Searched the deck for\na card!"));
-        break;
-    case CARD_FOSSIL_EXCAVATION:
-        ptr = StringCopy(ptr, COMPOUND_STRING("Recovered a Fossil\nfrom the discard!"));
-        break;
-    case CARD_NIGHTLY_GARBAGE_RUN:
-        ptr = StringCopy(ptr, COMPOUND_STRING("Recovered a {PKMN}\nfrom the discard!"));
-        break;
-    case CARD_POKEMON_TRADER:
-        ptr = StringCopy(ptr, COMPOUND_STRING("Traded a {PKMN} card\nwith the deck!"));
-        break;
-    case CARD_MAINTENANCE:
-        ptr = StringCopy(ptr, COMPOUND_STRING("Shuffled 2 cards\ninto the deck!"));
-        break;
-    default:
-        ptr = StringCopy(ptr, cardName);
-        ptr = StringCopy(ptr, TCG_TEXT_EFFECT_RESOLVED);
-        break;
-    }
-    *ptr = EOS;
-}
-
 static void Task_TcgTrainerActivate(u8 taskId)
 {
     s16 *data = gTasks[taskId].data;
     enum BattlerId battler = data[2];
     u16 cardId = gTcgBattleState.pendingTrainerCard;
-    const struct TcgCardInfo *info = GetTcgCardInfo(cardId);
     u8 target = gTcgBattleState.pendingTrainerTarget;
 
     switch (data[0])
@@ -764,11 +583,7 @@ static void Task_TcgTrainerActivate(u8 taskId)
     case 0:
         {
             u8 line[64];
-            u8 *ptr = StringCopy(line, gSaveBlock2Ptr->playerName);
-            ptr = StringCopy(ptr, TCG_TEXT_PLAYED_PREFIX);
-            ptr = StringCopy(ptr, info ? info->name : TCG_TEXT_A_CARD);
-            *ptr++ = CHAR_EXCL_MARK;
-            *ptr = EOS;
+            TcgMessage_BuildPlayerPlay(cardId, line);
             gBattle_BG0_X = 0;
             gBattle_BG0_Y = 0;
             // Keep the play text visible through the animation instead of
@@ -847,7 +662,7 @@ static void Task_TcgTrainerActivate(u8 taskId)
             else
             {
                 PlaySE(SE_USE_ITEM);
-                Tcg_BuildTrainerResultMessage(cardId, target, targetNick, line);
+                TcgMessage_BuildPlayerTrainerResult(cardId, target, targetNick, line);
             }
             TcgUi_ShowMessageEx(B_WIN_MSG, line, 90);
             data[0]++;
@@ -2138,11 +1953,19 @@ static void Task_HandleFieldSelection(enum BattlerId battler)
 
             if (cost > 0)
                 DiscardEnergyFromSlot(B_SIDE_PLAYER, 0, cost);
-            if (!TcgForceSwitchSide(B_SIDE_PLAYER, slot))
+
             {
-                PlaySE(SE_FAILURE);
-                TcgFieldSelection_ShowErrorAndPrompt(TCG_TEXT_CANNOT_RETREAT);
-                return;
+                u8 comeBack[64];
+                u8 go[64];
+                TcgMessage_BuildPlayerRetreat(slot, comeBack, go);
+                if (!TcgForceSwitchSide(B_SIDE_PLAYER, slot))
+                {
+                    PlaySE(SE_FAILURE);
+                    TcgFieldSelection_ShowErrorAndPrompt(TCG_TEXT_CANNOT_RETREAT);
+                    return;
+                }
+                TcgUi_ShowMessageEx(B_WIN_MSG, comeBack, 60);
+                TcgUi_ShowMessageEx(B_WIN_MSG, go, 60);
             }
 
             gTcgBattleState.retreatedThisTurn = TRUE;
@@ -4739,7 +4562,7 @@ static void MoveSelectionDisplayMoveDescription(enum BattlerId battler)
     {
         pwr = 0;
         acc = 0;
-        desc = COMPOUND_STRING("Switch Active {PKMN} with\na Bench {PKMN}.");
+        desc = COMPOUND_STRING("Switch Active POKéMON with\na Bench POKéMON.");
     }
     else if (info != NULL && move != MOVE_NONE)
     {
@@ -5163,15 +4986,9 @@ static void Task_TcgTurnStartMessage(u8 taskId)
     case 2:
         if (gTcgBattleState.lastAttachedEnergyType[B_SIDE_OPPONENT] < NUM_ENERGY_TYPES)
         {
-            u8 nick[POKEMON_NAME_LENGTH + 1];
-            GetMonData(&gParties[B_TRAINER_OPPONENT_A][0], MON_DATA_NICKNAME, nick);
-            StringGet_Nickname(nick);
-
             u8 *ptr = StringCopy(line, TCG_TEXT_FOE_ATTACHED);
             ptr = StringCopy(ptr, sTcgEnergyNames[gTcgBattleState.lastAttachedEnergyType[B_SIDE_OPPONENT]]);
-            ptr = StringCopy(ptr, TCG_TEXT_ENERGY_TO);
-            ptr = StringCopy(ptr, nick);
-            *ptr++ = CHAR_EXCL_MARK;
+            ptr = StringCopy(ptr, COMPOUND_STRING(" Energy!"));
             *ptr = EOS;
             TcgUi_ShowMessageEx(B_WIN_MSG, line, 70);
             gTcgBattleState.lastAttachedEnergyType[B_SIDE_OPPONENT] = NUM_ENERGY_TYPES;

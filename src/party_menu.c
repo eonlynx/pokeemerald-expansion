@@ -4,7 +4,7 @@
 #include "tcg_field.h"
 #include "tcg_card_icons.h"
 #include "tcg_trainer_rules.h"
-#include "tcg_battle_text.h"
+#include "tcg_message.h"
 #include "item_icon.h"
 #include "malloc.h"
 #include "battle.h"

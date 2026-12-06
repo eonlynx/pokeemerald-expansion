@@ -6,7 +6,7 @@
 #include "tcg_turn.h"
 #include "tcg_message.h"
 #include "tcg_visual.h"
-#include "tcg_battle_text.h"
+#include "tcg_message.h"
 #include "tcg_bench_ui.h"
 #include "item.h"
 #include "main.h"
@@ -2685,7 +2685,7 @@ void TcgHandleManualRetreatTriggers(u8 side, u8 retreatedSlot)
          && GetMonData(&foeParty[s], MON_DATA_HP) > 0)
         {
             if (TcgForceSwitchSide(foeSide, s))
-                TcgUi_ShowMessageEx(B_WIN_MSG, COMPOUND_STRING("Vine Pull dragged out\na foe {PKMN}!"), 60);
+                TcgUi_ShowMessageEx(B_WIN_MSG, COMPOUND_STRING("Vine Pull dragged out\nthe opposing POKéMON!"), 60);
             break;
         }
     }
@@ -3024,7 +3024,7 @@ void TcgTriggerOnPlayPower(u8 side, u8 slot, u16 cardId)
         for (u8 s = 0; s < MAX_FIELD_POKEMON; s++)
             TcgPowerHealSlot(side, s, 20);
         SyncBattlerStructFromPartyMon(battler);
-        TcgEffect_ShowText(COMPOUND_STRING("Healing Wind healed\n20 HP from each {PKMN}!"), FALSE);
+        TcgEffect_ShowText(COMPOUND_STRING("Healing Wind healed\n20 HP from each POKéMON!"), FALSE);
         return;
     case 6:  // Dark Golbat: Sneak Attack
     case 16: // Moltres: Firegiver
@@ -3059,7 +3059,7 @@ void TcgTriggerOnPlayPower(u8 side, u8 slot, u16 cardId)
                     if (TcgReturnSlotToHand(foeSide, target))
                         break;
                 }
-                TcgEffect_ShowText(COMPOUND_STRING("Power of Darkness returned a foe to hand!"), FALSE);
+                TcgEffect_ShowText(COMPOUND_STRING("Power of Darkness returned\nthe opposing POKéMON to hand!"), FALSE);
             }
             else
             {
@@ -3704,7 +3704,7 @@ bool8 ExecutePokemonPower(u16 cardId, u8 slot, u8 battler)
         break;
     case 6:
     case 27:
-        TcgEffect_ShowText(COMPOUND_STRING("Damage was dealt to\na foe {PKMN}!"), FALSE);
+        TcgEffect_ShowText(COMPOUND_STRING("Damage was dealt to\nthe opposing POKéMON!"), FALSE);
         break;
     case 7:
     case 13:
@@ -3713,7 +3713,7 @@ bool8 ExecutePokemonPower(u16 cardId, u8 slot, u8 battler)
         TcgEffect_ShowText(COMPOUND_STRING("A Special Condition was applied!"), FALSE);
         break;
     case 18:
-        TcgEffect_ShowText(COMPOUND_STRING("The Active {PKMN}\nreturned to hand!"), FALSE);
+        TcgEffect_ShowText(COMPOUND_STRING("The Active POKéMON\nreturned to hand!"), FALSE);
         break;
     case 19:
         TcgEffect_ShowText(COMPOUND_STRING("Rebirth healed all damage!"), FALSE);
@@ -3739,7 +3739,7 @@ bool8 ExecutePokemonPower(u16 cardId, u8 slot, u8 battler)
         TcgEffect_ShowText(COMPOUND_STRING("Moved 10 damage!"), FALSE);
         break;
     case 39:
-        TcgEffect_ShowText(COMPOUND_STRING("Recovered a {PKMN}\nfrom the discard!"), FALSE);
+        TcgEffect_ShowText(COMPOUND_STRING("Recovered a POKéMON\nfrom the discard!"), FALSE);
         break;
     case 43:
         TcgEffect_ShowText(COMPOUND_STRING("Redistributed damage!"), FALSE);
@@ -3754,10 +3754,10 @@ bool8 ExecutePokemonPower(u16 cardId, u8 slot, u8 battler)
         TcgEffect_ShowText(COMPOUND_STRING("Drew 1 card and returned 1 to the deck!"), FALSE);
         break;
     case 59:
-        TcgEffect_ShowText(COMPOUND_STRING("The Benched {PKMN}\nstepped in!"), FALSE);
+        TcgEffect_ShowText(COMPOUND_STRING("The Benched POKéMON\nstepped in!"), FALSE);
         break;
     case 60:
-        TcgEffect_ShowText(COMPOUND_STRING("Placed a {PKMN}\non the Bench!"), FALSE);
+        TcgEffect_ShowText(COMPOUND_STRING("Placed a POKéMON\non the Bench!"), FALSE);
         break;
     default:
         TcgEffect_ShowText(COMPOUND_STRING("The Power took effect!"), FALSE);
@@ -3770,11 +3770,10 @@ bool8 ExecutePokemonPower(u16 cardId, u8 slot, u8 battler)
 void Tcg_ShowBattlerText(enum BattlerId battler, const u8 *suffix)
 {
     u8 nickname[POKEMON_NAME_LENGTH + 1];
-    u8 line[40];
+    u8 line[64];
     u8 *ptr;
 
-    GetMonData(GetBattlerMon(battler), MON_DATA_NICKNAME, nickname);
-    StringGet_Nickname(nickname);
+    TcgMessage_GetBattlerName(battler, nickname);
 
     ptr = StringCopy(line, nickname);
     ptr = StringCopy(ptr, suffix);
@@ -3801,34 +3800,12 @@ void TcgEffect_ShowText(const u8 *text, bool8 deferred)
 
 static void TcgEffect_GetSideName(u8 side, u8 *out)
 {
-    if (side == B_SIDE_PLAYER)
-    {
-        StringCopy(out, gSaveBlock2Ptr->playerName);
-        return;
-    }
-
-    if (Tcg_IsWildBattle())
-    {
-        u8 *ptr = StringCopy(out, COMPOUND_STRING("Wild "));
-        GetMonData(&gParties[B_TRAINER_OPPONENT_A][0], MON_DATA_NICKNAME, ptr);
-        StringGet_Nickname(ptr);
-        return;
-    }
-
-    const u8 *name = GetTrainerNameFromId(TRAINER_BATTLE_PARAM.opponentA);
-    StringCopy(out, (name != NULL && name[0] != EOS) ? name : COMPOUND_STRING("Rival"));
+    TcgMessage_GetSideName(side, out);
 }
 
 static void TcgEffect_GetSlotNickname(u8 side, u8 slot, u8 *out)
 {
-    struct Pokemon *party = (side == B_SIDE_PLAYER) ? gParties[B_TRAINER_PLAYER] : gParties[B_TRAINER_OPPONENT_A];
-
-    out[0] = EOS;
-    if (slot >= PARTY_SIZE || GetMonData(&party[slot], MON_DATA_SPECIES) == SPECIES_NONE)
-        return;
-
-    GetMonData(&party[slot], MON_DATA_NICKNAME, out);
-    StringGet_Nickname(out);
+    TcgMessage_GetSlotName(side, slot, out);
 }
 
 static u8 *TcgEffect_AppendNumber(u8 *ptr, u32 value)

@@ -2,7 +2,7 @@
 #include "tcg_trainer_rules.h"
 #include "tcg.h"
 #include "tcg_hand.h"
-#include "tcg_battle_text.h"
+#include "tcg_message.h"
 #include "battle.h"
 #include "pokemon.h"
 #include "constants/battle.h"

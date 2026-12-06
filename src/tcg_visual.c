@@ -703,7 +703,8 @@ static void Task_TcgSwitchSmoke(u8 taskId)
             battler = GetBattlerAtPosition(side == B_SIDE_PLAYER
                 ? B_POSITION_PLAYER_LEFT : B_POSITION_OPPONENT_LEFT);
             if (battler < gBattlersCount)
-                TcgAnim_RequestPair(battler, battler, B_ANIM_SMOKEBALL_ESCAPE);
+                TcgAnim_RequestPair(battler, battler,
+                    side == B_SIDE_PLAYER ? B_ANIM_SWITCH_OUT_PLAYER_MON : B_ANIM_SWITCH_OUT_OPPONENT_MON);
         }
         sTcgSwitchSmokeFrames = 1;
         return;
@@ -740,7 +741,10 @@ static void Task_TcgSwitchSmoke(u8 taskId)
         battler = GetBattlerAtPosition(side == B_SIDE_PLAYER
             ? B_POSITION_PLAYER_LEFT : B_POSITION_OPPONENT_LEFT);
         if (battler < gBattlersCount)
+        {
+            TcgAnim_RequestPair(battler, battler, B_ANIM_BALL_THROW);
             DoBounceEffect(battler, BOUNCE_MON, 7, 1);
+        }
     }
 
     sTcgSwitchSmokeTaskId = TASK_NONE;

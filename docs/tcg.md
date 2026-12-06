@@ -82,7 +82,7 @@ The project is 100% English in code, comments, identifiers, data and docs.
 | `src/tcg_card_icons.c` / `include/tcg_card_icons.h` | `TcgCardIcon`: shared 15-color item atlas, sprite creation and palette remapping. |
 | `src/tcg_trainer_rules.c` / `include/tcg_trainer_rules.h` | Single 48-card rules table: target mode, `canUse`, consume policy, animation and player/opponent execution dispatch. |
 | `src/tcg_trainer_cards.c` | All 48 Trainer card effects for both player and opponent. |
-| `include/tcg_battle_text.h` | Every player-visible TCG battle literal. |
+| `include/tcg_message.h` | Every player-visible TCG battle literal and the shared message formatters. |
 | `src/pokemon_storage_system.c` | TCG PC deck storage. The legacy Move Items mode has been removed. |
 
 ---
@@ -285,8 +285,8 @@ waits for the message and refreshes sprites/healthboxes before continuing.
 ## 5. Battle Text
 
 All player-visible battle strings are centralized in
-`include/tcg_battle_text.h`. Controllers and effect code must use `TCG_TEXT_*`
-macros instead of inline literals.
+`include/tcg_message.h`. Controllers and effect code must use `TCG_TEXT_*`
+macros and the `TcgMessage_Build*` formatters instead of inline literals.
 
 ### 5.1. Routing
 
@@ -1213,3 +1213,21 @@ documented in `docs/tcg_overhaul.md` section 15.11 (G2.7).
     87.24% (28,588 B / 32 KiB), used ROM 46.44% (15,582,040 B / 32 MiB),
     SHA-256
     `F9996132B14FB5F3462DB223A01D5C6A6D46A11374D81040100837609B8953A5`.
+64. **FireRed prefixes, retreat flow and message centralisation (H3.39b):**
+    player/rival/wild text is now asymmetric in the FireRed way: player by
+    name, rival trainer by trainer name, opponent Pokémon as
+    `The opposing <name>`, wild Pokémon as `The wild <name>`. Battle dialogue
+    uses `POKéMON`; `{PKMN}` is kept only for compressed menu/class contexts.
+    Manual Retreat now prints
+    `<POKéMON>, that's enough!\nCome back!` then `Go! <NEW_POKéMON>!` for the
+    player and `<TRAINER> withdrew\n<POKéMON>!` then
+    `<TRAINER> sent out\n<NEW_POKéMON>!` for the rival, with the vanilla
+    `B_ANIM_SWITCH_OUT_*` ball-return and `B_ANIM_BALL_THROW` send-out
+    animations; Trainer Card/effect switches keep their own effect text. All
+    TCG battle strings now live in `include/tcg_message.h`, and the shared
+    name, retreat and card formatters live in `src/tcg_message.c`;
+    `include/tcg_battle_text.h` was removed. H3.39b final build:
+    `make firered -j12` **EXIT 0**, EWRAM 94.30% (247,192 B / 256 KiB), IWRAM
+    87.24% (28,588 B / 32 KiB), used ROM 46.44% (15,582,136 B / 32 MiB),
+    SHA-256
+    `9A62AAFD06E93DA0A793090EDA13756EC4C0AF5F71BF9A9444E269B92FE63076`.

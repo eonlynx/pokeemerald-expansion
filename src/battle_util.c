@@ -32,7 +32,7 @@
 #include "tcg_field.h"
 #include "tcg_mon.h"
 #include "tcg_message.h"
-#include "tcg_battle_text.h"
+#include "tcg_message.h"
 #include "trig.h"
 #include "trainer_slide.h"
 #include "window.h"
@@ -625,12 +625,12 @@ void HandleAction_Switch(void)
         gTcgBattleState.retreatedThisTurn = TRUE;
 
         u8 retreatNickname[POKEMON_NAME_LENGTH + 1];
-        u8 retreatLine[40];
+        u8 retreatLine[64];
         u8 *retreatPtr;
         GetMonData(GetBattlerMon(gBattlerAttacker), MON_DATA_NICKNAME, retreatNickname);
         StringGet_Nickname(retreatNickname);
         retreatPtr = StringCopy(retreatLine, retreatNickname);
-        retreatPtr = StringCopy(retreatPtr, TCG_TEXT_RETREATED);
+        retreatPtr = StringCopy(retreatPtr, COMPOUND_STRING(", that's enough!\nCome back!"));
         *retreatPtr = EOS;
         TcgUi_ShowMessage(B_WIN_MSG, retreatLine);
 
@@ -662,7 +662,7 @@ void HandleAction_Switch(void)
                      && GetMonData(&foe[s], MON_DATA_HP) > 0)
                     {
                         if (TcgForceSwitchSide(B_SIDE_OPPONENT, s))
-                            TcgUi_ShowMessageEx(B_WIN_MSG, COMPOUND_STRING("Vine Pull dragged out\na foe {PKMN}!"), 60);
+                            TcgUi_ShowMessageEx(B_WIN_MSG, COMPOUND_STRING("Vine Pull dragged out\nthe opposing POKéMON!"), 60);
                         break;
                     }
                 }

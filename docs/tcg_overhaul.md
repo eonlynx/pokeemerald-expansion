@@ -6502,3 +6502,122 @@ still prints text.
   ROM 46.44% (15,582,040 B / 32 MiB).
 - ROM SHA-256:
   `F9996132B14FB5F3462DB223A01D5C6A6D46A11374D81040100837609B8953A5`.
+
+## 47. FireRed prefix, retreat and message-centralisation rules (H3.39b)
+
+This follow-up applies six strict rules to the TCG battle text and message
+plumbing. It builds on the H3.39 audit.
+
+### 47.1 Opponent naming: "The opposing", not "Foe"
+
+FireRed's `battle_message.c` defines the opponent Pokémon prefix as
+`sText_FoePkmnPrefix = "The opposing "` and uses `{B_DEF_NAME_WITH_PREFIX}` /
+`{B_ATK_NAME_WITH_PREFIX}`. TCG now follows that convention:
+
+- Player: `RED` / the raw nickname.
+- Rival trainer: the trainer name (`Brock used ...`, `Brock sent out ...`).
+- Opponent Pokémon: `The opposing <name>`.
+- Wild Pokémon: `The wild <name>`.
+
+No player-facing string uses `Foe`, `The foe` or `The foe's` anymore. The
+internal `TCG_TEXT_FOE_*` macro names are kept only for source compatibility;
+their values use the FireRed prefixes.
+
+### 47.2 `POKéMON` vs `{PKMN}`
+
+FireRed's dialogue uses the full `POKéMON` glyph sequence; `{PKMN}` (the
+two-glyph compressed token, `PKMN = 53 54` in `charmap.txt`) is reserved for
+compressed menu/class contexts. TCG battle dialogue now uses `POKéMON`
+everywhere, while trainer-class tables and menu/compressed labels keep
+`{PKMN}`. This matches the vanilla split and avoids mixing the two in the same
+message box.
+
+### 47.3 Manual Retreat uses the vanilla switch presentation
+
+Manual Retreat is now treated as a standard FireRed switch, not as a generic
+card effect:
+
+- Player: `<POKEMON>, that's enough!\nCome back!` then `Go! <NEW_POKEMON>!`.
+- Rival: `<TRAINER> withdrew\n<POKEMON>!` then `<TRAINER> sent out\n<NEW_POKEMON>!`.
+- Wild: `The wild <POKEMON>\nwas switched out!` then
+  `The wild <NEW_POKEMON>\nstepped in!`.
+
+The shared switch transition now requests the vanilla `B_ANIM_SWITCH_OUT_*`
+ball-return animation before committing the new sprite and `B_ANIM_BALL_THROW`
+for the send-out. The data swap, status/energy cleanup, `TcgBenchUi` refresh and
+`TcgField_CompleteSwitch` invariants are unchanged.
+
+Trainer Cards and move/Power effects that change Pokémon (`Switch`, `Gust of
+Wind`, `Whirlwind`, `Roar`, `Super Scoop Up`, etc.) keep their own effect
+messages; they do not use the "that's enough!/withdrew" retreat phrases. They
+still use the common visual transition because the Active really changes.
+
+### 47.4 Remaining battle strings audited
+
+The same pass also normalised the untouched strings:
+
+- Turn banner: player/trainer/wild name + `'s turn!`.
+- Energy attachment: `The opposing player\nattached <type> Energy!` and the
+  player variant remains `Attached <type> Energy\nto <name>!`.
+- Coin flips: `Heads`/`Tails` sentence case.
+- Status checkup: `woke up!`, `is fast asleep.`, `was cured of paralysis!`,
+  `was healed of its burn!`.
+- Action blocks: `It can't move because\nit's fast asleep!` /
+  `...it's paralyzed!`.
+- Switch/retreat errors: `It can't retreat\nright now!`,
+  `It already\nretreated!`, `A Benched POKéMON\ncan't retreat!`.
+- Trainer card errors: `This card can't be used\nright now!`,
+  `You can only use one\nSupporter per turn!`.
+- Evolution errors: `That POKéMON can't\nevolve!`,
+  `You can't evolve\non the first turn!`.
+- Inline Power/effect lines now use `POKéMON` and explicit two-line breaks.
+
+### 47.5 Single message module
+
+All TCG battle strings now live in `include/tcg_message.h`, the single source of
+truth. `include/tcg_battle_text.h` was removed. `src/tcg_message.c` owns:
+
+- The sequential message queue, fallback printing and UI suspension.
+- Deferred effect-message queue.
+- Shared name/prefix helpers:
+  `TcgMessage_GetSideName`, `TcgMessage_GetSlotName`,
+  `TcgMessage_GetBattlerName`.
+- Shared retreat builders:
+  `TcgMessage_BuildPlayerRetreat`, `TcgMessage_BuildOpponentRetreat`.
+- Shared card formatters:
+  `TcgMessage_BuildPlayerTrainerResult`,
+  `TcgMessage_BuildOpponentTrainerResult`,
+  `TcgMessage_BuildOpponentPlay`,
+  `TcgMessage_BuildPlayerPlay`,
+  `TcgMessage_BuildPlayerPlace`.
+
+The battle controllers, `tcg.c`, `tcg_field.c`, `tcg_turn.c`,
+`battle_message.c` and the battle utilities now consume those helpers instead of
+composing their own strings. No message path was removed, so the H3.24
+"never silent" rule is preserved.
+
+### 47.6 Player / trainer / wild asymmetry
+
+Every catalog entry was checked for the three possible actors. The shared
+helpers produce the correct subject:
+
+| Context | Player | Rival trainer | Wild |
+|:--|:--|:--|:--|
+| Draw cards | `RED drew 1 card!` | `Brock drew 1 card!` | `The wild Pikachu drew 1 card!` |
+| Turn banner | `RED's turn!` | `Brock's turn!` | `The wild Pikachu's turn!` |
+| Status | `Pikachu became confused!` | `The opposing Pikachu became confused!` | `The wild Pikachu became confused!` |
+| Switch out | `Pikachu, that's enough!\nCome back!` | `Brock withdrew\nPikachu!` | `The wild Pikachu\nwas switched out!` |
+| Switch in | `Go! Raichu!` | `Brock sent out\nRaichu!` | `The wild Raichu\nstepped in!` |
+
+Wild encounters never use a trainer name or a trainer-only phrase.
+
+### 47.7 H3.39b validation
+
+- `py -3 tools/audit_tcg_data.py`: **PASS**.
+- `py -3 tools/validate_all_decks.py`: **PASS** (871 decks, 0 errors).
+- `git diff --check`: **PASS**.
+- Full `make firered -j12` build: **EXIT 0**.
+- EWRAM 94.30% (247,192 B / 256 KiB), IWRAM 87.24% (28,588 B / 32 KiB),
+  ROM 46.44% (15,582,136 B / 32 MiB).
+- ROM SHA-256:
+  `9A62AAFD06E93DA0A793090EDA13756EC4C0AF5F71BF9A9444E269B92FE63076`.

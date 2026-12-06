@@ -14,7 +14,7 @@
 #include "international_string_util.h"
 #include "item.h"
 #include "link.h"
-#include "tcg_battle_text.h"
+#include "tcg_message.h"
 #include "menu.h"
 #include "palette.h"
 #include "recorded_battle.h"

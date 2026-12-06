@@ -36,7 +36,7 @@
 #include "tcg_turn.h"
 #include "tcg_mon.h"
 #include "tcg_message.h"
-#include "tcg_battle_text.h"
+#include "tcg_message.h"
 #include "tcg_cursor.h"
 #include "link.h"
 #include "link_rfu.h"

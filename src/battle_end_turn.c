@@ -14,7 +14,7 @@
 #include "constants/items.h"
 #include "constants/moves.h"
 #include "tcg.h"
-#include "tcg_battle_text.h"
+#include "tcg_message.h"
 #include "tcg_turn.h"
 
 static enum BattlerId GetBattlerSideForMessage(enum BattleSide side)

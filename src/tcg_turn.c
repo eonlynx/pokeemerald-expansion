@@ -2,7 +2,7 @@
 #include "tcg.h"
 #include "tcg_turn.h"
 #include "tcg_message.h"
-#include "tcg_battle_text.h"
+#include "tcg_message.h"
 #include "string_util.h"
 #include "constants/battle.h"
 #include "constants/characters.h"
@@ -59,15 +59,10 @@ void TcgTurn_ShowBanner(enum BattleSide side)
     u8 line[32];
     u8 *ptr;
 
-    if (side == B_SIDE_PLAYER)
-    {
-        ptr = StringCopy(line, gSaveBlock2Ptr->playerName);
-        ptr = StringCopy(ptr, TCG_TEXT_TURN_PLAYER_SUFFIX);
-    }
-    else
-    {
-        StringCopy(line, TCG_TEXT_TURN_OPPONENT);
-    }
+    TcgMessage_GetSideName(side, line);
+    ptr = line + StringLength(line);
+    ptr = StringCopy(ptr, TCG_TEXT_TURN_PLAYER_SUFFIX);
+    *ptr = EOS;
 
     TcgUi_ShowMessageEx(B_WIN_MSG, line, 70);
 }
