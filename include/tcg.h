@@ -331,6 +331,11 @@ bool8 ExecuteTrainerCardEffect(u16 cardId, u8 battler, u8 targetSlot);
 bool8 ExecuteOpponentTrainerCardEffect(u16 cardId);
 u8 TcgTrainerCards_GetOpponentHealTarget(u16 cardId);
 bool8 ExecutePokemonPower(u16 cardId, u8 slot, u8 battler);
+// Central effect precondition for manually activatable Pokémon Powers. Used by
+// the FIGHT menu (gray state), the player action handler, the rival AI and the
+// execution guard so all three stay in lockstep.
+bool8 TcgPower_CanActivate(u8 side, u8 slot, u16 powerId);
+const u8 *TcgPower_GetBlockText(u16 powerId);
 u8 TcgPowerAnimation(u16 powerId);
 void TcgTriggerOnPlayPower(u8 side, u8 slot, u16 cardId);
 bool8 TcgPowerIsManuallyActivatable(u16 powerId);
@@ -338,6 +343,8 @@ bool8 TcgSideActiveHasPower(u8 side, u16 powerId);
 u8 GetTcgPlayerRetreatCost(void);
 bool8 HasEnoughEnergyForAttack(u8 side, u8 slot, const struct TcgAttackCost *cost);
 const struct TcgAttackCost *GetTcgMoveCost(const struct TcgCardInfo *info, u8 moveSlot);
+// Central effect precondition for 0-damage attacks. Damage attacks always pass.
+bool8 TcgMove_CanUse(u8 side, const struct TcgCardInfo *info, u8 moveSlot);
 u8 GetTcgBestAffordableMove(u8 side, u8 slot, u16 *outDamage);
 void AttachTurnEnergyToSlot(u8 side, u8 slot);
 void DiscardEnergyFromSlot(u8 side, u8 slot, u8 count);

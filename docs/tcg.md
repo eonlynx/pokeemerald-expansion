@@ -1251,3 +1251,127 @@ documented in `docs/tcg_overhaul.md` section 15.11 (G2.7).
     87.51% (28,676 B / 32 KiB), used ROM 46.44% (15,582,328 B / 32 MiB),
     SHA-256
     `8F8BB5526A44508E32111ED10088C8CDF7EE9C0138968C7CF6806042E08E6AEE`.
+
+## 48. H3.41: centralised action preconditions and robustness guards
+
+### 48.1 Shared precondition contract
+
+All three action sources now expose one effect-level predicate that is used by
+the player UI, the rival AI and the execution guard:
+
+- `TcgPower_CanActivate(side, slot, powerId)` for manually activatable
+  Pokémon Powers.
+- `TcgTrainerRules_CanUse(cardId, side)` plus
+  `TcgTrainerRules_GetFailureText(cardId, side)` for Trainer cards.
+- `TcgMove_CanUse(side, info, moveSlot)` for 0-damage attacks whose entire
+  result depends on a resource or target.
+
+Damage attacks are always usable even when a secondary effect has no target.
+The FIGHT menu renders a blocked Power/attack with the disabled text prefix.
+Pressing A on it shows a reason and keeps the selector open. The hand menu
+validates `TcgTrainerRules_CanUse()` before consuming a card, shows
+`TcgTrainerRules_GetFailureText()` and returns the card to hand. The rival AI
+calls the same predicates before choosing a Power or Trainer card.
+
+### 48.2 Pokémon Power preconditions
+
+| Power | Effect | Required precondition |
+|:--|:--|:--|
+| Solar Power | clears both Active conditions | at least one Active has a status/confusion |
+| Energy Trans | moves Grass Energy to Active | a Benched Pokémon has Grass Energy |
+| Sneak Attack | 10 damage to a foe | the foe has a living Pokémon |
+| Pollen Stench | confuses a Pokémon | the foe Active is alive |
+| Heal | heals 10 HP | the user is below max HP |
+| Poison Mist | poisons the foe | the foe Active can receive a status |
+| Gather Fire | moves Fire Energy to Active | a Benched Pokémon has Fire Energy |
+| Energy Burn | converts Energy to Fire | the user has non-Fire Energy |
+| Firegiver | attaches Fire Energy | always |
+| Rain Dance | attaches Water Energy | a living Water Pokémon has room |
+| Cowardice | returns Active to hand | the user is Active and a Bench replacement exists |
+| Rebirth | heals all damage | the user has Energy and is damaged |
+| Prehistoric Dream | +10 Fossil damage | the user is a Fossil Pokémon |
+| Fossil Guidance | recovers a Fossil | a Fossil is in the discard and hand has room |
+| Quickfreeze | paralyzes the foe | the foe Active can receive paralysis |
+| Magnet | searches/draws | the deck is not empty |
+| Peal of Thunder | 30 damage to a foe | the foe has a living Pokémon |
+| Fossilize | returns Fossil evolutions | a Fossil evolution is on the field |
+| Matter Exchange | discards and draws | hand and deck are not empty |
+| Damage Swap | moves damage | own field is damaged and a Bench target exists |
+| Strange Behavior | moves Bench damage | a Benched Pokémon is damaged |
+| Reel In | recovers Pokémon | a Pokémon is in the discard and hand has room |
+| Curse | moves foe damage | a foe is damaged and another foe target exists |
+| Power of Darkness | returns a foe to hand | the foe has a living Pokémon |
+| Play Tricks | redistributes foe damage | the foe field has damage |
+| Long-Distance Hypnosis | confuses the foe | the foe Active can receive a status |
+| Trickery | draws a card | the deck is not empty |
+| Helping Hand | clears own Active condition | the own Active has a status/confusion |
+| Evolutionary Light | searches an Evolution | the deck contains a Stage 1/2 |
+| Healing Wind | heals every own Pokémon | an own Pokémon is damaged |
+| Special Delivery | draws and returns a card | the deck is not empty |
+| Step In | promotes this Bench Pokémon | the user is Benched and the Active is alive |
+| Summon Minions | places Basic Pokémon | Bench space exists and the deck has a Basic |
+
+### 48.3 Trainer card preconditions
+
+| Category | Cards | Required precondition |
+|:--|:--|:--|
+| Healing | Potion, Super Potion, Full Heal, Pokémon Center | a damaged/statused target; Super Potion also needs discardable Energy |
+| Revival | Revive, Max Revive | a Basic in the discard and Bench space |
+| Energy removal | Energy Removal, Super Energy Removal | the target has Energy; Super Energy Removal also needs own Energy |
+| Draw/search | Bill, Professor Oak, Bill's Teleporter, Challenge, Pokédex, Computer Search, Item Finder, Master Ball, Poké Receiver, Bill's PC, The Boss's Way, Moon Stone, Fossil Excavation | the required deck/discard/hand resource and hand space |
+| Switching | Switch, Gust of Wind, Scoop Up, Super Scoop Up, Mr. Fuji, Devolution Spray, Pokémon Breeder | a legal target and, where relevant, Bench or hand space |
+| Hand disruption | Lass, Rocket's Sneak Attack, The Rocket's Trap, Imposter Oak, Imposter Oak's Revenge, Gambler, Maintenance | the opponent/own hand contains the required card type and hand counts |
+| Placement | Pokémon Flute, Revive, Max Revive | the destination Bench has space |
+| Combat modifiers | Defender, Plus Power, Sleep, Imakuni?, Goop Gas Attack, Digger | a living Active/target |
+| Other | Here Comes Team Rocket, Computer Error, Nightly Garbage Run, Recycle, Pokémon Trader, Pokémon Retransfer, Challenge | the deck/discard/hand has the required cards and room |
+
+### 48.4 0-damage move preconditions
+
+| Effect | Required precondition |
+|:--|:--|
+| `EFFECT_TCG_DRAW_CARD` | deck is not empty or hand has room |
+| `EFFECT_TCG_HEAL_USER` | the user is below max HP |
+| `EFFECT_TCG_DISCARD_USER_ENERGY` | the user has Energy |
+| `EFFECT_TCG_DISCARD_TARGET_ENERGY` | the target has Energy |
+| `EFFECT_TCG_SWITCH_OPPONENT`, `EFFECT_TCG_BENCH_SNIPER` | the opponent has a Bench target |
+| `EFFECT_TCG_INFLICT_*` | the target can receive that status |
+| `EFFECT_TCG_SCALING_ENERGY` | the user has Energy |
+| `EFFECT_TCG_SCALING_BENCH` | the user has a Bench Pokémon |
+| `EFFECT_TCG_SCALING_DAMAGE_SELF` | the user is damaged |
+| `EFFECT_TCG_SCALING_DAMAGE_TARGET` | the target is damaged |
+
+### 48.5 H3.40 robustness guards retained
+
+- `SanitizeSpeciesId()` masks the TCG female/egg icon flag (`0x3FFF`) before the
+  range check, so a stale icon ID can never reach `gSpeciesInfo` as `0x8000`.
+- Summary and PC storage sanitize the species they read from a card box.
+- The move selector resets its cursor and locks the first two frames, so the
+  action-menu A edge cannot confirm a stale move. The move slot is clamped and
+  the selected move is validated against the card's move list.
+- `Tcg_ResolveFaints()` waits until both Actives exist and only awards prizes
+  after an actual knockout; a first-turn Supporter can no longer trigger a
+  false win through an empty rival field or an uninitialised prize target.
+- Initial hand construction skips invalid card IDs and fills to exactly five
+  cards; the remaining deck is compacted to exactly fifteen cards.
+- `BattleAnim_ResetAll()` frees animation tiles/palettes, clears the script call
+  stack, visual/sound counters and monbg trackers. This removes the
+  "call depth not 0" assertion and accumulated blue-screen/VRAM leaks.
+- `TcgAnim_RestoreBattleVisuals()` always restores BG0 scroll, blend/window
+  registers, the battle textbox and surrounding windows after every
+  Trainer/Power animation. Gather Fire (Totem Flare) no longer leaves its tint.
+- Evolution refreshes call `HandleSpeciesGfxDataChange` synchronously after
+  `BattleLoadMonSpriteGfx`, so tiles and palette change atomically.
+- Switch/evolution clears `volatiles.substitute`, `substituteHP`,
+  `behindSubstitute` and `transformSpecies`, preventing the Substitute doll
+  from appearing after a retreat/evolution.
+
+### 48.6 H3.41 validation
+
+- `py -3 tools/audit_tcg_data.py`: **PASS**.
+- `py -3 tools/validate_all_decks.py`: **PASS** (871 decks, 0 errors).
+- `git diff --check`: **PASS**.
+- Full `make firered -j12` build: **EXIT 0**.
+- EWRAM 94.30% (247,192 B / 256 KiB), IWRAM 87.51% (28,676 B / 32 KiB),
+  ROM 46.45% (15,584,824 B / 32 MiB).
+- ROM SHA-256:
+  `FE6C002F67CE067EAE7297063F08574262767A4DAA8341E20496DF04687A2395`.

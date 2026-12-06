@@ -499,6 +499,7 @@ static EWRAM_DATA u8 sTcgFieldSelectAction = TCG_FIELD_ACTION_NONE;
 static EWRAM_DATA u16 sTcgFieldSelectCard;
 static EWRAM_DATA u8 sTcgFieldBlinkTimer;
 static EWRAM_DATA u8 sTcgBenchMoveSlot;
+static EWRAM_DATA u8 sTcgMoveSelectionLock;
 static EWRAM_DATA u8 sTcgEndTurnMessage[64];
 static EWRAM_DATA u8 sTcgFieldPrompt[96];
 static EWRAM_DATA u8 sTcgFieldError[96];
@@ -608,19 +609,12 @@ static void Task_TcgTrainerActivate(u8 taskId)
     case 5:
         if (!TcgTableAnimationActive(0) || ++data[3] > 180)
         {
-            u16 animId = TcgTrainerRules_GetAnimation(cardId);
-
             if (data[3] > 180)
                 TcgAnim_Reset();
-            gBattle_BG0_X = 0;
-            gBattle_BG0_Y = 0;
-            if (TcgAnim_ChangesBackground(animId))
-            {
-                // Weather/room effects replace the background; restore it only
-                // when the chosen animation actually changed it.
-                LoadBattleTextboxAndBackground();
-                FillAroundBattleWindows();
-            }
+            // Universal cleanup: every animation can leave a palette/blend
+            // tint or move the textbox BG, not only the whitelisted weather
+            // animations. Always restore the battle presentation.
+            TcgAnim_RestoreBattleVisuals();
             TcgBattlerVisual_Settle(B_SIDE_PLAYER);
             TcgBattlerVisual_Settle(B_SIDE_OPPONENT);
             TcgMessage_PrepareWindow(B_WIN_MSG);
@@ -869,16 +863,10 @@ static void Task_TcgPlayerPowerAnimation(u8 taskId)
             TcgAnim_Reset();
             data[5] = 0;
         }
-        // Only animations that replace the battle background need the
-        // textbox/background rebuild; a heal or stat sparkle must not force a
-        // redundant reload.
-        gBattle_BG0_X = 0;
-        gBattle_BG0_Y = 0;
-        if (TcgAnim_ChangesBackground(data[4]))
-        {
-            LoadBattleTextboxAndBackground();
-            FillAroundBattleWindows();
-        }
+        // Universal cleanup after the Power animation. In particular Gather
+        // Fire (Totem Flare) used to leave its fire tint because it was not in
+        // the old background whitelist.
+        TcgAnim_RestoreBattleVisuals();
         TcgPlayer_RefreshFieldGraphics();
         data[0] = 2;
         break;
@@ -936,6 +924,13 @@ static bool8 TcgPlayer_TryUsePower(enum BattlerId battler, u8 slot)
     {
         PlaySE(SE_FAILURE);
         TcgUi_ShowMessage(B_WIN_MSG, TCG_TEXT_POWER_ALREADY);
+        return FALSE;
+    }
+
+    if (!TcgPower_CanActivate(B_SIDE_PLAYER, slot, info->pokemonPowerId))
+    {
+        PlaySE(SE_FAILURE);
+        TcgUi_ShowMessage(B_WIN_MSG, TcgPower_GetBlockText(info->pokemonPowerId));
         return FALSE;
     }
 
@@ -2809,6 +2804,19 @@ void HandleInputChooseMove(enum BattlerId battler)
     if (TcgUi_IsSuspended() || TcgMessage_IsBusy())
         return;
 
+    // The action-menu A press can still be held/repeated on the first frame
+    // this menu opens. Without this lock that stale edge immediately confirms
+    // whatever cursor was left over, which is how a move that is not in the
+    // card's move list (for example Giant Tail) could be executed.
+    if (sTcgMoveSelectionLock != 0)
+    {
+        sTcgMoveSelectionLock--;
+        return;
+    }
+
+    if (gMoveSelectionCursor[battler] >= MAX_MON_MOVES)
+        gMoveSelectionCursor[battler] = 0;
+
     if (JOY_HELD(DPAD_ANY) && gSaveBlock2Ptr->optionsButtonMode == OPTIONS_BUTTON_MODE_L_EQUALS_A)
         gPlayerDpadHoldFrames++;
     else
@@ -2849,6 +2857,13 @@ void HandleInputChooseMove(enum BattlerId battler)
         else if (cardInfo != NULL)
         {
             enum Move move = moveInfo->moves[slot];
+
+            if (!TcgMove_CanUse(B_SIDE_PLAYER, cardInfo, slot))
+            {
+                PlaySE(SE_FAILURE);
+                TcgUi_ShowMessage(B_WIN_MSG, TCG_TEXT_MOVE_BLOCKED);
+                return;
+            }
 
             if (move == MOVE_RETREAT)
             {
@@ -4028,7 +4043,10 @@ static bool8 TcgPlayer_PowerUsableAtSlot(u8 slot)
             return FALSE;
     }
 
-    return TRUE;
+    // Effect-level precondition (target/resource). This is the same predicate
+    // the execution guard and the rival AI use, so gray state and behavior can
+    // never disagree.
+    return TcgPower_CanActivate(B_SIDE_PLAYER, slot, info->pokemonPowerId);
 }
 
 static bool8 TcgPlayer_RetreatUsable(enum BattlerId battler)
@@ -4064,6 +4082,8 @@ static bool8 TcgPlayer_AttackUsable(enum BattlerId battler, u8 slot,
 
     cost = GetTcgMoveCost(info, slot);
     if (cost == NULL)
+        return FALSE;
+    if (!TcgMove_CanUse(B_SIDE_PLAYER, info, slot))
         return FALSE;
 
     return HasEnoughEnergyForAttack(B_SIDE_PLAYER, costEnergySlot, cost);
@@ -5220,6 +5240,10 @@ void PlayerHandleChooseMove(enum BattlerId battler)
         struct ChooseMoveStruct *moveInfo = (struct ChooseMoveStruct *)(&gBattleResources->bufferA[battler][4]);
 
         sTcgBenchMoveSlot = 0xFF;
+        sTcgMoveSelectionLock = 2;
+        gMoveSelectionCursor[battler] = 0;
+        gChosenMoveByBattler[battler] = MOVE_NONE;
+        gCurrentMove = MOVE_NONE;
         InitMoveSelectionsVarsAndStrings(battler);
         gBattleStruct->gimmick.playerSelect = FALSE;
         TryToAddMoveInfoWindow();

@@ -10,6 +10,8 @@
 #include "reshow_battle_screen.h"
 #include "sprite.h"
 #include "task.h"
+#include "gba/io_reg.h"
+#include "gpu_regs.h"
 #include "constants/battle_anim.h"
 
 #define TCG_ANIM_QUEUE_SIZE 8
@@ -121,11 +123,30 @@ void TcgAnim_Reset(void)
 
     // The queue watchdog must also release a battle animation whose owner
     // task was lost; otherwise gAnimScriptActive can block the engine forever.
-    // Deferred monbg trackers must be torn down too, or the next animation
-    // end trips the Task_UpdateMonBg assert and leaves the old sprite hidden.
-    BattleAnim_ClearMonBgTasks();
-    gAnimScriptActive = FALSE;
+    // Reset the full script stack, animation tags and deferred monbg trackers.
+    // Leaving sBattleAnimScriptCallDepth non-zero here caused the "call depth
+    // not 0 at end of move animation" assertion and accumulated VRAM/palette
+    // leaks (solid blue backgrounds) in long TCG duels.
+    BattleAnim_ResetAll();
+}
 
+void TcgAnim_RestoreBattleVisuals(void)
+{
+    gBattle_BG0_X = 0;
+    gBattle_BG0_Y = 0;
+
+    if (gMain.callback2 != BattleMainCB2)
+        return;
+
+    // Clear every blend/window effect an animation may have left behind.
+    SetGpuReg(REG_OFFSET_BLDCNT, 0);
+    SetGpuReg(REG_OFFSET_BLDALPHA, 0);
+    SetGpuReg(REG_OFFSET_BLDY, 0);
+    SetGpuReg(REG_OFFSET_WININ, 0);
+    SetGpuReg(REG_OFFSET_WINOUT, 0);
+
+    LoadBattleTextboxAndBackground();
+    FillAroundBattleWindows();
 }
 
 bool32 TcgAnim_IsBusy(void)
@@ -155,7 +176,6 @@ bool32 TcgAnim_RequestPairWithArg(enum BattlerId attacker, enum BattlerId target
 
     if (attacker >= MAX_BATTLERS_COUNT
      || target >= MAX_BATTLERS_COUNT
-     || gTcgBattleState.phase != TCG_PHASE_BATTLE
      || gBattleOutcome != 0
      || gBattleSpritesDataPtr == NULL)
         return FALSE;
@@ -789,6 +809,11 @@ void TcgBattlerVisual_Refresh(u8 side, u8 mode)
     if (spriteId < MAX_SPRITES && gSprites[spriteId].inUse)
     {
         BattleLoadMonSpriteGfx(mon, battler);
+        // Load the palette and the OAM tiles synchronously. Waiting for
+        // B_ANIM_FORM_CHANGE made the result race against the animation queue:
+        // the palette could update while the old species tiles stayed visible.
+        if (mode == TCG_VISUAL_EVOLVE || mode == TCG_VISUAL_DEVOLVE)
+            HandleSpeciesGfxDataChange(battler, battler, SPECIES_GFX_CHANGE_FORM_CHANGE_INSTANT);
         gSprites[spriteId].invisible = FALSE;
         gSprites[spriteId].x2 = 0;
         gSprites[spriteId].y2 = 0;

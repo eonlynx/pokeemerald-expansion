@@ -130,6 +130,7 @@
 #define TCG_TEXT_POWER_ALREADY              COMPOUND_STRING("This Power was already\nused this turn!")
 #define TCG_TEXT_POWER_BLOCKED_GLOBAL       COMPOUND_STRING("POKéMON Powers are\nblocked this turn!")
 #define TCG_TEXT_POWER_NO_EFFECT            COMPOUND_STRING("The Power had no\neffect!")
+#define TCG_TEXT_POWER_NO_TARGET            COMPOUND_STRING("No valid target for\nthis Power!")
 #define TCG_TEXT_NO_USABLE_POWER            COMPOUND_STRING("This POKéMON has no\nusable Power!")
 #define TCG_TEXT_CARD_PLAY_FAILED           COMPOUND_STRING("That card can't be\nplayed here!")
 #define TCG_TEXT_FOE_FIELD                  COMPOUND_STRING("You can't use\nthe foe's field!")

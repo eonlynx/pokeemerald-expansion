@@ -6403,6 +6403,11 @@ bool32 TryBoxMonFormChange(struct BoxPokemon *boxMon, enum FormChanges method)
 
 enum Species SanitizeSpeciesId(enum Species species)
 {
+    // TCG card/icon paths can carry a female or egg icon flag in the high
+    // bits. Those flags are not species IDs; mask them before the range check
+    // so a stale icon ID can never crash the battle/summary screens.
+    species &= SPECIES_ID_MASK;
+
     assertf(species <= NUM_SPECIES, "invalid species: %d", species)
     {
         return SPECIES_NONE;

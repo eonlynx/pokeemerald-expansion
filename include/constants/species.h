@@ -1699,5 +1699,9 @@ enum __attribute__((packed)) Species
 };
 
 #define SPECIES_SHINY_TAG 5000
+// Icon and storage IDs use the high bits as female/egg flags. The actual
+// species is always the low 14 bits; strip those flags before indexing
+// gSpeciesInfo.
+#define SPECIES_ID_MASK 0x3FFF
 
 #endif  // GUARD_CONSTANTS_SPECIES_H

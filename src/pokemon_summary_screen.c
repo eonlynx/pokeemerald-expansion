@@ -1572,8 +1572,8 @@ static bool8 ExtractMonDataToSummaryStruct(struct Pokemon *mon)
     switch (sMonSummaryScreen->switchCounter)
     {
     case 0:
-        sum->species = GetMonData(mon, MON_DATA_SPECIES);
-        sum->species2 = GetMonData(mon, MON_DATA_SPECIES_OR_EGG);
+        sum->species = SanitizeSpeciesId(GetMonData(mon, MON_DATA_SPECIES));
+        sum->species2 = SanitizeSpeciesId(GetMonData(mon, MON_DATA_SPECIES_OR_EGG));
         sum->exp = GetMonData(mon, MON_DATA_EXP);
         sum->level = GetMonData(mon, MON_DATA_LEVEL);
         sum->abilityNum = GetMonData(mon, MON_DATA_ABILITY_NUM);

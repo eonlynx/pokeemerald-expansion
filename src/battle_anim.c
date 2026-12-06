@@ -694,6 +694,38 @@ static void UnloadAllSpritePalettes(void)
     }
 }
 
+void BattleAnim_ResetAll(void)
+{
+    u32 i;
+
+    for (i = 0; i < ANIM_SPRITE_GFX_COUNT; i++)
+    {
+        if (sAnimSpriteGfxTags[i] != 0xFFFF)
+        {
+            FreeSpriteTilesByTag(sAnimSpriteGfxTags[i]);
+            sAnimSpriteGfxTags[i] = 0xFFFF;
+        }
+    }
+    UnloadAllSpritePalettes();
+
+    BattleAnim_ClearMonBgTasks();
+
+    sBattleAnimScriptPtr = NULL;
+    sBattleAnimScriptCallDepth = 0;
+    for (i = 0; i < MAX_ANIM_CALL_DEPTH; i++)
+        sBattleAnimScriptRetAddr[i] = NULL;
+
+    gAnimScriptActive = FALSE;
+    sAnimFramesToWait = 0;
+    sSoundAnimFramesToWait = 0;
+    gAnimCustomPanning = 0;
+    sAnimBackgroundFadeState = 0;
+    sMonAnimTaskIdArray[0] = TASK_NONE;
+    sMonAnimTaskIdArray[1] = TASK_NONE;
+    gAnimVisualTaskCount = 0;
+    gAnimSoundTaskCount = 0;
+}
+
 static void Cmd_unloadallspritepals(void)
 {
     sBattleAnimScriptPtr++;

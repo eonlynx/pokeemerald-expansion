@@ -81,6 +81,10 @@ extern u8 gAnimCustomPanning;
 extern u16 gAnimMoveIndex;
 
 void ClearBattleAnimationVars(void);
+// Full mid-battle reset: frees animation tiles/palettes, clears the script
+// call stack and tears down deferred monbg trackers. Safe to call from a TCG
+// watchdog when an animation owner is lost or interrupted.
+void BattleAnim_ResetAll(void);
 bool32 IsBattleAnimScriptIdle(void);
 void DoMoveAnim(enum Move move);
 void LaunchBattleAnimation(u32 animType, u32 animId);

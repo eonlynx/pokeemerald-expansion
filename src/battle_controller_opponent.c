@@ -976,17 +976,9 @@ static void Task_OpponentTrainerCard(u8 taskId)
     case 5:
         if (!TcgTableAnimationActive(0) || ++data[4] > 180)
         {
-            u16 animId = TcgTrainerRules_GetAnimation(cardId);
-
             if (data[4] > 180)
                 TcgAnim_Reset();
-            gBattle_BG0_X = 0;
-            gBattle_BG0_Y = 0;
-            if (TcgAnim_ChangesBackground(animId))
-            {
-                LoadBattleTextboxAndBackground();
-                FillAroundBattleWindows();
-            }
+            TcgAnim_RestoreBattleVisuals();
             TcgBattlerVisual_Settle(B_SIDE_PLAYER);
             TcgBattlerVisual_Settle(B_SIDE_OPPONENT);
             TcgMessage_PrepareWindow(B_WIN_MSG);
@@ -1362,134 +1354,22 @@ static s8 TcgOpponent_ChooseRetreatSlot(void)
 static bool8 TcgOpponent_ShouldUsePower(u8 slot, u16 powerId)
 {
     struct Pokemon *own = OpponentParty();
-    struct Pokemon *foe = gParties[B_TRAINER_PLAYER];
+
+    // The effect precondition is shared with the player FIGHT menu and the
+    // execution guard. The AI only adds strategic thresholds on top of it.
+    if (!TcgPower_CanActivate(B_SIDE_OPPONENT, slot, powerId))
+        return FALSE;
 
     switch (powerId)
     {
-    case 2: // Solar Power
-        return gBattleMons[GetBattlerAtPosition(B_POSITION_OPPONENT_LEFT)].status1 != 0
-            || gBattleMons[GetBattlerAtPosition(B_POSITION_PLAYER_LEFT)].status1 != 0;
-    case 3: // Energy Trans
-        for (u8 s = 1; s < MAX_FIELD_POKEMON; s++)
-            if (gTcgBattleState.slotEnergyByType[B_SIDE_OPPONENT][s][ENERGY_GRASS] > 0)
-                return TRUE;
-        return FALSE;
-    case 6: // Sneak Attack
-        return FoeCountFieldPokemon() > 0;
-    case 7: // Pollen Stench
-        return gBattleMons[GetBattlerAtPosition(B_POSITION_PLAYER_LEFT)].volatiles.confusionTimer == 0;
-    case 8: // Heal
-        return GetMonData(&own[slot], MON_DATA_HP) < GetMonData(&own[slot], MON_DATA_MAX_HP);
-    case 19: // Rebirth
-        return gTcgBattleState.slotEnergyCount[B_SIDE_OPPONENT][slot] > 0
-            && GetMonData(&own[slot], MON_DATA_HP) < GetMonData(&own[slot], MON_DATA_MAX_HP);
-    case 13: // Poison Mist
-    case 25: // Quickfreeze
-        return gBattleMons[GetBattlerAtPosition(B_POSITION_PLAYER_LEFT)].status1 == 0;
-    case 14: // Gather Fire
-        for (u8 s = 1; s < MAX_FIELD_POKEMON; s++)
-            if (gTcgBattleState.slotEnergyByType[B_SIDE_OPPONENT][s][ENERGY_FIRE] > 0)
-                return TRUE;
-        return FALSE;
-    case 15: // Energy Burn
-        for (u8 t = 0; t < NUM_ENERGY_TYPES; t++)
-            if (t != ENERGY_FIRE && gTcgBattleState.slotEnergyByType[B_SIDE_OPPONENT][slot][t] > 0)
-                return TRUE;
-        return FALSE;
-    case 17: // Rain Dance
-        for (u8 s = 0; s < MAX_FIELD_POKEMON; s++)
-        {
-            const struct TcgCardInfo *info;
-            if (GetMonData(&own[s], MON_DATA_SPECIES) == SPECIES_NONE
-             || GetMonData(&own[s], MON_DATA_HP) == 0)
-                continue;
-            info = GetTcgCardInfo(GetMonCardId(&own[s]));
-            if (info != NULL && info->energyType == ENERGY_WATER
-             && gTcgBattleState.slotEnergyCount[B_SIDE_OPPONENT][s] < 4)
-                return TRUE;
-        }
-        return FALSE;
-    case 18: // Cowardice
+    case 18: // Cowardice: only when the Active is low enough to justify it
         {
             u16 hp = GetMonData(&own[0], MON_DATA_HP);
             u16 maxHp = GetMonData(&own[0], MON_DATA_MAX_HP);
-            return slot == 0 && OpponentCountBenchPokemon() > 0
-                && maxHp > 0 && hp * 100 / maxHp <= 40;
+            return maxHp > 0 && hp * 100 / maxHp <= 40;
         }
-    case 22: // Prehistoric Dream
-        {
-            const struct TcgCardInfo *info = GetTcgCardInfo(GetMonCardId(&own[slot]));
-            return info != NULL && (info->species == SPECIES_OMANYTE || info->species == SPECIES_OMASTAR
-                || info->species == SPECIES_KABUTO || info->species == SPECIES_KABUTOPS
-                || info->species == SPECIES_AERODACTYL);
-        }
-    case 23: // Fossil Guidance
-        for (u8 i = 0; i < gTcgBattleState.playerDiscardCount; i++)
-            if (gTcgBattleState.playerDiscardPile[i] == CARD_MYSTERIOUS_FOSSIL)
-                return TRUE;
-        return FALSE;
-    case 26: // Magnet
-        for (u8 i = 0; i < gTcgBattleState.opponentDeckRemainingCount; i++)
-        {
-            const struct TcgCardInfo *info = GetTcgCardInfo(gTcgBattleState.opponentDeckRemaining[i]);
-            if (info != NULL && info->species == SPECIES_MAGNEMITE)
-                return TRUE;
-        }
-        return FALSE;
-    case 27: // Peal of Thunder
-        return FoeCountFieldPokemon() > 0;
-    case 34: // Fossilize
-        return FALSE;
-    case 36: // Matter Exchange
-        return gTcgBattleState.opponentHandCount > 0 && gTcgBattleState.opponentDeckRemainingCount > 0;
-    case 37: // Damage Swap
-        return GetMonData(&own[0], MON_DATA_HP) < GetMonData(&own[0], MON_DATA_MAX_HP)
-            && OpponentCountBenchPokemon() > 0;
-    case 38: // Strange Behavior
-        for (u8 s = 1; s < MAX_FIELD_POKEMON; s++)
-        {
-            u16 hp = GetMonData(&own[s], MON_DATA_HP);
-            u16 maxHp = GetMonData(&own[s], MON_DATA_MAX_HP);
-            if (GetMonData(&own[s], MON_DATA_SPECIES) != SPECIES_NONE && hp > 0 && hp < maxHp)
-                return TRUE;
-        }
-        return FALSE;
-    case 39: // Reel In
-        return FALSE;
-    case 41: // Curse
-        return GetMonData(&foe[0], MON_DATA_HP) < GetMonData(&foe[0], MON_DATA_MAX_HP)
-            && OpponentCountBenchPokemon() > 0;
-    case 43: // Play Tricks
-        return FALSE;
-    case 44: // Long-Distance Hypnosis
-        return gBattleMons[GetBattlerAtPosition(B_POSITION_PLAYER_LEFT)].status1 == 0;
-    case 50: // Trickery
-        return gTcgBattleState.opponentDeckRemainingCount > 0;
-    case 52: // Helping Hand
-        return gBattleMons[GetBattlerAtPosition(B_POSITION_OPPONENT_LEFT)].status1 != 0
-            || gBattleMons[GetBattlerAtPosition(B_POSITION_OPPONENT_LEFT)].volatiles.confusionTimer > 0;
-    case 56: // Evolutionary Light
-        for (u8 i = 0; i < gTcgBattleState.opponentDeckRemainingCount; i++)
-        {
-            const struct TcgCardInfo *info = GetTcgCardInfo(gTcgBattleState.opponentDeckRemaining[i]);
-            if (info != NULL && (info->cardType == CARD_TYPE_POKEMON_STAGE1 || info->cardType == CARD_TYPE_POKEMON_STAGE2))
-                return TRUE;
-        }
-        return FALSE;
-    case 58: // Special Delivery
-        return gTcgBattleState.opponentDeckRemainingCount > 0;
-    case 59: // Step In
-        {
-            u16 hp = GetMonData(&own[0], MON_DATA_HP);
-            u16 maxHp = GetMonData(&own[0], MON_DATA_MAX_HP);
-            return slot > 0
-                && (GetTcgBestAffordableMove(B_SIDE_OPPONENT, 0, NULL) == 0xFF
-                 || (maxHp > 0 && hp * 100 / maxHp <= 40));
-        }
-    case 60: // Summon Minions
-        return OpponentCountBenchPokemon() < 3 && gTcgBattleState.opponentDeckRemainingCount > 0;
     default:
-        return FALSE;
+        return TRUE;
     }
 }
 
@@ -1529,6 +1409,8 @@ static bool8 TcgOpponent_TryPower(enum BattlerId battler, u8 *outSlot, u16 *outC
           || gBattleMons[active].volatiles.confusionTimer > 0))
             continue;
         if (gTcgBattleState.powerUsedThisTurn[B_SIDE_OPPONENT * PARTY_SIZE + slot])
+            continue;
+        if (!TcgPower_CanActivate(B_SIDE_OPPONENT, slot, info->pokemonPowerId))
             continue;
         if (!TcgOpponent_ShouldUsePower(slot, info->pokemonPowerId))
             continue;
@@ -1702,17 +1584,7 @@ static void Task_TcgOpponentFieldAction(u8 taskId)
             const struct TcgCardInfo *powerInfo = GetTcgCardInfo(cardId);
             bool8 powerSuccess;
 
-            gBattle_BG0_X = 0;
-            gBattle_BG0_Y = 0;
-            // Only animations that actually replace the battle background need
-            // the textbox/background rebuild. Power animations such as
-            // StatsChange or a heal sparkle must not force a redundant reload.
-            if (TcgAnim_ChangesBackground(
-                    TcgPowerAnimation(powerInfo != NULL ? powerInfo->pokemonPowerId : 0)))
-            {
-                LoadBattleTextboxAndBackground();
-                FillAroundBattleWindows();
-            }
+            TcgAnim_RestoreBattleVisuals();
             gBattlerControllerFuncs[0] = Tcg_PlayerBufferRunCommand;
             TcgOpponent_RefreshField();
 
