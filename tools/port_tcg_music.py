@@ -339,7 +339,10 @@ class ChannelSimulator:
 
     def emit_volume(self) -> None:
         if self.channel == 4:
-            self.events.append(("volume_env", self.volume, self.fade))
+            # The TCG noise engine takes its envelope from the noise
+            # instrument, not from the track volume command. Keep the track
+            # velocity at zero so the instrument envelope byte is used as-is.
+            self.events.append(("volume_env", 0, 0))
         else:
             self.events.append(("volume_env", self.volume, self.envelope_nibble()))
 

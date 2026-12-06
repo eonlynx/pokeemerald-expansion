@@ -1181,3 +1181,17 @@ documented in `docs/tcg_overhaul.md` section 15.11 (G2.7).
     256 KiB), IWRAM 87.24% (28,588 B / 32 KiB), used ROM 46.44% (15,581,944 B /
     32 MiB), SHA-256
     `E9F446CA988AF4F29DDAB7DCB81620CA5641098550A39540CF1790EFE6A99363`.
+62. **Metallic timbre fix (H3.38):** the GBS noise channel was using
+    Crystal/HnS drum groups, several of which set bit 3 of `NR43` (7-bit LFSR)
+    and produced a robotic/metallic tone. The engine now carries a noise group
+    generated from the TCG `noise_instruments.asm`: every TCG instrument is
+    decoded into GBS triplets with the hardware envelope decay applied, a
+    silent triplet stops the noise at the end of the TCG sequence, and all
+    emitted `NR43` values are 15-bit. The wave channel volume was also wrong:
+    `LoadWavePattern` used `velocity << 5` (Crystal convention) instead of the
+    TCG `volume << 4` written to `NR32`. Wave table order/packing, `duty`
+    mapping, absent vibrato, cleared `NR10` and the HnS mix settings were
+    verified and left unchanged. H3.38 final build: `make firered -j12`
+    **EXIT 0**, EWRAM 94.30% (247,192 B / 256 KiB), IWRAM 87.24% (28,588 B /
+    32 KiB), used ROM 46.44% (15,582,072 B / 32 MiB), SHA-256
+    `4814296A4488880B8A89D5DAA6E7512ED65408AB768A3FD44FCDD5D55F2723F9`.

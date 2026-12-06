@@ -240,7 +240,7 @@ static void ApplyNoise(struct GBSTrack *track)
         }
         else if (track->noiseSamplePointer != NULL && track->noiseSamplePointer[0] != NOISE_DATA_END)
         {
-            track->noiseSampleCountdown = (*track->noiseSamplePointer++ & 0xF) + 1;
+            track->noiseSampleCountdown = (*track->noiseSamplePointer++ & 0xF);
             track->envelope = *track->noiseSamplePointer++;
             track->pitch = *track->noiseSamplePointer++;
             track->noteNoiseSampling = TRUE;
@@ -725,7 +725,7 @@ static void LoadWavePattern(struct GBSTrack *track, int patternID)
             soundInfo->cgbChans[CGBCHANNEL_WAVE].currentPointer = (u32*)sWaveTrackPatterns[patternID];
         }
 
-        *velocity = track->velocity << 5;
+        *velocity = track->velocity << 4;
         *control = 0x80; // Start channel and switch back to first wave bank
     }
 

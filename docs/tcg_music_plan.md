@@ -316,6 +316,54 @@ mechanism proven in `PokemonHnS-Development/master`. The broken
 `sound/voicegroups/tcg_gbc.inc` generator and its voicegroup include were
 removed.
 
+### 8.6 H3.38 metallic timbre fix
+
+Two independent mismatches produced the harsh metallic layer heard over the
+TCG music.
+
+**Noise channel (Ch4).** The first GBS build reused the Crystal/HnS noise
+sample groups. Those groups were designed for a different drum kit: several
+entries encode `NR43` values with bit 3 set, which selects the Game Boy 7-bit
+LFSR and produces a robotic, metallic tone. The TCG noise instruments in
+`poketcg2-en/src/audio/noise_instruments.asm` never use the 7-bit mode; every
+pitch byte (the initial `NR43` value and the following sequence) has bit 3
+clear. The channel also uses a per-instrument envelope byte, not the track
+volume command, and it cuts the noise when the pitch sequence reaches `0xFF`.
+
+The engine now carries a TCG-derived noise group:
+
+- Each instrument record is decoded as `pan`, `NR41`, `NR42`, `NR44`, initial
+  `NR43`, then a sequence of `NR43` values terminated by `0xFF`.
+- The generator emits one GBS triplet per `NR43` step (`countdown`, envelope,
+  pitch), applying the hardware envelope decay (`NR42` volume, direction and
+  period) across the step index.
+- A final silent triplet stops the noise when the TCG sequence ends.
+- GBS noise steps now advance one byte per frame (the TCG engine's own rate).
+- The generated table contains only 15-bit LFSR values; a static audit reports
+  zero 7-bit values in both the TCG source and the emitted C table.
+
+**Wave channel (Ch3).** The GBS `LoadWavePattern` wrote the wave volume as
+`velocity << 5` (Crystal's convention). The TCG engine writes its envelope byte
+(`volume << 4`, fade in the low nibble) directly to `NR32`. The old shift
+mapped TCG wave volumes to half volume, or even mute, depending on the low
+nibble, which changed the bass/melody timbre and made the noise layer stand
+out. `LoadWavePattern` now writes `velocity << 4`, matching TCG exactly.
+
+The remaining points were verified rather than changed:
+
+- **Wave tables:** TCG1 `dn` nibbles pack to the same bytes as the TCG2 `db`
+  tables (`wave0` starts `0x79 0xBD ...` in both). GBA wave RAM uses the same
+  high-nibble-first packing, so the direct copy and the `wave 0..6` index order
+  are correct.
+- **Duty cycle:** TCG `duty d` stores `d << 6`; GBS `duty_cycle d` also writes
+  `d << 6` to `NR11`/`NR21`. The values are not inverted.
+- **Vibrato and sweep:** TCG vibrato tables are not applied, so they cannot
+  introduce FM-like modulation. `ply_gbs_switch` clears `NR10`, and TCG has no
+  sweep command, so no channel-1 sweep is carried between notes.
+- **Mixing:** `SoundInit` still uses `SOUND_ALL_MIX_FULL`, matching HnS. The GBS
+  master volume is shifted down by two steps (`NR50` `0x55`), which prevents
+  PSG saturation rather than adding it.
+
 ## 9. Validation summary
 
 | Check | Result |
@@ -330,6 +378,7 @@ removed.
 | `validate_all_decks.py` | PASS |
 | `git diff --check` | PASS |
 | `make firered -j12` | EXIT 0 |
-| ROM size | 15,581,944 B (46.44%) |
+| ROM size | 15,582,072 B (46.44%) |
+| ROM SHA-256 | `4814296A4488880B8A89D5DAA6E7512ED65408AB768A3FD44FCDD5D55F2723F9` |
 
 No sound effect (`SE_*`) entry was modified.

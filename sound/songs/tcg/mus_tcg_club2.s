@@ -587,7 +587,7 @@ mus_tcg_club2_4:
 	gbs_switch 3
 	toggle_noise 0
 	note_type 4
-	volume_envelope 12, 0
+	volume_envelope 0, 0
 	octave 1
 	stereo_panning TRUE, TRUE
 	sound_ret

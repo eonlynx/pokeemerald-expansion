@@ -6362,3 +6362,45 @@ H3.37 validation:
   warning remains.
 - ROM SHA-256:
   `E9F446CA988AF4F29DDAB7DCB81620CA5641098550A39540CF1790EFE6A99363`.
+
+### 45.4 H3.38 metallic timbre fix (2026-12-06)
+
+The first GBS build still layered a strong metallic tone over the music. Two
+root causes were found by comparing the TCG engine with the ported GBS engine.
+
+**Ch4 noise instruments.** The port reused Crystal/HnS noise groups. Several of
+those groups contain `NR43` bytes with bit 3 set, selecting the 7-bit LFSR
+(robotic/metallic noise). Every TCG noise instrument in
+`poketcg2-en/src/audio/noise_instruments.asm` is 15-bit. H3.38 generates a
+TCG-derived group: each instrument is decoded from its `pan`, `NR41`, `NR42`,
+`NR44`, initial `NR43` and `NR43` sequence; one GBS triplet is emitted per step
+with the hardware envelope decay applied; a silent triplet stops the noise at
+the end of the TCG sequence. GBS noise steps now run one byte per frame, as in
+the TCG engine. A static check confirms zero 7-bit LFSR values in the TCG
+source and in the emitted C table.
+
+**Ch3 wave volume.** `LoadWavePattern` wrote `velocity << 5`, while the TCG
+engine writes its volume nibble directly to `NR32` (`volume << 4`). The old
+shift produced half volume or mute depending on the TCG volume value, which
+changed the wave timbre and exposed the noise layer. It now uses
+`velocity << 4`.
+
+Verified without changes: TCG1 `dn` wave nibbles pack to the same bytes as the
+TCG2 `db` tables, so the wave order and high-nibble-first packing are correct;
+`duty` maps to the same `NR11`/`NR21` bits; vibrato is not applied and `NR10`
+is cleared, so no FM-like modulation or carried sweep is introduced;
+`SoundInit` keeps `SOUND_ALL_MIX_FULL` like HnS and the GBS master volume is
+reduced to `NR50` `0x55`.
+
+H3.38 validation:
+
+- `py -3 tools/port_tcg_music.py`: **PASS** (51 GBS tracks regenerated).
+- `py -3 tools/port_tcg_music.py --no-generate --verify`: **PASS**.
+- `py -3 tools/audit_tcg_data.py`: **PASS**.
+- `py -3 tools/validate_all_decks.py`: **PASS** (871 decks, 0 errors).
+- `git diff --check`: **PASS**.
+- Full `make firered -j12` build: **EXIT 0**.
+- EWRAM 94.30% (247,192 B / 256 KiB), IWRAM 87.24% (28,588 B / 32 KiB),
+  ROM 46.44% (15,582,072 B / 32 MiB).
+- ROM SHA-256:
+  `4814296A4488880B8A89D5DAA6E7512ED65408AB768A3FD44FCDD5D55F2723F9`.
