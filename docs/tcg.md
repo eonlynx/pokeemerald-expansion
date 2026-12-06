@@ -1213,12 +1213,15 @@ documented in `docs/tcg_overhaul.md` section 15.11 (G2.7).
     87.24% (28,588 B / 32 KiB), used ROM 46.44% (15,582,040 B / 32 MiB),
     SHA-256
     `F9996132B14FB5F3462DB223A01D5C6A6D46A11374D81040100837609B8953A5`.
-64. **FireRed prefixes, retreat flow and message centralisation (H3.39e):**
+64. **FireRed prefixes, retreat flow and message centralisation (H3.39f):**
     player/rival/wild text is now asymmetric in the FireRed way: player by
     name, rival trainer by **`<CLASE> <NOMBRE>`** (for example
     `LEADER BROCK` or `ELITE FOUR LORELEI`), opponent Pokémon as
     `Foe <name>`, wild Pokémon as `Wild <name>`. Battle dialogue
     uses `POKéMON`; `{PKMN}` is kept only for compressed menu/class contexts.
+    The intro draw and first-turn lines use `{B_TRAINER1_NAME_WITH_CLASS}`,
+    so they print `Jack and LEADER BROCK drew 5 cards!` and
+    `ELITE FOUR LORELEI takes the 1st turn!` instead of a bare trainer name.
     Manual Retreat now prints
     `<POKéMON>, that's enough!\nCome back!` then `Go! <NEW_POKéMON>!` for the
     player and `<CLASE> <NOMBRE>\nwithdrew <POKéMON>!` then
@@ -1227,8 +1230,14 @@ documented in `docs/tcg_overhaul.md` section 15.11 (G2.7).
     animations; Trainer Card/effect switches keep their own effect text. All
     TCG battle strings now live in `include/tcg_message.h`, and the shared
     name, retreat and card formatters live in `src/tcg_message.c`;
-    `include/tcg_battle_text.h` was removed. H3.39e final build:
+    `include/tcg_battle_text.h` was removed. Damage-swap Powers now print
+    `Moved 10 damage from\n<SOURCE> to <TARGET>!`; Summon Minions prints the
+    placed Pokémon names; Rebirth, Prehistoric Dream, Energy Burn and the
+    unknown-Power fallback use the acting Pokémon or Power name. Moon Stone
+    prints `Drew an Evolution card!` because its implemented effect searches
+    the deck for a Colorless Evolution card instead of evolving directly.
+    H3.39f final build:
     `make firered -j12` **EXIT 0**, EWRAM 94.30% (247,192 B / 256 KiB), IWRAM
-    87.24% (28,588 B / 32 KiB), used ROM 46.44% (15,582,008 B / 32 MiB),
+    87.51% (28,676 B / 32 KiB), used ROM 46.44% (15,582,552 B / 32 MiB),
     SHA-256
-    `74BB7BC8E90DC5FFBF001EBD515824A23C2AC64E7E8F071D3B0D0C79B94B0933`.
+    `E25077107D2B3FCF86AFB3284A89D92277404A17C0D50F64A30BC752AA5D02F0`.

@@ -3116,6 +3116,12 @@ void TcgTriggerOnPlayPower(u8 side, u8 slot, u16 cardId)
     }
 }
 
+static u8 sTcgMovedDamageFrom[POKEMON_NAME_LENGTH + 8];
+static u8 sTcgMovedDamageTo[POKEMON_NAME_LENGTH + 8];
+static bool8 sTcgMovedDamageReady;
+static u8 sTcgSummonedNames[2][POKEMON_NAME_LENGTH + 8];
+static u8 sTcgSummonedCount;
+
 static bool8 ExecutePokemonPowerInternal(u16 cardId, u8 slot, u8 battler)
 {
     const struct TcgCardInfo *info = GetTcgCardInfo(cardId);
@@ -3417,6 +3423,7 @@ static bool8 ExecutePokemonPowerInternal(u16 cardId, u8 slot, u8 battler)
     case 37: // Damage Swap: move 10 damage between your Pokémon
         {
             u8 source = 0xFF;
+            sTcgMovedDamageReady = FALSE;
             for (u8 s = 0; s < MAX_FIELD_POKEMON; s++)
             {
                 u16 hp = GetMonData(&ownParty[s], MON_DATA_HP);
@@ -3441,6 +3448,9 @@ static bool8 ExecutePokemonPowerInternal(u16 cardId, u8 slot, u8 battler)
                         if (targetInfo != NULL && targetInfo->pokemonPowerId == 28)
                             continue;
                     }
+                    TcgMessage_GetSlotName(side, source, sTcgMovedDamageFrom);
+                    TcgMessage_GetSlotName(side, s, sTcgMovedDamageTo);
+                    sTcgMovedDamageReady = TRUE;
                     TcgPowerHealSlot(side, source, 10);
                     TcgPowerDamageSlot(side, s, 10);
                     return TRUE;
@@ -3449,12 +3459,16 @@ static bool8 ExecutePokemonPowerInternal(u16 cardId, u8 slot, u8 battler)
         }
         return FALSE;
     case 38: // Strange Behavior: transfer 10 damage from a Benched Pokémon to this one
+        sTcgMovedDamageReady = FALSE;
         for (u8 s = 1; s < MAX_FIELD_POKEMON; s++)
         {
             u16 hp = GetMonData(&ownParty[s], MON_DATA_HP);
             u16 maxHp = GetMonData(&ownParty[s], MON_DATA_MAX_HP);
             if (GetMonData(&ownParty[s], MON_DATA_SPECIES) != SPECIES_NONE && hp > 0 && hp < maxHp)
             {
+                TcgMessage_GetSlotName(side, s, sTcgMovedDamageFrom);
+                TcgMessage_GetSlotName(side, slot, sTcgMovedDamageTo);
+                sTcgMovedDamageReady = TRUE;
                 TcgPowerHealSlot(side, s, 10);
                 TcgPowerDamageSlot(side, slot, 10);
                 break;
@@ -3497,6 +3511,7 @@ static bool8 ExecutePokemonPowerInternal(u16 cardId, u8 slot, u8 battler)
     case 41: // Curse: move 10 damage between 2 foe Pokémon
         {
             u8 source = 0xFF;
+            sTcgMovedDamageReady = FALSE;
             for (u8 s = 0; s < MAX_FIELD_POKEMON; s++)
             {
                 u16 hp = GetMonData(&foeParty[s], MON_DATA_HP);
@@ -3521,6 +3536,9 @@ static bool8 ExecutePokemonPowerInternal(u16 cardId, u8 slot, u8 battler)
                         if (targetInfo != NULL && targetInfo->pokemonPowerId == 28)
                             continue;
                     }
+                    TcgMessage_GetSlotName(otherSide, source, sTcgMovedDamageFrom);
+                    TcgMessage_GetSlotName(otherSide, s, sTcgMovedDamageTo);
+                    sTcgMovedDamageReady = TRUE;
                     TcgPowerHealSlot(otherSide, source, 10);
                     TcgPowerDamageSlot(otherSide, s, 10);
                     return TRUE;
@@ -3645,6 +3663,7 @@ static bool8 ExecutePokemonPowerInternal(u16 cardId, u8 slot, u8 battler)
         }
         return TRUE;
     case 60: // Summon Minions: put up to 2 Basic Pokémon from the deck onto the Bench
+        sTcgSummonedCount = 0;
         for (u8 placed = 0; placed < 2; placed++)
         {
             u8 benchSlot = 0xFF;
@@ -3687,6 +3706,8 @@ static bool8 ExecutePokemonPowerInternal(u16 cardId, u8 slot, u8 battler)
             TcgSetFieldCardStack(side, benchSlot, cid);
             MarkMonPlaced(side, benchSlot);
             TcgField_SyncSlotFromMon(side, benchSlot);
+            if (sTcgSummonedCount < 2)
+                TcgMessage_GetSlotName(side, benchSlot, sTcgSummonedNames[sTcgSummonedCount++]);
             UpdateTcgBenchHealthboxes();
             if (benchSlot >= gPartiesCount[ownTrainer])
                 gPartiesCount[ownTrainer] = benchSlot + 1;
@@ -3719,7 +3740,14 @@ bool8 ExecutePokemonPower(u16 cardId, u8 slot, u8 battler)
     result = ExecutePokemonPowerInternal(cardId, slot, battler);
     if (!result)
     {
-        TcgEffect_ShowText(COMPOUND_STRING("The Power had no effect!"), FALSE);
+        u8 name[POKEMON_NAME_LENGTH + 8];
+        u8 line[64];
+        u8 *ptr;
+        TcgMessage_GetSlotName(side, slot, name);
+        ptr = StringCopy(line, name);
+        ptr = StringCopy(ptr, COMPOUND_STRING("'s Power had\nno effect!"));
+        *ptr = EOS;
+        TcgEffect_ShowText(line, FALSE);
         return FALSE;
     }
 
@@ -3734,7 +3762,16 @@ bool8 ExecutePokemonPower(u16 cardId, u8 slot, u8 battler)
         TcgEffect_ShowHeal(side, slot, 10, FALSE);
         break;
     case 15:
-        TcgEffect_ShowText(COMPOUND_STRING("Energy was converted to Fire!"), FALSE);
+        {
+            u8 name[POKEMON_NAME_LENGTH + 8];
+            u8 line[64];
+            u8 *ptr;
+            TcgMessage_GetSlotName(side, slot, name);
+            ptr = StringCopy(line, name);
+            ptr = StringCopy(ptr, COMPOUND_STRING("'s Energy was\nconverted to Fire!"));
+            *ptr = EOS;
+            TcgEffect_ShowText(line, FALSE);
+        }
         break;
     case 16:
         TcgEffect_ShowEnergyAttach(side, slot, 1, FALSE);
@@ -3777,10 +3814,28 @@ bool8 ExecutePokemonPower(u16 cardId, u8 slot, u8 battler)
         }
         break;
     case 19:
-        TcgEffect_ShowText(COMPOUND_STRING("Rebirth healed all damage!"), FALSE);
+        {
+            u8 name[POKEMON_NAME_LENGTH + 8];
+            u8 line[64];
+            u8 *ptr;
+            TcgMessage_GetSlotName(side, slot, name);
+            ptr = StringCopy(line, name);
+            ptr = StringCopy(ptr, COMPOUND_STRING(" healed\nall damage!"));
+            *ptr = EOS;
+            TcgEffect_ShowText(line, FALSE);
+        }
         break;
     case 22:
-        TcgEffect_ShowText(COMPOUND_STRING("Prehistoric Dream added 10 damage!"), FALSE);
+        {
+            u8 name[POKEMON_NAME_LENGTH + 8];
+            u8 line[64];
+            u8 *ptr;
+            TcgMessage_GetSlotName(side, slot, name);
+            ptr = StringCopy(line, name);
+            ptr = StringCopy(ptr, COMPOUND_STRING(" added\n10 damage!"));
+            *ptr = EOS;
+            TcgEffect_ShowText(line, FALSE);
+        }
         break;
     case 23:
         TcgEffect_ShowText(COMPOUND_STRING("Recovered a Fossil from the discard!"), FALSE);
@@ -3797,13 +3852,33 @@ bool8 ExecutePokemonPower(u16 cardId, u8 slot, u8 battler)
     case 37:
     case 38:
     case 41:
-        TcgEffect_ShowText(COMPOUND_STRING("Moved 10 damage!"), FALSE);
+        if (sTcgMovedDamageReady)
+        {
+            u8 line[64];
+            u8 *ptr = StringCopy(line, COMPOUND_STRING("Moved 10 damage from\n"));
+            ptr = StringCopy(ptr, sTcgMovedDamageFrom);
+            ptr = StringCopy(ptr, COMPOUND_STRING(" to "));
+            ptr = StringCopy(ptr, sTcgMovedDamageTo);
+            *ptr++ = CHAR_EXCL_MARK;
+            *ptr = EOS;
+            TcgEffect_ShowText(line, FALSE);
+            sTcgMovedDamageReady = FALSE;
+        }
+        else
+        {
+            u8 line[64];
+            const u8 *powerName = (info->powerName != NULL) ? info->powerName : info->name;
+            u8 *ptr = StringCopy(line, powerName);
+            ptr = StringCopy(ptr, COMPOUND_STRING(" had no\neffect!"));
+            *ptr = EOS;
+            TcgEffect_ShowText(line, FALSE);
+        }
         break;
     case 39:
-        TcgEffect_ShowText(COMPOUND_STRING("Recovered a POKéMON\nfrom the discard!"), FALSE);
+        TcgEffect_ShowText(COMPOUND_STRING("Recovered POKéMON\nfrom the discard!"), FALSE);
         break;
     case 43:
-        TcgEffect_ShowText(COMPOUND_STRING("Redistributed damage!"), FALSE);
+        TcgEffect_ShowText(COMPOUND_STRING("Redistributed damage\namong the foe's POKéMON!"), FALSE);
         break;
     case 52:
         TcgEffect_ShowText(COMPOUND_STRING("Special Conditions were cleared!"), FALSE);
@@ -3827,10 +3902,39 @@ bool8 ExecutePokemonPower(u16 cardId, u8 slot, u8 battler)
         }
         break;
     case 60:
-        TcgEffect_ShowText(COMPOUND_STRING("Placed a POKéMON\non the Bench!"), FALSE);
+        if (sTcgSummonedCount == 2)
+        {
+            u8 line[64];
+            u8 *ptr = StringCopy(line, COMPOUND_STRING("Placed "));
+            ptr = StringCopy(ptr, sTcgSummonedNames[0]);
+            ptr = StringCopy(ptr, COMPOUND_STRING(" and\n"));
+            ptr = StringCopy(ptr, sTcgSummonedNames[1]);
+            ptr = StringCopy(ptr, COMPOUND_STRING(" on the Bench!"));
+            *ptr = EOS;
+            TcgEffect_ShowText(line, FALSE);
+        }
+        else if (sTcgSummonedCount == 1)
+        {
+            u8 line[64];
+            u8 *ptr = StringCopy(line, sTcgSummonedNames[0]);
+            ptr = StringCopy(ptr, COMPOUND_STRING(" was placed\non the Bench!"));
+            *ptr = EOS;
+            TcgEffect_ShowText(line, FALSE);
+        }
+        else
+        {
+            TcgEffect_ShowText(COMPOUND_STRING("Placed a POKéMON\non the Bench!"), FALSE);
+        }
+        sTcgSummonedCount = 0;
         break;
     default:
-        TcgEffect_ShowText(COMPOUND_STRING("The Power took effect!"), FALSE);
+        {
+            u8 line[64];
+            u8 *ptr = StringCopy(line, info->name);
+            ptr = StringCopy(ptr, COMPOUND_STRING(" took\neffect!"));
+            *ptr = EOS;
+            TcgEffect_ShowText(line, FALSE);
+        }
         break;
     }
 

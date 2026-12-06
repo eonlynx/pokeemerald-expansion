@@ -703,7 +703,7 @@ void TcgMessage_BuildPlayerTrainerResult(u16 cardId, u8 target, const u8 *target
         ptr = StringCopy(ptr, COMPOUND_STRING("Moved a POKéMON card\ninto the deck!"));
         break;
     case CARD_MOON_STONE:
-        ptr = StringCopy(ptr, COMPOUND_STRING("Evolved a POKéMON!"));
+        ptr = StringCopy(ptr, COMPOUND_STRING("Drew an Evolution\ncard!"));
         break;
     case CARD_THE_BOSSS_WAY:
         ptr = StringCopy(ptr, COMPOUND_STRING("Searched the deck for\nan Evolution!"));
@@ -715,7 +715,7 @@ void TcgMessage_BuildPlayerTrainerResult(u16 cardId, u8 target, const u8 *target
         ptr = StringCopy(ptr, COMPOUND_STRING("Recovered a Fossil\nfrom the discard!"));
         break;
     case CARD_NIGHTLY_GARBAGE_RUN:
-        ptr = StringCopy(ptr, COMPOUND_STRING("Recovered a POKéMON\nfrom the discard!"));
+        ptr = StringCopy(ptr, COMPOUND_STRING("Recovered POKéMON\nfrom the discard!"));
         break;
     case CARD_POKEMON_TRADER:
         ptr = StringCopy(ptr, COMPOUND_STRING("Traded a POKéMON card\nwith the deck!"));
@@ -814,7 +814,7 @@ void TcgMessage_BuildOpponentTrainerResult(u16 cardId, u8 *line)
         break;
     case CARD_MOON_STONE:
         ptr = StringCopy(ptr, sideName);
-        ptr = StringCopy(ptr, COMPOUND_STRING(" evolved\na POKéMON!"));
+        ptr = StringCopy(ptr, COMPOUND_STRING(" drew an\nEvolution card!"));
         break;
     case CARD_THE_BOSSS_WAY:
         ptr = StringCopy(ptr, sideName);

@@ -95,7 +95,7 @@
 #define TCG_TEXT_DEVOLVED                   COMPOUND_STRING(" devolved!")
 #define TCG_TEXT_EVOLVED                    COMPOUND_STRING(" evolved!")
 #define TCG_TEXT_EVOLVED_INTO               COMPOUND_STRING(" evolved into\n")
-#define TCG_TEXT_PLACED_ARENA_GENERIC       COMPOUND_STRING("A POKéMON was placed\nin the Arena!")
+
 #define TCG_TEXT_ATTACK_ROSE                COMPOUND_STRING("'s Attack\nrose!")
 #define TCG_TEXT_DEFENSE_ROSE               COMPOUND_STRING("'s Defense\nrose!")
 #define TCG_TEXT_EXCLAMATION                COMPOUND_STRING("!")
@@ -103,7 +103,7 @@
 #define TCG_TEXT_A_CARD                     COMPOUND_STRING("a card")
 #define TCG_TEXT_YOUR_MON_ASLEEP            COMPOUND_STRING("Your POKéMON\nfell asleep!")
 #define TCG_TEXT_DIGGER_RESULT              COMPOUND_STRING("10 HP damage was\ndealt by Digger!")
-#define TCG_TEXT_PLACED_YOUR_BENCH          COMPOUND_STRING("A POKéMON was\nplaced on your Bench!")
+
 
 // --- Energy ------------------------------------------------------------------
 #define TCG_TEXT_ATTACHED                   COMPOUND_STRING("Attached ")
@@ -185,10 +185,10 @@
 
 #define TCG_TEXT_WILD_CONFIRM_PREFIX         COMPOUND_STRING("Do you want to battle\nwild ")
 #define TCG_TEXT_WILD_CONFIRM_SUFFIX         COMPOUND_STRING("?")
-#define TCG_TEXT_INTRO_DRAW_TRAINER          COMPOUND_STRING("{B_PLAYER_NAME} and {B_TRAINER1_NAME}\ndrew 5 cards!\p")
+#define TCG_TEXT_INTRO_DRAW_TRAINER          COMPOUND_STRING("{B_PLAYER_NAME} and {B_TRAINER1_NAME_WITH_CLASS}\ndrew 5 cards!\p")
 #define TCG_TEXT_INTRO_DRAW_WILD             COMPOUND_STRING("{B_PLAYER_NAME} drew 5 cards!\p")
 #define TCG_TEXT_INTRO_FIRST_PLAYER          COMPOUND_STRING("Coin flip: Heads!\n{B_PLAYER_NAME} takes the 1st turn!\p")
-#define TCG_TEXT_INTRO_FIRST_OPPONENT        COMPOUND_STRING("Coin flip: Tails!\n{B_TRAINER1_NAME} takes the 1st turn!\p")
+#define TCG_TEXT_INTRO_FIRST_OPPONENT        COMPOUND_STRING("Coin flip: Tails!\n{B_TRAINER1_NAME_WITH_CLASS} takes the 1st turn!\p")
 #define TCG_TEXT_INTRO_FIRST_WILD            COMPOUND_STRING("Coin flip: Tails!\pWild {B_OPPONENT_MON1_NAME}\ntakes the 1st turn!\p")
 #define TCG_TEXT_INTRO_CHOOSE_BASIC          COMPOUND_STRING("Choose a Basic POKéMON\nto place in the Arena.\p")
 #define TCG_TEXT_MUST_PLACE_ACTIVE           COMPOUND_STRING("You must place an\nActive POKéMON first!")

@@ -975,7 +975,6 @@ static bool8 TcgPlayer_TryUsePower(enum BattlerId battler, u8 slot)
     if (!ExecutePokemonPower(cardId, slot, battler))
     {
         PlaySE(SE_FAILURE);
-        TcgUi_ShowMessage(B_WIN_MSG, TCG_TEXT_POWER_NO_EFFECT);
         return FALSE;
     }
 
