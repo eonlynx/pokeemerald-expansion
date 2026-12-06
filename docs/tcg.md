@@ -1447,3 +1447,33 @@ therefore exactly 5 hand + 15 deck before the first Active choice and 4 hand +
   ROM 46.45% (15,585,496 B / 32 MiB).
 - ROM SHA-256:
   `5898B58AC15F9AE3C2F6E0B42A73AC696FD4011F34FBD14D3214D6096E0E5F63`.
+
+## 50. H3.44: Trainer Card empty-party icon guard
+
+TCG battles do not use the RPG party. The Trainer Card still reads its six
+party icon slots from `VAR_TRAINER_CARD_MON_ICON_*`, which can contain zero,
+stale card IDs or the TCG icon flag (`0x8000`). `GetMonIconTiles()` maps an
+invalid/`SPECIES_NONE` value to the question-mark icon, so the sixth Poké Ball
+in the lower-right corner displayed a `?` even though `gPlayerPartyCount == 0`.
+
+`TrainerCard_IsValidMonSpecies()` now sanitises the species
+(`SanitizeSpeciesId`) and requires `species != SPECIES_NONE && species <
+NUM_SPECIES`. Both the tilemap pass (`PrintPokemonIconsOnCard`) and the graphics
+load (`LoadMonIconGfx`) skip every invalid slot. No MonIcon sprite, tile load or
+tilemap write is performed for an empty slot, leaving the six engraved Poké
+Balls as the clean background.
+
+The remaining Trainer Card fields were checked: play time, money, Pokédex
+counts, medals, stickers and the trainer ID/name do not read `gPlayerParty`.
+Only the icon slots were affected.
+
+### 50 validation
+
+- `py -3 tools/audit_tcg_data.py`: **PASS**.
+- `py -3 tools/validate_all_decks.py`: **PASS** (871 decks, 0 errors).
+- `git diff --check`: **PASS**.
+- Full `make firered -j12` build: **EXIT 0**.
+- EWRAM 94.30% (247,192 B / 256 KiB), IWRAM 87.51% (28,676 B / 32 KiB),
+  ROM 46.45% (15,585,496 B / 32 MiB).
+- ROM SHA-256:
+  `7C45B9C6709D8A033B44CDEBD61DC67F3CFA590ED13D9C7E771E8F275B1CDA98`.

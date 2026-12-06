@@ -21,6 +21,7 @@
 #include "gpu_regs.h"
 #include "international_string_util.h"
 #include "pokedex.h"
+#include "pokemon.h"
 #include "pokemon_icon.h"
 #include "graphics.h"
 #include "pokemon_icon.h"
@@ -1353,6 +1354,12 @@ static void PrintBattleFacilityStringOnCard(void)
     }
 }
 
+static bool8 TrainerCard_IsValidMonSpecies(u16 species)
+{
+    species = SanitizeSpeciesId(species);
+    return species != SPECIES_NONE && species < NUM_SPECIES;
+}
+
 static void PrintPokemonIconsOnCard(void)
 {
     u8 i;
@@ -1363,11 +1370,16 @@ static void PrintPokemonIconsOnCard(void)
     {
         for (i = 0; i < PARTY_SIZE; i++)
         {
-            if (sData->trainerCard.monSpecies[i])
-            {
-                u8 monSpecies = GetMonIconPaletteIndexFromSpecies(sData->trainerCard.monSpecies[i]);
-                WriteSequenceToBgTilemapBuffer(3, 16 * i + 224, xOffsets[i] + 3, 15, 4, 4, paletteSlots[monSpecies], 1);
-            }
+            // TCG battles have no RPG party, and stale VAR_TRAINER_CARD_MON_ICON
+            // values can be 0x8000 / card IDs. Never write an icon tilemap for
+            // anything that is not a real species; the engraved Poké Ball
+            // underneath must stay clean instead of showing the "?" icon.
+            if (!TrainerCard_IsValidMonSpecies(sData->trainerCard.monSpecies[i]))
+                continue;
+
+            u8 monSpecies = GetMonIconPaletteIndexFromSpecies(
+                SanitizeSpeciesId(sData->trainerCard.monSpecies[i]));
+            WriteSequenceToBgTilemapBuffer(3, 16 * i + 224, xOffsets[i] + 3, 15, 4, 4, paletteSlots[monSpecies], 1);
         }
     }
 }
@@ -1395,8 +1407,10 @@ static void LoadMonIconGfx(void)
 
     for (i = 0; i < PARTY_SIZE; i++)
     {
-        if (sData->trainerCard.monSpecies[i])
-            LoadBgTiles(3, GetMonIconTiles(sData->trainerCard.monSpecies[i], 0), 512, 16 * i + 32);
+        // Same boundary as the tilemap pass: only load real species. Skipping
+        // the load leaves no ?/SPECIES_NONE graphics behind the empty slot.
+        if (TrainerCard_IsValidMonSpecies(sData->trainerCard.monSpecies[i]))
+            LoadBgTiles(3, GetMonIconTiles(SanitizeSpeciesId(sData->trainerCard.monSpecies[i]), 0), 512, 16 * i + 32);
     }
 }
 
