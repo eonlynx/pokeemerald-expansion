@@ -123,11 +123,20 @@ void TcgAnim_Reset(void)
 
     // The queue watchdog must also release a battle animation whose owner
     // task was lost; otherwise gAnimScriptActive can block the engine forever.
-    // Reset the full script stack, animation tags and deferred monbg trackers.
-    // Leaving sBattleAnimScriptCallDepth non-zero here caused the "call depth
-    // not 0 at end of move animation" assertion and accumulated VRAM/palette
-    // leaks (solid blue backgrounds) in long TCG duels.
+    // Reset the full script stack and deferred monbg trackers. Also clear the
+    // per-battler table-animation sentinels: if Task_ClearBitWhenBattleTableAnimDone
+    // was lost, animFromTableActive stayed 1 and every AI turn-driver step
+    // waited forever after "drew cards".
     BattleAnim_ResetAll();
+
+    if (gBattleSpritesDataPtr != NULL)
+    {
+        for (u8 b = 0; b < gBattlersCount; b++)
+        {
+            gBattleSpritesDataPtr->healthBoxesData[b].animFromTableActive = FALSE;
+            gBattleSpritesDataPtr->healthBoxesData[b].specialAnimActive = FALSE;
+        }
+    }
 }
 
 void TcgAnim_RestoreBattleVisuals(void)

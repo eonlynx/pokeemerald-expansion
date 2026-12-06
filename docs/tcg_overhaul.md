@@ -7187,3 +7187,49 @@ the card ID remains a card ID at every layer.
   ROM 46.45% (15,585,592 B / 32 MiB).
 - ROM SHA-256:
   `BB845AA6C7E75F6D4BEDFFB298610E736D6BDC2ADD6826A44B839B75A9E93991`.
+
+## 52. H3.46: rival draw-message handshake and stale submit sentinel
+
+### 52.1 What was stuck after "drew cards"
+
+Two AI-only flags could survive a lost Trainer/field task:
+
+- `gBattleSpritesDataPtr->healthBoxesData[b].animFromTableActive` stayed 1
+  when `Task_ClearBitWhenBattleTableAnimDone` was lost or a table animation was
+  interrupted. `TcgTableAnimationActive(0)` in `Task_TcgOpponentTurn` case 2
+  then remained true forever, so the driver never accepted
+  `sTcgOpponentActionFinished`.
+- `sTcgOpponentActionSubmitted` could stay true after a task had marked the
+  action submitted but died before `BtlController_Complete()`. Both
+  `TcgOpponent_SubmitAction()` and `OpponentSkipTcgTurn()` returned early on
+  that flag, so no `BtlController_EmitTwoReturnValues()` ever reached the
+  engine and `gBattleControllerExecFlags` had no pending bit to clear. The
+  engine waited forever after the rival's draw message.
+
+### 52.2 Structural fix
+
+- `TcgAnim_Reset()` now clears `animFromTableActive` and `specialAnimActive`
+  for every battler after resetting the animation script stack. A lost table
+  animation can no longer keep `TcgTableAnimationActive()` true.
+- The AI turn-driver timeout clears `sTcgOpponentActionSubmitted` together with
+  `sTcgOpponentActionFinished`, so the next step can submit normally.
+- `TcgOpponent_SubmitAction()` and `OpponentSkipTcgTurn()` suppress a second
+  action only while `gBattleControllerExecFlags` still has the battler bit
+  marked. If the bit is already gone, the stale submit flag is cleared and the
+  action is emitted instead of deadlocking.
+
+All rival draw routes converge on the same handshake: turn-start draw, Trainer
+cards such as Bill/Oak, and attack/Power draws all end in a message plus
+`Task_TcgOpponentTurn` case 2. The cleared `animFromTableActive` and submit
+sentinel make that case advance deterministically to the next AI step.
+
+### 52.3 H3.46 validation
+
+- `py -3 tools/audit_tcg_data.py`: **PASS**.
+- `py -3 tools/validate_all_decks.py`: **PASS** (871 decks, 0 errors).
+- `git diff --check`: **PASS**.
+- Full `make firered -j12` build: **EXIT 0**.
+- EWRAM 94.30% (247,192 B / 256 KiB), IWRAM 87.51% (28,676 B / 32 KiB),
+  ROM 46.45% (15,585,688 B / 32 MiB).
+- ROM SHA-256:
+  `C8AD851034A75DF2BC504E2D9EBE4A1BB655DF13ED2511B71890E99F4635C02D`.

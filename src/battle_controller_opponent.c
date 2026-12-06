@@ -639,9 +639,9 @@ static void OpponentSkipTcgTurn(enum BattlerId battler)
         return;
     }
 
-    if (sTcgOpponentActionSubmitted)
+    if (sTcgOpponentActionSubmitted
+     && (gBattleControllerExecFlags & (1u << battler)))
         return;
-
     sTcgOpponentActionSubmitted = TRUE;
     TcgTurn_SetBusy(FALSE);
     // A Trainer animation or target task may have left the player controller
@@ -1685,9 +1685,13 @@ static void TcgOpponent_SubmitAction(enum BattlerId battler)
     }
 
     // Never emit two actions for one turn if a previous submit path already
-    // answered the engine.
-    if (sTcgOpponentActionSubmitted)
+    // answered the engine and the engine still has the controller command
+    // marked. If the bit is gone, the previous submit died before completion;
+    // clear the stale handshake and submit now instead of deadlocking.
+    if (sTcgOpponentActionSubmitted
+     && (gBattleControllerExecFlags & (1u << battler)))
         return;
+    sTcgOpponentActionSubmitted = FALSE;
 
     if (gBattleOutcome != 0 || sTcgOpponentForcePass || !TcgOpponent_CanAttack())
     {
@@ -1852,6 +1856,10 @@ static void Task_TcgOpponentTurn(u8 taskId)
             TcgMessage_Reset();
             TcgAnim_Reset();
             sTcgOpponentActionFinished = FALSE;
+            // If the lost task had already marked an action as submitted but
+            // never completed the controller callback, every later SubmitAction
+            // would return early. Clear the handshake so the turn can continue.
+            sTcgOpponentActionSubmitted = FALSE;
             data[6] = 0;
             data[2]++;
             data[1] = 1;
