@@ -1164,10 +1164,16 @@ documented in `docs/tcg_overhaul.md` section 15.11 (G2.7).
     `validate_all_decks.py` PASS (871 decks, 0 errors, 0 name errors). ROM
     SHA-256
     `530B2FEACC9B3B13F9F3A4C623F9C9436E08BA7508218029C637D4D42F2970AA`.
-61. **Music replacement plan (research only):** the full FireRed-to-TCG
-    audit and strict 1:1 mapping are in
-    [`docs/tcg_music_plan.md`](tcg_music_plan.md). It covers 193 referenced
-    FireRed BGM tracks, lists 16 table-only entries, and deduplicates the TCG
-    catalogue to 51 musical tracks (24 shared TCG1/TCG2 compositions, 2
-    TCG1-only title/credits themes, 25 TCG2-only tracks). No source, audio,
-    MIDI or ROM files were changed in this phase.
+61. **Music replacement implementation:** the FireRed-only audit, explicit
+    kept-original list and final mapping are in
+    [`docs/tcg_music_plan.md`](tcg_music_plan.md). Of 98 FireRed BGM
+    candidates, 81 are replaced with TCG tracks and 17 keep their original
+    FireRed music; Hoenn/Emerald tracks are never mapped. The reproducible
+    GBC-to-m4a converter is `tools/port_tcg_music.py`, with native CGB voices
+    in `sound/voicegroups/tcg_gbc.inc` and generated tracks under
+    `sound/songs/tcg/`. The deduplicated TCG catalogue contains 51 musical
+    tracks. Sound effects and `MUS_DUMMY` are untouched. H3.34 final build:
+    `make firered -j12` **EXIT 0**, ROM timestamp **2026-12-06 03:03:55**,
+    EWRAM 94.30% (247,192 B / 256 KiB), IWRAM 87.23% (28,584 B / 32 KiB),
+    used ROM 45.78% (15,360,452 B / 32 MiB), SHA-256
+    `8312C84BBC3F3D18BDA2A830E8D75065F0248AB52E246D85374242DFB99B0D18`.

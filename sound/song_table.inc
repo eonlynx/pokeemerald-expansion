@@ -358,10 +358,10 @@ gSongTable::
 	song dummy_song_header, MUSIC_PLAYER_BGM, 0
 	song mus_littleroot_test, MUSIC_PLAYER_BGM, 0
 	song mus_gsc_route38, MUSIC_PLAYER_BGM, 0
-	song mus_caught, MUSIC_PLAYER_BGM, 0
-	song mus_victory_wild, MUSIC_PLAYER_BGM, 0
-	song mus_victory_gym_leader, MUSIC_PLAYER_BGM, 0
-	song mus_victory_league, MUSIC_PLAYER_BGM, 0
+	song mus_tcg_fanfare2, MUSIC_PLAYER_BGM, 0
+	song mus_tcg_matchvictory, MUSIC_PLAYER_BGM, 0
+	song mus_tcg_matchvictory, MUSIC_PLAYER_BGM, 0
+	song mus_tcg_grandmastercupchampion, MUSIC_PLAYER_BGM, 0
 	song mus_c_comm_center, MUSIC_PLAYER_BGM, 0
 	song mus_gsc_pewter, MUSIC_PLAYER_BGM, 0
 	song mus_c_vs_legend_beast, MUSIC_PLAYER_BGM, 0
@@ -373,18 +373,18 @@ gSongTable::
 	song mus_gym, MUSIC_PLAYER_BGM, 0
 	song mus_surf, MUSIC_PLAYER_BGM, 0
 	song mus_petalburg_woods, MUSIC_PLAYER_BGM, 0
-	song mus_level_up, MUSIC_PLAYER_SE2, 2
-	song mus_heal, MUSIC_PLAYER_SE2, 2
-	song mus_obtain_badge, MUSIC_PLAYER_SE2, 2
-	song mus_obtain_item, MUSIC_PLAYER_SE2, 2
-	song mus_evolved, MUSIC_PLAYER_SE2, 2
-	song mus_obtain_tmhm, MUSIC_PLAYER_SE2, 2
+	song mus_tcg_fanfare1, MUSIC_PLAYER_SE2, 2
+	song mus_tcg_fanfare1, MUSIC_PLAYER_SE2, 2
+	song mus_tcg_medal, MUSIC_PLAYER_SE2, 2
+	song mus_tcg_boosterpack, MUSIC_PLAYER_SE2, 2
+	song mus_tcg_fanfare2, MUSIC_PLAYER_SE2, 2
+	song mus_tcg_boosterpack, MUSIC_PLAYER_SE2, 2
 	song mus_lilycove_museum, MUSIC_PLAYER_BGM, 0
 	song mus_route122, MUSIC_PLAYER_BGM, 0
 	song mus_oceanic_museum, MUSIC_PLAYER_BGM, 0
-	song mus_evolution_intro, MUSIC_PLAYER_SE2, 2
+	song mus_tcg_fanfare1, MUSIC_PLAYER_SE2, 2
 	song mus_evolution, MUSIC_PLAYER_BGM, 0
-	song mus_move_deleted, MUSIC_PLAYER_SE2, 2
+	song mus_tcg_sting, MUSIC_PLAYER_SE2, 2
 	song mus_encounter_girl, MUSIC_PLAYER_BGM, 0
 	song mus_encounter_male, MUSIC_PLAYER_BGM, 0
 	song mus_abandoned_ship, MUSIC_PLAYER_BGM, 0
@@ -393,12 +393,12 @@ gSongTable::
 	song mus_b_tower_rs, MUSIC_PLAYER_BGM, 0
 	song mus_encounter_swimmer, MUSIC_PLAYER_BGM, 0
 	song mus_cave_of_origin, MUSIC_PLAYER_BGM, 0
-	song mus_obtain_berry, MUSIC_PLAYER_SE2, 2
+	song mus_tcg_boosterpack, MUSIC_PLAYER_SE2, 2
 	song mus_awaken_legend, MUSIC_PLAYER_SE2, 2
-	song mus_slots_jackpot, MUSIC_PLAYER_SE2, 2
-	song mus_slots_win, MUSIC_PLAYER_SE2, 2
-	song mus_too_bad, MUSIC_PLAYER_SE2, 2
-	song mus_roulette, MUSIC_PLAYER_BGM, 0
+	song mus_tcg_grandmastercupchampion, MUSIC_PLAYER_SE2, 2
+	song mus_tcg_fanfare1, MUSIC_PLAYER_SE2, 2
+	song mus_tcg_matchloss, MUSIC_PLAYER_SE2, 2
+	song mus_tcg_gamecenterpoweron, MUSIC_PLAYER_BGM, 0
 	song mus_link_contest_p1, MUSIC_PLAYER_BGM, 0
 	song mus_link_contest_p2, MUSIC_PLAYER_BGM, 0
 	song mus_link_contest_p3, MUSIC_PLAYER_BGM, 0
@@ -418,8 +418,8 @@ gSongTable::
 	song mus_route111, MUSIC_PLAYER_BGM, 0
 	song mus_help, MUSIC_PLAYER_BGM, 0
 	song mus_underwater, MUSIC_PLAYER_BGM, 0
-	song mus_victory_trainer, MUSIC_PLAYER_BGM, 0
-	song mus_title, MUSIC_PLAYER_BGM, 0
+	song mus_tcg_matchvictory, MUSIC_PLAYER_BGM, 0
+	song mus_tcg_titlescreen, MUSIC_PLAYER_BGM, 0
 	song mus_intro, MUSIC_PLAYER_BGM, 0
 	song mus_encounter_may, MUSIC_PLAYER_BGM, 0
 	song mus_encounter_intense, MUSIC_PLAYER_BGM, 0
@@ -432,7 +432,7 @@ gSongTable::
 	song mus_encounter_suspicious, MUSIC_PLAYER_BGM, 0
 	song mus_victory_aqua_magma, MUSIC_PLAYER_BGM, 0
 	song mus_cable_car, MUSIC_PLAYER_BGM, 0
-	song mus_game_corner, MUSIC_PLAYER_BGM, 0
+	song mus_tcg_gamecenter, MUSIC_PLAYER_BGM, 0
 	song mus_dewford, MUSIC_PLAYER_BGM, 0
 	song mus_safari_zone, MUSIC_PLAYER_BGM, 0
 	song mus_victory_road, MUSIC_PLAYER_BGM, 0
@@ -442,7 +442,7 @@ gSongTable::
 	song mus_slateport, MUSIC_PLAYER_BGM, 0
 	song mus_mt_pyre_exterior, MUSIC_PLAYER_BGM, 0
 	song mus_school, MUSIC_PLAYER_BGM, 0
-	song mus_hall_of_fame, MUSIC_PLAYER_BGM, 0
+	song mus_tcg_hallofhonor, MUSIC_PLAYER_BGM, 0
 	song mus_fallarbor, MUSIC_PLAYER_BGM, 0
 	song mus_sealed_chamber, MUSIC_PLAYER_BGM, 0
 	song mus_contest_winner, MUSIC_PLAYER_BGM, 0
@@ -461,8 +461,8 @@ gSongTable::
 	song mus_contest_lobby, MUSIC_PLAYER_BGM, 0
 	song mus_encounter_interviewer, MUSIC_PLAYER_BGM, 0
 	song mus_encounter_champion, MUSIC_PLAYER_BGM, 0
-	song mus_credits, MUSIC_PLAYER_BGM, 0
-	song mus_end, MUSIC_PLAYER_BGM, 0
+	song mus_tcg_credits, MUSIC_PLAYER_BGM, 0
+	song mus_tcg_credits, MUSIC_PLAYER_BGM, 0
 	song mus_b_frontier, MUSIC_PLAYER_BGM, 0
 	song mus_b_arena, MUSIC_PLAYER_BGM, 0
 	song mus_obtain_b_points, MUSIC_PLAYER_SE2, 2
@@ -491,79 +491,79 @@ gSongTable::
 	song mus_vs_elite_four, MUSIC_PLAYER_BGM, 0
 	song mus_vs_aqua_magma_leader, MUSIC_PLAYER_BGM, 0
 	song mus_rg_follow_me, MUSIC_PLAYER_BGM, 0
-	song mus_rg_game_corner, MUSIC_PLAYER_BGM, 0
-	song mus_rg_rocket_hideout, MUSIC_PLAYER_BGM, 0
-	song mus_rg_gym, MUSIC_PLAYER_BGM, 0
-	song mus_rg_jigglypuff, MUSIC_PLAYER_SE2, 2
-	song mus_rg_intro_fight, MUSIC_PLAYER_BGM, 0
+	song mus_tcg_gamecenter, MUSIC_PLAYER_BGM, 0
+	song mus_tcg_groverworld, MUSIC_PLAYER_BGM, 0
+	song mus_tcg_club2, MUSIC_PLAYER_BGM, 0
+	song mus_tcg_imakuniblack, MUSIC_PLAYER_SE2, 2
+	song mus_tcg_herecomesgr, MUSIC_PLAYER_BGM, 0
 	song mus_rg_title, MUSIC_PLAYER_BGM, 0
-	song mus_rg_cinnabar, MUSIC_PLAYER_BGM, 0
-	song mus_rg_lavender, MUSIC_PLAYER_BGM, 0
+	song mus_tcg_fort3, MUSIC_PLAYER_BGM, 0
+	song mus_tcg_fort3, MUSIC_PLAYER_BGM, 0
 	song mus_rg_heal, MUSIC_PLAYER_BGM, 0
-	song mus_rg_cycling, MUSIC_PLAYER_BGM, 0
-	song mus_rg_encounter_rocket, MUSIC_PLAYER_BGM, 0
-	song mus_rg_encounter_girl, MUSIC_PLAYER_BGM, 0
-	song mus_rg_encounter_boy, MUSIC_PLAYER_BGM, 0
+	song mus_tcg_grblimp, MUSIC_PLAYER_BGM, 0
+	song mus_tcg_herecomesgr, MUSIC_PLAYER_BGM, 0
+	song mus_tcg_imakuniblack, MUSIC_PLAYER_BGM, 0
+	song mus_tcg_matchstartmember, MUSIC_PLAYER_BGM, 0
 	song mus_rg_hall_of_fame, MUSIC_PLAYER_BGM, 0
-	song mus_rg_viridian_forest, MUSIC_PLAYER_BGM, 0
-	song mus_rg_mt_moon, MUSIC_PLAYER_BGM, 0
-	song mus_rg_poke_mansion, MUSIC_PLAYER_BGM, 0
+	song mus_tcg_fort1, MUSIC_PLAYER_BGM, 0
+	song mus_tcg_fort2, MUSIC_PLAYER_BGM, 0
+	song mus_tcg_grcastle, MUSIC_PLAYER_BGM, 0
 	song mus_rg_credits, MUSIC_PLAYER_BGM, 0
-	song mus_rg_route1, MUSIC_PLAYER_BGM, 0
-	song mus_rg_route24, MUSIC_PLAYER_BGM, 0
-	song mus_rg_route3, MUSIC_PLAYER_BGM, 0
-	song mus_rg_route11, MUSIC_PLAYER_BGM, 0
-	song mus_rg_victory_road, MUSIC_PLAYER_BGM, 0
-	song mus_rg_vs_gym_leader, MUSIC_PLAYER_BGM, 0
-	song mus_rg_vs_trainer, MUSIC_PLAYER_BGM, 0
-	song mus_rg_vs_wild, MUSIC_PLAYER_BGM, 0
-	song mus_rg_vs_champion, MUSIC_PLAYER_BGM, 0
-	song mus_rg_pallet, MUSIC_PLAYER_BGM, 0
-	song mus_rg_oak_lab, MUSIC_PLAYER_BGM, 0
-	song mus_rg_oak, MUSIC_PLAYER_BGM, 0
-	song mus_rg_poke_center, MUSIC_PLAYER_BGM, 0
-	song mus_rg_ss_anne, MUSIC_PLAYER_BGM, 0
-	song mus_rg_surf, MUSIC_PLAYER_BGM, 0
-	song mus_rg_poke_tower, MUSIC_PLAYER_BGM, 0
-	song mus_rg_silph, MUSIC_PLAYER_BGM, 0
-	song mus_rg_fuchsia, MUSIC_PLAYER_BGM, 0
-	song mus_rg_celadon, MUSIC_PLAYER_BGM, 0
+	song mus_tcg_overworld, MUSIC_PLAYER_BGM, 0
+	song mus_tcg_fort1, MUSIC_PLAYER_BGM, 0
+	song mus_tcg_fort2, MUSIC_PLAYER_BGM, 0
+	song mus_tcg_fort4, MUSIC_PLAYER_BGM, 0
+	song mus_tcg_fort4, MUSIC_PLAYER_BGM, 0
+	song mus_tcg_duelthemegrandmaster, MUSIC_PLAYER_BGM, 0
+	song mus_tcg_duelthemeclubmaster, MUSIC_PLAYER_BGM, 0
+	song mus_tcg_duelthemeclubmember, MUSIC_PLAYER_BGM, 0
+	song mus_tcg_duelthemegrking, MUSIC_PLAYER_BGM, 0
+	song mus_tcg_overworld, MUSIC_PLAYER_BGM, 0
+	song mus_tcg_pcmainmenu, MUSIC_PLAYER_BGM, 0
+	song mus_tcg_ishihara, MUSIC_PLAYER_BGM, 0
+	song mus_tcg_club1, MUSIC_PLAYER_BGM, 0
+	song mus_tcg_grblimp, MUSIC_PLAYER_BGM, 0
+	song mus_tcg_grblimp, MUSIC_PLAYER_BGM, 0
+	song mus_tcg_fort3, MUSIC_PLAYER_BGM, 0
+	song mus_tcg_groverworld, MUSIC_PLAYER_BGM, 0
+	song mus_tcg_fort1, MUSIC_PLAYER_BGM, 0
+	song mus_tcg_club1, MUSIC_PLAYER_BGM, 0
 	song mus_rg_victory_trainer, MUSIC_PLAYER_BGM, 0
 	song mus_rg_victory_wild, MUSIC_PLAYER_BGM, 0
 	song mus_rg_victory_gym_leader, MUSIC_PLAYER_BGM, 0
-	song mus_rg_vermillion, MUSIC_PLAYER_BGM, 0
-	song mus_rg_pewter, MUSIC_PLAYER_BGM, 0
-	song mus_rg_encounter_rival, MUSIC_PLAYER_BGM, 0
+	song mus_tcg_grblimp, MUSIC_PLAYER_BGM, 0
+	song mus_tcg_overworld, MUSIC_PLAYER_BGM, 0
+	song mus_tcg_ronald, MUSIC_PLAYER_BGM, 0
 	song mus_rg_rival_exit, MUSIC_PLAYER_BGM, 0
-	song mus_rg_dex_rating, MUSIC_PLAYER_SE2, 2
-	song mus_rg_obtain_key_item, MUSIC_PLAYER_SE2, 2
-	song mus_rg_caught_intro, MUSIC_PLAYER_SE2, 2
-	song mus_rg_photo, MUSIC_PLAYER_SE2, 2
+	song mus_tcg_medal, MUSIC_PLAYER_SE2, 2
+	song mus_tcg_boosterpack, MUSIC_PLAYER_SE2, 2
+	song mus_tcg_fanfare2, MUSIC_PLAYER_SE2, 2
+	song mus_tcg_cardpop, MUSIC_PLAYER_SE2, 2
 	song mus_rg_game_freak, MUSIC_PLAYER_BGM, 0
 	song mus_rg_caught, MUSIC_PLAYER_BGM, 0
-	song mus_rg_new_game_instruct, MUSIC_PLAYER_BGM, 0
-	song mus_rg_new_game_intro, MUSIC_PLAYER_BGM, 0
-	song mus_rg_new_game_exit, MUSIC_PLAYER_BGM, 0
+	song mus_tcg_pcmainmenu, MUSIC_PLAYER_BGM, 0
+	song mus_tcg_titlescreen, MUSIC_PLAYER_BGM, 0
+	song mus_tcg_pcmainmenu, MUSIC_PLAYER_BGM, 0
 	song mus_rg_poke_jump, MUSIC_PLAYER_BGM, 0
-	song mus_rg_union_room, MUSIC_PLAYER_BGM, 0
-	song mus_rg_net_center, MUSIC_PLAYER_BGM, 0
-	song mus_rg_mystery_gift, MUSIC_PLAYER_BGM, 0
+	song mus_tcg_pcmainmenu, MUSIC_PLAYER_BGM, 0
+	song mus_tcg_pcmainmenu, MUSIC_PLAYER_BGM, 0
+	song mus_tcg_deckmachine, MUSIC_PLAYER_BGM, 0
 	song mus_rg_berry_pick, MUSIC_PLAYER_BGM, 0
-	song mus_rg_sevii_cave, MUSIC_PLAYER_BGM, 0
+	song mus_tcg_fort2, MUSIC_PLAYER_BGM, 0
 	song mus_rg_teachy_tv_show, MUSIC_PLAYER_BGM, 0
-	song mus_rg_sevii_route, MUSIC_PLAYER_BGM, 0
-	song mus_rg_sevii_dungeon, MUSIC_PLAYER_BGM, 0
-	song mus_rg_sevii_123, MUSIC_PLAYER_BGM, 0
-	song mus_rg_sevii_45, MUSIC_PLAYER_BGM, 0
-	song mus_rg_sevii_67, MUSIC_PLAYER_BGM, 0
+	song mus_tcg_grblimp, MUSIC_PLAYER_BGM, 0
+	song mus_tcg_fort4, MUSIC_PLAYER_BGM, 0
+	song mus_tcg_overworld, MUSIC_PLAYER_BGM, 0
+	song mus_tcg_fort1, MUSIC_PLAYER_BGM, 0
+	song mus_tcg_fort2, MUSIC_PLAYER_BGM, 0
 	song mus_rg_poke_flute, MUSIC_PLAYER_SE2, 2
-	song mus_rg_vs_deoxys, MUSIC_PLAYER_BGM, 0
+	song mus_tcg_duelthemegrking, MUSIC_PLAYER_BGM, 0
 	song mus_rg_vs_mewtwo, MUSIC_PLAYER_BGM, 0
-	song mus_rg_vs_legend, MUSIC_PLAYER_BGM, 0
-	song mus_rg_encounter_gym_leader, MUSIC_PLAYER_BGM, 0
-	song mus_rg_encounter_deoxys, MUSIC_PLAYER_BGM, 0
-	song mus_rg_trainer_tower, MUSIC_PLAYER_BGM, 0
-	song mus_rg_slow_pallet, MUSIC_PLAYER_BGM, 0
+	song mus_tcg_duelthemegrking, MUSIC_PLAYER_BGM, 0
+	song mus_tcg_matchstartgrleader, MUSIC_PLAYER_BGM, 0
+	song mus_tcg_matchstartgrexecs, MUSIC_PLAYER_BGM, 0
+	song mus_tcg_pokemondome, MUSIC_PLAYER_BGM, 0
+	song mus_tcg_overworld, MUSIC_PLAYER_BGM, 0
 	song mus_rg_teachy_tv_menu, MUSIC_PLAYER_BGM, 0
 	song ph_trap_blend, MUSIC_PLAYER_SE2, 2
 	song ph_trap_held, MUSIC_PLAYER_SE2, 2

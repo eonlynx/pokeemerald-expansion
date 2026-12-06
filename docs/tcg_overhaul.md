@@ -6243,12 +6243,30 @@ or `USE / SUMMARY / CANCEL` can no longer overwrite any hand card tile.
   warning remains.
 - ROM SHA-256: `530B2FEACC9B3B13F9F3A4C623F9C9436E08BA7508218029C637D4D42F2970AA`.
 
-## 45. Music replacement plan
+## 45. Music replacement implementation
 
-The FireRed-to-TCG music audit is documented in
-[`docs/tcg_music_plan.md`](tcg_music_plan.md). It inventories 193 referenced
-FireRed BGM tracks, identifies 16 table-only entries, and provides a strict
-one-to-one mapping to a deduplicated TCG catalogue. The catalogue contains 51
-musical tracks after collapsing TCG1/TCG2 duplicates: 24 shared compositions,
-2 TCG1-only title/credits themes, and 25 TCG2-only tracks. The plan is
-documentation only; no source, audio, MIDI or ROM files were changed.
+The FireRed-only music implementation is documented in
+[`docs/tcg_music_plan.md`](tcg_music_plan.md). The final scope keeps Hoenn and
+Emerald music out of the replacement set. Of 98 FireRed BGM candidates, 81 are
+replaced with TCG tracks and 17 are deliberately kept original. The
+deduplicated TCG catalogue still contains 51 musical tracks after collapsing
+TCG1/TCG2 duplicates.
+
+The reproducible converter is `tools/port_tcg_music.py`. It expands the four
+GBC channels, translates notes and timing to m4a, and emits native CGB voices
+from `sound/voicegroups/tcg_gbc.inc`. Generated tracks live under
+`sound/songs/tcg/` and are compiled by the normal `make firered` audio rules.
+Shared compositions are emitted once and reused by every aliased song-table
+entry. Sound effects and `MUS_DUMMY` are untouched.
+
+### 45.1 H3.34 build (2026-12-06)
+
+- `py -3 tools/audit_tcg_data.py`: **PASS**.
+- `py -3 tools/validate_all_decks.py`: **PASS** (871 decks, 0 name errors).
+- `git diff --check`: **PASS**.
+- Full `make firered -j12` build: **EXIT 0**.
+- `pokefirered.gba` timestamp: **2026-12-06 03:03:55**.
+- EWRAM 94.30% (247,192 B / 256 KiB), IWRAM 87.23% (28,584 B / 32 KiB),
+  ROM 45.78% (15,360,452 B / 32 MiB). Only the standard linker RWX-segment
+  warning remains.
+- ROM SHA-256: `8312C84BBC3F3D18BDA2A830E8D75065F0248AB52E246D85374242DFB99B0D18`.

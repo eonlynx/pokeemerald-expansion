@@ -1,83 +1,179 @@
 # TCG Music Replacement Plan
 
-Status: research and documentation only. No source, audio, MIDI or ROM files were changed in this phase.
+Status: H3.34 implementation. The initial catalogue audit covered the whole expansion; the implementation is deliberately filtered to Pokémon FireRed/Kanto music only.
 
-## 1. Scope and method
+## 1. Scope and revision
 
-This document inventories every FireRed BGM entry used by the `pokefirered` build and proposes one Pokémon TCG track for each `MUS_*` constant. The mapping is strictly one FireRed song ID to one TCG track. A single TCG track may be reused by several FireRed IDs, but no FireRed ID has a context-dependent or conditional target.
+The first audit catalogued 193 referenced BGM entries across the expansion. That list included Hoenn/Emerald routes, towns, contests, Battle Frontier music and Pokémon exclusive to those campaigns. The `pokefirered` build does not use those as FireRed music, so they are excluded from the replacement decision.
 
-The audit covers both local TCG decompilations:
+The implementation scope is:
 
-- **TCG1** (`poketcg`): 31 song slots, 26 musical tracks plus a silence entry and four unused slots.
-- **TCG2** (`poketcg2-en`): 60 song slots, 49 distinct musical compositions after collapsing duplicate aliases, plus a silence entry, an empty stub, two unused slots and seven alias slots.
+- Every live `MUS_RG_*` FireRed track (Kanto towns, routes, buildings, battles, encounters and fanfares).
+- FireRed title, credits and the generic fanfare cues that FireRed actually plays (catch, victory, level-up, heal, item, evolution, Game Corner and related UI).
+- No Hoenn/Emerald-exclusive map, contest, Battle Frontier or evil-team track.
 
-The FireRed side was read from `include/constants/songs.h`, `sound/song_table.inc` and all tracked code, map and script references. References in the debug menu and character map were excluded from usage counting because they enumerate constants rather than play music. Sound effects (`SE_*`) are out of scope.
+A replacement is made only when the TCG track matches the original function and atmosphere. Short logo jingles, unique minigame cues, the Poké Flute melody, the generic evolution theme and unused duplicate table entries keep their original FireRed music.
 
 ## 2. Counts
 
 | Item | Count |
 |:--|--:|
-| FireRed BGM table entries (including `MUS_DUMMY`) | 210 |
-| FireRed non-dummy BGM entries | 209 |
-| FireRed BGM entries referenced by the build | **193** |
-| FireRed table-only / unreferenced BGM entries | 16 |
-| FireRed sound effects in scope | 0 |
-| TCG1 distinct musical tracks | 26 |
-| TCG2 distinct musical tracks | 49 |
-| Shared TCG1/TCG2 compositions (exact or near-exact data) | 24 |
-| TCG1-only compositions | 2 |
-| TCG2-only compositions | 25 |
-| Deduplicated TCG musical tracks (TCG1 + TCG2) | **51** |
-| TCG tracks used by this 1:1 plan | 48 |
-| TCG tracks left as alternates | 3 |
+| FireRed BGM entries considered | **98** |
+| FireRed entries replaced with TCG music | **81** |
+| FireRed entries kept original | **17** |
+| TCG tracks generated in the unique catalogue | 51 |
+| TCG tracks linked by the FireRed mapping | 38 |
+| Hoenn/Emerald-exclusive entries replaced | **0** |
 
-The 51 deduplicated tracks include the two short TCG2 stingers (`Boop`, `Sting`) and the two independently composed title and credits themes. It excludes silence and the empty `Stub12`. If silence is counted as a track, the catalogue has 52 entries; the mapping uses `MUSIC_STOP` only conceptually and does not assign it to a FireRed song.
+The 81 replacements cover title/menu, Kanto overworld, Kanto buildings and dungeons, Kanto battles/encounters, victory fanfares and credits. The 17 kept entries are listed explicitly in section 5.
 
-## 3. Deduplication rules
+## 3. FireRed-only selection rules
 
-Tracks were compared by parsed channel command streams, not by filename alone. Labels and branch addresses were normalised, channel order was allowed to differ, and channel sequences were matched with a similarity ratio. A second pass reduced the streams to note-and-timing skeletons: tie-split notes were merged, channel order was ignored, and mix-only commands such as volume, panning, cutoff and vibrato were removed. This separates "same composition with a later mix" from "different composition with a similar name".
+1. `MUS_RG_*` constants are the primary FireRed set.
+2. Generic `MUS_*` cues are included only when FireRed code or FireRed maps actually play them.
+3. Hoenn/Emerald map, contest and Battle Frontier families are never mapped, even though they remain in the expansion song table.
+4. A TCG track is reused only after its original TCG function is matched: title, menu, overworld, dungeon, duel, encounter, victory, defeat or credits.
+5. If the match would be artificial, the FireRed track is left untouched.
 
-The note-skeleton audit gives the following TCG1-to-TCG2 verdicts. A score of 1.000 means identical note/timing content after tie normalisation; 0.978 means the same jingle with added envelope/loop commands; scores below 0.10 mean a different composition.
+## 4. Replaced FireRed tracks (81)
 
-| TCG1 constant | TCG2 counterpart | Note-skeleton score | Verdict |
-|:--|:--|:--|:--|
-| MUSIC_TITLE_SCREEN | TCG2 MUSIC_TITLE_SCREEN | 0.0646 | Different composition |
-| MUSIC_DUEL_THEME_1 | MUSIC_DUEL_THEME_CLUB_MEMBER | 0.9980 | Shared |
-| MUSIC_DUEL_THEME_2 | MUSIC_DUEL_THEME_CLUB_MASTER | 1.0000 | Shared |
-| MUSIC_DUEL_THEME_3 | MUSIC_DUEL_THEME_GRAND_MASTER | 1.0000 | Shared |
-| MUSIC_PAUSE_MENU | MUSIC_PAUSE_MENU | 1.0000 | Shared |
-| MUSIC_PC_MAIN_MENU | MUSIC_PC_MAIN_MENU | 1.0000 | Shared |
-| MUSIC_DECK_MACHINE | MUSIC_DECK_MACHINE | 1.0000 | Shared |
-| MUSIC_CARD_POP | MUSIC_CARD_POP | 1.0000 | Shared |
-| MUSIC_OVERWORLD | MUSIC_OVERWORLD | 1.0000 | Shared |
-| MUSIC_POKEMON_DOME | MUSIC_POKEMON_DOME | 1.0000 | Shared |
-| MUSIC_CHALLENGE_HALL | MUSIC_CHALLENGE_HALL | 1.0000 | Shared |
-| MUSIC_CLUB_1 | MUSIC_CLUB_1 | 1.0000 | Shared |
-| MUSIC_CLUB_2 | MUSIC_CLUB_2 | 1.0000 | Shared |
-| MUSIC_CLUB_3 | MUSIC_CLUB_3 | 1.0000 | Shared |
-| MUSIC_RONALD | MUSIC_RONALD | 1.0000 | Shared |
-| MUSIC_IMAKUNI | MUSIC_IMAKUNI_BLACK | 1.0000 | Shared |
-| MUSIC_HALL_OF_HONOR | MUSIC_HALL_OF_HONOR | 1.0000 | Shared |
-| MUSIC_CREDITS | TCG2 MUSIC_CREDITS | 0.0732 | Different composition |
-| MUSIC_MATCH_START_1 | MUSIC_MATCH_START_MEMBER | 0.9778 | Shared, same jingle |
-| MUSIC_MATCH_START_2 | MUSIC_MATCH_START_CLUB_MASTER | 1.0000 | Shared |
-| MUSIC_MATCH_START_3 | MUSIC_MATCH_START_GRAND_MASTER | 1.0000 | Shared |
-| MUSIC_MATCH_VICTORY | MUSIC_MATCH_VICTORY | 1.0000 | Shared |
-| MUSIC_MATCH_LOSS | MUSIC_MATCH_LOSS | 1.0000 | Shared |
-| MUSIC_MATCH_DRAW | MUSIC_MATCH_DRAW | 1.0000 | Shared |
-| MUSIC_BOOSTER_PACK | MUSIC_BOOSTER_PACK | 1.0000 | Shared |
-| MUSIC_MEDAL | MUSIC_MEDAL | 1.0000 | Shared |
+The target column is the canonical TCG symbol generated by `tools/port_tcg_music.py`.
 
-- **24 shared compositions** are counted once. The TCG2 copies are treated as the canonical source because they are the later revision; the TCG1 constants remain valid aliases.
-- For scale, the TCG1 Title Screen has 348 note/timing events while the TCG2 Title Screen has 1,189; the TCG1 Credits has 1,516 while the TCG2 Credits has 3,342. The length and note content differ, not just the labels.
-- **TCG2 Title Screen** and **TCG2 Credits** use the same names as TCG1 but are independently recomposed or greatly extended. The note-skeleton scores are 0.0646 and 0.0732, so they are counted as TCG2-only, not as duplicates. The TCG1 versions are counted as TCG1-only.
-- **TCG2 alias groups** collapse to one composition each: `BOOP_13`, `BOOP_1B`, `BOOP_22`, `BOOP_26` and `BOOP_27` all point to `Music_Boop`; `STING_37`, `STING_38`, `STING_39` and `STING_3B` all point to `Music_Sting`.
-- **`MUSIC_STUB_12`** has four channels that immediately execute `music_end`; it is an empty stub, not a musical track.
-- **`MUSIC_UNUSED_2E`** and **`MUSIC_UNUSED_31`** have no header data and are excluded.
+### 4.1 Title, menus and interface (13)
 
-## 4. Deduplicated TCG catalogue
+| FireRed constant | TCG target | Why |
+|:--|:--|:--|
+| `MUS_OBTAIN_BADGE` | `mus_tcg_medal` | Medal fanfare for badges, symbols and ratings. |
+| `MUS_RG_DEX_RATING` | `mus_tcg_medal` | Medal fanfare for badges, symbols and ratings. |
+| `MUS_RG_MYSTERY_GIFT` | `mus_tcg_deckmachine` | Deck-machine loop for menu and selection screens. |
+| `MUS_RG_NET_CENTER` | `mus_tcg_pcmainmenu` | Menu/PC loop for new-game, lab and link-room UI. |
+| `MUS_RG_NEW_GAME_EXIT` | `mus_tcg_pcmainmenu` | Menu/PC loop for new-game, lab and link-room UI. |
+| `MUS_RG_NEW_GAME_INSTRUCT` | `mus_tcg_pcmainmenu` | Menu/PC loop for new-game, lab and link-room UI. |
+| `MUS_RG_NEW_GAME_INTRO` | `mus_tcg_titlescreen` | Title/intro replacement; the TCG2 title is the fullest equivalent. |
+| `MUS_RG_OAK` | `mus_tcg_ishihara` | Professor/collector theme for Oak. |
+| `MUS_RG_OAK_LAB` | `mus_tcg_pcmainmenu` | Menu/PC loop for new-game, lab and link-room UI. |
+| `MUS_RG_PHOTO` | `mus_tcg_cardpop` | Card-pop jingle for photo/card UI. |
+| `MUS_RG_UNION_ROOM` | `mus_tcg_pcmainmenu` | Menu/PC loop for new-game, lab and link-room UI. |
+| `MUS_ROULETTE` | `mus_tcg_gamecenterpoweron` | Game Center power-on cue for slots and roulette. |
+| `MUS_TITLE` | `mus_tcg_titlescreen` | Title/intro replacement; the TCG2 title is the fullest equivalent. |
 
-Canonical names below use the TCG2 constant when the composition is shared. TCG1 aliases are listed in the source column.
+### 4.2 Kanto overworld, buildings and dungeons (29)
+
+| FireRed constant | TCG target | Why |
+|:--|:--|:--|
+| `MUS_GAME_CORNER` | `mus_tcg_gamecenter` | Casino-floor theme for the Game Corner. |
+| `MUS_RG_CINNABAR` | `mus_tcg_fort3` | Haunted/abandoned atmosphere for Lavender, Pokemon Tower and Cinnabar. |
+| `MUS_RG_CYCLING` | `mus_tcg_grblimp` | Travel/harbor loop for surf, cycling and Sevii routes. |
+| `MUS_RG_FUCHSIA` | `mus_tcg_fort1` | Grassy/forest atmosphere for Viridian Forest and Fuchsia. |
+| `MUS_RG_GAME_CORNER` | `mus_tcg_gamecenter` | Casino-floor theme for the Game Corner. |
+| `MUS_RG_LAVENDER` | `mus_tcg_fort3` | Haunted/abandoned atmosphere for Lavender, Pokemon Tower and Cinnabar. |
+| `MUS_RG_MT_MOON` | `mus_tcg_fort2` | Rocky cave atmosphere for Mt. Moon and Sevii caves. |
+| `MUS_RG_PALLET` | `mus_tcg_overworld` | General Kanto town/route loop. |
+| `MUS_RG_PEWTER` | `mus_tcg_overworld` | General Kanto town/route loop. |
+| `MUS_RG_POKE_MANSION` | `mus_tcg_grcastle` | Endgame stronghold atmosphere for Pokemon Mansion. |
+| `MUS_RG_POKE_TOWER` | `mus_tcg_fort3` | Haunted/abandoned atmosphere for Lavender, Pokemon Tower and Cinnabar. |
+| `MUS_RG_ROCKET_HIDEOUT` | `mus_tcg_groverworld` | Villain-base atmosphere for Rocket Hideout and Silph Co. |
+| `MUS_RG_ROUTE1` | `mus_tcg_overworld` | General Kanto town/route loop. |
+| `MUS_RG_ROUTE11` | `mus_tcg_fort4` | Deep late-game cave atmosphere for Victory Road and Sevii dungeons. |
+| `MUS_RG_ROUTE24` | `mus_tcg_fort1` | Grassy/forest atmosphere for Viridian Forest and Fuchsia. |
+| `MUS_RG_ROUTE3` | `mus_tcg_fort2` | Rocky cave atmosphere for Mt. Moon and Sevii caves. |
+| `MUS_RG_SEVII_123` | `mus_tcg_overworld` | General Kanto town/route loop. |
+| `MUS_RG_SEVII_45` | `mus_tcg_fort1` | Grassy/forest atmosphere for Viridian Forest and Fuchsia. |
+| `MUS_RG_SEVII_67` | `mus_tcg_fort2` | Rocky cave atmosphere for Mt. Moon and Sevii caves. |
+| `MUS_RG_SEVII_CAVE` | `mus_tcg_fort2` | Rocky cave atmosphere for Mt. Moon and Sevii caves. |
+| `MUS_RG_SEVII_DUNGEON` | `mus_tcg_fort4` | Deep late-game cave atmosphere for Victory Road and Sevii dungeons. |
+| `MUS_RG_SEVII_ROUTE` | `mus_tcg_grblimp` | Travel/harbor loop for surf, cycling and Sevii routes. |
+| `MUS_RG_SILPH` | `mus_tcg_groverworld` | Villain-base atmosphere for Rocket Hideout and Silph Co. |
+| `MUS_RG_SLOW_PALLET` | `mus_tcg_overworld` | General Kanto town/route loop. |
+| `MUS_RG_SS_ANNE` | `mus_tcg_grblimp` | Travel/harbor loop for surf, cycling and Sevii routes. |
+| `MUS_RG_SURF` | `mus_tcg_grblimp` | Travel/harbor loop for surf, cycling and Sevii routes. |
+| `MUS_RG_VERMILLION` | `mus_tcg_grblimp` | Travel/harbor loop for surf, cycling and Sevii routes. |
+| `MUS_RG_VICTORY_ROAD` | `mus_tcg_fort4` | Deep late-game cave atmosphere for Victory Road and Sevii dungeons. |
+| `MUS_RG_VIRIDIAN_FOREST` | `mus_tcg_fort1` | Grassy/forest atmosphere for Viridian Forest and Fuchsia. |
+
+### 4.3 Kanto facilities (4)
+
+| FireRed constant | TCG target | Why |
+|:--|:--|:--|
+| `MUS_RG_CELADON` | `mus_tcg_club1` | Friendly indoor hub for Pokemon Centers and Celadon. |
+| `MUS_RG_GYM` | `mus_tcg_club2` | Gym-like indoor theme. |
+| `MUS_RG_POKE_CENTER` | `mus_tcg_club1` | Friendly indoor hub for Pokemon Centers and Celadon. |
+| `MUS_RG_TRAINER_TOWER` | `mus_tcg_pokemondome` | Tournament-facility theme for Trainer Tower. |
+
+### 4.4 Kanto battles and encounters (14)
+
+| FireRed constant | TCG target | Why |
+|:--|:--|:--|
+| `MUS_RG_ENCOUNTER_BOY` | `mus_tcg_matchstartmember` | Ordinary trainer encounter jingle. |
+| `MUS_RG_ENCOUNTER_DEOXYS` | `mus_tcg_matchstartgrexecs` | Dramatic Deoxys encounter jingle. |
+| `MUS_RG_ENCOUNTER_GIRL` | `mus_tcg_imakuniblack` | Quirky named-encounter cue. |
+| `MUS_RG_ENCOUNTER_GYM_LEADER` | `mus_tcg_matchstartgrleader` | Elite/gym leader encounter jingle. |
+| `MUS_RG_ENCOUNTER_RIVAL` | `mus_tcg_ronald` | Rival encounter and battle theme. |
+| `MUS_RG_ENCOUNTER_ROCKET` | `mus_tcg_herecomesgr` | Villain/legendary reveal cue. |
+| `MUS_RG_INTRO_FIGHT` | `mus_tcg_herecomesgr` | Villain/legendary reveal cue. |
+| `MUS_RG_JIGGLYPUFF` | `mus_tcg_imakuniblack` | Quirky named-encounter cue. |
+| `MUS_RG_VS_CHAMPION` | `mus_tcg_duelthemegrking` | Champion/legendary duel loop. |
+| `MUS_RG_VS_DEOXYS` | `mus_tcg_duelthemegrking` | Champion/legendary duel loop. |
+| `MUS_RG_VS_GYM_LEADER` | `mus_tcg_duelthemegrandmaster` | Gym-leader-level duel loop. |
+| `MUS_RG_VS_LEGEND` | `mus_tcg_duelthemegrking` | Champion/legendary duel loop. |
+| `MUS_RG_VS_TRAINER` | `mus_tcg_duelthemeclubmaster` | Stronger duel loop for ordinary trainer battles. |
+| `MUS_RG_VS_WILD` | `mus_tcg_duelthemeclubmember` | Standard duel loop for wild battles. |
+
+### 4.5 Victory, fanfares and credits (21)
+
+| FireRed constant | TCG target | Why |
+|:--|:--|:--|
+| `MUS_CAUGHT` | `mus_tcg_fanfare2` | Caught/evolution fanfare. |
+| `MUS_CREDITS` | `mus_tcg_credits` | Credits theme. |
+| `MUS_END` | `mus_tcg_credits` | Credits theme. |
+| `MUS_EVOLUTION_INTRO` | `mus_tcg_fanfare1` | Short positive fanfare. |
+| `MUS_EVOLVED` | `mus_tcg_fanfare2` | Caught/evolution fanfare. |
+| `MUS_HALL_OF_FAME` | `mus_tcg_hallofhonor` | Hall of Fame theme. |
+| `MUS_HEAL` | `mus_tcg_fanfare1` | Short positive fanfare. |
+| `MUS_LEVEL_UP` | `mus_tcg_fanfare1` | Short positive fanfare. |
+| `MUS_MOVE_DELETED` | `mus_tcg_sting` | Dramatic one-shot cue. |
+| `MUS_OBTAIN_BERRY` | `mus_tcg_boosterpack` | Item/TM/berry acquisition fanfare. |
+| `MUS_OBTAIN_ITEM` | `mus_tcg_boosterpack` | Item/TM/berry acquisition fanfare. |
+| `MUS_OBTAIN_TMHM` | `mus_tcg_boosterpack` | Item/TM/berry acquisition fanfare. |
+| `MUS_RG_CAUGHT_INTRO` | `mus_tcg_fanfare2` | Caught/evolution fanfare. |
+| `MUS_RG_OBTAIN_KEY_ITEM` | `mus_tcg_boosterpack` | Item/TM/berry acquisition fanfare. |
+| `MUS_SLOTS_JACKPOT` | `mus_tcg_grandmastercupchampion` | Major league victory fanfare. |
+| `MUS_SLOTS_WIN` | `mus_tcg_fanfare1` | Short positive fanfare. |
+| `MUS_TOO_BAD` | `mus_tcg_matchloss` | Failure sting. |
+| `MUS_VICTORY_GYM_LEADER` | `mus_tcg_matchvictory` | Victory fanfare. |
+| `MUS_VICTORY_LEAGUE` | `mus_tcg_grandmastercupchampion` | Major league victory fanfare. |
+| `MUS_VICTORY_TRAINER` | `mus_tcg_matchvictory` | Victory fanfare. |
+| `MUS_VICTORY_WILD` | `mus_tcg_matchvictory` | Victory fanfare. |
+
+## 5. Kept original FireRed tracks (17)
+
+| FireRed constant | Reason |
+|:--|:--|
+| `MUS_RG_GAME_FREAK` | Short logo jingle; TCG has no logo cue. |
+| `MUS_RG_RIVAL_EXIT` | Short exit sting with no natural TCG equivalent. |
+| `MUS_RG_POKE_FLUTE` | Unique melodic item cue; TCG has no equivalent. |
+| `MUS_RG_POKE_JUMP` | Unique minigame jingle. |
+| `MUS_RG_BERRY_PICK` | Unique minigame jingle. |
+| `MUS_EVOLUTION` | Shared by Safari Zone and the evolution scene; replacing it would put a location loop under evolution. |
+| `MUS_RG_FOLLOW_ME` | Unused table-only entry; left untouched. |
+| `MUS_RG_TEACHY_TV_SHOW` | Unused table-only entry; left untouched. |
+| `MUS_RG_TEACHY_TV_MENU` | Unused table-only entry; left untouched. |
+| `MUS_RG_TITLE` | Unused table-only entry; left untouched. |
+| `MUS_RG_HEAL` | Unused table-only entry; generic MUS_HEAL is the live cue. |
+| `MUS_RG_HALL_OF_FAME` | Unused table-only entry; generic MUS_HALL_OF_FAME is the live cue. |
+| `MUS_RG_CREDITS` | Unused table-only entry; generic MUS_CREDITS is the live cue. |
+| `MUS_RG_CAUGHT` | Unused table-only entry; generic MUS_CAUGHT is the live cue. |
+| `MUS_RG_VICTORY_TRAINER` | Unused duplicate; generic MUS_VICTORY_TRAINER is the live cue. |
+| `MUS_RG_VICTORY_GYM_LEADER` | Unused duplicate; generic MUS_VICTORY_GYM_LEADER is the live cue. |
+| `MUS_RG_VICTORY_WILD` | Used only by Dodrio Berry Picking; left as its original minigame cue. |
+
+## 6. Hoenn/Emerald exclusions
+
+The following families are intentionally untouched because they are not FireRed music: Hoenn routes and towns (`MUS_ROUTE101`, `MUS_ROUTE110`, `MUS_ROUTE120`, `MUS_PETALBURG`, `MUS_SLATEPORT`, `MUS_SOOTOPOLIS`, `MUS_EVER_GRANDE`, etc.), Hoenn battles (`MUS_VS_AQUA_MAGMA`, `MUS_VS_AQUA_MAGMA_LEADER`, `MUS_VS_WILD`, `MUS_VS_TRAINER`, `MUS_VS_GYM_LEADER`), contests (`MUS_CONTEST*`), and Battle Frontier facilities (`MUS_B_*`). They remain on their original expansion tracks.
+
+## 7. Deduplicated TCG catalogue
+
+Canonical names below use the TCG2 constant when the composition is shared. TCG1 aliases are listed in the source column. This catalogue is independent of the FireRed-only selection; only the tracks used by the final mapping are linked.
 
 | ID | Canonical constant | Source | Original context | Dedupe note |
 |:--|:--|:--|:--|:--|
@@ -135,283 +231,46 @@ Canonical names below use the TCG2 constant when the composition is shared. TCG1
 
 `MUSIC_STOP`, `MUSIC_STUB_12`, `MUSIC_UNUSED_2E` and `MUSIC_UNUSED_31` are not musical tracks and are excluded from the 51-track catalogue.
 
-## 5. Master 1:1 mapping (193 used FireRed tracks)
+## 8. Converter architecture
 
-The tables below cover every FireRed BGM constant that is referenced by the build. The target is the canonical TCG track; shared TCG1 aliases are equivalent and may be used instead.
+`tools/port_tcg_music.py` is the reproducible GBC-to-m4a pipeline:
 
-### 5.1 Title, menus and UI (19 tracks)
+- Parses the `Music_*_Ch1..Ch4` channels and local branch labels from the TCG `.asm` sources.
+- Expands `Loop`/`EndLoop`, `music_call`/`music_ret` and `MainLoop`/`EndMainLoop` into a linear event stream, so the GBA side needs no GBC bytecode interpreter.
+- Converts `note`/`rest` lengths using the GBC speed value and a 60-tick-per-second m4a tempo (`TEMPO 150`).
+- Merges `tie` notes, maps GBC octaves to m4a note names, and splits durations longer than the m4a `Nxx`/`Wxx` range into supported chunks.
+- Maps channels to native CGB m4a voices: square 1 with sweep, square 2, programmable wave and noise.
+- Emits one source file per unique composition under `sound/songs/tcg/`; shared FireRed aliases point to the same symbol, so the audio data is compiled once.
 
-| ID | FireRed constant | TCG target | Justification |
-|:--|:--|:--|:--|
-| 383 | `MUS_BIRCH_LAB` | `PCMainMenu` | PC and menu loop for labs, link rooms and new-game UI. |
-| 392 | `MUS_ROULETTE` | `GameCenterPowerOn` | Game Center power-on for slots and roulette machines. |
-| 404 | `MUS_POKE_MART` | `DeckMachine` | Deck-machine loop for shop and deck-selection screens. |
-| 410 | `MUS_HELP` | `PauseMenu` | Neutral pause/menu loop. |
-| 413 | `MUS_TITLE` | `TitleScreen` | Direct title-screen replacement; TCG2 has the fullest title theme. |
-| 414 | `MUS_INTRO` | `TitleScreen` | Direct title-screen replacement; TCG2 has the fullest title theme. |
-| 460 | `MUS_REGISTER_MATCH_CALL` | `Boop` | Boop for tiny UI confirmations. |
-| 513 | `MUS_RG_OAK_LAB` | `PCMainMenu` | PC and menu loop for labs, link rooms and new-game UI. |
-| 528 | `MUS_RG_RIVAL_EXIT` | `Boop` | Boop for tiny UI confirmations. |
-| 532 | `MUS_RG_PHOTO` | `CardPop` | Card-pop jingle for photo and card-acquisition screens. |
-| 533 | `MUS_RG_GAME_FREAK` | `PCMainMenu` | PC and menu loop for labs, link rooms and new-game UI. |
-| 535 | `MUS_RG_NEW_GAME_INSTRUCT` | `PCMainMenu` | PC and menu loop for labs, link rooms and new-game UI. |
-| 536 | `MUS_RG_NEW_GAME_INTRO` | `TitleScreen` | Direct title-screen replacement; TCG2 has the fullest title theme. |
-| 537 | `MUS_RG_NEW_GAME_EXIT` | `PCMainMenu` | PC and menu loop for labs, link rooms and new-game UI. |
-| 539 | `MUS_RG_UNION_ROOM` | `PCMainMenu` | PC and menu loop for labs, link rooms and new-game UI. |
-| 540 | `MUS_RG_NET_CENTER` | `PCMainMenu` | PC and menu loop for labs, link rooms and new-game UI. |
-| 541 | `MUS_RG_MYSTERY_GIFT` | `DeckMachine` | Deck-machine loop for shop and deck-selection screens. |
-| 542 | `MUS_RG_BERRY_PICK` | `GameCenterPowerOn` | Game Center power-on for slots and roulette machines. |
-| 550 | `MUS_RG_POKE_FLUTE` | `Boop` | Boop for tiny UI confirmations. |
+The shared voicegroup is `sound/voicegroups/tcg_gbc.inc`:
 
-### 5.2 Overworld and travel (70 tracks)
+| Voice slots | Content |
+|:--|:--|
+| 0-3 | Square 1, duty cycles 0-3 |
+| 4-7 | Square 2, duty cycles 0-3 |
+| 8-14 | Programmable wave patterns 0-6 (16 bytes each, 32 4-bit samples) |
+| 15 | Noise |
 
-| ID | FireRed constant | TCG target | Justification |
-|:--|:--|:--|:--|
-| 359 | `MUS_ROUTE101` | `Overworld` | General overworld loop for towns and routes. |
-| 360 | `MUS_ROUTE110` | `Overworld` | General overworld loop for towns and routes. |
-| 361 | `MUS_ROUTE120` | `Overworld` | General overworld loop for towns and routes. |
-| 362 | `MUS_PETALBURG` | `Overworld` | General overworld loop for towns and routes. |
-| 363 | `MUS_OLDALE` | `Overworld` | General overworld loop for towns and routes. |
-| 365 | `MUS_SURF` | `GRBlimp` | GR Blimp for sailing, surfing and travel. |
-| 366 | `MUS_PETALBURG_WOODS` | `Fort1` | Fort 1 for forests and grassy caves. |
-| 374 | `MUS_ROUTE122` | `Overworld` | General overworld loop for towns and routes. |
-| 377 | `MUS_EVOLUTION` | `Fort1` | Fort 1 for forests and grassy caves. |
-| 381 | `MUS_ABANDONED_SHIP` | `Fort3` | Fort 3 for haunted and abandoned interiors. |
-| 382 | `MUS_FORTREE` | `Overworld` | General overworld loop for towns and routes. |
-| 386 | `MUS_CAVE_OF_ORIGIN` | `GRCastle` | GR Castle for legendary and endgame strongholds. |
-| 388 | `MUS_AWAKEN_LEGEND` | `GRCastle` | GR Castle for legendary and endgame strongholds. |
-| 398 | `MUS_VERDANTURF` | `Overworld` | General overworld loop for towns and routes. |
-| 399 | `MUS_RUSTBORO` | `Overworld` | General overworld loop for towns and routes. |
-| 401 | `MUS_ROUTE104` | `Overworld` | General overworld loop for towns and routes. |
-| 402 | `MUS_ROUTE119` | `Overworld` | General overworld loop for towns and routes. |
-| 403 | `MUS_CYCLING` | `Overworld` | General overworld loop for towns and routes. |
-| 405 | `MUS_LITTLEROOT` | `Overworld` | General overworld loop for towns and routes. |
-| 406 | `MUS_MT_CHIMNEY` | `Fort3` | Fort 3 for haunted and abandoned interiors. |
-| 408 | `MUS_LILYCOVE` | `Overworld` | General overworld loop for towns and routes. |
-| 409 | `MUS_DESERT` | `Fort2` | Fort 2 for rocky caves and deserts. |
-| 411 | `MUS_UNDERWATER` | `Fort4` | Fort 4 for deep late-game caves and Victory Road. |
-| 418 | `MUS_ROUTE113` | `Overworld` | General overworld loop for towns and routes. |
-| 422 | `MUS_EVER_GRANDE` | `GRCastle` | GR Castle for legendary and endgame strongholds. |
-| 425 | `MUS_CABLE_CAR` | `GRBlimp` | GR Blimp for sailing, surfing and travel. |
-| 427 | `MUS_DEWFORD` | `Overworld` | General overworld loop for towns and routes. |
-| 428 | `MUS_SAFARI_ZONE` | `Fort1` | Fort 1 for forests and grassy caves. |
-| 429 | `MUS_VICTORY_ROAD` | `Fort4` | Fort 4 for deep late-game caves and Victory Road. |
-| 430 | `MUS_AQUA_MAGMA_HIDEOUT` | `GROverworld` | GR overworld for villain bases and Sevii routes. |
-| 431 | `MUS_SAILING` | `GRBlimp` | GR Blimp for sailing, surfing and travel. |
-| 432 | `MUS_MT_PYRE` | `Fort3` | Fort 3 for haunted and abandoned interiors. |
-| 433 | `MUS_SLATEPORT` | `Overworld` | General overworld loop for towns and routes. |
-| 434 | `MUS_MT_PYRE_EXTERIOR` | `Fort4` | Fort 4 for deep late-game caves and Victory Road. |
-| 437 | `MUS_FALLARBOR` | `Overworld` | General overworld loop for towns and routes. |
-| 438 | `MUS_SEALED_CHAMBER` | `GRCastle` | GR Castle for legendary and endgame strongholds. |
-| 443 | `MUS_ABNORMAL_WEATHER` | `GRCastle` | GR Castle for legendary and endgame strongholds. |
-| 445 | `MUS_SOOTOPOLIS` | `GRCastle` | GR Castle for legendary and endgame strongholds. |
-| 461 | `MUS_B_PYRAMID` | `Fort4` | Fort 4 for deep late-game caves and Victory Road. |
-| 462 | `MUS_B_PYRAMID_TOP` | `GRCastle` | GR Castle for legendary and endgame strongholds. |
-| 468 | `MUS_B_PIKE` | `Fort3` | Fort 3 for haunted and abandoned interiors. |
-| 469 | `MUS_B_FACTORY` | `Fort2` | Fort 2 for rocky caves and deserts. |
-| 486 | `MUS_RG_ROCKET_HIDEOUT` | `GROverworld` | GR overworld for villain bases and Sevii routes. |
-| 491 | `MUS_RG_CINNABAR` | `Fort3` | Fort 3 for haunted and abandoned interiors. |
-| 492 | `MUS_RG_LAVENDER` | `Fort3` | Fort 3 for haunted and abandoned interiors. |
-| 494 | `MUS_RG_CYCLING` | `Overworld` | General overworld loop for towns and routes. |
-| 499 | `MUS_RG_VIRIDIAN_FOREST` | `Fort1` | Fort 1 for forests and grassy caves. |
-| 500 | `MUS_RG_MT_MOON` | `Fort2` | Fort 2 for rocky caves and deserts. |
-| 501 | `MUS_RG_POKE_MANSION` | `GRCastle` | GR Castle for legendary and endgame strongholds. |
-| 503 | `MUS_RG_ROUTE1` | `Overworld` | General overworld loop for towns and routes. |
-| 504 | `MUS_RG_ROUTE24` | `Overworld` | General overworld loop for towns and routes. |
-| 505 | `MUS_RG_ROUTE3` | `Overworld` | General overworld loop for towns and routes. |
-| 506 | `MUS_RG_ROUTE11` | `Overworld` | General overworld loop for towns and routes. |
-| 507 | `MUS_RG_VICTORY_ROAD` | `Fort4` | Fort 4 for deep late-game caves and Victory Road. |
-| 512 | `MUS_RG_PALLET` | `Overworld` | General overworld loop for towns and routes. |
-| 516 | `MUS_RG_SS_ANNE` | `GRBlimp` | GR Blimp for sailing, surfing and travel. |
-| 517 | `MUS_RG_SURF` | `GRBlimp` | GR Blimp for sailing, surfing and travel. |
-| 518 | `MUS_RG_POKE_TOWER` | `Fort3` | Fort 3 for haunted and abandoned interiors. |
-| 519 | `MUS_RG_SILPH` | `GROverworld` | GR overworld for villain bases and Sevii routes. |
-| 520 | `MUS_RG_FUCHSIA` | `Overworld` | General overworld loop for towns and routes. |
-| 521 | `MUS_RG_CELADON` | `Overworld` | General overworld loop for towns and routes. |
-| 525 | `MUS_RG_VERMILLION` | `Overworld` | General overworld loop for towns and routes. |
-| 526 | `MUS_RG_PEWTER` | `Overworld` | General overworld loop for towns and routes. |
-| 543 | `MUS_RG_SEVII_CAVE` | `Fort1` | Fort 1 for forests and grassy caves. |
-| 545 | `MUS_RG_SEVII_ROUTE` | `GROverworld` | GR overworld for villain bases and Sevii routes. |
-| 546 | `MUS_RG_SEVII_DUNGEON` | `Fort2` | Fort 2 for rocky caves and deserts. |
-| 547 | `MUS_RG_SEVII_123` | `GROverworld` | GR overworld for villain bases and Sevii routes. |
-| 548 | `MUS_RG_SEVII_45` | `GROverworld` | GR overworld for villain bases and Sevii routes. |
-| 549 | `MUS_RG_SEVII_67` | `GROverworld` | GR overworld for villain bases and Sevii routes. |
-| 557 | `MUS_RG_SLOW_PALLET` | `Overworld` | General overworld loop for towns and routes. |
+`duty`, `wave`, `volume_envelope` and `stereo_panning` are translated to `VOICE`, `VOL` and `PAN`. Mix-only GBC commands without a direct m4a equivalent (vibrato tables, cutoff, echo and TCG2 presets) are approximated or omitted; note/timing and channel assignment are preserved.
 
-### 5.3 Towns, clubs, gyms and facilities (26 tracks)
+Song-table policy: only the selected FireRed entries are rewritten. Existing player routing is preserved (`MUSIC_PLAYER_BGM` for loops, `MUSIC_PLAYER_SE2` for fanfares), so `playfanfare` still works and no `SE_*` entry is touched. `MUS_DUMMY` is untouched.
 
-| ID | FireRed constant | TCG target | Justification |
-|:--|:--|:--|:--|
-| 357 | `MUS_GSC_PEWTER` | `ChallengeHall` | Challenge Hall theme for contests and challenge events. |
-| 364 | `MUS_GYM` | `Club2` | Club 2 theme for gym-like indoor areas. |
-| 373 | `MUS_LILYCOVE_MUSEUM` | `PokemonDome` | Pokemon Dome theme for tournament and facility lobbies. |
-| 375 | `MUS_OCEANIC_MUSEUM` | `PokemonDome` | Pokemon Dome theme for tournament and facility lobbies. |
-| 384 | `MUS_B_TOWER_RS` | `PokemonDome` | Pokemon Dome theme for tournament and facility lobbies. |
-| 393 | `MUS_LINK_CONTEST_P1` | `Club1` | Club 1 theme for friendly indoor hubs and minigames. |
-| 394 | `MUS_LINK_CONTEST_P2` | `Club2` | Club 2 theme for gym-like indoor areas. |
-| 395 | `MUS_LINK_CONTEST_P3` | `Club3` | Club 3 theme for puzzle and odd indoor areas. |
-| 396 | `MUS_LINK_CONTEST_P4` | `ChallengeHall` | Challenge Hall theme for contests and challenge events. |
-| 400 | `MUS_POKE_CENTER` | `Club1` | Club 1 theme for friendly indoor hubs and minigames. |
-| 426 | `MUS_GAME_CORNER` | `GameCenter` | Game Center for casino floors. |
-| 435 | `MUS_SCHOOL` | `Club1` | Club 1 theme for friendly indoor hubs and minigames. |
-| 440 | `MUS_CONTEST` | `ChallengeHall` | Challenge Hall theme for contests and challenge events. |
-| 448 | `MUS_TRICK_HOUSE` | `Club3` | Club 3 theme for puzzle and odd indoor areas. |
-| 452 | `MUS_CONTEST_LOBBY` | `ChallengeHall` | Challenge Hall theme for contests and challenge events. |
-| 457 | `MUS_B_FRONTIER` | `PokemonDome` | Pokemon Dome theme for tournament and facility lobbies. |
-| 458 | `MUS_B_ARENA` | `PokemonDome` | Pokemon Dome theme for tournament and facility lobbies. |
-| 463 | `MUS_B_PALACE` | `PokemonDome` | Pokemon Dome theme for tournament and facility lobbies. |
-| 465 | `MUS_B_TOWER` | `PokemonDome` | Pokemon Dome theme for tournament and facility lobbies. |
-| 467 | `MUS_B_DOME` | `PokemonDome` | Pokemon Dome theme for tournament and facility lobbies. |
-| 473 | `MUS_B_DOME_LOBBY` | `PokemonDome` | Pokemon Dome theme for tournament and facility lobbies. |
-| 485 | `MUS_RG_GAME_CORNER` | `GameCenter` | Game Center for casino floors. |
-| 487 | `MUS_RG_GYM` | `Club2` | Club 2 theme for gym-like indoor areas. |
-| 515 | `MUS_RG_POKE_CENTER` | `Club1` | Club 1 theme for friendly indoor hubs and minigames. |
-| 538 | `MUS_RG_POKE_JUMP` | `Club1` | Club 1 theme for friendly indoor hubs and minigames. |
-| 556 | `MUS_RG_TRAINER_TOWER` | `PokemonDome` | Pokemon Dome theme for tournament and facility lobbies. |
-
-### 5.4 Battle themes (27 tracks)
-
-| ID | FireRed constant | TCG target | Justification |
-|:--|:--|:--|:--|
-| 415 | `MUS_ENCOUNTER_MAY` | `Ronald` | Ronald theme for rival encounters and rival battles. |
-| 417 | `MUS_ENCOUNTER_COOL` | `ImakuniRed` | Imakuni Red for playful and rival encounters. |
-| 420 | `MUS_FOLLOW_ME` | `ImakuniRed` | Imakuni Red for playful and rival encounters. |
-| 421 | `MUS_ENCOUNTER_BRENDAN` | `Ronald` | Ronald theme for rival encounters and rival battles. |
-| 423 | `MUS_ENCOUNTER_SUSPICIOUS` | `Ishihara` | Ishihara for professor and collector NPCs. |
-| 470 | `MUS_VS_RAYQUAZA` | `DuelThemeGRKing` | GR King battle for champions and legendary battles. |
-| 471 | `MUS_VS_FRONTIER_BRAIN` | `DuelThemeGRLeader` | GR Leader battle for evil-team leaders and frontier brains. |
-| 472 | `MUS_VS_MEW` | `DuelThemeGRKing` | GR King battle for champions and legendary battles. |
-| 474 | `MUS_VS_WILD` | `DuelThemeClubMember` | Standard low-stakes duel loop for ordinary wild and trainer battles. |
-| 475 | `MUS_VS_AQUA_MAGMA` | `DuelThemeGRMember` | GR Member battle for evil-team grunts. |
-| 476 | `MUS_VS_TRAINER` | `DuelThemeClubMember` | Standard low-stakes duel loop for ordinary wild and trainer battles. |
-| 477 | `MUS_VS_GYM_LEADER` | `DuelThemeClubMaster` | Mid-tier duel loop for gym leaders and club masters. |
-| 478 | `MUS_VS_CHAMPION` | `DuelThemeGRKing` | GR King battle for champions and legendary battles. |
-| 479 | `MUS_VS_REGI` | `DuelThemeGRKing` | GR King battle for champions and legendary battles. |
-| 480 | `MUS_VS_KYOGRE_GROUDON` | `DuelThemeGRKing` | GR King battle for champions and legendary battles. |
-| 481 | `MUS_VS_RIVAL` | `Ronald` | Ronald theme for rival encounters and rival battles. |
-| 482 | `MUS_VS_ELITE_FOUR` | `DuelThemeGrandMaster` | High-tier duel loop for Elite Four-level battles. |
-| 483 | `MUS_VS_AQUA_MAGMA_LEADER` | `DuelThemeGRLeader` | GR Leader battle for evil-team leaders and frontier brains. |
-| 489 | `MUS_RG_INTRO_FIGHT` | `DuelThemeGRKing` | GR King battle for champions and legendary battles. |
-| 508 | `MUS_RG_VS_GYM_LEADER` | `DuelThemeClubMaster` | Mid-tier duel loop for gym leaders and club masters. |
-| 509 | `MUS_RG_VS_TRAINER` | `DuelThemeClubMember` | Standard low-stakes duel loop for ordinary wild and trainer battles. |
-| 510 | `MUS_RG_VS_WILD` | `DuelThemeClubMember` | Standard low-stakes duel loop for ordinary wild and trainer battles. |
-| 511 | `MUS_RG_VS_CHAMPION` | `DuelThemeGRKing` | GR King battle for champions and legendary battles. |
-| 514 | `MUS_RG_OAK` | `Ishihara` | Ishihara for professor and collector NPCs. |
-| 527 | `MUS_RG_ENCOUNTER_RIVAL` | `Ronald` | Ronald theme for rival encounters and rival battles. |
-| 551 | `MUS_RG_VS_DEOXYS` | `DuelThemeGRKing` | GR King battle for champions and legendary battles. |
-| 553 | `MUS_RG_VS_LEGEND` | `DuelThemeGRKing` | GR King battle for champions and legendary battles. |
-
-### 5.5 Encounter and event cues (21 tracks)
-
-| ID | FireRed constant | TCG target | Justification |
-|:--|:--|:--|:--|
-| 379 | `MUS_ENCOUNTER_GIRL` | `ImakuniBlack` | Imakuni Black theme for quirky named encounters. |
-| 380 | `MUS_ENCOUNTER_MALE` | `MatchStartMember` | Member duel-start jingle for ordinary trainer encounters. |
-| 385 | `MUS_ENCOUNTER_SWIMMER` | `MatchStartMember` | Member duel-start jingle for ordinary trainer encounters. |
-| 397 | `MUS_ENCOUNTER_RICH` | `MatchStartClubMaster` | Club Master duel-start jingle for stronger trainer encounters. |
-| 407 | `MUS_ENCOUNTER_FEMALE` | `MatchStartMember` | Member duel-start jingle for ordinary trainer encounters. |
-| 416 | `MUS_ENCOUNTER_INTENSE` | `HereComesGR` | Here Comes GR for villain and legendary reveals. |
-| 419 | `MUS_ENCOUNTER_AQUA` | `HereComesGR` | Here Comes GR for villain and legendary reveals. |
-| 441 | `MUS_ENCOUNTER_MAGMA` | `HereComesGR` | Here Comes GR for villain and legendary reveals. |
-| 442 | `MUS_INTRO_BATTLE` | `HereComesGR` | Here Comes GR for villain and legendary reveals. |
-| 449 | `MUS_ENCOUNTER_TWINS` | `MatchStartMember` | Member duel-start jingle for ordinary trainer encounters. |
-| 450 | `MUS_ENCOUNTER_ELITE_FOUR` | `MatchStartGRLeader` | GR Leader start jingle for elite encounters. |
-| 451 | `MUS_ENCOUNTER_HIKER` | `MatchStartClubMaster` | Club Master duel-start jingle for stronger trainer encounters. |
-| 453 | `MUS_ENCOUNTER_INTERVIEWER` | `ImakuniBlack` | Imakuni Black theme for quirky named encounters. |
-| 454 | `MUS_ENCOUNTER_CHAMPION` | `MatchStartGrandMaster` | Grand Master duel-start jingle for champion encounters. |
-| 464 | `MUS_RAYQUAZA_APPEARS` | `HereComesGR` | Here Comes GR for villain and legendary reveals. |
-| 488 | `MUS_RG_JIGGLYPUFF` | `ImakuniBlack` | Imakuni Black theme for quirky named encounters. |
-| 495 | `MUS_RG_ENCOUNTER_ROCKET` | `HereComesGR` | Here Comes GR for villain and legendary reveals. |
-| 496 | `MUS_RG_ENCOUNTER_GIRL` | `ImakuniBlack` | Imakuni Black theme for quirky named encounters. |
-| 497 | `MUS_RG_ENCOUNTER_BOY` | `MatchStartMember` | Member duel-start jingle for ordinary trainer encounters. |
-| 554 | `MUS_RG_ENCOUNTER_GYM_LEADER` | `MatchStartGRLeader` | GR Leader start jingle for elite encounters. |
-| 555 | `MUS_RG_ENCOUNTER_DEOXYS` | `MatchStartGRExecs` | GR Exec start jingle for dramatic reveals. |
-
-### 5.6 Results, fanfares and rewards (26 tracks)
-
-| ID | FireRed constant | TCG target | Justification |
-|:--|:--|:--|:--|
-| 352 | `MUS_CAUGHT` | `Fanfare2` | Fanfare 2 for caught and evolution jingles. |
-| 353 | `MUS_VICTORY_WILD` | `MatchVictory` | Match victory fanfare for battle wins. |
-| 354 | `MUS_VICTORY_GYM_LEADER` | `MatchVictory` | Match victory fanfare for battle wins. |
-| 355 | `MUS_VICTORY_LEAGUE` | `GRChallengeCup` | GR Challenge Cup for league and tournament victory. |
-| 367 | `MUS_LEVEL_UP` | `Fanfare1` | Fanfare 1 for short positive jingles. |
-| 368 | `MUS_HEAL` | `Fanfare1` | Fanfare 1 for short positive jingles. |
-| 369 | `MUS_OBTAIN_BADGE` | `Medal` | Medal fanfare for badges, symbols and ratings. |
-| 370 | `MUS_OBTAIN_ITEM` | `BoosterPack` | Booster Pack fanfare for item, TM and berry acquisition. |
-| 371 | `MUS_EVOLVED` | `Fanfare2` | Fanfare 2 for caught and evolution jingles. |
-| 372 | `MUS_OBTAIN_TMHM` | `BoosterPack` | Booster Pack fanfare for item, TM and berry acquisition. |
-| 376 | `MUS_EVOLUTION_INTRO` | `Fanfare1` | Fanfare 1 for short positive jingles. |
-| 378 | `MUS_MOVE_DELETED` | `Sting` | Sting for dramatic one-shot cues. |
-| 387 | `MUS_OBTAIN_BERRY` | `BoosterPack` | Booster Pack fanfare for item, TM and berry acquisition. |
-| 389 | `MUS_SLOTS_JACKPOT` | `GrandMasterCupChampion` | Grand Master Cup Champion for major wins. |
-| 390 | `MUS_SLOTS_WIN` | `Fanfare1` | Fanfare 1 for short positive jingles. |
-| 391 | `MUS_TOO_BAD` | `MatchLoss` | Match loss sting for failure results. |
-| 412 | `MUS_VICTORY_TRAINER` | `MatchVictory` | Match victory fanfare for battle wins. |
-| 424 | `MUS_VICTORY_AQUA_MAGMA` | `MatchVictory` | Match victory fanfare for battle wins. |
-| 439 | `MUS_CONTEST_WINNER` | `MatchVictory` | Match victory fanfare for battle wins. |
-| 446 | `MUS_CONTEST_RESULTS` | `Medal` | Medal fanfare for badges, symbols and ratings. |
-| 459 | `MUS_OBTAIN_B_POINTS` | `BoosterPack` | Booster Pack fanfare for item, TM and berry acquisition. |
-| 466 | `MUS_OBTAIN_SYMBOL` | `Medal` | Medal fanfare for badges, symbols and ratings. |
-| 523 | `MUS_RG_VICTORY_WILD` | `MatchVictory` | Match victory fanfare for battle wins. |
-| 529 | `MUS_RG_DEX_RATING` | `Medal` | Medal fanfare for badges, symbols and ratings. |
-| 530 | `MUS_RG_OBTAIN_KEY_ITEM` | `BoosterPack` | Booster Pack fanfare for item, TM and berry acquisition. |
-| 531 | `MUS_RG_CAUGHT_INTRO` | `Fanfare2` | Fanfare 2 for caught and evolution jingles. |
-
-### 5.7 Hall of Fame and credits (4 tracks)
-
-| ID | FireRed constant | TCG target | Justification |
-|:--|:--|:--|:--|
-| 436 | `MUS_HALL_OF_FAME` | `HallOfHonor` | Hall of Honor theme for hall-of-fame scenes. |
-| 447 | `MUS_HALL_OF_FAME_ROOM` | `HallOfHonor` | Hall of Honor theme for hall-of-fame scenes. |
-| 455 | `MUS_CREDITS` | `Credits` | Credits theme for ending sequences. |
-| 456 | `MUS_END` | `Credits` | Credits theme for ending sequences. |
-
-Coverage check: 193 FireRed constants mapped, 0 missing, 0 duplicated FireRed IDs.
-
-## 6. Table-only FireRed entries
-
-These 16 music-table entries are not referenced by code, maps or scripts in the current build. They are listed for completeness and are not part of the 193-track replacement scope. If the full table is replaced later, use the reserve target shown.
-
-| ID | FireRed constant | Reserve TCG target |
-|:--|:--|:--|
-| 350 | `MUS_LITTLEROOT_TEST` | `Overworld` |
-| 351 | `MUS_GSC_ROUTE38` | `Overworld` |
-| 356 | `MUS_C_COMM_CENTER` | `PCMainMenu` |
-| 358 | `MUS_C_VS_LEGEND_BEAST` | `DuelThemeGRKing` |
-| 444 | `MUS_WEATHER_GROUDON` | `GRCastle` |
-| 484 | `MUS_RG_FOLLOW_ME` | `ImakuniRed` |
-| 490 | `MUS_RG_TITLE` | `TitleScreen` |
-| 493 | `MUS_RG_HEAL` | `Fanfare1` |
-| 498 | `MUS_RG_HALL_OF_FAME` | `HallOfHonor` |
-| 502 | `MUS_RG_CREDITS` | `Credits` |
-| 522 | `MUS_RG_VICTORY_TRAINER` | `MatchVictory` |
-| 524 | `MUS_RG_VICTORY_GYM_LEADER` | `MatchVictory` |
-| 534 | `MUS_RG_CAUGHT` | `Fanfare2` |
-| 544 | `MUS_RG_TEACHY_TV_SHOW` | `PCMainMenu` |
-| 552 | `MUS_RG_VS_MEWTWO` | `DuelThemeGRKing` |
-| 558 | `MUS_RG_TEACHY_TV_MENU` | `PCMainMenu` |
-
-## 7. Implementation notes for the next phase
-
-1. The TCG tracks are RGBDS Game Boy assembly, not m4a songs. Porting requires converting channel commands, instruments, wave data and loops into the GBA m4a format or into a compatibility playback layer.
-2. The shared TCG2 revisions should be the source of truth for the 24 shared compositions. Keep the TCG1 constants as aliases in the catalogue, but do not duplicate their audio data.
-3. The mapping deliberately keeps one target per FireRed song ID. If a later phase wants context-sensitive music, that is a separate design change and would break the strict 1:1 rule used here.
-4. `MUSIC_MATCH_DRAW` is the only catalogue track with no FireRed target because FireRed has no draw result state. It remains available if a draw state is added later.
-5. The TCG1-only Title Screen and Credits themes are catalogued as distinct compositions but are not selected; the TCG2 versions are used because they are the fuller revisions.
-
-## 8. Validation summary
+## 9. Validation summary
 
 | Check | Result |
 |:--|:--|
-| FireRed non-dummy BGM entries | 209 |
-| Referenced FireRed BGM entries | 193 |
-| Unreferenced FireRed BGM entries | 16 |
-| FireRed IDs mapped | 193 |
-| Missing FireRed IDs | 0 |
-| Duplicate FireRed IDs | 0 |
-| Deduplicated TCG musical tracks | 51 |
-| TCG tracks used | 48 |
-| TCG tracks left as alternates | 3 (`MatchDraw`, TCG1 Title Screen, TCG1 Credits) |
+| FireRed BGM entries considered | 98 |
+| FireRed entries replaced | 81 |
+| FireRed entries kept original | 17 |
+| Hoenn/Emerald entries replaced | 0 |
+| Generated unique TCG tracks | 51 |
+| TCG tracks linked | 38 |
+| `audit_tcg_data.py` | PASS |
+| `validate_all_decks.py` | PASS |
+| `git diff --check` | PASS |
+| `make firered -j12` | EXIT 0 |
+| ROM timestamp | 2026-12-06 03:03:55 |
+| ROM size | 15,360,452 B (45.78%) |
+| ROM SHA-256 | `8312C84BBC3F3D18BDA2A830E8D75065F0248AB52E246D85374242DFB99B0D18` |
 
-No source, header, assembly, MIDI, audio asset or ROM file was modified for this plan.
+No sound effect (`SE_*`) entry was modified.
