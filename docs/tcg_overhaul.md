@@ -6252,12 +6252,15 @@ replaced with TCG tracks and 17 are deliberately kept original. The
 deduplicated TCG catalogue still contains 51 musical tracks after collapsing
 TCG1/TCG2 duplicates.
 
-The reproducible converter is `tools/port_tcg_music.py`. It expands the four
-GBC channels, translates notes and timing to m4a, and emits native CGB voices
-from `sound/voicegroups/tcg_gbc.inc`. Generated tracks live under
-`sound/songs/tcg/` and are compiled by the normal `make firered` audio rules.
-Shared compositions are emitted once and reused by every aliased song-table
-entry. Sound effects and `MUS_DUMMY` are untouched.
+H3.37 replaced the earlier m4a/CGB experiment with the GBS interpreter
+architecture from `PokemonHnS-Development/master`. The TCG songs are no longer
+converted to `Nxx`/`TIE` data; they are emitted as GBS assembly by
+`tools/port_tcg_music.py`, executed by `src/gbs.c`, and played through the GBA
+CGB channels. Generated tracks live under `sound/songs/tcg/` and are compiled
+by the normal `make firered` audio rules. `sound/song_table.inc` keeps the
+original `gSongTable` and registers 81 `song_gbs` entries in `gGBSSongTable`,
+which `GetSong` consults before falling back to the vanilla table. Sound
+effects and `MUS_DUMMY` are untouched.
 
 ### 45.1 H3.34 build (2026-12-06)
 
@@ -6271,7 +6274,10 @@ entry. Sound effects and `MUS_DUMMY` are untouched.
   warning remains.
 - ROM SHA-256: `8312C84BBC3F3D18BDA2A830E8D75065F0248AB52E246D85374242DFB99B0D18`.
 
-### 45.2 H3.35 mGBA audio hang fix (2026-12-06)
+### 45.2 H3.35 m4a audio hang fix (historical, superseded by H3.37)
+
+This section documents the intermediate m4a/CGB pipeline. It is kept for
+history only; H3.37 removed that pipeline in favour of the GBS interpreter.
 
 The H3.34 build emitted `TIE` for notes longer than 96 ticks but did not emit
 the paired `EOT`. In `m4a`, `TIE`/`EOT` are note commands; an unterminated tie
@@ -6295,3 +6301,64 @@ missing `.align 2`.
   ROM 45.77% (15,357,800 B / 32 MiB). Only the standard linker RWX-segment
   warning remains.
 - ROM SHA-256: `363A4A8ACF47F5726CA21BBC922B741E0ED8CB818EC19466BE66243B0A427845`.
+
+### 45.3 H3.37 GBS interpreter port (2026-12-06)
+
+The previous route either hung on the first map or produced silent BGM because
+it converted the TCG note stream to m4a/CGB voices. H3.37 replaces it with the
+exact playback mechanism used by `PokemonHnS-Development/master`.
+
+Ported files:
+
+| File | Role |
+|:--|:--|
+| `src/gbs.c` | GBS command interpreter, note timing and CGB register writes |
+| `include/gbs.h` | `GBSTrack` overlay and GBS command/channel enums |
+| `src/data/gbs.h` | GBC frequency table, TCG wave instruments, noise groups |
+| `asm/macros/gbs.inc` | `gbs_switch`, `note`, `rest`, `note_type`, `volume_envelope`, `duty_cycle`, `stereo_panning`, `sound_loop`, `sound_jump`, `sound_ret` |
+
+Integration points:
+
+1. `MPlayExtender` installs `ply_gbs_switch` in jump-table slot 5 (command
+   `0xB6`, `GBP`). `0xB6` is unused by the vanilla m4a command set.
+2. A GBS track begins with `gbs_switch <channel>`: `KEYSH 0`, the m4a tempo
+   command and `GBP`. `ply_gbs_switch` sets `gbsIdentifier` and initialises
+   `struct GBSTrack` over the existing `MusicPlayerTrack`.
+3. `MPlayMain` dispatches to `GBSMain` when the upper nibble of
+   `patternLevel` (the shared `gbsIdentifier` field) is non-zero. `TrackStop`
+   calls `GBSTrack_Stop` for GBS tracks.
+4. `GetSong` searches `gGBSSongTable` first. `m4aSongNumStart`,
+   `m4aSongNumStartOrChange`, `m4aSongNumStop` and `m4aSongNumContinue` all use
+   it, so start and stop always resolve to the same GBS header. `gSongTable`
+   is never rewritten.
+5. `asm/macros/m4a.inc` gains the `song_gbs` macro. `sound/song_table.inc`
+   keeps the vanilla entries and appends 81 `song_gbs` records plus a
+   `0xFFFFFFFF` terminator.
+
+Converter behaviour (`tools/port_tcg_music.py`):
+
+- The TCG note encoding (pitch high nibble, `length - 1` low nibble) is
+  identical to GBS, so notes and rests pass through unchanged.
+- `speed N` becomes `note_type N`. A GBS tempo of 256 makes a note of length
+  `L` last exactly `N * L` frames, matching the TCG engine.
+- `volume_envelope`, `duty`, `wave`, `stereo_panning` and `preset` map to their
+  GBS equivalents. On the wave channel the wave index occupies the envelope
+  low nibble, as in the GBS interpreter.
+- `Loop`, `music_call` and `music_ret` are expanded; `MainLoop`/`EndMainLoop`
+  become a label plus `sound_jump`; `music_end` becomes `sound_ret`.
+- The TCG wave instruments replace the Crystal patterns in `src/data/gbs.h`.
+- The generator is idempotent: it rewrites only the `gGBSSongTable` block.
+
+H3.37 validation:
+
+- `py -3 tools/port_tcg_music.py --write-table`: **PASS** (51 GBS tracks, 81
+  registrations).
+- `py -3 tools/audit_tcg_data.py`: **PASS**.
+- `py -3 tools/validate_all_decks.py`: **PASS** (871 decks, 0 name errors).
+- `git diff --check`: **PASS**.
+- Full `make firered -j12` build: **EXIT 0**.
+- EWRAM 94.30% (247,192 B / 256 KiB), IWRAM 87.24% (28,588 B / 32 KiB),
+  ROM 46.44% (15,581,944 B / 32 MiB). Only the standard linker RWX-segment
+  warning remains.
+- ROM SHA-256:
+  `E9F446CA988AF4F29DDAB7DCB81620CA5641098550A39540CF1790EFE6A99363`.

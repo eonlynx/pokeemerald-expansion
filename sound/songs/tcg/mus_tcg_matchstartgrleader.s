@@ -1,224 +1,275 @@
-	.include "MPlayDef.s"
-
-	.equ mus_tcg_matchstartgrleader_grp, voicegroup_tcg_gbc
-	.equ mus_tcg_matchstartgrleader_pri, 0
-	.equ mus_tcg_matchstartgrleader_rev, reverb_set+50
-	.equ mus_tcg_matchstartgrleader_mvl, 80
-	.equ mus_tcg_matchstartgrleader_key, 0
-	.equ mus_tcg_matchstartgrleader_tbs, 1
+	.include "asm/macros/asm.inc"
+	.include "asm/macros/gbs.inc"
 
 	.section .rodata
-	.global mus_tcg_matchstartgrleader
 	.align 2
 
 mus_tcg_matchstartgrleader_1:
-	.byte KEYSH, mus_tcg_matchstartgrleader_key+0
-	.byte TEMPO, 150
-	.byte VOL, 96
-	.byte PAN, c_v+0
-	.byte VOICE, 0
-    .byte N03, Gn2
-    .byte N04, Gs2
-    .byte N04, Gn2
-    .byte N04, Gs2
-    .byte N03, Gn2
-    .byte N04, Gs2
-    .byte N04, Gn2
-    .byte N04, Gs2
-    .byte N03, Gn2
-    .byte N04, Gs2
-    .byte N04, Gn2
-    .byte N04, Gs2
-    .byte N03, Gn2
-    .byte N04, Gs2
-    .byte N04, Bn2
-    .byte N04, Dn3
-    .byte N03, Bn2
-    .byte N04, Dn3
-    .byte N04, Bn2
-    .byte N04, Dn3
-    .byte N03, Bn2
-    .byte N04, Dn3
-    .byte N04, En3
-    .byte N04, Gs3
-    .byte N03, As3
-    .byte N04, Dn4
-    .byte N04, As3
-    .byte N04, Dn4
-    .byte N03, En4
-    .byte N04, Dn4
-    .byte N04, En4
-    .byte N04, Gs4
-    .byte N03, En4
-    .byte N04, Gs4
-    .byte N04, As4
-    .byte N04, Gs4
-    .byte N03, As4
-    .byte N04, Dn5
-    .byte N04, Gs4
-    .byte N04, As4
-    .byte N03, As4
-    .byte N04, Dn5
-    .byte N04, Gs4
-    .byte N04, As4
-    .byte N03, As4
-    .byte N04, Dn5
-    .byte N04, Gs4
-    .byte N04, As4
-    .byte N03, As4
-    .byte N04, Dn5
-    .byte N04, Gs4
-    .byte N04, As4
-    .byte N03, As4
-    .byte N04, Dn5
-    .byte N04, Gs4
-    .byte N04, As4
-    .byte FINE
+	gbs_switch 0
+	tempo 256
+	note_type 4, 12, 0
+	volume_envelope 12, 0
+	duty_cycle 2
+	octave 1
+	stereo_panning TRUE, TRUE
+	duty_cycle 0
+	note_type 1, 12, 0
+	note G_, 2
+	note Gs, 3
+	note G_, 3
+	note Gs, 3
+	note G_, 2
+	note Gs, 3
+	note G_, 3
+	note Gs, 3
+	note G_, 2
+	note Gs, 3
+	note G_, 3
+	note Gs, 3
+	note G_, 2
+	note Gs, 3
+	note B_, 3
+	octave 2
+	note D_, 3
+	octave 1
+	note B_, 2
+	octave 2
+	note D_, 3
+	octave 1
+	note B_, 3
+	octave 2
+	note D_, 3
+	octave 1
+	note B_, 2
+	octave 2
+	note D_, 3
+	note E_, 3
+	note Gs, 3
+	note As, 2
+	octave 3
+	note D_, 3
+	octave 2
+	note As, 3
+	octave 3
+	note D_, 3
+	note E_, 2
+	note D_, 3
+	note E_, 3
+	note Gs, 3
+	note E_, 2
+	note Gs, 3
+	note As, 3
+	note Gs, 3
+	note As, 2
+	octave 4
+	note D_, 3
+	octave 3
+	note Gs, 3
+	note As, 3
+	note As, 2
+	octave 4
+	note D_, 3
+	octave 3
+	note Gs, 3
+	note As, 3
+	note As, 2
+	octave 4
+	note D_, 3
+	octave 3
+	note Gs, 3
+	note As, 3
+	note As, 2
+	octave 4
+	note D_, 3
+	octave 3
+	note Gs, 3
+	note As, 3
+	note As, 2
+	octave 4
+	note D_, 3
+	octave 3
+	note Gs, 3
+	note As, 3
+	sound_ret
 
 mus_tcg_matchstartgrleader_2:
-	.byte KEYSH, mus_tcg_matchstartgrleader_key+0
-	.byte VOL, 96
-	.byte PAN, c_v+0
-	.byte VOICE, 4
-    .byte N03, Ds3
-    .byte N04, En3
-    .byte N04, Ds3
-    .byte N04, En3
-    .byte N03, Ds3
-    .byte N04, En3
-    .byte N04, Ds3
-    .byte N04, En3
-    .byte N03, Ds3
-    .byte N04, En3
-    .byte N04, Ds3
-    .byte N04, En3
-    .byte N03, Ds3
-    .byte N04, En3
-    .byte N04, Ds3
-    .byte N04, En3
-    .byte N03, Fn3
-    .byte N04, Gs3
-    .byte N04, Fn3
-    .byte N04, Gs3
-    .byte N03, Bn3
-    .byte N04, Dn4
-    .byte N04, Fn4
-    .byte N04, Gs4
-    .byte N03, Fn4
-    .byte N04, Gs4
-    .byte N04, Bn4
-    .byte N04, Dn5
-    .byte N03, Fn5
-    .byte N04, Bn4
-    .byte N04, Dn5
-    .byte N03, Fn5
-    .byte N04, Gs5
-    .byte N04, Bn5
-    .byte N04, Dn6
-    .byte N03, Gs5
-    .byte N04, Bn5
-    .byte N04, Dn6
-    .byte N04, Fn6
-    .byte N03, Gs5
-    .byte N04, Bn5
-    .byte N04, Dn6
-    .byte N04, Fn6
-    .byte N03, Gs5
-    .byte N04, Bn5
-    .byte N04, Dn6
-    .byte N04, Fn6
-    .byte N03, Gs5
-    .byte N04, Bn5
-    .byte N04, Dn6
-    .byte N04, Fn6
-    .byte N03, Gs5
-    .byte N04, Bn5
-    .byte N04, Dn6
-    .byte N04, Fn6
-    .byte FINE
+	gbs_switch 1
+	note_type 4, 12, 0
+	volume_envelope 12, 0
+	duty_cycle 2
+	octave 1
+	stereo_panning TRUE, TRUE
+	duty_cycle 0
+	note_type 1, 12, 0
+	octave 2
+	note Ds, 2
+	note E_, 3
+	note Ds, 3
+	note E_, 3
+	note Ds, 2
+	note E_, 3
+	note Ds, 3
+	note E_, 3
+	note Ds, 2
+	note E_, 3
+	note Ds, 3
+	note E_, 3
+	note Ds, 2
+	note E_, 3
+	note Ds, 3
+	note E_, 3
+	note F_, 2
+	note Gs, 3
+	note F_, 3
+	note Gs, 3
+	note B_, 2
+	octave 3
+	note D_, 3
+	note F_, 3
+	note Gs, 3
+	note F_, 2
+	note Gs, 3
+	note B_, 3
+	octave 4
+	note D_, 3
+	note F_, 2
+	octave 3
+	note B_, 3
+	octave 4
+	note D_, 3
+	note F_, 2
+	note Gs, 3
+	note B_, 3
+	octave 5
+	note D_, 3
+	octave 4
+	note Gs, 2
+	note B_, 3
+	octave 5
+	note D_, 3
+	note F_, 3
+	octave 4
+	note Gs, 2
+	note B_, 3
+	octave 5
+	note D_, 3
+	note F_, 3
+	octave 4
+	note Gs, 2
+	note B_, 3
+	octave 5
+	note D_, 3
+	note F_, 3
+	octave 4
+	note Gs, 2
+	note B_, 3
+	octave 5
+	note D_, 3
+	note F_, 3
+	octave 4
+	note Gs, 2
+	note B_, 3
+	octave 5
+	note D_, 3
+	note F_, 3
+	sound_ret
 
 mus_tcg_matchstartgrleader_3:
-	.byte KEYSH, mus_tcg_matchstartgrleader_key+0
-	.byte VOL, 96
-	.byte PAN, c_v+0
-	.byte VOICE, 8
-    .byte VOICE, 13
-    .byte VOL, 16
-    .byte N03, Cn2
-    .byte N04, Cs2
-    .byte VOL, 32
-    .byte N04, Cn2
-    .byte N04, Cs2
-    .byte N03, Cn2
-    .byte N04, Cs2
-    .byte N04, Cn2
-    .byte N04, Cs2
-    .byte N03, Cn2
-    .byte N04, Cs2
-    .byte N04, Cn2
-    .byte N04, Cs2
-    .byte N03, Cn2
-    .byte N04, Cs2
-    .byte N04, En2
-    .byte N04, Gn2
-    .byte N03, En2
-    .byte N04, Gn2
-    .byte N04, As2
-    .byte VOL, 16
-    .byte N04, Cn3
-    .byte N03, Gn2
-    .byte N04, As2
-    .byte N04, Cn3
-    .byte N04, En3
-    .byte N03, As2
-    .byte N04, Cn3
-    .byte N04, En3
-    .byte N04, Gn3
-    .byte N03, Cn3
-    .byte N04, En3
-    .byte N04, Gn3
-    .byte N04, As3
-    .byte N03, En3
-    .byte N04, Gn3
-    .byte N04, As3
-    .byte N04, Cn4
-    .byte N03, Gn3
-    .byte N04, As3
-    .byte N04, Cn4
-    .byte N04, En4
-    .byte VOL, 32
-    .byte N03, Gn3
-    .byte N04, As3
-    .byte N04, Cn4
-    .byte N04, En4
-    .byte VOL, 64
-    .byte N03, Gn3
-    .byte N04, As3
-    .byte N04, Cn4
-    .byte N04, En4
-    .byte FINE
+	gbs_switch 2
+	note_type 4, 12, 0
+	volume_envelope 12, 0
+	octave 2
+	stereo_panning TRUE, TRUE
+	volume_envelope 12, 5
+	note_type 1, 12, 5
+	stereo_panning FALSE, FALSE
+	volume_envelope 2, 5
+	note C_, 2
+	note Cs, 3
+	volume_envelope 4, 5
+	note C_, 3
+	note Cs, 3
+	note C_, 2
+	note Cs, 3
+	note C_, 3
+	note Cs, 3
+	note C_, 2
+	note Cs, 3
+	note C_, 3
+	note Cs, 3
+	note C_, 2
+	note Cs, 3
+	note E_, 3
+	note G_, 3
+	note E_, 2
+	note G_, 3
+	note As, 3
+	volume_envelope 2, 5
+	octave 3
+	note C_, 3
+	octave 2
+	note G_, 2
+	note As, 3
+	octave 3
+	note C_, 3
+	note E_, 3
+	octave 2
+	note As, 2
+	octave 3
+	note C_, 3
+	note E_, 3
+	note G_, 3
+	note C_, 2
+	note E_, 3
+	note G_, 3
+	note As, 3
+	note E_, 2
+	note G_, 3
+	note As, 3
+	octave 4
+	note C_, 3
+	octave 3
+	note G_, 2
+	note As, 3
+	octave 4
+	note C_, 3
+	note E_, 3
+	octave 3
+	volume_envelope 4, 5
+	note G_, 2
+	note As, 3
+	octave 4
+	note C_, 3
+	note E_, 3
+	octave 3
+	volume_envelope 8, 5
+	note G_, 2
+	note As, 3
+	octave 4
+	note C_, 3
+	note E_, 3
+	sound_ret
 
 mus_tcg_matchstartgrleader_4:
-	.byte KEYSH, mus_tcg_matchstartgrleader_key+0
-	.byte VOL, 96
-	.byte PAN, c_v+0
-	.byte VOICE, 15
-    .byte FINE
+	gbs_switch 3
+	toggle_noise 0
+	note_type 4
+	volume_envelope 12, 0
+	octave 1
+	stereo_panning TRUE, TRUE
+	sound_ret
 
-@******************************************************@
-	.align 2
-
-mus_tcg_matchstartgrleader:
+	.align 4
+	.global mus_tcg_matchstartgrleader_Header
+mus_tcg_matchstartgrleader_Header:
 	.byte 4	@ NumTrks
 	.byte 0	@ NumBlks
-	.byte mus_tcg_matchstartgrleader_pri	@ Priority
-	.byte mus_tcg_matchstartgrleader_rev	@ Reverb
+	.byte 0	@ Priority
+	.byte 0	@ Reverb
 
-	.word mus_tcg_matchstartgrleader_grp
+	.int voicegroup000
 
-	.word mus_tcg_matchstartgrleader_1
-	.word mus_tcg_matchstartgrleader_2
-	.word mus_tcg_matchstartgrleader_3
-	.word mus_tcg_matchstartgrleader_4
-
-	.end
+	.int mus_tcg_matchstartgrleader_1
+	.int mus_tcg_matchstartgrleader_2
+	.int mus_tcg_matchstartgrleader_3
+	.int mus_tcg_matchstartgrleader_4

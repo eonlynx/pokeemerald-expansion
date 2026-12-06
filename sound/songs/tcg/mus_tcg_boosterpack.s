@@ -1,129 +1,141 @@
-	.include "MPlayDef.s"
-
-	.equ mus_tcg_boosterpack_grp, voicegroup_tcg_gbc
-	.equ mus_tcg_boosterpack_pri, 0
-	.equ mus_tcg_boosterpack_rev, reverb_set+50
-	.equ mus_tcg_boosterpack_mvl, 80
-	.equ mus_tcg_boosterpack_key, 0
-	.equ mus_tcg_boosterpack_tbs, 1
+	.include "asm/macros/asm.inc"
+	.include "asm/macros/gbs.inc"
 
 	.section .rodata
-	.global mus_tcg_boosterpack
 	.align 2
 
 mus_tcg_boosterpack_1:
-	.byte KEYSH, mus_tcg_boosterpack_key+0
-	.byte TEMPO, 150
-	.byte VOL, 96
-	.byte PAN, c_v+0
-	.byte VOICE, 0
-    .byte VOICE, 1
-    .byte VOL, 72
-    .byte N06, As4
-    .byte VOL, 16
-    .byte N02, As4
-    .byte VOL, 72
-    .byte N06, Ds5
-    .byte VOL, 16
-    .byte N02, Ds5
-    .byte VOL, 72
-    .byte N06, Gn5
-    .byte VOL, 16
-    .byte N03, Gn5
-    .byte VOL, 72
-    .byte N06, Cn5
-    .byte VOL, 16
-    .byte N02, Cn5
-    .byte VOL, 72
-    .byte N06, Fn5
-    .byte VOL, 16
-    .byte N02, Fn5
-    .byte VOL, 72
-    .byte N06, An5
-    .byte VOL, 16
-    .byte N03, An5
-    .byte VOL, 72
-    .byte N40, Gn5
-    .byte N01, Gn5
-    .byte VOL, 16
-    .byte N10, Gn5
-    .byte FINE
+	gbs_switch 0
+	tempo 256
+	note_type 4, 12, 0
+	volume_envelope 12, 0
+	duty_cycle 2
+	octave 1
+	stereo_panning TRUE, TRUE
+	octave 3
+	duty_cycle 1
+	note_type 1, 12, 0
+	volume_envelope 9, 0
+	note As, 5
+	volume_envelope 2, 7
+	note As, 1
+	octave 4
+	volume_envelope 9, 0
+	note Ds, 5
+	volume_envelope 2, 7
+	note Ds, 1
+	volume_envelope 9, 0
+	note G_, 5
+	volume_envelope 2, 7
+	note G_, 2
+	volume_envelope 9, 0
+	note C_, 5
+	volume_envelope 2, 7
+	note C_, 1
+	volume_envelope 9, 0
+	note F_, 5
+	volume_envelope 2, 7
+	note F_, 1
+	volume_envelope 9, 0
+	note A_, 5
+	volume_envelope 2, 7
+	note A_, 2
+	volume_envelope 9, 0
+	note G_, 16
+	note G_, 16
+	note G_, 6
+	volume_envelope 2, 7
+	note G_, 9
+	sound_ret
 
 mus_tcg_boosterpack_2:
-	.byte KEYSH, mus_tcg_boosterpack_key+0
-	.byte VOL, 96
-	.byte PAN, c_v+0
-	.byte VOICE, 4
-    .byte VOICE, 5
-    .byte VOL, 80
-    .byte N06, Ds5
-    .byte VOL, 24
-    .byte N02, Ds5
-    .byte VOL, 80
-    .byte N06, Gn5
-    .byte VOL, 24
-    .byte N02, Gn5
-    .byte VOL, 80
-    .byte N06, As5
-    .byte VOL, 24
-    .byte N03, As5
-    .byte VOL, 80
-    .byte N06, Fn5
-    .byte VOL, 24
-    .byte N02, Fn5
-    .byte VOL, 80
-    .byte N06, An5
-    .byte VOL, 24
-    .byte N02, An5
-    .byte VOL, 80
-    .byte N06, Cn6
-    .byte VOL, 24
-    .byte N03, Cn6
-    .byte VOL, 80
-    .byte N40, Bn5
-    .byte N01, Bn5
-    .byte VOL, 24
-    .byte N10, Bn5
-    .byte FINE
+	gbs_switch 1
+	note_type 4, 12, 0
+	volume_envelope 12, 0
+	duty_cycle 2
+	octave 1
+	stereo_panning TRUE, TRUE
+	octave 4
+	duty_cycle 1
+	note_type 1, 12, 0
+	volume_envelope 10, 0
+	note Ds, 5
+	volume_envelope 3, 7
+	note Ds, 1
+	volume_envelope 10, 0
+	note G_, 5
+	volume_envelope 3, 7
+	note G_, 1
+	volume_envelope 10, 0
+	note As, 5
+	volume_envelope 3, 7
+	note As, 2
+	volume_envelope 10, 0
+	note F_, 5
+	volume_envelope 3, 7
+	note F_, 1
+	volume_envelope 10, 0
+	note A_, 5
+	volume_envelope 3, 7
+	note A_, 1
+	octave 5
+	volume_envelope 10, 0
+	note C_, 5
+	volume_envelope 3, 7
+	note C_, 2
+	octave 4
+	volume_envelope 10, 0
+	note B_, 16
+	note B_, 16
+	note B_, 6
+	volume_envelope 3, 7
+	note B_, 9
+	sound_ret
 
 mus_tcg_boosterpack_3:
-	.byte KEYSH, mus_tcg_boosterpack_key+0
-	.byte VOL, 96
-	.byte PAN, c_v+0
-	.byte VOICE, 8
-    .byte VOICE, 9
-    .byte VOL, 16
-    .byte N07, Ds2
-    .byte N07, As2
-    .byte N08, Ds3
-    .byte N07, Fn2
-    .byte N07, Cn3
-    .byte N08, Fn3
-    .byte N40, Gn2
-    .byte N01, Gn2
-    .byte FINE
+	gbs_switch 2
+	note_type 4, 12, 0
+	volume_envelope 12, 0
+	octave 2
+	stereo_panning TRUE, TRUE
+	volume_envelope 12, 1
+	volume_envelope 2, 1
+	note_type 1, 2, 1
+	note Ds, 6
+	note As, 6
+	octave 3
+	note Ds, 7
+	octave 2
+	note F_, 6
+	octave 3
+	note C_, 6
+	note F_, 7
+	octave 2
+	note G_, 16
+	note G_, 16
+	note G_, 6
+	sound_ret
 
 mus_tcg_boosterpack_4:
-	.byte KEYSH, mus_tcg_boosterpack_key+0
-	.byte VOL, 96
-	.byte PAN, c_v+0
-	.byte VOICE, 15
-    .byte FINE
+	gbs_switch 3
+	toggle_noise 0
+	note_type 4
+	volume_envelope 12, 0
+	octave 1
+	stereo_panning TRUE, TRUE
+	sound_ret
 
-@******************************************************@
-	.align 2
-
-mus_tcg_boosterpack:
+	.align 4
+	.global mus_tcg_boosterpack_Header
+mus_tcg_boosterpack_Header:
 	.byte 4	@ NumTrks
 	.byte 0	@ NumBlks
-	.byte mus_tcg_boosterpack_pri	@ Priority
-	.byte mus_tcg_boosterpack_rev	@ Reverb
+	.byte 0	@ Priority
+	.byte 0	@ Reverb
 
-	.word mus_tcg_boosterpack_grp
+	.int voicegroup000
 
-	.word mus_tcg_boosterpack_1
-	.word mus_tcg_boosterpack_2
-	.word mus_tcg_boosterpack_3
-	.word mus_tcg_boosterpack_4
-
-	.end
+	.int mus_tcg_boosterpack_1
+	.int mus_tcg_boosterpack_2
+	.int mus_tcg_boosterpack_3
+	.int mus_tcg_boosterpack_4

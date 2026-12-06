@@ -1,9 +1,25 @@
 #!/usr/bin/env python3
-"""Convert Pokemon TCG (GBC) RGBDS music channels to GBA m4a assembly.
+"""Convert Pokemon TCG (GBC) RGBDS music to the GBS assembly format.
 
-The converter intentionally emits native m4a data using the CGB voice types
-already supported by the engine. It expands loops/calls into a linear event
-stream, so the output has no dependency on a GBC interpreter.
+This mirrors the audio architecture used by PokemonHnS: the songs are kept in
+their original Game Boy command style and executed at runtime by a GBS
+interpreter (``src/gbs.c``) that drives the GBA CGB/PSG registers.  Nothing is
+converted to DirectSound or to native m4a note streams.
+
+The TCG music engine and the GBS interpreter share the same note encoding
+(high nibble = pitch, low nibble = length - 1), so a track mostly maps 1:1.
+The remaining commands are translated to their GBS equivalents:
+
+    speed N            -> note_type N, <volume>, <fade/wave>
+    volume_envelope    -> volume_envelope
+    duty               -> duty_cycle
+    wave               -> the wave index used as the note_type envelope
+    stereo_panning     -> stereo_panning
+    preset             -> volume_envelope + duty_cycle
+    MainLoop/EndMainLoop -> label + sound_jump
+    music_call/ret     -> inlined while expanding
+    tie                -> length is kept, envelope simply retriggers
+    music_end          -> sound_ret
 """
 
 from __future__ import annotations
@@ -15,7 +31,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT_DIR = ROOT / "sound" / "songs" / "tcg"
-VOICEGROUP_PATH = ROOT / "sound" / "voicegroups" / "tcg_gbc.inc"
+SONG_TABLE = ROOT / "sound" / "song_table.inc"
 
 # Canonical 51-track catalogue. Shared TCG1/TCG2 tracks use the TCG2 revision.
 TRACKS = [
@@ -72,6 +88,8 @@ TRACKS = [
     ("titlescreen_tcg1", "poketcg/src/audio/music/titlescreen.asm"),
     ("credits_tcg1", "poketcg/src/audio/music/credits.asm"),
 ]
+
+PRESET_FILE = ROOT / "poketcg2-en" / "src" / "audio" / "presets.asm"
 
 # FireRed-only replacement decisions. Anything not listed here keeps its
 # original FireRed track.
@@ -186,52 +204,33 @@ KEPT_ORIGINAL = [
     "MUS_RG_VICTORY_WILD",
 ]
 
-# Hoenn/Emerald-only families are intentionally never touched.
-HOENN_EXCLUDED = [
-    "MUS_ROUTE101", "MUS_ROUTE110", "MUS_ROUTE120", "MUS_ROUTE104",
-    "MUS_ROUTE119", "MUS_ROUTE113", "MUS_ROUTE122", "MUS_LITTLEROOT",
-    "MUS_PETALBURG", "MUS_OLDALE", "MUS_VERDANTURF", "MUS_RUSTBORO",
-    "MUS_SLATEPORT", "MUS_MAUVILLE", "MUS_DEWFORD", "MUS_LAVARIDGE",
-    "MUS_FALLARBOR", "MUS_LILYCOVE", "MUS_MOSSDEEP", "MUS_SOOTOPOLIS",
-    "MUS_EVER_GRANDE", "MUS_PACIFIDLOG", "MUS_VS_AQUA_MAGMA",
-    "MUS_VS_AQUA_MAGMA_LEADER", "MUS_VS_WILD", "MUS_VS_TRAINER",
-    "MUS_VS_GYM_LEADER", "MUS_VS_ELITE_FOUR", "MUS_VS_CHAMPION",
-    "MUS_VS_RIVAL", "MUS_CONTEST", "MUS_CONTEST_LOBBY",
-    "MUS_CONTEST_WINNER", "MUS_CONTEST_RESULTS", "MUS_B_FRONTIER",
-    "MUS_B_ARENA", "MUS_B_PYRAMID", "MUS_B_PALACE", "MUS_B_TOWER",
-    "MUS_B_DOME", "MUS_B_PIKE", "MUS_B_FACTORY",
-]
-
-NOTE_NAMES = ["C_", "C#", "D_", "D#", "E_", "F_", "F#", "G_", "G#", "A_", "A#", "B_"]
-M4A_NAMES = ["Cn", "Cs", "Dn", "Ds", "En", "Fn", "Fs", "Gn", "Gs", "An", "As", "Bn"]
-DRUM_NOTES = {
-    "bass": "C_",
-    "snare1": "D_",
-    "snare2": "E_",
-    "snare3": "F_",
-    "snare4": "G_",
-    "snare5": "B_",
-    "noise2": "C_",
-    "noise6": "D_",
-    "noise8": "E_",
-    "noisea": "F_",
-    "noiseb": "G_",
+NOTE_SYMBOLS = {
+    "C_": "C_",
+    "C#": "Cs",
+    "Cs": "Cs",
+    "D_": "D_",
+    "D#": "Ds",
+    "Ds": "Ds",
+    "E_": "E_",
+    "F_": "F_",
+    "F#": "Fs",
+    "Fs": "Fs",
+    "G_": "G_",
+    "G#": "Gs",
+    "Gs": "Gs",
+    "A_": "A_",
+    "A#": "As",
+    "As": "As",
+    "B_": "B_",
 }
 
-# Durations for which MPlayDef.s defines Nxx/Wxx constants.
-M4A_DURS = list(range(1, 25)) + [28, 30, 32, 36, 40, 42, 44, 48, 52, 54,
-                                 56, 60, 64, 66, 68, 72, 76, 78, 80, 84,
-                                 88, 90, 92, 96]
+DRUM_MACROS = {"bass", "noise2", "snare1", "snare2", "noise6", "snare3",
+               "noise8", "snare4", "noisea", "noiseb", "snare5"}
 
-
-def split_duration(dur: int) -> list[int]:
-    dur = max(1, dur)
-    chunks = []
-    while dur > 0:
-        chunk = max(d for d in M4A_DURS if d <= dur)
-        chunks.append(chunk)
-        dur -= chunk
-    return chunks
+# GBS note_type encodes one beat as noteUnitLength * tempo / 256 frames.
+# Setting tempo to 256 makes a note of length L last exactly L*speed frames,
+# which is the TCG engine's own duration formula.
+GBS_TEMPO = 256
 
 
 @dataclass
@@ -278,474 +277,449 @@ def parse_int(value: str, default: int = 0) -> int:
         return default
 
 
-def note_name(pitch: str, octave: int) -> str:
-    pitch = pitch.replace("♯", "#")
-    if pitch not in NOTE_NAMES:
-        # TCG uses C#/D#/...; tolerate Cs/Ds forms as well.
-        alt = {"Cs": "C#", "Ds": "D#", "Fs": "F#", "Gs": "G#", "As": "A#"}
-        pitch = alt.get(pitch, "C_")
-    idx = NOTE_NAMES.index(pitch)
-    return f"{M4A_NAMES[idx]}{max(0, min(8, octave + 1))}"
+def parse_presets() -> dict[int, tuple[int, int]]:
+    """Return preset index -> (volume byte, duty byte)."""
+    text = PRESET_FILE.read_text(encoding="utf-8", errors="ignore")
+    presets: dict[int, tuple[int, int]] = {}
+    current = None
+    for raw in text.splitlines():
+        line = raw.split(";", 1)[0].strip()
+        m = re.match(r"^\.preset(\d+)$", line)
+        if m:
+            current = int(m.group(1))
+            continue
+        if current is None:
+            continue
+        m = re.match(r"^db\s+(.*)$", line)
+        if m:
+            values = [parse_int(v.strip(), 0) for v in m.group(1).split(",")]
+            if len(values) >= 2:
+                presets[current] = (values[0], values[1])
+            current = None
+    return presets
 
 
-def pan_text(left: bool, right: bool) -> str:
-    if left and not right:
-        return "c_v-32"
-    if right and not left:
-        return "c_v+32"
-    return "c_v+0"
+def note_symbol(pitch: str) -> str:
+    pitch = pitch.replace("\u266f", "#")
+    return NOTE_SYMBOLS.get(pitch, "C_")
 
 
-def render_events(track: str, events: list[dict]) -> list[str]:
-    lines: list[str] = []
-    for ev in events:
-        if ev["type"] == "label":
-            lines.append(f"{track}_{ev['name']}:")
-        elif ev["type"] == "goto":
-            lines.append("    .byte GOTO")
-            lines.append(f"    .word {track}_{ev['label']}")
-        elif ev["type"] == "fine":
-            lines.append("    .byte FINE")
-        elif ev["type"] == "cmd":
-            lines.append(f"    .byte {ev['text']}")
-        elif ev["type"] == "note":
-            note = ev["note"]
-            for chunk in split_duration(ev["dur"]):
-                # Deliberately retrigger long notes instead of using TIE/EOT.
-                # m4a leaves a channel in tied state until EOT; omitting EOT
-                # corrupts subsequent command parsing and can hang the mixer.
-                lines.append(f"    .byte N{chunk:02d}, {note}")
-        elif ev["type"] == "rest":
-            for chunk in split_duration(ev["dur"]):
-                lines.append(f"    .byte W{chunk:02d}")
-    if not events or events[-1]["type"] not in ("fine", "goto"):
-        lines.append("    .byte FINE")
+class ChannelSimulator:
+    def __init__(self, tokens: list[Token], labels: dict[str, int], channel: int,
+                 presets: dict[int, tuple[int, int]]):
+        self.tokens = tokens
+        self.labels = labels
+        self.channel = channel
+        self.presets = presets
+        self.events: list[tuple] = []
+        self.speed = 4
+        self.octave = 1
+        self.volume = 12
+        self.fade = 0
+        self.duty = 2
+        self.wave = 0
+        self.pan = (True, True)
+
+    def gbs_octave(self) -> int:
+        # The TCG wave engine reads its octave table one step higher than the
+        # square channels; compensate so the same pitch is produced.
+        value = self.octave + (1 if self.channel == 3 else 0)
+        return max(1, min(8, value))
+
+    def envelope_nibble(self) -> int:
+        # GBS stores the wave pattern in the note_type/envelope low nibble on
+        # the wave channel; square/noise channels store the fade rate there.
+        return self.wave if self.channel == 3 else self.fade
+
+    def emit_note_type(self) -> None:
+        if self.channel == 4:
+            self.events.append(("note_type_unit", self.speed))
+        else:
+            self.events.append(("note_type", self.speed, self.volume, self.envelope_nibble()))
+
+    def emit_volume(self) -> None:
+        if self.channel == 4:
+            self.events.append(("volume_env", self.volume, self.fade))
+        else:
+            self.events.append(("volume_env", self.volume, self.envelope_nibble()))
+
+    def emit_duty(self) -> None:
+        if self.channel in (1, 2):
+            self.events.append(("duty", self.duty))
+
+    def emit_octave(self) -> None:
+        self.events.append(("octave", self.gbs_octave()))
+
+    def emit_pan(self) -> None:
+        self.events.append(("pan", self.pan[0], self.pan[1]))
+
+    def set_volume(self, volume: int, fade: int) -> None:
+        if volume != self.volume or fade != self.fade:
+            self.volume = volume
+            self.fade = fade
+            self.emit_volume()
+
+    def set_speed(self, speed: int) -> None:
+        speed = max(1, min(255, speed))
+        if speed != self.speed:
+            self.speed = speed
+            self.emit_note_type()
+
+    def set_octave(self, octave: int) -> None:
+        octave = max(1, min(8, octave))
+        if octave != self.octave:
+            self.octave = octave
+            self.emit_octave()
+
+    def set_duty(self, duty: int) -> None:
+        duty = max(0, min(3, duty))
+        if duty != self.duty:
+            self.duty = duty
+            self.emit_duty()
+
+    def set_wave(self, wave: int) -> None:
+        if self.channel != 3:
+            return
+        wave = max(0, min(6, wave))
+        if wave != self.wave:
+            self.wave = wave
+            self.emit_volume()
+
+    def apply_preset(self, index: int) -> None:
+        if index not in self.presets:
+            return
+        volume_byte, duty_byte = self.presets[index]
+        if volume_byte != 0:
+            self.set_volume((volume_byte >> 4) & 0xF, volume_byte & 0xF)
+        if duty_byte != 0xFF:
+            self.set_duty((duty_byte >> 6) & 3)
+
+    def header(self) -> None:
+        self.events.append(("gbs_switch", self.channel - 1))
+        if self.channel == 1:
+            self.events.append(("tempo", GBS_TEMPO))
+        if self.channel == 4:
+            self.events.append(("toggle_noise", 0))
+        self.emit_note_type()
+        self.emit_volume()
+        self.emit_duty()
+        self.emit_octave()
+        self.emit_pan()
+
+    def run(self) -> list[tuple]:
+        self.header()
+        tokens = self.tokens
+        labels = self.labels
+        mainloop_label = None
+        label_seq = 0
+        pc = 0
+        call_stack: list[int] = []
+        loop_stack: list[tuple[int, int]] = []
+        steps = 0
+
+        while 0 <= pc < len(tokens):
+            steps += 1
+            if steps > 3_000_000:
+                raise RuntimeError("channel expansion exceeded step limit")
+            tok = tokens[pc]
+            cmd, args = tok.cmd, tok.args
+
+            if cmd == "MainLoop":
+                label_seq += 1
+                mainloop_label = f"mainloop{label_seq}"
+                self.events.append(("label", mainloop_label))
+                pc += 1
+            elif cmd == "EndMainLoop":
+                if mainloop_label:
+                    self.events.append(("jump", mainloop_label))
+                else:
+                    self.events.append(("end",))
+                return self.events
+            elif cmd == "Loop":
+                count = parse_int(args[0] if args else "1", 1)
+                if count == 0:
+                    count = 256
+                loop_stack.append((pc + 1, count))
+                pc += 1
+            elif cmd == "EndLoop":
+                if not loop_stack:
+                    pc += 1
+                    continue
+                start, count = loop_stack[-1]
+                count -= 1
+                if count > 0:
+                    loop_stack[-1] = (start, count)
+                    pc = start
+                else:
+                    loop_stack.pop()
+                    pc += 1
+            elif cmd == "music_call":
+                if not args or args[0] not in labels:
+                    pc += 1
+                    continue
+                call_stack.append(pc + 1)
+                pc = labels[args[0]]
+            elif cmd == "music_ret":
+                if call_stack:
+                    pc = call_stack.pop()
+                else:
+                    pc += 1
+            elif cmd == "music_end":
+                self.events.append(("end",))
+                return self.events
+            elif cmd == "speed":
+                self.set_speed(parse_int(args[0] if args else "4", 4))
+                pc += 1
+            elif cmd == "octave":
+                self.set_octave(parse_int(args[0] if args else "1", 1))
+                pc += 1
+            elif cmd == "inc_octave":
+                self.set_octave(self.octave + 1)
+                pc += 1
+            elif cmd == "dec_octave":
+                self.set_octave(self.octave - 1)
+                pc += 1
+            elif cmd == "duty":
+                self.set_duty(parse_int(args[0] if args else "0", 0))
+                pc += 1
+            elif cmd == "wave":
+                self.set_wave(parse_int(args[0] if args else "0", 0))
+                pc += 1
+            elif cmd == "volume_envelope":
+                volume = max(0, min(15, parse_int(args[0] if args else "12", 12)))
+                fade = parse_int(args[1] if len(args) > 1 else "0", 0)
+                self.set_volume(volume, fade)
+                pc += 1
+            elif cmd == "stereo_panning":
+                left = (args[0] if args else "TRUE").upper() in ("TRUE", "1")
+                right = (args[1] if len(args) > 1 else "TRUE").upper() in ("TRUE", "1")
+                if (left, right) != self.pan:
+                    self.pan = (left, right)
+                    self.emit_pan()
+                pc += 1
+            elif cmd == "preset":
+                self.apply_preset(parse_int(args[0] if args else "0", 0))
+                pc += 1
+            elif cmd == "note":
+                if len(args) < 2:
+                    pc += 1
+                    continue
+                pitch = note_symbol(args[0])
+                length = max(1, min(16, parse_int(args[1], 1)))
+                self.events.append(("note", pitch, length))
+                pc += 1
+            elif cmd in DRUM_MACROS:
+                length = max(1, min(16, parse_int(args[0] if args else "1", 1)))
+                # The drum macro name selects the noise instrument index.
+                instrument = {
+                    "bass": 1, "noise2": 2, "snare1": 3, "snare2": 5,
+                    "noise6": 6, "snare3": 7, "noise8": 8, "snare4": 9,
+                    "noisea": 10, "noiseb": 11, "snare5": 12,
+                }[cmd]
+                self.events.append(("drum", instrument, length))
+                pc += 1
+            elif cmd == "rest":
+                length = max(1, min(16, parse_int(args[0] if args else "1", 1)))
+                self.events.append(("rest", length))
+                pc += 1
+            elif cmd == "tie":
+                # Keep the following note's length; the envelope restarts but
+                # the overall timing matches the original engine.
+                self.events.append(("tie",))
+                pc += 1
+            elif cmd in (
+                "vibrato_type", "vibrato_delay", "cutoff", "echo",
+                "frequency_offset", "pitch_offset", "musicee", "musicef",
+                "musicf1", "musicf2", "musicf3", "sfx_freq", "sfx_env",
+                "sfx_duty", "sfx_loop", "sfx_endloop", "sfx_pitch_offset",
+                "sfx_wait", "sfx_wave", "sfx_pan", "sfx_sweep_up",
+                "sfx_sweep_down", "sfx_end",
+            ):
+                pc += 1
+            else:
+                # Unknown macro: skip it without treating its arguments as commands.
+                pc += 1
+
+        self.events.append(("end",))
+        return self.events
+
+
+def render_track(symbol: str, channel: int, events: list[tuple]) -> list[str]:
+    lines = [f"{symbol}_{channel}:"]
+    last_control = None
+    for event in events:
+        kind = event[0]
+        if kind == "gbs_switch":
+            lines.append(f"\tgbs_switch {event[1]}")
+        elif kind == "tempo":
+            lines.append(f"\ttempo {event[1]}")
+        elif kind == "toggle_noise":
+            lines.append(f"\ttoggle_noise {event[1]}")
+        elif kind == "note_type":
+            _, unit, volume, fade = event
+            lines.append(f"\tnote_type {unit}, {volume}, {fade}")
+        elif kind == "note_type_unit":
+            lines.append(f"\tnote_type {event[1]}")
+        elif kind == "volume_env":
+            lines.append(f"\tvolume_envelope {event[1]}, {event[2]}")
+        elif kind == "duty":
+            lines.append(f"\tduty_cycle {event[1]}")
+        elif kind == "octave":
+            lines.append(f"\toctave {event[1]}")
+        elif kind == "pan":
+            left = "TRUE" if event[1] else "FALSE"
+            right = "TRUE" if event[2] else "FALSE"
+            lines.append(f"\tstereo_panning {left}, {right}")
+        elif kind == "note":
+            lines.append(f"\tnote {event[1]}, {event[2]}")
+        elif kind == "drum":
+            lines.append(f"\tdrum_note {event[1]}, {event[2]}")
+        elif kind == "rest":
+            lines.append(f"\trest {event[1]}")
+        elif kind == "tie":
+            # No GBS equivalent: the next note simply retriggers.
+            continue
+        elif kind == "label":
+            lines.append(f"{symbol}_{channel}_{event[1]}:")
+        elif kind == "jump":
+            lines.append(f"\tsound_jump {symbol}_{channel}_{event[1]}")
+        elif kind == "end":
+            lines.append("\tsound_ret")
+        else:
+            raise ValueError(f"unknown event {event}")
+    if not lines or lines[-1] == f"{symbol}_{channel}:":
+        lines.append("\tsound_ret")
+    if not any(line.strip() == "sound_ret" or line.strip().startswith("sound_jump")
+               for line in lines[1:]):
+        lines.append("\tsound_ret")
     return lines
 
 
-def simulate_channel(tokens: list[Token], labels: dict[str, int], channel: int) -> list[dict]:
-    events: list[dict] = []
-    speed = 4
-    octave = 3
-    duty = 2
-    voice = 0 if channel == 1 else 4 if channel == 2 else 8
-    if channel == 4:
-        voice = 15
-    volume = 12
-    pan = "c_v+0"
-    pending_tie = False
-    mainloop_label = None
-    label_seq = 0
-    pc = 0
-    call_stack: list[int] = []
-    loop_stack: list[tuple[int, int]] = []
-    steps = 0
-
-    def emit_control(text: str) -> None:
-        nonlocal volume, pan, voice
-        if text.startswith("VOL "):
-            volume = int(text.split()[1])
-        elif text.startswith("PAN "):
-            pan = text.split(None, 1)[1]
-        elif text.startswith("VOICE "):
-            voice = int(text.split()[1])
-        events.append({"type": "cmd", "text": text})
-
-    while 0 <= pc < len(tokens):
-        steps += 1
-        if steps > 2_000_000:
-            raise RuntimeError("channel expansion exceeded step limit")
-        tok = tokens[pc]
-        cmd, args = tok.cmd, tok.args
-        if cmd == "MainLoop":
-            label_seq += 1
-            mainloop_label = f"mainloop{label_seq}"
-            events.append({"type": "label", "name": mainloop_label})
-            pc += 1
-        elif cmd == "EndMainLoop":
-            if mainloop_label:
-                events.append({"type": "goto", "label": mainloop_label})
-            else:
-                events.append({"type": "fine"})
-            return events
-        elif cmd == "Loop":
-            count = parse_int(args[0] if args else "1", 1)
-            if count == 0:
-                count = 256
-            loop_stack.append((pc + 1, count))
-            pc += 1
-        elif cmd == "EndLoop":
-            if not loop_stack:
-                pc += 1
-                continue
-            start, count = loop_stack[-1]
-            count -= 1
-            if count > 0:
-                loop_stack[-1] = (start, count)
-                pc = start
-            else:
-                loop_stack.pop()
-                pc += 1
-        elif cmd == "music_call":
-            if not args or args[0] not in labels:
-                pc += 1
-                continue
-            call_stack.append(pc + 1)
-            pc = labels[args[0]]
-        elif cmd == "music_ret":
-            if call_stack:
-                pc = call_stack.pop()
-            else:
-                pc += 1
-        elif cmd == "music_end":
-            events.append({"type": "fine"})
-            return events
-        elif cmd == "speed":
-            speed = max(1, parse_int(args[0] if args else "4", 4))
-            pc += 1
-        elif cmd == "octave":
-            octave = parse_int(args[0] if args else "3", 3)
-            pc += 1
-        elif cmd == "inc_octave":
-            octave += 1
-            pc += 1
-        elif cmd == "dec_octave":
-            octave -= 1
-            pc += 1
-        elif cmd == "duty":
-            duty = max(0, min(3, parse_int(args[0] if args else "2", 2)))
-            if channel in (1, 2):
-                new_voice = duty if channel == 1 else 4 + duty
-                if new_voice != voice:
-                    emit_control(f"VOICE, {new_voice}")
-            pc += 1
-        elif cmd == "wave":
-            wave = max(0, min(6, parse_int(args[0] if args else "0", 0)))
-            new_voice = 8 + wave
-            if new_voice != voice:
-                emit_control(f"VOICE, {new_voice}")
-            pc += 1
-        elif cmd == "volume_envelope":
-            vol = max(0, min(15, parse_int(args[0] if args else "12", 12)))
-            new_vol = min(127, vol * 8)
-            if new_vol != volume:
-                emit_control(f"VOL, {new_vol}")
-            pc += 1
-        elif cmd == "stereo_panning":
-            left = (args[0] if args else "TRUE").upper() in ("TRUE", "1")
-            right = (args[1] if len(args) > 1 else "TRUE").upper() in ("TRUE", "1")
-            new_pan = pan_text(left, right)
-            if new_pan != pan:
-                emit_control(f"PAN, {new_pan}")
-            pc += 1
-        elif cmd == "note":
-            if len(args) < 2:
-                pc += 1
-                continue
-            pitch, length = args[0], parse_int(args[1], 1)
-            dur = max(1, (length + 1) * speed)
-            nn = note_name(pitch, octave)
-            if pending_tie and events and events[-1]["type"] == "note" and events[-1]["note"] == nn:
-                events[-1]["dur"] += dur
-            else:
-                events.append({"type": "note", "note": nn, "dur": dur})
-            pending_tie = False
-            pc += 1
-        elif cmd == "rest":
-            length = parse_int(args[0] if args else "1", 1)
-            events.append({"type": "rest", "dur": max(1, (length + 1) * speed)})
-            pending_tie = False
-            pc += 1
-        elif cmd in DRUM_NOTES:
-            length = parse_int(args[0] if args else "1", 1)
-            dur = max(1, (length + 1) * speed)
-            nn = note_name(DRUM_NOTES[cmd], 1)
-            events.append({"type": "note", "note": nn, "dur": dur})
-            pending_tie = False
-            pc += 1
-        elif cmd == "tie":
-            pending_tie = True
-            pc += 1
-        elif cmd in ("vibrato_type", "vibrato_delay", "cutoff", "echo",
-                     "frequency_offset", "pitch_offset", "preset",
-                     "musicf1", "musicf2", "musicf3", "musicee", "musicef",
-                     "unknownmusic0xe2", "unknownmusic0xe7", "unknownmusic0xe8"):
-            pc += 1
-        else:
-            # Unknown macro: skip its arguments without treating them as commands.
-            pc += 1
-    if not events or events[-1]["type"] not in ("fine", "goto"):
-        events.append({"type": "fine"})
-    return events
-
-
-def validate_song(symbol: str, text: str) -> None:
-    """Fail generation on structures that can hang or corrupt m4a playback."""
-    lines = text.splitlines()
-    track_starts = {}
-    for i, line in enumerate(lines):
-        m = re.match(rf"^{re.escape(symbol)}_([1-4]):$", line.strip())
-        if m:
-            track_starts[int(m.group(1))] = i
-    if sorted(track_starts) != [1, 2, 3, 4]:
-        raise ValueError(f"{symbol}: expected tracks 1-4, got {sorted(track_starts)}")
-
-    header_index = next((i for i, line in enumerate(lines) if line.strip() == f"{symbol}:"), None)
-    if header_index is None:
-        raise ValueError(f"{symbol}: missing song header")
-    if ".align 2" not in "\n".join(lines[:min(track_starts.values())]):
-        raise ValueError(f"{symbol}: missing .align 2 before track data")
-    if ".align 2" not in "\n".join(lines[max(track_starts.values()):header_index]):
-        raise ValueError(f"{symbol}: missing .align 2 before song header")
-
-    header = lines[header_index:]
-    track_count = next((int(m.group(1)) for line in header for m in [re.match(r"\s*\.byte\s+(\d+)\s*@ NumTrks", line)] if m), None)
-    if track_count != 4:
-        raise ValueError(f"{symbol}: track count is {track_count}, expected 4")
-    pointers = [line.strip().split()[-1] for line in header if line.strip().startswith(".word") and line.strip().endswith(tuple(f"_{n}" for n in range(1, 5)))]
-    expected = [f"{symbol}_{n}" for n in range(1, 5)]
-    if pointers != expected:
-        raise ValueError(f"{symbol}: song header pointers {pointers} != {expected}")
-
-    for ch in range(1, 5):
-        start = track_starts[ch]
-        end = min([i for i in track_starts.values() if i > start] + [header_index])
-        body = lines[start:end]
-        name = f"{symbol}_{ch}"
-        if not body or not body[0].startswith(f"{name}:"):
-            raise ValueError(f"{name}: bad track start")
-        cmd_lines = [l.strip() for l in body[1:] if l.strip() and not l.strip().startswith("@")]
-        if any(l.startswith(".byte TIE") or l.startswith(".byte EOT") for l in cmd_lines):
-            raise ValueError(f"{name}: TIE/EOT is forbidden; long notes must be retriggered")
-        if not any(l.startswith(".byte N") or l.startswith(".byte W") for l in cmd_lines) and ".byte FINE" not in cmd_lines:
-            raise ValueError(f"{name}: empty track has no FINE")
-        if ".byte FINE" not in cmd_lines and ".byte GOTO" not in cmd_lines:
-            raise ValueError(f"{name}: track does not end in FINE or GOTO")
-
-        # Normalize into events.
-        events = []
-        labels = {}
-        i = 0
-        while i < len(body):
-            s = body[i].strip()
-            if s.startswith(name + "_mainloop"):
-                if not s.endswith(":"):
-                    raise ValueError(f"{name}: malformed label {s}")
-                label = s[:-1]
-                if label in labels:
-                    raise ValueError(f"{name}: duplicate label {label}")
-                labels[label] = len(events)
-                events.append(("label", label))
-                i += 1
-                continue
-            if s.startswith(".byte N"):
-                m = re.match(r"\.byte\s+N(\d{2}),\s+([A-G][ns]?\d+)$", s)
-                if not m or int(m.group(1)) not in M4A_DURS:
-                    raise ValueError(f"{name}: invalid note command {s}")
-                events.append(("wait", s))
-            elif s.startswith(".byte W"):
-                m = re.match(r"\.byte\s+W(\d{2})$", s)
-                if not m or int(m.group(1)) not in M4A_DURS:
-                    raise ValueError(f"{name}: invalid wait command {s}")
-                events.append(("wait", s))
-            elif s == ".byte GOTO":
-                if i + 1 >= len(body) or not body[i + 1].strip().startswith(".word "):
-                    raise ValueError(f"{name}: GOTO without target")
-                target = body[i + 1].strip().split()[-1]
-                if not target.startswith(name + "_"):
-                    raise ValueError(f"{name}: cross-track GOTO to {target}")
-                events.append(("goto", target))
-                i += 2
-                continue
-            elif s == ".byte FINE":
-                events.append(("fine", s))
-            elif s.startswith(".byte VOICE"):
-                m = re.match(r"\.byte\s+VOICE,\s*(\d+)$", s)
-                if not m or not 0 <= int(m.group(1)) <= 15:
-                    raise ValueError(f"{name}: invalid VOICE {s}")
-            elif s.startswith(".byte VOL"):
-                m = re.match(r"\.byte\s+VOL,\s*(\d+)$", s)
-                if not m or not 0 <= int(m.group(1)) <= 127:
-                    raise ValueError(f"{name}: invalid VOL {s}")
-            elif s.startswith(".byte TEMPO"):
-                if ch != 1:
-                    raise ValueError(f"{name}: TEMPO must only be on track 1")
-                m = re.match(r"\.byte\s+TEMPO,\s*(\d+)$", s)
-                if not m or not 1 <= int(m.group(1)) <= 255:
-                    raise ValueError(f"{name}: invalid TEMPO {s}")
-            elif s.startswith(".byte KEYSH"):
-                if not re.match(r"\.byte\s+KEYSH,\s*[A-Za-z0-9_+]+$", s):
-                    raise ValueError(f"{name}: invalid KEYSH {s}")
-            elif s.startswith(".byte PAN"):
-                if not re.match(r"\.byte\s+PAN,\s*c_v[+-]\d+$", s):
-                    raise ValueError(f"{name}: invalid PAN {s}")
-                val = int(re.search(r"c_v([+-]\d+)", s).group(1))
-                if not -64 <= val <= 63:
-                    raise ValueError(f"{name}: PAN out of range {s}")
-            i += 1
-
-        for idx, ev in enumerate(events):
-            if ev[0] != "goto":
-                continue
-            target = ev[1]
-            if target not in labels:
-                raise ValueError(f"{name}: GOTO target {target} not found")
-            start_idx = labels[target]
-            if start_idx >= idx:
-                raise ValueError(f"{name}: GOTO target {target} is not a backward loop")
-            has_wait = False
-            for j in range(start_idx, len(events)):
-                typ = events[j][0]
-                if typ == "wait":
-                    has_wait = True
-                    break
-                if typ in ("goto", "fine"):
-                    break
-            if not has_wait:
-                raise ValueError(f"{name}: zero-tick GOTO loop at {target}")
-
-
-def convert_track(symbol: str, source: Path) -> str:
+def convert_track(symbol: str, source: Path, presets: dict[int, tuple[int, int]]) -> str:
     channels = parse_channel_file(source)
     lines = [
-        '\t.include "MPlayDef.s"',
-        "",
-        f"\t.equ {symbol}_grp, voicegroup_tcg_gbc",
-        f"\t.equ {symbol}_pri, 0",
-        f"\t.equ {symbol}_rev, reverb_set+50",
-        f"\t.equ {symbol}_mvl, 80",
-        f"\t.equ {symbol}_key, 0",
-        f"\t.equ {symbol}_tbs, 1",
+        '\t.include "asm/macros/asm.inc"',
+        '\t.include "asm/macros/gbs.inc"',
         "",
         "\t.section .rodata",
-        f"\t.global {symbol}",
         "\t.align 2",
         "",
     ]
     for ch in range(1, 5):
-        track = f"{symbol}_{ch}"
         tokens, labels = channels[ch]
-        events = simulate_channel(tokens, labels, ch)
-        lines.append(f"{track}:")
-        lines.append(f"\t.byte KEYSH, {symbol}_key+0")
-        if ch == 1:
-            lines.append("\t.byte TEMPO, 150")
-        lines.append("\t.byte VOL, 96")
-        lines.append("\t.byte PAN, c_v+0")
-        lines.append(f"\t.byte VOICE, {0 if ch == 1 else 4 if ch == 2 else 8 if ch == 3 else 15}")
-        lines.extend(render_events(track, events))
+        sim = ChannelSimulator(tokens, labels, ch, presets)
+        events = sim.run()
+        lines.extend(render_track(symbol, ch, events))
         lines.append("")
+
     lines.extend([
-        "@******************************************************@",
-        "\t.align 2",
-        "",
-        f"{symbol}:",
+        "\t.align 4",
+        f"\t.global {symbol}_Header",
+        f"{symbol}_Header:",
         "\t.byte 4\t@ NumTrks",
         "\t.byte 0\t@ NumBlks",
-        f"\t.byte {symbol}_pri\t@ Priority",
-        f"\t.byte {symbol}_rev\t@ Reverb",
+        "\t.byte 0\t@ Priority",
+        "\t.byte 0\t@ Reverb",
         "",
-        f"\t.word {symbol}_grp",
+        "\t.int voicegroup000",
         "",
     ])
     for ch in range(1, 5):
-        lines.append(f"\t.word {symbol}_{ch}")
-    lines.extend(["", "\t.end", ""])
-    text = "\n".join(lines)
-    validate_song(symbol, text)
-    return text
+        lines.append(f"\t.int {symbol}_{ch}")
+    lines.append("")
+    return "\n".join(lines)
 
 
-def write_voicegroup() -> None:
-    out = ["voice_group tcg_gbc"]
-    for duty in range(4):
-        out.append(f"\tvoice_square_1 60, 0, 0, {duty}, 0, 0, 15, 0")
-    for duty in range(4):
-        out.append(f"\tvoice_square_2 60, 0, {duty}, 0, 0, 15, 0")
-    for wave in range(7):
-        out.append(f"\tvoice_programmable_wave 60, 0, TCG_Wave{wave}, 0, 0, 15, 0")
-    out.append("\tvoice_noise 60, 0, 0, 0, 0, 15, 0")
-    for _ in range(128 - 16):
-        out.append("\tvoice_square_1 60, 0, 0, 2, 0, 0, 15, 0")
-    out.extend([
-        "",
-        "\t.align 2",
-        "TCG_Wave0:",
-        "\t.byte 0x79, 0xBD, 0xFF, 0xFF, 0xFF, 0xFF, 0xFD, 0xB9",
-        "\t.byte 0x75, 0x31, 0x00, 0x00, 0x00, 0x00, 0x01, 0x35",
-        "TCG_Wave1:",
-        "\t.byte 0x01, 0x12, 0x23, 0x34, 0x45, 0x56, 0x67, 0x77",
-        "\t.byte 0x88, 0x99, 0xAA, 0xBB, 0xCC, 0xDD, 0xEE, 0xFF",
-        "TCG_Wave2:",
-        "\t.byte 0x46, 0x8A, 0xCC, 0xCC, 0xCC, 0xCC, 0xCA, 0x86",
-        "\t.byte 0x42, 0x11, 0x00, 0x00, 0x00, 0x00, 0x01, 0x12",
-        "TCG_Wave3:",
-        "\t.byte 0x7A, 0xDF, 0xFF, 0xDA, 0x74, 0x10, 0x00, 0x14",
-        "\t.byte 0x7A, 0xDF, 0xFF, 0xDA, 0x74, 0x10, 0x00, 0x14",
-        "TCG_Wave4:",
-        "\t.byte 0xEE, 0xEE, 0xEE, 0xEE, 0xEE, 0xEE, 0xEE, 0xEE",
-        "\t.byte 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00",
-        "TCG_Wave5:",
-        "\t.byte 0xEE, 0xEE, 0xEE, 0xEE, 0xEE, 0xEE, 0xED, 0xCB",
-        "\t.byte 0x21, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00",
-        "TCG_Wave6:",
-        "\t.byte 0xCC, 0xCC, 0xCC, 0xCC, 0xBC, 0xCC, 0xBC, 0xCC",
-        "\t.byte 0xC0, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x0B",
-        "",
-    ])
-    VOICEGROUP_PATH.write_text("\n".join(out), encoding="utf-8", newline="\n")
+def validate_track(symbol: str, text: str) -> None:
+    if f"{symbol}_Header:" not in text:
+        raise ValueError(f"{symbol}: missing GBS header")
+    if "\t.int voicegroup000" not in text:
+        raise ValueError(f"{symbol}: header does not reference voicegroup000")
+    for ch in range(1, 5):
+        if f"{symbol}_{ch}:" not in text:
+            raise ValueError(f"{symbol}: missing channel {ch}")
+    for line in text.splitlines():
+        s = line.strip()
+        if s.startswith("note "):
+            _, pitch, length = s.split()
+            if not 1 <= int(length) <= 16:
+                raise ValueError(f"{symbol}: note length out of range: {s}")
+        if s.startswith("note_type "):
+            unit = int(s.split()[1].rstrip(","))
+            if not 1 <= unit <= 255:
+                raise ValueError(f"{symbol}: note unit out of range: {s}")
 
 
 def generate_tracks() -> None:
     OUT_DIR.mkdir(parents=True, exist_ok=True)
-    write_voicegroup()
+    presets = parse_presets()
     for name, rel in TRACKS:
         source = ROOT / rel
         symbol = f"mus_tcg_{name}"
-        text = convert_track(symbol, source)
+        text = convert_track(symbol, source, presets)
+        validate_track(symbol, text)
         (OUT_DIR / f"{symbol}.s").write_text(text, encoding="utf-8", newline="\n")
         print(f"generated {symbol}.s from {source.relative_to(ROOT)}")
 
 
 def update_song_table() -> None:
-    """Point only the selected FireRed BGM entries at generated TCG symbols."""
-    path = ROOT / "sound" / "song_table.inc"
-    lines = path.read_text(encoding="utf-8").splitlines(keepends=True)
-    changed = 0
-    out = []
-    pattern = re.compile(r"^(\s*)song\s+(mus_[a-zA-Z0-9_]+),\s*([^,]+),\s*([^,\s]+)(.*)$")
+    """Register the generated GBS songs in gGBSSongTable.
+
+    gSongTable is left untouched, exactly like PokemonHnS: the GBS table maps a
+    song id to a GBS header and is consulted by GetSong().
+    """
+    lines = SONG_TABLE.read_text(encoding="utf-8").splitlines()
+    # Drop a previously generated block so the generator is idempotent.
+    for i, line in enumerate(lines):
+        if line.strip() == "gGBSSongTable::":
+            lines = lines[:i]
+            break
+    while lines and not lines[-1].strip():
+        lines.pop()
+
+    players: dict[str, tuple[str, str]] = {}
     for line in lines:
-        m = pattern.match(line.rstrip("\r\n"))
-        if not m:
-            out.append(line)
+        m = re.match(r"^\s*song\s+([A-Za-z0-9_]+),\s*([^,]+),\s*([^,\s]+)", line)
+        if m:
+            players[m.group(1)] = (m.group(2).strip(), m.group(3).strip())
+
+    entries = []
+    missing = []
+    for mus_id, target in REPLACEMENTS.items():
+        label = "mus_" + mus_id[4:].lower()
+        if label not in players:
+            missing.append(label)
             continue
-        indent, label, player, unknown, tail = m.groups()
-        mus_name = "MUS_" + label[4:].upper()
-        target = REPLACEMENTS.get(mus_name)
-        if not target:
-            out.append(line)
-            continue
-        newline = "\n" if line.endswith("\n") else ""
-        out.append(f"{indent}song mus_tcg_{target}, {player}, {unknown}{tail}{newline}")
-        changed += 1
-    if changed == 0 and sum(1 for line in lines if "mus_tcg_" in line) >= len(REPLACEMENTS):
-        print("song table already points at the generated TCG tracks")
-        return
-    if changed != len(REPLACEMENTS):
-        raise RuntimeError(
-            f"expected {len(REPLACEMENTS)} FireRed song-table replacements, changed {changed}"
-        )
-    path.write_text("".join(out), encoding="utf-8", newline="")
-    print(f"updated {changed} FireRed BGM entries in {path.relative_to(ROOT)}")
+        music_player, unknown = players[label]
+        header = f"mus_tcg_{target}_Header"
+        entries.append(f"\tsong_gbs {mus_id}, {header}, {music_player}, {unknown}")
+
+    if missing:
+        raise RuntimeError(f"missing original song-table labels: {', '.join(missing)}")
+
+    lines.extend([
+        "",
+        "\t.align 2",
+        "gGBSSongTable::",
+        "\t@ GBS songs executed by src/gbs.c on the GBA CGB channels.",
+    ])
+    lines.extend(entries)
+    lines.append("\t.4byte 0xFFFFFFFF")
+    SONG_TABLE.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
+    print(f"registered {len(entries)} GBS songs in {SONG_TABLE.relative_to(ROOT)}")
 
 
 def verify_generated() -> None:
+    missing = []
     for name, _ in TRACKS:
         symbol = f"mus_tcg_{name}"
         path = OUT_DIR / f"{symbol}.s"
         if not path.exists():
-            raise FileNotFoundError(path)
-        validate_song(symbol, path.read_text(encoding="utf-8"))
+            missing.append(str(path))
+            continue
+        validate_track(symbol, path.read_text(encoding="utf-8"))
+    if missing:
+        raise FileNotFoundError(", ".join(missing))
     print(f"validated {len(TRACKS)} generated TCG tracks")
 
 
@@ -757,10 +731,10 @@ def main() -> None:
     args = parser.parse_args()
     if not args.no_generate:
         generate_tracks()
-    if args.verify:
-        verify_generated()
     if args.write_table:
         update_song_table()
+    if args.verify:
+        verify_generated()
 
 
 if __name__ == "__main__":

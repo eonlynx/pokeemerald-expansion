@@ -1,64 +1,62 @@
-	.include "MPlayDef.s"
-
-	.equ mus_tcg_boop_grp, voicegroup_tcg_gbc
-	.equ mus_tcg_boop_pri, 0
-	.equ mus_tcg_boop_rev, reverb_set+50
-	.equ mus_tcg_boop_mvl, 80
-	.equ mus_tcg_boop_key, 0
-	.equ mus_tcg_boop_tbs, 1
+	.include "asm/macros/asm.inc"
+	.include "asm/macros/gbs.inc"
 
 	.section .rodata
-	.global mus_tcg_boop
 	.align 2
 
 mus_tcg_boop_1:
-	.byte KEYSH, mus_tcg_boop_key+0
-	.byte TEMPO, 150
-	.byte VOL, 96
-	.byte PAN, c_v+0
-	.byte VOICE, 0
-    .byte VOL, 24
-    .byte VOICE, 1
-    .byte N02, Cn2
-    .byte N02, En2
-    .byte N17, Gn2
-    .byte FINE
+	gbs_switch 0
+	tempo 256
+	note_type 4, 12, 0
+	volume_envelope 12, 0
+	duty_cycle 2
+	octave 1
+	stereo_panning TRUE, TRUE
+	note_type 1, 12, 0
+	volume_envelope 3, 4
+	duty_cycle 1
+	note C_, 1
+	note E_, 1
+	note G_, 16
+	sound_ret
 
 mus_tcg_boop_2:
-	.byte KEYSH, mus_tcg_boop_key+0
-	.byte VOL, 96
-	.byte PAN, c_v+0
-	.byte VOICE, 4
-    .byte FINE
+	gbs_switch 1
+	note_type 4, 12, 0
+	volume_envelope 12, 0
+	duty_cycle 2
+	octave 1
+	stereo_panning TRUE, TRUE
+	sound_ret
 
 mus_tcg_boop_3:
-	.byte KEYSH, mus_tcg_boop_key+0
-	.byte VOL, 96
-	.byte PAN, c_v+0
-	.byte VOICE, 8
-    .byte FINE
+	gbs_switch 2
+	note_type 4, 12, 0
+	volume_envelope 12, 0
+	octave 2
+	stereo_panning TRUE, TRUE
+	sound_ret
 
 mus_tcg_boop_4:
-	.byte KEYSH, mus_tcg_boop_key+0
-	.byte VOL, 96
-	.byte PAN, c_v+0
-	.byte VOICE, 15
-    .byte FINE
+	gbs_switch 3
+	toggle_noise 0
+	note_type 4
+	volume_envelope 12, 0
+	octave 1
+	stereo_panning TRUE, TRUE
+	sound_ret
 
-@******************************************************@
-	.align 2
-
-mus_tcg_boop:
+	.align 4
+	.global mus_tcg_boop_Header
+mus_tcg_boop_Header:
 	.byte 4	@ NumTrks
 	.byte 0	@ NumBlks
-	.byte mus_tcg_boop_pri	@ Priority
-	.byte mus_tcg_boop_rev	@ Reverb
+	.byte 0	@ Priority
+	.byte 0	@ Reverb
 
-	.word mus_tcg_boop_grp
+	.int voicegroup000
 
-	.word mus_tcg_boop_1
-	.word mus_tcg_boop_2
-	.word mus_tcg_boop_3
-	.word mus_tcg_boop_4
-
-	.end
+	.int mus_tcg_boop_1
+	.int mus_tcg_boop_2
+	.int mus_tcg_boop_3
+	.int mus_tcg_boop_4

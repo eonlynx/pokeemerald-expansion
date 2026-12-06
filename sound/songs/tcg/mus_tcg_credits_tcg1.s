@@ -1,6529 +1,6672 @@
-	.include "MPlayDef.s"
-
-	.equ mus_tcg_credits_tcg1_grp, voicegroup_tcg_gbc
-	.equ mus_tcg_credits_tcg1_pri, 0
-	.equ mus_tcg_credits_tcg1_rev, reverb_set+50
-	.equ mus_tcg_credits_tcg1_mvl, 80
-	.equ mus_tcg_credits_tcg1_key, 0
-	.equ mus_tcg_credits_tcg1_tbs, 1
+	.include "asm/macros/asm.inc"
+	.include "asm/macros/gbs.inc"
 
 	.section .rodata
-	.global mus_tcg_credits_tcg1
 	.align 2
 
 mus_tcg_credits_tcg1_1:
-	.byte KEYSH, mus_tcg_credits_tcg1_key+0
-	.byte TEMPO, 150
-	.byte VOL, 96
-	.byte PAN, c_v+0
-	.byte VOICE, 0
-    .byte VOICE, 1
-    .byte VOL, 32
-    .byte N24, Fn3
-    .byte N02, Fn3
-    .byte VOL, 48
-    .byte N44, Fn3
-    .byte N02, Fn3
-    .byte VOL, 24
-    .byte N08, Fn3
-    .byte VOL, 48
-    .byte N24, Gn3
-    .byte N02, Gn3
-    .byte VOL, 56
-    .byte N44, Gn3
-    .byte N02, Gn3
-    .byte VOL, 32
-    .byte N08, Gn3
-    .byte VOL, 48
-    .byte N24, An3
-    .byte N02, An3
-    .byte VOL, 64
-    .byte N44, An3
-    .byte N02, An3
-    .byte VOL, 32
-    .byte N08, An3
-    .byte VOL, 64
-    .byte N52, Bn3
-    .byte VOL, 32
-    .byte N24, Bn3
-    .byte N02, Bn3
-    .byte VOL, 64
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte VOL, 24
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte W36
-    .byte W03
-    .byte VOL, 64
-    .byte N24, Gn3
-    .byte N02, Gn3
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte W24
-    .byte W02
-    .byte N24, An3
-    .byte N02, An3
-    .byte VOL, 24
-    .byte N24, An3
-    .byte N02, An3
-    .byte W36
-    .byte W03
-    .byte VOL, 64
-    .byte N24, Bn3
-    .byte N02, Bn3
-    .byte VOL, 24
-    .byte N24, Bn3
-    .byte N02, Bn3
-    .byte VOL, 64
-    .byte N24, An3
-    .byte N02, An3
-    .byte W24
-    .byte W02
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte VOL, 24
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte W52
-    .byte VOL, 64
-    .byte N24, Gn3
-    .byte N02, Gn3
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte W24
-    .byte W02
-    .byte N24, Fn3
-    .byte N02, Fn3
-    .byte VOL, 24
-    .byte N24, Fn3
-    .byte N02, Fn3
-    .byte VOL, 64
-    .byte N24, An3
-    .byte N02, An3
-    .byte W24
-    .byte W02
-    .byte N24, Gn3
-    .byte N02, Gn3
-    .byte VOL, 24
-    .byte N24, Gn3
-    .byte N02, Gn3
-    .byte VOL, 64
-    .byte N24, An3
-    .byte N02, An3
-    .byte N24, Bn3
-    .byte N02, Bn3
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte VOL, 24
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte W24
-    .byte W02
-    .byte W36
-    .byte W03
-    .byte VOL, 64
-    .byte N24, Gn3
-    .byte N02, Gn3
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte W24
-    .byte W02
-    .byte N24, An3
-    .byte N02, An3
-    .byte VOL, 24
-    .byte N24, An3
-    .byte N02, An3
-    .byte W36
-    .byte W03
-    .byte VOL, 64
-    .byte N24, Bn3
-    .byte N02, Bn3
-    .byte VOL, 24
-    .byte N24, Bn3
-    .byte N02, Bn3
-    .byte VOL, 64
-    .byte N24, An3
-    .byte N02, An3
-    .byte W24
-    .byte W02
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte VOL, 24
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte W52
-    .byte VOL, 64
-    .byte N24, Gn3
-    .byte N02, Gn3
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte W24
-    .byte W02
-    .byte N36, An3
-    .byte N03, An3
-    .byte N24, An3
-    .byte N02, An3
-    .byte VOL, 24
-    .byte N24, An3
-    .byte N02, An3
-    .byte VOL, 64
-    .byte N24, An3
-    .byte N02, An3
-    .byte VOL, 24
-    .byte N24, An3
-    .byte N02, An3
-    .byte VOL, 64
-    .byte N24, Bn3
-    .byte N02, Bn3
-    .byte VOL, 80
-    .byte N04, Fs4
-    .byte N11, Gn4
-    .byte N07, Fn4
-    .byte VOL, 24
-    .byte N08, Fn4
-    .byte VOL, 64
-    .byte N64, En4
-    .byte N01, En4
-    .byte VOL, 24
-    .byte N24, En4
-    .byte N02, En4
-    .byte VOL, 80
-    .byte N24, Gn4
-    .byte N02, Gn4
-    .byte VOL, 24
-    .byte N24, Gn4
-    .byte N02, Gn4
-    .byte VOL, 80
-    .byte N04, Cs5
-    .byte N76, Dn5
-    .byte VOL, 24
-    .byte N24, Dn5
-    .byte N02, Dn5
-    .byte VOL, 80
-    .byte N24, Cn5
-    .byte N02, Cn5
-    .byte VOL, 24
-    .byte N24, Cn5
-    .byte N02, Cn5
-    .byte VOL, 80
-    .byte N96, Gn4
-    .byte N84, Gn4
-    .byte N02, Gn4
-    .byte VOL, 24
-    .byte N24, Gn4
-    .byte N02, Gn4
-    .byte VOL, 80
-    .byte N24, En4
-    .byte N02, En4
-    .byte N24, Fn4
-    .byte N02, Fn4
-    .byte N07, Gn4
-    .byte VOL, 24
-    .byte N08, Gn4
-    .byte VOL, 80
-    .byte N04, Fs4
-    .byte N76, Gn4
-    .byte VOL, 24
-    .byte N24, Gn4
-    .byte N02, Gn4
-    .byte VOL, 80
-    .byte N24, Fn4
-    .byte N02, Fn4
-    .byte VOL, 24
-    .byte N24, Fn4
-    .byte N02, Fn4
-    .byte VOL, 80
-    .byte N04, En4
-    .byte N48, Fn4
-    .byte N02, Fn4
-    .byte N32, En4
-    .byte N01, En4
-    .byte N05, Fn4
-    .byte N04, En4
-    .byte N14, Dn4
-    .byte N14, Cn4
-    .byte VOL, 24
-    .byte N14, Cn4
-    .byte VOL, 80
-    .byte N04, Cs4
-    .byte N96, Dn4
-    .byte N96, Dn4
-    .byte N01, Dn4
-    .byte VOL, 24
-    .byte N36, Dn4
-    .byte N03, Dn4
-    .byte VOL, 80
-    .byte N04, Fs4
-    .byte N11, Gn4
-    .byte N07, Fn4
-    .byte VOL, 24
-    .byte N08, Fn4
-    .byte VOL, 64
-    .byte N64, En4
-    .byte N01, En4
-    .byte VOL, 24
-    .byte N24, En4
-    .byte N02, En4
-    .byte VOL, 80
-    .byte N24, Gn4
-    .byte N02, Gn4
-    .byte VOL, 24
-    .byte N24, Gn4
-    .byte N02, Gn4
-    .byte VOL, 80
-    .byte N04, Cs5
-    .byte N76, Dn5
-    .byte VOL, 24
-    .byte N24, Dn5
-    .byte N02, Dn5
-    .byte VOL, 80
-    .byte N24, En5
-    .byte N02, En5
-    .byte VOL, 24
-    .byte N24, En5
-    .byte N02, En5
-    .byte VOL, 80
-    .byte N96, Gn4
-    .byte N84, Gn4
-    .byte N02, Gn4
-    .byte VOL, 24
-    .byte N24, Gn4
-    .byte N02, Gn4
-    .byte VOL, 80
-    .byte N24, En4
-    .byte N02, En4
-    .byte N24, Fn4
-    .byte N02, Fn4
-    .byte N07, Gn4
-    .byte VOL, 24
-    .byte N08, Gn4
-    .byte VOL, 80
-    .byte N04, Gn4
-    .byte N24, Gs4
-    .byte N01, Gs4
-    .byte VOL, 24
-    .byte N14, Gs4
-    .byte VOL, 80
-    .byte N14, Cn5
-    .byte VOL, 24
-    .byte N14, Cn5
-    .byte VOL, 80
-    .byte N04, Cs5
-    .byte N11, Dn5
-    .byte N14, Cn5
-    .byte VOL, 24
-    .byte N14, Cn5
-    .byte VOL, 80
-    .byte N04, Fs5
-    .byte N48, Gn5
-    .byte N02, Gn5
-    .byte N24, Fn5
-    .byte N02, Fn5
-    .byte VOL, 24
-    .byte N24, Fn5
-    .byte N02, Fn5
-    .byte VOL, 80
-    .byte N24, Cn5
-    .byte N02, Cn5
-    .byte N24, Dn5
-    .byte N02, Dn5
-    .byte VOL, 24
-    .byte N24, Dn5
-    .byte N02, Dn5
-    .byte VOL, 80
-    .byte N04, Ds5
-    .byte N96, En5
-    .byte N32, En5
-    .byte VOL, 24
-    .byte N24, En5
-    .byte N02, En5
-    .byte VOL, 80
-    .byte N04, Ds5
-    .byte N11, En5
-    .byte VOL, 24
-    .byte N24, En5
-    .byte N02, En5
-    .byte VOL, 80
-    .byte N24, Fn5
-    .byte N02, Fn5
-    .byte VOL, 24
-    .byte N24, Fn5
-    .byte N02, Fn5
-    .byte VOL, 80
-    .byte N24, Gn5
-    .byte N02, Gn5
-    .byte VOL, 24
-    .byte N24, Gn5
-    .byte N02, Gn5
-    .byte VOL, 80
-    .byte N04, Gs5
-    .byte N96, An5
-    .byte N32, An5
-    .byte VOL, 24
-    .byte N24, An5
-    .byte N02, An5
-    .byte VOL, 80
-    .byte N04, Gs5
-    .byte N11, An5
-    .byte VOL, 24
-    .byte N14, An5
-    .byte VOL, 80
-    .byte N14, Gn5
-    .byte VOL, 24
-    .byte N14, Gn5
-    .byte VOL, 80
-    .byte N14, Fn5
-    .byte VOL, 24
-    .byte N14, Fn5
-    .byte VOL, 80
-    .byte N04, Fs5
-    .byte N96, Gn5
-    .byte N32, Gn5
-    .byte VOL, 24
-    .byte N24, Gn5
-    .byte N02, Gn5
-    .byte VOL, 80
-    .byte N04, Fs5
-    .byte N11, Gn5
-    .byte VOL, 24
-    .byte N14, Gn5
-    .byte VOL, 80
-    .byte N14, Fn5
-    .byte VOL, 24
-    .byte N14, Fn5
-    .byte VOL, 80
-    .byte N14, En5
-    .byte VOL, 24
-    .byte N14, En5
-    .byte VOL, 80
-    .byte N07, En5
-    .byte N08, Fn5
-    .byte N14, En5
-    .byte N07, An4
-    .byte VOL, 24
-    .byte N08, An4
-    .byte VOL, 80
-    .byte N07, Cn5
-    .byte VOL, 24
-    .byte N08, Cn5
-    .byte VOL, 80
-    .byte N07, Fn4
-    .byte VOL, 24
-    .byte N14, Fn4
-    .byte W08
-    .byte VOL, 80
-    .byte N14, An4
-    .byte N07, Cn5
-    .byte VOL, 24
-    .byte N08, Cn5
-    .byte VOL, 80
-    .byte N04, Ds5
-    .byte N24, En5
-    .byte N01, En5
-    .byte N07, Fn5
-    .byte VOL, 24
-    .byte N08, Fn5
-    .byte VOL, 80
-    .byte N07, En5
-    .byte VOL, 24
-    .byte N08, En5
-    .byte VOL, 80
-    .byte N07, Cn5
-    .byte VOL, 24
-    .byte N14, Cn5
-    .byte W08
-    .byte VOL, 80
-    .byte N04, Cs5
-    .byte N24, Dn5
-    .byte N01, Dn5
-    .byte N07, Cs5
-    .byte N08, Cn5
-    .byte N14, Bn4
-    .byte N07, Cn5
-    .byte VOL, 24
-    .byte N08, Cn5
-    .byte VOL, 80
-    .byte N07, Gn5
-    .byte VOL, 24
-    .byte N08, Gn5
-    .byte VOL, 80
-    .byte N78, En5
-    .byte VOL, 24
-    .byte N24, En5
-    .byte N02, En5
-    .byte VOL, 80
-    .byte N04, Ds5
-    .byte N11, En5
-    .byte VOL, 24
-    .byte N24, En5
-    .byte N02, En5
-    .byte VOL, 80
-    .byte N24, Fn5
-    .byte N02, Fn5
-    .byte VOL, 24
-    .byte N24, Fn5
-    .byte N02, Fn5
-    .byte VOL, 80
-    .byte N24, Gn5
-    .byte N02, Gn5
-    .byte VOL, 24
-    .byte N24, Gn5
-    .byte N02, Gn5
-    .byte VOL, 80
-    .byte N04, Gs5
-    .byte N96, An5
-    .byte N32, An5
-    .byte VOL, 24
-    .byte N24, An5
-    .byte N02, An5
-    .byte VOL, 80
-    .byte N04, Gs5
-    .byte N11, An5
-    .byte VOL, 24
-    .byte N14, An5
-    .byte VOL, 80
-    .byte N14, Gn5
-    .byte VOL, 24
-    .byte N14, Gn5
-    .byte VOL, 80
-    .byte N14, Fn5
-    .byte VOL, 24
-    .byte N14, Fn5
-    .byte VOL, 80
-    .byte N04, Fs5
-    .byte N60, Gn5
-    .byte N03, Gn5
-    .byte VOL, 24
-    .byte N24, Gn5
-    .byte N02, Gn5
-    .byte VOL, 80
-    .byte N24, Gn5
-    .byte N02, Gn5
-    .byte N07, An5
-    .byte VOL, 24
-    .byte N08, An5
-    .byte VOL, 80
-    .byte N07, Bn5
-    .byte VOL, 24
-    .byte N08, Bn5
-    .byte VOL, 80
-    .byte N04, Bn5
-    .byte N11, Cn6
-    .byte VOL, 24
-    .byte N14, Cn6
-    .byte VOL, 80
-    .byte N04, Fs5
-    .byte N11, Gn5
-    .byte VOL, 24
-    .byte N14, Gn5
-    .byte VOL, 80
-    .byte N14, Fn5
-    .byte VOL, 24
-    .byte N14, Fn5
-    .byte VOL, 80
-    .byte N14, En5
-    .byte VOL, 24
-    .byte N14, En5
-    .byte VOL, 80
-    .byte N04, En5
-    .byte N24, Fn5
-    .byte N01, Fn5
-    .byte N14, En5
-    .byte N07, Cn5
-    .byte VOL, 24
-    .byte N08, Cn5
-    .byte VOL, 80
-    .byte N07, An4
-    .byte VOL, 24
-    .byte N08, An4
-    .byte W14
-    .byte VOL, 80
-    .byte N14, Cn5
-    .byte N07, An4
-    .byte VOL, 24
-    .byte N08, An4
-    .byte VOL, 80
-    .byte N04, En5
-    .byte N24, Fn5
-    .byte N01, Fn5
-    .byte N14, En5
-    .byte N07, Cn5
-    .byte VOL, 24
-    .byte N08, Cn5
-    .byte VOL, 80
-    .byte N07, Gs4
-    .byte VOL, 24
-    .byte N08, Gs4
-    .byte W14
-    .byte VOL, 80
-    .byte N07, Cn5
-    .byte VOL, 24
-    .byte N08, Cn5
-    .byte W14
-    .byte VOL, 80
-    .byte N04, Fs5
-    .byte N96, Gn5
-    .byte N32, Gn5
-    .byte VOL, 24
-    .byte N24, Gn5
-    .byte N02, Gn5
-    .byte VOL, 64
-    .byte N24, Gn3
-    .byte N02, Gn3
-    .byte VOL, 16
-    .byte N24, Gn3
-    .byte N02, Gn3
-    .byte VOL, 64
-    .byte N24, An3
-    .byte N02, An3
-    .byte VOL, 16
-    .byte N24, An3
-    .byte N02, An3
-    .byte VOL, 64
-    .byte N24, Bn3
-    .byte N02, Bn3
-    .byte VOL, 80
-    .byte N04, Gn3
-    .byte N04, An3
-    .byte N04, Bn3
-    .byte N05, Cn4
-    .byte N04, Dn4
-    .byte N04, En4
-    .byte N04, Fn4
-    .byte N05, Gn4
-    .byte VOL, 80
-    .byte N04, Ds4
-    .byte N11, En4
-    .byte N07, Fn4
-    .byte VOL, 24
-    .byte N08, Fn4
-    .byte VOL, 80
-    .byte N06, Gn4
-    .byte VOL, 24
-    .byte N09, Gn4
-    .byte VOL, 80
-    .byte N04, Cs5
-    .byte N24, Dn5
-    .byte N01, Dn5
-    .byte N07, Cn5
-    .byte VOL, 24
-    .byte N14, Cn5
-    .byte W08
-    .byte VOL, 80
-    .byte N96, Gn4
-    .byte N96, Gn4
-    .byte N96, Gn4
-    .byte N11, Gn4
-    .byte VOL, 24
-    .byte N24, Gn4
-    .byte N02, Gn4
-    .byte VOL, 80
-    .byte N04, Ds4
-    .byte N11, En4
-    .byte N06, Fn4
-    .byte VOL, 24
-    .byte N09, Fn4
-    .byte VOL, 80
-    .byte N06, Gn4
-    .byte VOL, 24
-    .byte N09, Gn4
-    .byte VOL, 80
-    .byte N04, Gs4
-    .byte N24, An4
-    .byte N01, An4
-    .byte VOL, 24
-    .byte N14, An4
-    .byte VOL, 80
-    .byte N14, Cn4
-    .byte VOL, 24
-    .byte N14, Cn4
-    .byte VOL, 80
-    .byte N04, Cs4
-    .byte N11, Dn4
-    .byte N14, Cn4
-    .byte VOL, 24
-    .byte N14, Cn4
-    .byte VOL, 80
-    .byte N04, Fs4
-    .byte N24, Gn4
-    .byte N01, Gn4
-    .byte VOL, 24
-    .byte N14, Gn4
-    .byte VOL, 80
-    .byte N04, Ds4
-    .byte N11, En4
-    .byte VOL, 24
-    .byte N14, En4
-    .byte VOL, 80
-    .byte N14, Dn4
-    .byte N14, Cn4
-    .byte VOL, 24
-    .byte N14, Cn4
-    .byte VOL, 80
-    .byte N04, Cs4
-    .byte N96, Dn4
-    .byte N96, Dn4
-    .byte N01, Dn4
-    .byte VOL, 24
-    .byte N24, Dn4
-    .byte N02, Dn4
-    .byte VOL, 64
-    .byte N24, Gn3
-    .byte N02, Gn3
-    .byte N07, An3
-    .byte VOL, 16
-    .byte N08, An3
-    .byte VOL, 64
-    .byte N07, Bn3
-    .byte VOL, 16
-    .byte N08, Bn3
-    .byte VOL, 80
-    .byte N04, Ds4
-    .byte N11, En4
-    .byte N07, Fn4
-    .byte VOL, 24
-    .byte N08, Fn4
-    .byte VOL, 80
-    .byte N06, Gn4
-    .byte VOL, 24
-    .byte N09, Gn4
-    .byte VOL, 80
-    .byte N04, Cs5
-    .byte N24, Dn5
-    .byte N01, Dn5
-    .byte N07, Cn5
-    .byte VOL, 24
-    .byte N14, Cn5
-    .byte W08
-    .byte VOL, 80
-    .byte N96, Gn4
-    .byte N96, Gn4
-    .byte N96, Gn4
-    .byte N11, Gn4
-    .byte VOL, 24
-    .byte N24, Gn4
-    .byte N02, Gn4
-    .byte VOL, 80
-    .byte N04, Ds4
-    .byte N11, En4
-    .byte N06, Fn4
-    .byte VOL, 24
-    .byte N09, Fn4
-    .byte VOL, 80
-    .byte N06, Gn4
-    .byte VOL, 24
-    .byte N09, Gn4
-    .byte VOL, 80
-    .byte N04, Gn4
-    .byte N24, Gs4
-    .byte N01, Gs4
-    .byte VOL, 24
-    .byte N14, Gs4
-    .byte VOL, 80
-    .byte N14, Cn5
-    .byte VOL, 24
-    .byte N14, Cn5
-    .byte VOL, 80
-    .byte N04, Cs5
-    .byte N11, Dn5
-    .byte N14, Cn5
-    .byte VOL, 24
-    .byte N14, Cn5
-    .byte VOL, 80
-    .byte N04, Fs5
-    .byte N48, Gn5
-    .byte N02, Gn5
-    .byte N24, Fn5
-    .byte N02, Fn5
-    .byte VOL, 24
-    .byte N24, Fn5
-    .byte N02, Fn5
-    .byte VOL, 80
-    .byte N24, Cn5
-    .byte N02, Cn5
-    .byte N24, Dn5
-    .byte N02, Dn5
-    .byte VOL, 24
-    .byte N24, Dn5
-    .byte N02, Dn5
-    .byte VOL, 80
-    .byte N04, Ds5
-    .byte N76, En5
-    .byte VOL, 24
-    .byte N24, En5
-    .byte N02, En5
-    .byte VOL, 80
-    .byte N24, Fn5
-    .byte N02, Fn5
-    .byte N06, Gn5
-    .byte VOL, 24
-    .byte N09, Gn5
-    .byte VOL, 80
-    .byte N78, En5
-    .byte VOL, 24
-    .byte N24, En5
-    .byte N02, En5
-    .byte VOL, 80
-    .byte N24, Fn5
-    .byte N02, Fn5
-    .byte N06, Gn5
-    .byte VOL, 24
-    .byte N09, Gn5
-    .byte VOL, 80
-    .byte N78, Cn5
-    .byte VOL, 24
-    .byte N24, Cn5
-    .byte N02, Cn5
-    .byte VOL, 80
-    .byte N07, An4
-    .byte VOL, 24
-    .byte N14, An4
-    .byte W08
-    .byte VOL, 80
-    .byte N04, Cs5
-    .byte N48, Dn5
-    .byte N02, Dn5
-    .byte VOL, 24
-    .byte N24, Dn5
-    .byte N02, Dn5
-    .byte VOL, 80
-    .byte N24, Cn5
-    .byte N02, Cn5
-    .byte VOL, 24
-    .byte N24, Cn5
-    .byte N02, Cn5
-    .byte VOL, 80
-    .byte N24, Gs4
-    .byte N02, Gs4
-    .byte VOL, 24
-    .byte N24, Gs4
-    .byte N02, Gs4
-    .byte VOL, 80
-    .byte N04, Fs4
-    .byte N60, Gn4
-    .byte N03, Gn4
-    .byte VOL, 24
-    .byte N24, Gn4
-    .byte N02, Gn4
-    .byte VOL, 80
-    .byte N24, Gn4
-    .byte N02, Gn4
-    .byte N06, An4
-    .byte VOL, 24
-    .byte N09, An4
-    .byte VOL, 80
-    .byte N06, Bn4
-    .byte VOL, 24
-    .byte N09, Bn4
-    .byte VOL, 80
-    .byte N04, Bn4
-    .byte N56, Cn5
-    .byte N01, Cn5
-    .byte VOL, 24
-    .byte N14, Cn5
-    .byte W08
-    .byte VOL, 80
-    .byte N04, Bn4
-    .byte N11, Cn5
-    .byte N06, Dn5
-    .byte VOL, 24
-    .byte N09, Dn5
-    .byte VOL, 80
-    .byte N06, En5
-    .byte VOL, 24
-    .byte N09, En5
-    .byte VOL, 80
-    .byte N52, Fn5
-    .byte N24, En5
-    .byte N02, En5
-    .byte N07, Cn5
-    .byte VOL, 24
-    .byte N14, Cn5
-    .byte W08
-    .byte VOL, 80
-    .byte N07, An4
-    .byte VOL, 24
-    .byte N14, An4
-    .byte W08
-    .byte VOL, 80
-    .byte N04, Bn4
-    .byte N56, Cn5
-    .byte N01, Cn5
-    .byte VOL, 24
-    .byte N14, Cn5
-    .byte W08
-    .byte VOL, 80
-    .byte N04, Cs5
-    .byte N48, Dn5
-    .byte N02, Dn5
-    .byte VOL, 24
-    .byte N24, Dn5
-    .byte N02, Dn5
-    .byte VOL, 80
-    .byte N96, Cn5
-    .byte N96, Cn5
-    .byte N96, Cn5
-    .byte N60, Cn5
-    .byte N03, Cn5
-    .byte VOL, 24
-    .byte N24, Cn5
-    .byte N02, Cn5
-    .byte VOL, 64
-    .byte N24, An3
-    .byte N02, An3
-    .byte W24
-    .byte W02
-    .byte N24, Gn3
-    .byte N02, Gn3
-    .byte VOL, 24
-    .byte N24, Gn3
-    .byte N02, Gn3
-    .byte VOL, 64
-    .byte N24, An3
-    .byte N02, An3
-    .byte N24, Bn3
-    .byte N02, Bn3
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte VOL, 24
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte W24
-    .byte W02
-    .byte W36
-    .byte W03
-    .byte VOL, 64
-    .byte N24, Gn3
-    .byte N02, Gn3
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte W24
-    .byte W02
-    .byte N24, An3
-    .byte N02, An3
-    .byte VOL, 24
-    .byte N24, An3
-    .byte N02, An3
-    .byte W36
-    .byte W03
-    .byte VOL, 64
-    .byte N24, Bn3
-    .byte N02, Bn3
-    .byte VOL, 24
-    .byte N24, Bn3
-    .byte N02, Bn3
-    .byte VOL, 64
-    .byte N24, An3
-    .byte N02, An3
-    .byte W24
-    .byte W02
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte VOL, 24
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte W52
-    .byte VOL, 64
-    .byte N24, Gn3
-    .byte N02, Gn3
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte W24
-    .byte W02
-    .byte N36, An3
-    .byte N03, An3
-    .byte N24, An3
-    .byte N02, An3
-    .byte VOL, 24
-    .byte N24, An3
-    .byte N02, An3
-    .byte VOL, 64
-    .byte N24, An3
-    .byte N02, An3
-    .byte VOL, 24
-    .byte N24, An3
-    .byte N02, An3
-    .byte VOL, 64
-    .byte N24, Bn3
-    .byte N02, Bn3
-    .byte VOL, 80
-    .byte N04, Fs4
-    .byte N11, Gn4
-    .byte N07, Fn4
-    .byte VOL, 24
-    .byte N08, Fn4
-    .byte VOL, 64
-    .byte N64, En4
-    .byte N01, En4
-    .byte VOL, 24
-    .byte N24, En4
-    .byte N02, En4
-    .byte VOL, 80
-    .byte N24, Gn4
-    .byte N02, Gn4
-    .byte VOL, 24
-    .byte N24, Gn4
-    .byte N02, Gn4
-    .byte VOL, 80
-    .byte N04, Cs5
-    .byte N76, Dn5
-    .byte VOL, 24
-    .byte N24, Dn5
-    .byte N02, Dn5
-    .byte VOL, 80
-    .byte N24, Cn5
-    .byte N02, Cn5
-    .byte VOL, 24
-    .byte N24, Cn5
-    .byte N02, Cn5
-    .byte VOL, 80
-    .byte N96, Gn4
-    .byte N84, Gn4
-    .byte N02, Gn4
-    .byte VOL, 24
-    .byte N24, Gn4
-    .byte N02, Gn4
-    .byte VOL, 80
-    .byte N24, En4
-    .byte N02, En4
-    .byte N24, Fn4
-    .byte N02, Fn4
-    .byte N07, Gn4
-    .byte VOL, 24
-    .byte N08, Gn4
-    .byte VOL, 80
-    .byte N04, Fs4
-    .byte N76, Gn4
-    .byte VOL, 24
-    .byte N24, Gn4
-    .byte N02, Gn4
-    .byte VOL, 80
-    .byte N24, Fn4
-    .byte N02, Fn4
-    .byte VOL, 24
-    .byte N24, Fn4
-    .byte N02, Fn4
-    .byte VOL, 80
-    .byte N04, En4
-    .byte N48, Fn4
-    .byte N02, Fn4
-    .byte N32, En4
-    .byte N01, En4
-    .byte N05, Fn4
-    .byte N04, En4
-    .byte N14, Dn4
-    .byte N14, Cn4
-    .byte VOL, 24
-    .byte N14, Cn4
-    .byte VOL, 80
-    .byte N04, Cs4
-    .byte N96, Dn4
-    .byte N96, Dn4
-    .byte N01, Dn4
-    .byte VOL, 24
-    .byte N36, Dn4
-    .byte N03, Dn4
-    .byte VOL, 80
-    .byte N04, Fs4
-    .byte N11, Gn4
-    .byte N07, Fn4
-    .byte VOL, 24
-    .byte N08, Fn4
-    .byte VOL, 64
-    .byte N64, En4
-    .byte N01, En4
-    .byte VOL, 24
-    .byte N24, En4
-    .byte N02, En4
-    .byte VOL, 80
-    .byte N24, Gn4
-    .byte N02, Gn4
-    .byte VOL, 24
-    .byte N24, Gn4
-    .byte N02, Gn4
-    .byte VOL, 80
-    .byte N04, Cs5
-    .byte N76, Dn5
-    .byte VOL, 24
-    .byte N24, Dn5
-    .byte N02, Dn5
-    .byte VOL, 80
-    .byte N24, En5
-    .byte N02, En5
-    .byte VOL, 24
-    .byte N24, En5
-    .byte N02, En5
-    .byte VOL, 80
-    .byte N96, Gn4
-    .byte N84, Gn4
-    .byte N02, Gn4
-    .byte VOL, 24
-    .byte N24, Gn4
-    .byte N02, Gn4
-    .byte VOL, 80
-    .byte N24, En4
-    .byte N02, En4
-    .byte N24, Fn4
-    .byte N02, Fn4
-    .byte N07, Gn4
-    .byte VOL, 24
-    .byte N08, Gn4
-    .byte VOL, 80
-    .byte N04, Gn4
-    .byte N24, Gs4
-    .byte N01, Gs4
-    .byte VOL, 24
-    .byte N14, Gs4
-    .byte VOL, 80
-    .byte N14, Cn5
-    .byte VOL, 24
-    .byte N14, Cn5
-    .byte VOL, 80
-    .byte N04, Cs5
-    .byte N11, Dn5
-    .byte N14, Cn5
-    .byte VOL, 24
-    .byte N14, Cn5
-    .byte VOL, 80
-    .byte N04, Fs5
-    .byte N48, Gn5
-    .byte N02, Gn5
-    .byte N24, Fn5
-    .byte N02, Fn5
-    .byte VOL, 24
-    .byte N24, Fn5
-    .byte N02, Fn5
-    .byte VOL, 80
-    .byte N24, Cn5
-    .byte N02, Cn5
-    .byte N24, Dn5
-    .byte N02, Dn5
-    .byte VOL, 24
-    .byte N24, Dn5
-    .byte N02, Dn5
-    .byte VOL, 80
-    .byte N04, Ds5
-    .byte N96, En5
-    .byte N32, En5
-    .byte VOL, 24
-    .byte N24, En5
-    .byte N02, En5
-    .byte VOL, 80
-    .byte N04, Ds5
-    .byte N11, En5
-    .byte VOL, 24
-    .byte N24, En5
-    .byte N02, En5
-    .byte VOL, 80
-    .byte N24, Fn5
-    .byte N02, Fn5
-    .byte VOL, 24
-    .byte N24, Fn5
-    .byte N02, Fn5
-    .byte VOL, 80
-    .byte N24, Gn5
-    .byte N02, Gn5
-    .byte VOL, 24
-    .byte N24, Gn5
-    .byte N02, Gn5
-    .byte VOL, 80
-    .byte N04, Gs5
-    .byte N96, An5
-    .byte N32, An5
-    .byte VOL, 24
-    .byte N24, An5
-    .byte N02, An5
-    .byte VOL, 80
-    .byte N04, Gs5
-    .byte N11, An5
-    .byte VOL, 24
-    .byte N14, An5
-    .byte VOL, 80
-    .byte N14, Gn5
-    .byte VOL, 24
-    .byte N14, Gn5
-    .byte VOL, 80
-    .byte N14, Fn5
-    .byte VOL, 24
-    .byte N14, Fn5
-    .byte VOL, 80
-    .byte N04, Fs5
-    .byte N96, Gn5
-    .byte N32, Gn5
-    .byte VOL, 24
-    .byte N24, Gn5
-    .byte N02, Gn5
-    .byte VOL, 80
-    .byte N04, Fs5
-    .byte N11, Gn5
-    .byte VOL, 24
-    .byte N14, Gn5
-    .byte VOL, 80
-    .byte N14, Fn5
-    .byte VOL, 24
-    .byte N14, Fn5
-    .byte VOL, 80
-    .byte N14, En5
-    .byte VOL, 24
-    .byte N14, En5
-    .byte VOL, 80
-    .byte N07, En5
-    .byte N08, Fn5
-    .byte N14, En5
-    .byte N07, An4
-    .byte VOL, 24
-    .byte N08, An4
-    .byte VOL, 80
-    .byte N07, Cn5
-    .byte VOL, 24
-    .byte N08, Cn5
-    .byte VOL, 80
-    .byte N07, Fn4
-    .byte VOL, 24
-    .byte N14, Fn4
-    .byte W08
-    .byte VOL, 80
-    .byte N14, An4
-    .byte N07, Cn5
-    .byte VOL, 24
-    .byte N08, Cn5
-    .byte VOL, 80
-    .byte N04, Ds5
-    .byte N24, En5
-    .byte N01, En5
-    .byte N07, Fn5
-    .byte VOL, 24
-    .byte N08, Fn5
-    .byte VOL, 80
-    .byte N07, En5
-    .byte VOL, 24
-    .byte N08, En5
-    .byte VOL, 80
-    .byte N07, Cn5
-    .byte VOL, 24
-    .byte N14, Cn5
-    .byte W08
-    .byte VOL, 80
-    .byte N04, Cs5
-    .byte N24, Dn5
-    .byte N01, Dn5
-    .byte N07, Cs5
-    .byte N08, Cn5
-    .byte N14, Bn4
-    .byte N07, Cn5
-    .byte VOL, 24
-    .byte N08, Cn5
-    .byte VOL, 80
-    .byte N07, Gn5
-    .byte VOL, 24
-    .byte N08, Gn5
-    .byte VOL, 80
-    .byte N78, En5
-    .byte VOL, 24
-    .byte N24, En5
-    .byte N02, En5
-    .byte VOL, 80
-    .byte N04, Ds5
-    .byte N11, En5
-    .byte VOL, 24
-    .byte N24, En5
-    .byte N02, En5
-    .byte VOL, 80
-    .byte N24, Fn5
-    .byte N02, Fn5
-    .byte VOL, 24
-    .byte N24, Fn5
-    .byte N02, Fn5
-    .byte VOL, 80
-    .byte N24, Gn5
-    .byte N02, Gn5
-    .byte VOL, 24
-    .byte N24, Gn5
-    .byte N02, Gn5
-    .byte VOL, 80
-    .byte N04, Gs5
-    .byte N96, An5
-    .byte N32, An5
-    .byte VOL, 24
-    .byte N24, An5
-    .byte N02, An5
-    .byte VOL, 80
-    .byte N04, Gs5
-    .byte N11, An5
-    .byte VOL, 24
-    .byte N14, An5
-    .byte VOL, 80
-    .byte N14, Gn5
-    .byte VOL, 24
-    .byte N14, Gn5
-    .byte VOL, 80
-    .byte N14, Fn5
-    .byte VOL, 24
-    .byte N14, Fn5
-    .byte VOL, 80
-    .byte N04, Fs5
-    .byte N60, Gn5
-    .byte N03, Gn5
-    .byte VOL, 24
-    .byte N24, Gn5
-    .byte N02, Gn5
-    .byte VOL, 80
-    .byte N24, Gn5
-    .byte N02, Gn5
-    .byte N07, An5
-    .byte VOL, 24
-    .byte N08, An5
-    .byte VOL, 80
-    .byte N07, Bn5
-    .byte VOL, 24
-    .byte N08, Bn5
-    .byte VOL, 80
-    .byte N04, Bn5
-    .byte N11, Cn6
-    .byte VOL, 24
-    .byte N14, Cn6
-    .byte VOL, 80
-    .byte N04, Fs5
-    .byte N11, Gn5
-    .byte VOL, 24
-    .byte N14, Gn5
-    .byte VOL, 80
-    .byte N14, Fn5
-    .byte VOL, 24
-    .byte N14, Fn5
-    .byte VOL, 80
-    .byte N14, En5
-    .byte VOL, 24
-    .byte N14, En5
-    .byte VOL, 80
-    .byte N04, En5
-    .byte N24, Fn5
-    .byte N01, Fn5
-    .byte N14, En5
-    .byte N07, Cn5
-    .byte VOL, 24
-    .byte N08, Cn5
-    .byte VOL, 80
-    .byte N07, An4
-    .byte VOL, 24
-    .byte N08, An4
-    .byte W14
-    .byte VOL, 80
-    .byte N14, Cn5
-    .byte N07, An4
-    .byte VOL, 24
-    .byte N08, An4
-    .byte VOL, 80
-    .byte N04, En5
-    .byte N24, Fn5
-    .byte N01, Fn5
-    .byte N14, En5
-    .byte N07, Cn5
-    .byte VOL, 24
-    .byte N08, Cn5
-    .byte VOL, 80
-    .byte N07, Gs4
-    .byte VOL, 24
-    .byte N08, Gs4
-    .byte W14
-    .byte VOL, 80
-    .byte N07, Cn5
-    .byte VOL, 24
-    .byte N08, Cn5
-    .byte W14
-    .byte VOL, 80
-    .byte N04, Fs5
-    .byte N96, Gn5
-    .byte N32, Gn5
-    .byte VOL, 24
-    .byte N24, Gn5
-    .byte N02, Gn5
-    .byte VOL, 64
-    .byte N24, Gn3
-    .byte N02, Gn3
-    .byte VOL, 16
-    .byte N24, Gn3
-    .byte N02, Gn3
-    .byte VOL, 64
-    .byte N24, An3
-    .byte N02, An3
-    .byte VOL, 16
-    .byte N24, An3
-    .byte N02, An3
-    .byte VOL, 64
-    .byte N24, Bn3
-    .byte N02, Bn3
-    .byte VOL, 80
-    .byte N04, Gn3
-    .byte N04, An3
-    .byte N04, Bn3
-    .byte N05, Cn4
-    .byte N04, Dn4
-    .byte N04, En4
-    .byte N04, Fn4
-    .byte N05, Gn4
-    .byte VOL, 80
-    .byte N04, Ds4
-    .byte N11, En4
-    .byte N07, Fn4
-    .byte VOL, 24
-    .byte N08, Fn4
-    .byte VOL, 80
-    .byte N06, Gn4
-    .byte VOL, 24
-    .byte N09, Gn4
-    .byte VOL, 80
-    .byte N04, Cs5
-    .byte N24, Dn5
-    .byte N01, Dn5
-    .byte N07, Cn5
-    .byte VOL, 24
-    .byte N14, Cn5
-    .byte W08
-    .byte VOL, 80
-    .byte N96, Gn4
-    .byte N96, Gn4
-    .byte N96, Gn4
-    .byte N11, Gn4
-    .byte VOL, 24
-    .byte N24, Gn4
-    .byte N02, Gn4
-    .byte VOL, 80
-    .byte N04, Ds4
-    .byte N11, En4
-    .byte N06, Fn4
-    .byte VOL, 24
-    .byte N09, Fn4
-    .byte VOL, 80
-    .byte N06, Gn4
-    .byte VOL, 24
-    .byte N09, Gn4
-    .byte VOL, 80
-    .byte N04, Gs4
-    .byte N24, An4
-    .byte N01, An4
-    .byte VOL, 24
-    .byte N14, An4
-    .byte VOL, 80
-    .byte N14, Cn4
-    .byte VOL, 24
-    .byte N14, Cn4
-    .byte VOL, 80
-    .byte N04, Cs4
-    .byte N11, Dn4
-    .byte N14, Cn4
-    .byte VOL, 24
-    .byte N14, Cn4
-    .byte VOL, 80
-    .byte N04, Fs4
-    .byte N24, Gn4
-    .byte N01, Gn4
-    .byte VOL, 24
-    .byte N14, Gn4
-    .byte VOL, 80
-    .byte N04, Ds4
-    .byte N11, En4
-    .byte VOL, 24
-    .byte N14, En4
-    .byte VOL, 80
-    .byte N14, Dn4
-    .byte N14, Cn4
-    .byte VOL, 24
-    .byte N14, Cn4
-    .byte VOL, 80
-    .byte N04, Cs4
-    .byte N96, Dn4
-    .byte N96, Dn4
-    .byte N01, Dn4
-    .byte VOL, 24
-    .byte N24, Dn4
-    .byte N02, Dn4
-    .byte VOL, 64
-    .byte N24, Gn3
-    .byte N02, Gn3
-    .byte N07, An3
-    .byte VOL, 16
-    .byte N08, An3
-    .byte VOL, 64
-    .byte N07, Bn3
-    .byte VOL, 16
-    .byte N08, Bn3
-    .byte VOL, 80
-    .byte N04, Ds4
-    .byte N11, En4
-    .byte N07, Fn4
-    .byte VOL, 24
-    .byte N08, Fn4
-    .byte VOL, 80
-    .byte N06, Gn4
-    .byte VOL, 24
-    .byte N09, Gn4
-    .byte VOL, 80
-    .byte N04, Cs5
-    .byte N24, Dn5
-    .byte N01, Dn5
-    .byte N07, Cn5
-    .byte VOL, 24
-    .byte N14, Cn5
-    .byte W08
-    .byte VOL, 80
-    .byte N96, Gn4
-    .byte N96, Gn4
-    .byte N96, Gn4
-    .byte N11, Gn4
-    .byte VOL, 24
-    .byte N24, Gn4
-    .byte N02, Gn4
-    .byte VOL, 80
-    .byte N04, Ds4
-    .byte N11, En4
-    .byte N06, Fn4
-    .byte VOL, 24
-    .byte N09, Fn4
-    .byte VOL, 80
-    .byte N06, Gn4
-    .byte VOL, 24
-    .byte N09, Gn4
-    .byte VOL, 80
-    .byte N04, Gn4
-    .byte N24, Gs4
-    .byte N01, Gs4
-    .byte VOL, 24
-    .byte N14, Gs4
-    .byte VOL, 80
-    .byte N14, Cn5
-    .byte VOL, 24
-    .byte N14, Cn5
-    .byte VOL, 80
-    .byte N04, Cs5
-    .byte N11, Dn5
-    .byte N14, Cn5
-    .byte VOL, 24
-    .byte N14, Cn5
-    .byte VOL, 80
-    .byte N04, Fs5
-    .byte N48, Gn5
-    .byte N02, Gn5
-    .byte N24, Fn5
-    .byte N02, Fn5
-    .byte VOL, 24
-    .byte N24, Fn5
-    .byte N02, Fn5
-    .byte VOL, 80
-    .byte N24, Cn5
-    .byte N02, Cn5
-    .byte N24, Dn5
-    .byte N02, Dn5
-    .byte VOL, 24
-    .byte N24, Dn5
-    .byte N02, Dn5
-    .byte VOL, 80
-    .byte N04, Dn5
-    .byte N76, Ds5
-    .byte VOL, 24
-    .byte N24, Ds5
-    .byte N02, Ds5
-    .byte VOL, 80
-    .byte N24, Dn5
-    .byte N02, Dn5
-    .byte N07, Cn5
-    .byte VOL, 24
-    .byte N08, Cn5
-    .byte VOL, 80
-    .byte N04, En5
-    .byte N60, Fn5
-    .byte N03, Fn5
-    .byte VOL, 24
-    .byte N24, Fn5
-    .byte N02, Fn5
-    .byte VOL, 80
-    .byte N24, Ds5
-    .byte N02, Ds5
-    .byte N24, Fn5
-    .byte N02, Fn5
-    .byte VOL, 24
-    .byte N24, Fn5
-    .byte N02, Fn5
-    .byte VOL, 80
-    .byte N04, Fs5
-    .byte N76, Gn5
-    .byte VOL, 72
-    .byte N07, En3
-    .byte N08, An3
-    .byte N07, Cn4
-    .byte N08, An3
-    .byte N07, Gn3
-    .byte N08, Cn4
-    .byte N07, Fn4
-    .byte N08, Dn4
-    .byte N96, En4
-    .byte N44, En4
-    .byte N03, En4
-    .byte VOL, 24
-    .byte N36, En4
-    .byte N03, En4
-    .byte FINE
+	gbs_switch 0
+	tempo 256
+	note_type 4, 12, 0
+	volume_envelope 12, 0
+	duty_cycle 2
+	octave 1
+	stereo_panning TRUE, TRUE
+	note_type 13, 12, 0
+	octave 2
+	duty_cycle 1
+	volume_envelope 4, -7
+	note F_, 1
+	volume_envelope 6, 0
+	note F_, 2
+	note_type 1, 6, 0
+	note F_, 6
+	volume_envelope 3, 7
+	note F_, 7
+	note_type 13, 3, 7
+	volume_envelope 6, -7
+	note G_, 1
+	volume_envelope 7, 0
+	note G_, 2
+	note_type 1, 7, 0
+	note G_, 6
+	volume_envelope 4, 7
+	note G_, 7
+	note_type 13, 4, 7
+	volume_envelope 6, -7
+	note A_, 1
+	volume_envelope 8, 0
+	note A_, 2
+	note_type 1, 8, 0
+	note A_, 6
+	volume_envelope 4, 7
+	note A_, 7
+	note_type 13, 4, 7
+	volume_envelope 8, 0
+	note B_, 3
+	volume_envelope 4, 7
+	note B_, 1
+	octave 3
+	volume_envelope 8, 0
+	note C_, 1
+	volume_envelope 3, 7
+	note C_, 1
+	octave 2
+	rest 2
+	volume_envelope 8, 0
+	note G_, 1
+	octave 3
+	note C_, 1
+	rest 1
+	octave 2
+	note A_, 1
+	volume_envelope 3, 7
+	note A_, 1
+	rest 2
+	volume_envelope 8, 0
+	note B_, 1
+	volume_envelope 3, 7
+	note B_, 1
+	volume_envelope 8, 0
+	note A_, 1
+	rest 1
+	octave 3
+	note C_, 1
+	volume_envelope 3, 7
+	note C_, 1
+	rest 3
+	octave 2
+	volume_envelope 8, 0
+	note G_, 1
+	octave 3
+	note C_, 1
+	rest 1
+	octave 2
+	note F_, 1
+	volume_envelope 3, 7
+	note F_, 1
+	volume_envelope 8, 0
+	note A_, 1
+	rest 1
+	note G_, 1
+	volume_envelope 3, 7
+	note G_, 1
+	volume_envelope 8, 0
+	note A_, 1
+	note B_, 1
+	octave 3
+	note C_, 1
+	volume_envelope 3, 7
+	note C_, 1
+	rest 1
+	octave 2
+	rest 2
+	volume_envelope 8, 0
+	note G_, 1
+	octave 3
+	note C_, 1
+	rest 1
+	octave 2
+	note A_, 1
+	volume_envelope 3, 7
+	note A_, 1
+	rest 2
+	volume_envelope 8, 0
+	note B_, 1
+	volume_envelope 3, 7
+	note B_, 1
+	volume_envelope 8, 0
+	note A_, 1
+	rest 1
+	octave 3
+	note C_, 1
+	volume_envelope 3, 7
+	note C_, 1
+	rest 3
+	octave 2
+	volume_envelope 8, 0
+	note G_, 1
+	octave 3
+	note C_, 1
+	rest 1
+	octave 2
+	note A_, 2
+	note A_, 1
+	volume_envelope 3, 7
+	note A_, 1
+	volume_envelope 8, 0
+	note A_, 1
+	volume_envelope 3, 7
+	note A_, 1
+	volume_envelope 8, 0
+	note B_, 1
+	octave 3
+	volume_envelope 10, 0
+	note_type 1, 10, 0
+	note Fs, 3
+	note G_, 10
+	note F_, 6
+	volume_envelope 3, 7
+	note F_, 7
+	note_type 13, 3, 7
+	volume_envelope 8, 0
+	note E_, 4
+	volume_envelope 3, 7
+	note E_, 1
+	volume_envelope 10, 0
+	note G_, 1
+	volume_envelope 3, 7
+	note G_, 1
+	octave 4
+	volume_envelope 10, 0
+	note_type 1, 10, 0
+	note Cs, 3
+	note D_, 10
+	note_type 13, 10, 0
+	note D_, 4
+	volume_envelope 3, 7
+	note D_, 1
+	volume_envelope 10, 0
+	note C_, 1
+	volume_envelope 3, 7
+	note C_, 1
+	octave 3
+	volume_envelope 10, 0
+	note G_, 4
+	note G_, 8
+	volume_envelope 3, 7
+	note G_, 1
+	volume_envelope 10, 0
+	note E_, 1
+	note F_, 1
+	note_type 1, 10, 0
+	note G_, 6
+	volume_envelope 3, 7
+	note G_, 7
+	volume_envelope 10, 0
+	note Fs, 3
+	note G_, 10
+	note_type 13, 10, 0
+	note G_, 4
+	volume_envelope 3, 7
+	note G_, 1
+	volume_envelope 10, 0
+	note F_, 1
+	volume_envelope 3, 7
+	note F_, 1
+	volume_envelope 10, 0
+	note_type 1, 10, 0
+	note E_, 3
+	note F_, 10
+	note_type 13, 10, 0
+	note F_, 2
+	note E_, 1
+	note_type 1, 10, 0
+	note E_, 6
+	note F_, 4
+	note E_, 3
+	note D_, 13
+	note C_, 13
+	volume_envelope 3, 7
+	note C_, 13
+	volume_envelope 10, 0
+	note Cs, 3
+	note D_, 10
+	note_type 13, 10, 0
+	note D_, 4
+	note D_, 8
+	volume_envelope 3, 7
+	note D_, 2
+	volume_envelope 10, 0
+	note_type 1, 10, 0
+	note Fs, 3
+	note G_, 10
+	note F_, 6
+	volume_envelope 3, 7
+	note F_, 7
+	note_type 13, 3, 7
+	volume_envelope 8, 0
+	note E_, 4
+	volume_envelope 3, 7
+	note E_, 1
+	volume_envelope 10, 0
+	note G_, 1
+	volume_envelope 3, 7
+	note G_, 1
+	octave 4
+	volume_envelope 10, 0
+	note_type 1, 10, 0
+	note Cs, 3
+	note D_, 10
+	note_type 13, 10, 0
+	note D_, 4
+	volume_envelope 3, 7
+	note D_, 1
+	volume_envelope 10, 0
+	note E_, 1
+	volume_envelope 3, 7
+	note E_, 1
+	octave 3
+	volume_envelope 10, 0
+	note G_, 4
+	note G_, 8
+	volume_envelope 3, 7
+	note G_, 1
+	volume_envelope 10, 0
+	note E_, 1
+	note F_, 1
+	note_type 1, 10, 0
+	note G_, 6
+	volume_envelope 3, 7
+	note G_, 7
+	volume_envelope 10, 0
+	note G_, 3
+	note Gs, 10
+	note Gs, 13
+	volume_envelope 3, 7
+	note Gs, 13
+	octave 4
+	volume_envelope 10, 0
+	note C_, 13
+	volume_envelope 3, 7
+	note C_, 13
+	volume_envelope 10, 0
+	note Cs, 3
+	note D_, 10
+	note C_, 13
+	volume_envelope 3, 7
+	note C_, 13
+	volume_envelope 10, 0
+	note Fs, 3
+	note G_, 10
+	note_type 13, 10, 0
+	note G_, 2
+	note F_, 1
+	volume_envelope 3, 7
+	note F_, 1
+	volume_envelope 10, 0
+	note C_, 1
+	note D_, 1
+	volume_envelope 3, 7
+	note D_, 1
+	volume_envelope 10, 0
+	note_type 1, 10, 0
+	note Ds, 3
+	note E_, 10
+	note_type 13, 10, 0
+	note E_, 8
+	volume_envelope 3, 7
+	note E_, 1
+	volume_envelope 10, 0
+	note_type 1, 10, 0
+	note Ds, 3
+	note E_, 10
+	note_type 13, 10, 0
+	volume_envelope 3, 7
+	note E_, 1
+	volume_envelope 10, 0
+	note F_, 1
+	volume_envelope 3, 7
+	note F_, 1
+	volume_envelope 10, 0
+	note G_, 1
+	volume_envelope 3, 7
+	note G_, 1
+	volume_envelope 10, 0
+	note_type 1, 10, 0
+	note Gs, 3
+	note A_, 10
+	note_type 13, 10, 0
+	note A_, 8
+	volume_envelope 3, 7
+	note A_, 1
+	volume_envelope 10, 0
+	note_type 1, 10, 0
+	note Gs, 3
+	note A_, 10
+	volume_envelope 3, 7
+	note A_, 13
+	volume_envelope 10, 0
+	note G_, 13
+	volume_envelope 3, 7
+	note G_, 13
+	volume_envelope 10, 0
+	note F_, 13
+	volume_envelope 3, 7
+	note F_, 13
+	volume_envelope 10, 0
+	note Fs, 3
+	note G_, 10
+	note_type 13, 10, 0
+	note G_, 8
+	volume_envelope 3, 7
+	note G_, 1
+	volume_envelope 10, 0
+	note_type 1, 10, 0
+	note Fs, 3
+	note G_, 10
+	volume_envelope 3, 7
+	note G_, 13
+	volume_envelope 10, 0
+	note F_, 13
+	volume_envelope 3, 7
+	note F_, 13
+	volume_envelope 10, 0
+	note E_, 13
+	volume_envelope 3, 7
+	note E_, 13
+	volume_envelope 10, 0
+	note E_, 6
+	note F_, 7
+	note E_, 13
+	octave 3
+	note A_, 6
+	volume_envelope 3, 7
+	note A_, 7
+	octave 4
+	volume_envelope 10, 0
+	note C_, 6
+	volume_envelope 3, 7
+	note C_, 7
+	octave 3
+	volume_envelope 10, 0
+	note F_, 6
+	volume_envelope 3, 7
+	note F_, 13
+	rest 7
+	volume_envelope 10, 0
+	note A_, 13
+	octave 4
+	note C_, 6
+	volume_envelope 3, 7
+	note C_, 7
+	volume_envelope 10, 0
+	note Ds, 3
+	note E_, 10
+	note E_, 13
+	note F_, 6
+	volume_envelope 3, 7
+	note F_, 7
+	volume_envelope 10, 0
+	note E_, 6
+	volume_envelope 3, 7
+	note E_, 7
+	volume_envelope 10, 0
+	note C_, 6
+	volume_envelope 3, 7
+	note C_, 13
+	rest 7
+	volume_envelope 10, 0
+	note Cs, 3
+	note D_, 10
+	note D_, 13
+	note Cs, 6
+	note C_, 7
+	octave 3
+	note B_, 13
+	octave 4
+	note C_, 6
+	volume_envelope 3, 7
+	note C_, 7
+	volume_envelope 10, 0
+	note G_, 6
+	volume_envelope 3, 7
+	note G_, 7
+	volume_envelope 10, 0
+	note_type 13, 10, 0
+	note E_, 5
+	volume_envelope 3, 7
+	note E_, 1
+	volume_envelope 10, 0
+	note_type 1, 10, 0
+	note Ds, 3
+	note E_, 10
+	note_type 13, 10, 0
+	volume_envelope 3, 7
+	note E_, 1
+	volume_envelope 10, 0
+	note F_, 1
+	volume_envelope 3, 7
+	note F_, 1
+	volume_envelope 10, 0
+	note G_, 1
+	volume_envelope 3, 7
+	note G_, 1
+	volume_envelope 10, 0
+	note_type 1, 10, 0
+	note Gs, 3
+	note A_, 10
+	note_type 13, 10, 0
+	note A_, 8
+	volume_envelope 3, 7
+	note A_, 1
+	volume_envelope 10, 0
+	note_type 1, 10, 0
+	note Gs, 3
+	note A_, 10
+	volume_envelope 3, 7
+	note A_, 13
+	volume_envelope 10, 0
+	note G_, 13
+	volume_envelope 3, 7
+	note G_, 13
+	volume_envelope 10, 0
+	note F_, 13
+	volume_envelope 3, 7
+	note F_, 13
+	volume_envelope 10, 0
+	note Fs, 3
+	note G_, 10
+	note_type 13, 10, 0
+	note G_, 3
+	volume_envelope 3, 7
+	note G_, 1
+	volume_envelope 10, 0
+	note G_, 1
+	note_type 1, 10, 0
+	note A_, 6
+	volume_envelope 3, 7
+	note A_, 7
+	volume_envelope 10, 0
+	note B_, 6
+	volume_envelope 3, 7
+	note B_, 7
+	volume_envelope 10, 0
+	note B_, 3
+	octave 5
+	note C_, 10
+	volume_envelope 3, 7
+	note C_, 13
+	octave 4
+	volume_envelope 10, 0
+	note Fs, 3
+	note G_, 10
+	volume_envelope 3, 7
+	note G_, 13
+	volume_envelope 10, 0
+	note F_, 13
+	volume_envelope 3, 7
+	note F_, 13
+	volume_envelope 10, 0
+	note E_, 13
+	volume_envelope 3, 7
+	note E_, 13
+	volume_envelope 10, 0
+	note E_, 3
+	note F_, 10
+	note F_, 13
+	note E_, 13
+	note C_, 6
+	volume_envelope 3, 7
+	note C_, 7
+	octave 3
+	volume_envelope 10, 0
+	note A_, 6
+	volume_envelope 3, 7
+	note A_, 7
+	rest 13
+	octave 4
+	volume_envelope 10, 0
+	note C_, 13
+	octave 3
+	note A_, 6
+	volume_envelope 3, 7
+	note A_, 7
+	octave 4
+	volume_envelope 10, 0
+	note E_, 3
+	note F_, 10
+	note F_, 13
+	note E_, 13
+	note C_, 6
+	volume_envelope 3, 7
+	note C_, 7
+	octave 3
+	volume_envelope 10, 0
+	note Gs, 6
+	volume_envelope 3, 7
+	note Gs, 7
+	rest 13
+	octave 4
+	volume_envelope 10, 0
+	note C_, 6
+	volume_envelope 3, 7
+	note C_, 7
+	rest 13
+	volume_envelope 10, 0
+	note Fs, 3
+	note G_, 10
+	note_type 13, 10, 0
+	note G_, 8
+	volume_envelope 3, 7
+	note G_, 1
+	octave 3
+	octave 2
+	volume_envelope 8, 0
+	note G_, 1
+	volume_envelope 2, 7
+	note G_, 1
+	volume_envelope 8, 0
+	note A_, 1
+	volume_envelope 2, 7
+	note A_, 1
+	volume_envelope 8, 0
+	note B_, 1
+	note_type 1, 8, 0
+	volume_envelope 10, 0
+	note G_, 3
+	note A_, 3
+	note B_, 3
+	octave 3
+	note C_, 4
+	note D_, 3
+	note E_, 3
+	note F_, 3
+	note G_, 4
+	note Ds, 3
+	note E_, 10
+	note F_, 6
+	volume_envelope 3, 7
+	note F_, 7
+	volume_envelope 10, 0
+	note G_, 5
+	volume_envelope 3, 7
+	note G_, 8
+	octave 4
+	volume_envelope 10, 0
+	note Cs, 3
+	note D_, 10
+	note D_, 13
+	note C_, 6
+	volume_envelope 3, 7
+	note C_, 13
+	rest 7
+	octave 3
+	note_type 13, 3, 7
+	volume_envelope 10, 0
+	note G_, 6
+	note G_, 6
+	note G_, 8
+	volume_envelope 3, 7
+	note G_, 1
+	volume_envelope 10, 0
+	note_type 1, 10, 0
+	note Ds, 3
+	note E_, 10
+	note F_, 5
+	volume_envelope 3, 7
+	note F_, 8
+	volume_envelope 10, 0
+	note G_, 5
+	volume_envelope 3, 7
+	note G_, 8
+	volume_envelope 10, 0
+	note Gs, 3
+	note A_, 10
+	note A_, 13
+	volume_envelope 3, 7
+	note A_, 13
+	volume_envelope 10, 0
+	note C_, 13
+	volume_envelope 3, 7
+	note C_, 13
+	volume_envelope 10, 0
+	note Cs, 3
+	note D_, 10
+	note C_, 13
+	volume_envelope 3, 7
+	note C_, 13
+	volume_envelope 10, 0
+	note Fs, 3
+	note G_, 10
+	note G_, 13
+	volume_envelope 3, 7
+	note G_, 13
+	volume_envelope 10, 0
+	note Ds, 3
+	note E_, 10
+	volume_envelope 3, 7
+	note E_, 13
+	volume_envelope 10, 0
+	note D_, 13
+	note C_, 13
+	volume_envelope 3, 7
+	note C_, 13
+	volume_envelope 10, 0
+	note Cs, 3
+	note D_, 10
+	note_type 13, 10, 0
+	note D_, 4
+	note D_, 8
+	volume_envelope 3, 7
+	note D_, 1
+	octave 2
+	volume_envelope 8, 0
+	note G_, 1
+	note_type 1, 8, 0
+	note A_, 6
+	volume_envelope 2, 7
+	note A_, 7
+	volume_envelope 8, 0
+	note B_, 6
+	volume_envelope 2, 7
+	note B_, 7
+	octave 3
+	volume_envelope 10, 0
+	note Ds, 3
+	note E_, 10
+	note F_, 6
+	volume_envelope 3, 7
+	note F_, 7
+	volume_envelope 10, 0
+	note G_, 5
+	volume_envelope 3, 7
+	note G_, 8
+	octave 4
+	volume_envelope 10, 0
+	note Cs, 3
+	note D_, 10
+	note D_, 13
+	note C_, 6
+	volume_envelope 3, 7
+	note C_, 13
+	rest 7
+	octave 3
+	note_type 13, 3, 7
+	volume_envelope 10, 0
+	note G_, 6
+	note G_, 6
+	note G_, 8
+	volume_envelope 3, 7
+	note G_, 1
+	volume_envelope 10, 0
+	note_type 1, 10, 0
+	note Ds, 3
+	note E_, 10
+	note F_, 5
+	volume_envelope 3, 7
+	note F_, 8
+	volume_envelope 10, 0
+	note G_, 5
+	volume_envelope 3, 7
+	note G_, 8
+	volume_envelope 10, 0
+	note G_, 3
+	note Gs, 10
+	note Gs, 13
+	volume_envelope 3, 7
+	note Gs, 13
+	octave 4
+	volume_envelope 10, 0
+	note C_, 13
+	volume_envelope 3, 7
+	note C_, 13
+	volume_envelope 10, 0
+	note Cs, 3
+	note D_, 10
+	note C_, 13
+	volume_envelope 3, 7
+	note C_, 13
+	volume_envelope 10, 0
+	note Fs, 3
+	note G_, 10
+	note_type 13, 10, 0
+	note G_, 2
+	note F_, 1
+	volume_envelope 3, 7
+	note F_, 1
+	volume_envelope 10, 0
+	note C_, 1
+	note D_, 1
+	volume_envelope 3, 7
+	note D_, 1
+	volume_envelope 10, 0
+	note_type 1, 10, 0
+	note Ds, 3
+	note E_, 10
+	note_type 13, 10, 0
+	note E_, 4
+	volume_envelope 3, 7
+	note E_, 1
+	volume_envelope 10, 0
+	note F_, 1
+	note_type 1, 10, 0
+	note G_, 5
+	volume_envelope 3, 7
+	note G_, 8
+	note_type 13, 3, 7
+	volume_envelope 10, 0
+	note E_, 5
+	volume_envelope 3, 7
+	note E_, 1
+	volume_envelope 10, 0
+	note F_, 1
+	note_type 1, 10, 0
+	note G_, 5
+	volume_envelope 3, 7
+	note G_, 8
+	note_type 13, 3, 7
+	volume_envelope 10, 0
+	note C_, 5
+	volume_envelope 3, 7
+	note C_, 1
+	octave 3
+	note_type 1, 3, 7
+	volume_envelope 10, 0
+	note A_, 6
+	volume_envelope 3, 7
+	note A_, 13
+	rest 7
+	octave 4
+	volume_envelope 10, 0
+	note Cs, 3
+	note D_, 10
+	note_type 13, 10, 0
+	note D_, 2
+	volume_envelope 3, 7
+	note D_, 1
+	volume_envelope 10, 0
+	note C_, 1
+	volume_envelope 3, 7
+	note C_, 1
+	octave 3
+	volume_envelope 10, 0
+	note Gs, 1
+	volume_envelope 3, 7
+	note Gs, 1
+	volume_envelope 10, 0
+	note_type 1, 10, 0
+	note Fs, 3
+	note G_, 10
+	note_type 13, 10, 0
+	note G_, 3
+	volume_envelope 3, 7
+	note G_, 1
+	volume_envelope 10, 0
+	note G_, 1
+	note_type 1, 10, 0
+	note A_, 5
+	volume_envelope 3, 7
+	note A_, 8
+	volume_envelope 10, 0
+	note B_, 5
+	volume_envelope 3, 7
+	note B_, 8
+	volume_envelope 10, 0
+	note B_, 3
+	octave 4
+	note C_, 10
+	note_type 13, 10, 0
+	note C_, 2
+	note_type 1, 10, 0
+	note C_, 6
+	volume_envelope 3, 7
+	note C_, 13
+	rest 7
+	octave 3
+	volume_envelope 10, 0
+	note B_, 3
+	octave 4
+	note C_, 10
+	note D_, 5
+	volume_envelope 3, 7
+	note D_, 8
+	volume_envelope 10, 0
+	note E_, 5
+	volume_envelope 3, 7
+	note E_, 8
+	note_type 13, 3, 7
+	volume_envelope 10, 0
+	note F_, 3
+	note E_, 1
+	note_type 1, 10, 0
+	note C_, 6
+	volume_envelope 3, 7
+	note C_, 13
+	rest 7
+	octave 3
+	volume_envelope 10, 0
+	note A_, 6
+	volume_envelope 3, 7
+	note A_, 13
+	rest 7
+	volume_envelope 10, 0
+	note B_, 3
+	octave 4
+	note C_, 10
+	note_type 13, 10, 0
+	note C_, 2
+	note_type 1, 10, 0
+	note C_, 6
+	volume_envelope 3, 7
+	note C_, 13
+	rest 7
+	volume_envelope 10, 0
+	note Cs, 3
+	note D_, 10
+	note_type 13, 10, 0
+	note D_, 2
+	volume_envelope 3, 7
+	note D_, 1
+	volume_envelope 10, 0
+	note C_, 8
+	note C_, 8
+	note C_, 8
+	volume_envelope 3, 7
+	note C_, 1
+	octave 2
+	volume_envelope 8, 0
+	note A_, 1
+	rest 1
+	note G_, 1
+	volume_envelope 3, 7
+	note G_, 1
+	volume_envelope 8, 0
+	note A_, 1
+	note B_, 1
+	octave 3
+	note C_, 1
+	volume_envelope 3, 7
+	note C_, 1
+	rest 1
+	octave 2
+	rest 2
+	volume_envelope 8, 0
+	note G_, 1
+	octave 3
+	note C_, 1
+	rest 1
+	octave 2
+	note A_, 1
+	volume_envelope 3, 7
+	note A_, 1
+	rest 2
+	volume_envelope 8, 0
+	note B_, 1
+	volume_envelope 3, 7
+	note B_, 1
+	volume_envelope 8, 0
+	note A_, 1
+	rest 1
+	octave 3
+	note C_, 1
+	volume_envelope 3, 7
+	note C_, 1
+	rest 3
+	octave 2
+	volume_envelope 8, 0
+	note G_, 1
+	octave 3
+	note C_, 1
+	rest 1
+	octave 2
+	note A_, 2
+	note A_, 1
+	volume_envelope 3, 7
+	note A_, 1
+	volume_envelope 8, 0
+	note A_, 1
+	volume_envelope 3, 7
+	note A_, 1
+	volume_envelope 8, 0
+	note B_, 1
+	octave 3
+	volume_envelope 10, 0
+	note_type 1, 10, 0
+	note Fs, 3
+	note G_, 10
+	note F_, 6
+	volume_envelope 3, 7
+	note F_, 7
+	note_type 13, 3, 7
+	volume_envelope 8, 0
+	note E_, 4
+	volume_envelope 3, 7
+	note E_, 1
+	volume_envelope 10, 0
+	note G_, 1
+	volume_envelope 3, 7
+	note G_, 1
+	octave 4
+	volume_envelope 10, 0
+	note_type 1, 10, 0
+	note Cs, 3
+	note D_, 10
+	note_type 13, 10, 0
+	note D_, 4
+	volume_envelope 3, 7
+	note D_, 1
+	volume_envelope 10, 0
+	note C_, 1
+	volume_envelope 3, 7
+	note C_, 1
+	octave 3
+	volume_envelope 10, 0
+	note G_, 4
+	note G_, 8
+	volume_envelope 3, 7
+	note G_, 1
+	volume_envelope 10, 0
+	note E_, 1
+	note F_, 1
+	note_type 1, 10, 0
+	note G_, 6
+	volume_envelope 3, 7
+	note G_, 7
+	volume_envelope 10, 0
+	note Fs, 3
+	note G_, 10
+	note_type 13, 10, 0
+	note G_, 4
+	volume_envelope 3, 7
+	note G_, 1
+	volume_envelope 10, 0
+	note F_, 1
+	volume_envelope 3, 7
+	note F_, 1
+	volume_envelope 10, 0
+	note_type 1, 10, 0
+	note E_, 3
+	note F_, 10
+	note_type 13, 10, 0
+	note F_, 2
+	note E_, 1
+	note_type 1, 10, 0
+	note E_, 6
+	note F_, 4
+	note E_, 3
+	note D_, 13
+	note C_, 13
+	volume_envelope 3, 7
+	note C_, 13
+	volume_envelope 10, 0
+	note Cs, 3
+	note D_, 10
+	note_type 13, 10, 0
+	note D_, 4
+	note D_, 8
+	volume_envelope 3, 7
+	note D_, 2
+	volume_envelope 10, 0
+	note_type 1, 10, 0
+	note Fs, 3
+	note G_, 10
+	note F_, 6
+	volume_envelope 3, 7
+	note F_, 7
+	note_type 13, 3, 7
+	volume_envelope 8, 0
+	note E_, 4
+	volume_envelope 3, 7
+	note E_, 1
+	volume_envelope 10, 0
+	note G_, 1
+	volume_envelope 3, 7
+	note G_, 1
+	octave 4
+	volume_envelope 10, 0
+	note_type 1, 10, 0
+	note Cs, 3
+	note D_, 10
+	note_type 13, 10, 0
+	note D_, 4
+	volume_envelope 3, 7
+	note D_, 1
+	volume_envelope 10, 0
+	note E_, 1
+	volume_envelope 3, 7
+	note E_, 1
+	octave 3
+	volume_envelope 10, 0
+	note G_, 4
+	note G_, 8
+	volume_envelope 3, 7
+	note G_, 1
+	volume_envelope 10, 0
+	note E_, 1
+	note F_, 1
+	note_type 1, 10, 0
+	note G_, 6
+	volume_envelope 3, 7
+	note G_, 7
+	volume_envelope 10, 0
+	note G_, 3
+	note Gs, 10
+	note Gs, 13
+	volume_envelope 3, 7
+	note Gs, 13
+	octave 4
+	volume_envelope 10, 0
+	note C_, 13
+	volume_envelope 3, 7
+	note C_, 13
+	volume_envelope 10, 0
+	note Cs, 3
+	note D_, 10
+	note C_, 13
+	volume_envelope 3, 7
+	note C_, 13
+	volume_envelope 10, 0
+	note Fs, 3
+	note G_, 10
+	note_type 13, 10, 0
+	note G_, 2
+	note F_, 1
+	volume_envelope 3, 7
+	note F_, 1
+	volume_envelope 10, 0
+	note C_, 1
+	note D_, 1
+	volume_envelope 3, 7
+	note D_, 1
+	volume_envelope 10, 0
+	note_type 1, 10, 0
+	note Ds, 3
+	note E_, 10
+	note_type 13, 10, 0
+	note E_, 8
+	volume_envelope 3, 7
+	note E_, 1
+	volume_envelope 10, 0
+	note_type 1, 10, 0
+	note Ds, 3
+	note E_, 10
+	note_type 13, 10, 0
+	volume_envelope 3, 7
+	note E_, 1
+	volume_envelope 10, 0
+	note F_, 1
+	volume_envelope 3, 7
+	note F_, 1
+	volume_envelope 10, 0
+	note G_, 1
+	volume_envelope 3, 7
+	note G_, 1
+	volume_envelope 10, 0
+	note_type 1, 10, 0
+	note Gs, 3
+	note A_, 10
+	note_type 13, 10, 0
+	note A_, 8
+	volume_envelope 3, 7
+	note A_, 1
+	volume_envelope 10, 0
+	note_type 1, 10, 0
+	note Gs, 3
+	note A_, 10
+	volume_envelope 3, 7
+	note A_, 13
+	volume_envelope 10, 0
+	note G_, 13
+	volume_envelope 3, 7
+	note G_, 13
+	volume_envelope 10, 0
+	note F_, 13
+	volume_envelope 3, 7
+	note F_, 13
+	volume_envelope 10, 0
+	note Fs, 3
+	note G_, 10
+	note_type 13, 10, 0
+	note G_, 8
+	volume_envelope 3, 7
+	note G_, 1
+	volume_envelope 10, 0
+	note_type 1, 10, 0
+	note Fs, 3
+	note G_, 10
+	volume_envelope 3, 7
+	note G_, 13
+	volume_envelope 10, 0
+	note F_, 13
+	volume_envelope 3, 7
+	note F_, 13
+	volume_envelope 10, 0
+	note E_, 13
+	volume_envelope 3, 7
+	note E_, 13
+	volume_envelope 10, 0
+	note E_, 6
+	note F_, 7
+	note E_, 13
+	octave 3
+	note A_, 6
+	volume_envelope 3, 7
+	note A_, 7
+	octave 4
+	volume_envelope 10, 0
+	note C_, 6
+	volume_envelope 3, 7
+	note C_, 7
+	octave 3
+	volume_envelope 10, 0
+	note F_, 6
+	volume_envelope 3, 7
+	note F_, 13
+	rest 7
+	volume_envelope 10, 0
+	note A_, 13
+	octave 4
+	note C_, 6
+	volume_envelope 3, 7
+	note C_, 7
+	volume_envelope 10, 0
+	note Ds, 3
+	note E_, 10
+	note E_, 13
+	note F_, 6
+	volume_envelope 3, 7
+	note F_, 7
+	volume_envelope 10, 0
+	note E_, 6
+	volume_envelope 3, 7
+	note E_, 7
+	volume_envelope 10, 0
+	note C_, 6
+	volume_envelope 3, 7
+	note C_, 13
+	rest 7
+	volume_envelope 10, 0
+	note Cs, 3
+	note D_, 10
+	note D_, 13
+	note Cs, 6
+	note C_, 7
+	octave 3
+	note B_, 13
+	octave 4
+	note C_, 6
+	volume_envelope 3, 7
+	note C_, 7
+	volume_envelope 10, 0
+	note G_, 6
+	volume_envelope 3, 7
+	note G_, 7
+	volume_envelope 10, 0
+	note_type 13, 10, 0
+	note E_, 5
+	volume_envelope 3, 7
+	note E_, 1
+	volume_envelope 10, 0
+	note_type 1, 10, 0
+	note Ds, 3
+	note E_, 10
+	note_type 13, 10, 0
+	volume_envelope 3, 7
+	note E_, 1
+	volume_envelope 10, 0
+	note F_, 1
+	volume_envelope 3, 7
+	note F_, 1
+	volume_envelope 10, 0
+	note G_, 1
+	volume_envelope 3, 7
+	note G_, 1
+	volume_envelope 10, 0
+	note_type 1, 10, 0
+	note Gs, 3
+	note A_, 10
+	note_type 13, 10, 0
+	note A_, 8
+	volume_envelope 3, 7
+	note A_, 1
+	volume_envelope 10, 0
+	note_type 1, 10, 0
+	note Gs, 3
+	note A_, 10
+	volume_envelope 3, 7
+	note A_, 13
+	volume_envelope 10, 0
+	note G_, 13
+	volume_envelope 3, 7
+	note G_, 13
+	volume_envelope 10, 0
+	note F_, 13
+	volume_envelope 3, 7
+	note F_, 13
+	volume_envelope 10, 0
+	note Fs, 3
+	note G_, 10
+	note_type 13, 10, 0
+	note G_, 3
+	volume_envelope 3, 7
+	note G_, 1
+	volume_envelope 10, 0
+	note G_, 1
+	note_type 1, 10, 0
+	note A_, 6
+	volume_envelope 3, 7
+	note A_, 7
+	volume_envelope 10, 0
+	note B_, 6
+	volume_envelope 3, 7
+	note B_, 7
+	volume_envelope 10, 0
+	note B_, 3
+	octave 5
+	note C_, 10
+	volume_envelope 3, 7
+	note C_, 13
+	octave 4
+	volume_envelope 10, 0
+	note Fs, 3
+	note G_, 10
+	volume_envelope 3, 7
+	note G_, 13
+	volume_envelope 10, 0
+	note F_, 13
+	volume_envelope 3, 7
+	note F_, 13
+	volume_envelope 10, 0
+	note E_, 13
+	volume_envelope 3, 7
+	note E_, 13
+	volume_envelope 10, 0
+	note E_, 3
+	note F_, 10
+	note F_, 13
+	note E_, 13
+	note C_, 6
+	volume_envelope 3, 7
+	note C_, 7
+	octave 3
+	volume_envelope 10, 0
+	note A_, 6
+	volume_envelope 3, 7
+	note A_, 7
+	rest 13
+	octave 4
+	volume_envelope 10, 0
+	note C_, 13
+	octave 3
+	note A_, 6
+	volume_envelope 3, 7
+	note A_, 7
+	octave 4
+	volume_envelope 10, 0
+	note E_, 3
+	note F_, 10
+	note F_, 13
+	note E_, 13
+	note C_, 6
+	volume_envelope 3, 7
+	note C_, 7
+	octave 3
+	volume_envelope 10, 0
+	note Gs, 6
+	volume_envelope 3, 7
+	note Gs, 7
+	rest 13
+	octave 4
+	volume_envelope 10, 0
+	note C_, 6
+	volume_envelope 3, 7
+	note C_, 7
+	rest 13
+	volume_envelope 10, 0
+	note Fs, 3
+	note G_, 10
+	note_type 13, 10, 0
+	note G_, 8
+	volume_envelope 3, 7
+	note G_, 1
+	octave 3
+	octave 2
+	volume_envelope 8, 0
+	note G_, 1
+	volume_envelope 2, 7
+	note G_, 1
+	volume_envelope 8, 0
+	note A_, 1
+	volume_envelope 2, 7
+	note A_, 1
+	volume_envelope 8, 0
+	note B_, 1
+	note_type 1, 8, 0
+	volume_envelope 10, 0
+	note G_, 3
+	note A_, 3
+	note B_, 3
+	octave 3
+	note C_, 4
+	note D_, 3
+	note E_, 3
+	note F_, 3
+	note G_, 4
+	note Ds, 3
+	note E_, 10
+	note F_, 6
+	volume_envelope 3, 7
+	note F_, 7
+	volume_envelope 10, 0
+	note G_, 5
+	volume_envelope 3, 7
+	note G_, 8
+	octave 4
+	volume_envelope 10, 0
+	note Cs, 3
+	note D_, 10
+	note D_, 13
+	note C_, 6
+	volume_envelope 3, 7
+	note C_, 13
+	rest 7
+	octave 3
+	note_type 13, 3, 7
+	volume_envelope 10, 0
+	note G_, 6
+	note G_, 6
+	note G_, 8
+	volume_envelope 3, 7
+	note G_, 1
+	volume_envelope 10, 0
+	note_type 1, 10, 0
+	note Ds, 3
+	note E_, 10
+	note F_, 5
+	volume_envelope 3, 7
+	note F_, 8
+	volume_envelope 10, 0
+	note G_, 5
+	volume_envelope 3, 7
+	note G_, 8
+	volume_envelope 10, 0
+	note Gs, 3
+	note A_, 10
+	note A_, 13
+	volume_envelope 3, 7
+	note A_, 13
+	volume_envelope 10, 0
+	note C_, 13
+	volume_envelope 3, 7
+	note C_, 13
+	volume_envelope 10, 0
+	note Cs, 3
+	note D_, 10
+	note C_, 13
+	volume_envelope 3, 7
+	note C_, 13
+	volume_envelope 10, 0
+	note Fs, 3
+	note G_, 10
+	note G_, 13
+	volume_envelope 3, 7
+	note G_, 13
+	volume_envelope 10, 0
+	note Ds, 3
+	note E_, 10
+	volume_envelope 3, 7
+	note E_, 13
+	volume_envelope 10, 0
+	note D_, 13
+	note C_, 13
+	volume_envelope 3, 7
+	note C_, 13
+	volume_envelope 10, 0
+	note Cs, 3
+	note D_, 10
+	note_type 13, 10, 0
+	note D_, 4
+	note D_, 8
+	volume_envelope 3, 7
+	note D_, 1
+	octave 2
+	volume_envelope 8, 0
+	note G_, 1
+	note_type 1, 8, 0
+	note A_, 6
+	volume_envelope 2, 7
+	note A_, 7
+	volume_envelope 8, 0
+	note B_, 6
+	volume_envelope 2, 7
+	note B_, 7
+	octave 3
+	volume_envelope 10, 0
+	note Ds, 3
+	note E_, 10
+	note F_, 6
+	volume_envelope 3, 7
+	note F_, 7
+	volume_envelope 10, 0
+	note G_, 5
+	volume_envelope 3, 7
+	note G_, 8
+	octave 4
+	volume_envelope 10, 0
+	note Cs, 3
+	note D_, 10
+	note D_, 13
+	note C_, 6
+	volume_envelope 3, 7
+	note C_, 13
+	rest 7
+	octave 3
+	note_type 13, 3, 7
+	volume_envelope 10, 0
+	note G_, 6
+	note G_, 6
+	note G_, 8
+	volume_envelope 3, 7
+	note G_, 1
+	volume_envelope 10, 0
+	note_type 1, 10, 0
+	note Ds, 3
+	note E_, 10
+	note F_, 5
+	volume_envelope 3, 7
+	note F_, 8
+	volume_envelope 10, 0
+	note G_, 5
+	volume_envelope 3, 7
+	note G_, 8
+	volume_envelope 10, 0
+	note G_, 3
+	note Gs, 10
+	note Gs, 13
+	volume_envelope 3, 7
+	note Gs, 13
+	octave 4
+	volume_envelope 10, 0
+	note C_, 13
+	volume_envelope 3, 7
+	note C_, 13
+	volume_envelope 10, 0
+	note Cs, 3
+	note D_, 10
+	note C_, 13
+	volume_envelope 3, 7
+	note C_, 13
+	volume_envelope 10, 0
+	note Fs, 3
+	note G_, 10
+	note_type 13, 10, 0
+	note G_, 2
+	note F_, 1
+	volume_envelope 3, 7
+	note F_, 1
+	volume_envelope 10, 0
+	note C_, 1
+	note D_, 1
+	volume_envelope 3, 7
+	note D_, 1
+	note_type 1, 3, 7
+	volume_envelope 10, 0
+	note D_, 3
+	note Ds, 10
+	note_type 13, 10, 0
+	note Ds, 4
+	volume_envelope 3, 7
+	note Ds, 1
+	volume_envelope 10, 0
+	note D_, 1
+	note_type 1, 10, 0
+	note C_, 6
+	volume_envelope 3, 7
+	note C_, 7
+	volume_envelope 10, 0
+	note E_, 3
+	note F_, 10
+	note_type 13, 10, 0
+	note F_, 3
+	volume_envelope 3, 7
+	note F_, 1
+	volume_envelope 10, 0
+	note Ds, 1
+	note F_, 1
+	volume_envelope 3, 7
+	note F_, 1
+	note_type 1, 3, 7
+	volume_envelope 10, 0
+	note Fs, 3
+	note G_, 10
+	note_type 13, 10, 0
+	note G_, 4
+	octave 3
+	octave 2
+	note_type 1, 10, 0
+	volume_envelope 9, 0
+	note E_, 6
+	note A_, 7
+	octave 3
+	note C_, 6
+	octave 2
+	note A_, 7
+	note G_, 6
+	octave 3
+	note C_, 7
+	note F_, 6
+	note D_, 7
+	note_type 13, 9, 0
+	note E_, 8
+	note E_, 1
+	volume_envelope 3, 7
+	note E_, 2
+	sound_ret
 
 mus_tcg_credits_tcg1_2:
-	.byte KEYSH, mus_tcg_credits_tcg1_key+0
-	.byte VOL, 96
-	.byte PAN, c_v+0
-	.byte VOICE, 4
-    .byte VOICE, 5
-    .byte VOL, 24
-    .byte N24, An3
-    .byte N02, An3
-    .byte VOL, 56
-    .byte N44, An3
-    .byte N02, An3
-    .byte VOL, 16
-    .byte N08, An3
-    .byte VOL, 56
-    .byte N24, Bn3
-    .byte N02, Bn3
-    .byte VOL, 64
-    .byte N44, Bn3
-    .byte N02, Bn3
-    .byte VOL, 24
-    .byte N08, Bn3
-    .byte VOL, 40
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte VOL, 72
-    .byte N44, Cn4
-    .byte N02, Cn4
-    .byte VOL, 24
-    .byte N08, Cn4
-    .byte VOL, 72
-    .byte N52, Dn4
-    .byte VOL, 24
-    .byte N24, Dn4
-    .byte N02, Dn4
-    .byte VOL, 72
-    .byte N24, En4
-    .byte N02, En4
-    .byte VOL, 24
-    .byte N24, En4
-    .byte N02, En4
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte W24
-    .byte W02
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte N24, En4
-    .byte N02, En4
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte VOL, 72
-    .byte N24, Fn4
-    .byte N02, Fn4
-    .byte VOL, 24
-    .byte N24, Fn4
-    .byte N02, Fn4
-    .byte W24
-    .byte W02
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte VOL, 72
-    .byte N24, Gn4
-    .byte N02, Gn4
-    .byte VOL, 24
-    .byte N24, Gn4
-    .byte N02, Gn4
-    .byte VOL, 72
-    .byte N24, Fn4
-    .byte N02, Fn4
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte VOL, 72
-    .byte N24, En4
-    .byte N02, En4
-    .byte VOL, 24
-    .byte N24, En4
-    .byte N02, En4
-    .byte W24
-    .byte W02
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte W24
-    .byte W02
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte N24, En4
-    .byte N02, En4
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte VOL, 72
-    .byte N24, An3
-    .byte N02, An3
-    .byte VOL, 24
-    .byte N24, An3
-    .byte N02, An3
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte VOL, 72
-    .byte N24, Bn3
-    .byte N02, Bn3
-    .byte VOL, 24
-    .byte N24, Bn3
-    .byte N02, Bn3
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte N24, Dn4
-    .byte N02, Dn4
-    .byte N24, En4
-    .byte N02, En4
-    .byte VOL, 24
-    .byte N24, En4
-    .byte N02, En4
-    .byte W24
-    .byte W02
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte W24
-    .byte W02
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte N24, En4
-    .byte N02, En4
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte VOL, 72
-    .byte N24, Fn4
-    .byte N02, Fn4
-    .byte VOL, 24
-    .byte N24, Fn4
-    .byte N02, Fn4
-    .byte W24
-    .byte W02
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte VOL, 72
-    .byte N24, Gn4
-    .byte N02, Gn4
-    .byte VOL, 24
-    .byte N24, Gn4
-    .byte N02, Gn4
-    .byte VOL, 72
-    .byte N24, Fn4
-    .byte N02, Fn4
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte VOL, 72
-    .byte N24, En4
-    .byte N02, En4
-    .byte VOL, 24
-    .byte N24, En4
-    .byte N02, En4
-    .byte W24
-    .byte W02
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte W24
-    .byte W02
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte N24, En4
-    .byte N02, En4
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte VOL, 72
-    .byte N04, En4
-    .byte N36, Fn4
-    .byte N01, Fn4
-    .byte N24, En4
-    .byte N02, En4
-    .byte VOL, 24
-    .byte N24, En4
-    .byte N02, En4
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte VOL, 24
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte VOL, 72
-    .byte N52, Dn4
-    .byte VOL, 72
-    .byte VOICE, 5
-    .byte W36
-    .byte W03
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte W24
-    .byte W02
-    .byte W36
-    .byte W03
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte W24
-    .byte W02
-    .byte W36
-    .byte W03
-    .byte N24, Dn4
-    .byte N02, Dn4
-    .byte W24
-    .byte W02
-    .byte W36
-    .byte W03
-    .byte N24, Dn4
-    .byte N02, Dn4
-    .byte W24
-    .byte W02
-    .byte W36
-    .byte W03
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte W36
-    .byte W03
-    .byte VOICE, 6
-    .byte VOL, 56
-    .byte N04, Fs5
-    .byte N11, Gn5
-    .byte VOICE, 5
-    .byte VOL, 72
-    .byte N14, Cn4
-    .byte VOICE, 6
-    .byte VOL, 56
-    .byte N06, En5
-    .byte VOL, 16
-    .byte N09, En5
-    .byte VOL, 56
-    .byte N04, En5
-    .byte N11, Fn5
-    .byte N06, En5
-    .byte VOL, 16
-    .byte N09, En5
-    .byte VOICE, 5
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte VOICE, 6
-    .byte VOL, 56
-    .byte N24, Gn4
-    .byte N02, Gn4
-    .byte W36
-    .byte W03
-    .byte VOICE, 5
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte W24
-    .byte W02
-    .byte W36
-    .byte W03
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte W24
-    .byte W02
-    .byte W36
-    .byte W03
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte W24
-    .byte W02
-    .byte W36
-    .byte W03
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte W24
-    .byte W02
-    .byte W36
-    .byte W03
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte W24
-    .byte W02
-    .byte W36
-    .byte W03
-    .byte VOICE, 6
-    .byte VOL, 56
-    .byte N04, En4
-    .byte N11, Fn4
-    .byte N06, An4
-    .byte VOL, 16
-    .byte N09, An4
-    .byte VOL, 56
-    .byte N06, Cn5
-    .byte VOL, 16
-    .byte N09, Cn5
-    .byte VOL, 56
-    .byte N06, En5
-    .byte VOL, 16
-    .byte N09, En5
-    .byte VOL, 72
-    .byte VOICE, 5
-    .byte N14, Cn4
-    .byte VOICE, 6
-    .byte VOL, 56
-    .byte N04, En5
-    .byte N24, Fn5
-    .byte N01, Fn5
-    .byte N06, En5
-    .byte N05, Fn5
-    .byte N05, En5
-    .byte VOICE, 5
-    .byte VOL, 72
-    .byte N14, Cn4
-    .byte VOICE, 6
-    .byte VOL, 56
-    .byte N06, An4
-    .byte VOL, 16
-    .byte N09, An4
-    .byte VOL, 56
-    .byte N06, Cn5
-    .byte VOL, 16
-    .byte N09, Cn5
-    .byte VOL, 56
-    .byte N04, Cs5
-    .byte N11, Dn5
-    .byte VOICE, 5
-    .byte VOL, 72
-    .byte N14, Cn4
-    .byte W14
-    .byte VOL, 64
-    .byte N04, Bn3
-    .byte N60, Cn4
-    .byte N03, Cn4
-    .byte W24
-    .byte W02
-    .byte N24, En4
-    .byte N02, En4
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte VOL, 64
-    .byte N04, As4
-    .byte N76, Bn4
-    .byte W24
-    .byte W02
-    .byte N24, Cn5
-    .byte N02, Cn5
-    .byte VOICE, 5
-    .byte VOL, 72
-    .byte N24, Dn4
-    .byte N02, Dn4
-    .byte VOL, 64
-    .byte N78, En4
-    .byte W24
-    .byte W02
-    .byte VOICE, 6
-    .byte VOL, 56
-    .byte N04, Fs5
-    .byte N11, Gn5
-    .byte VOICE, 5
-    .byte VOL, 72
-    .byte N14, Cn4
-    .byte VOICE, 6
-    .byte VOL, 56
-    .byte N06, En5
-    .byte VOL, 16
-    .byte N09, En5
-    .byte VOL, 56
-    .byte N04, En5
-    .byte N11, Fn5
-    .byte N06, En5
-    .byte VOL, 16
-    .byte N09, En5
-    .byte VOICE, 5
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte VOICE, 6
-    .byte VOL, 56
-    .byte N24, Gn4
-    .byte N02, Gn4
-    .byte VOICE, 5
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte N24, Dn4
-    .byte N02, Dn4
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte VOL, 64
-    .byte N04, En4
-    .byte N36, Fn4
-    .byte N01, Fn4
-    .byte W24
-    .byte W02
-    .byte N24, Fn4
-    .byte N02, Fn4
-    .byte W24
-    .byte W02
-    .byte N24, Gs4
-    .byte N02, Gs4
-    .byte N24, Fn4
-    .byte N02, Fn4
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte VOL, 64
-    .byte N04, Dn5
-    .byte N48, Ds5
-    .byte N02, Ds5
-    .byte VOL, 72
-    .byte N24, Gs3
-    .byte N02, Gs3
-    .byte W24
-    .byte W02
-    .byte VOL, 64
-    .byte N24, Gs4
-    .byte N02, Gs4
-    .byte N24, As4
-    .byte N02, As4
-    .byte VOL, 72
-    .byte N24, Gs3
-    .byte N02, Gs3
-    .byte VOL, 64
-    .byte N52, Cn5
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte W24
-    .byte W02
-    .byte VOL, 64
-    .byte N04, Fs4
-    .byte N11, Gn4
-    .byte N24, Cn5
-    .byte N02, Cn5
-    .byte N24, Bn4
-    .byte N02, Bn4
-    .byte N24, As4
-    .byte N02, As4
-    .byte W24
-    .byte W02
-    .byte N24, As4
-    .byte N02, As4
-    .byte W24
-    .byte W02
-    .byte N24, As4
-    .byte N02, As4
-    .byte W24
-    .byte W02
-    .byte N24, As4
-    .byte N02, As4
-    .byte W24
-    .byte W02
-    .byte N52, Cn5
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte W24
-    .byte W02
-    .byte VOL, 64
-    .byte N24, An4
-    .byte N02, An4
-    .byte N24, Cn5
-    .byte N02, Cn5
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte VOL, 64
-    .byte N04, As4
-    .byte N17, Bn4
-    .byte W08
-    .byte N04, As4
-    .byte N11, Bn4
-    .byte VOL, 72
-    .byte N24, Bn3
-    .byte N02, Bn3
-    .byte VOL, 64
-    .byte N24, Bn4
-    .byte N02, Bn4
-    .byte W24
-    .byte W02
-    .byte N24, An4
-    .byte N02, An4
-    .byte VOL, 72
-    .byte N24, Bn3
-    .byte N02, Bn3
-    .byte VOL, 64
-    .byte N52, Bn4
-    .byte VOL, 72
-    .byte N24, Dn4
-    .byte N02, Dn4
-    .byte W24
-    .byte W02
-    .byte VOL, 64
-    .byte N24, Bn4
-    .byte N02, Bn4
-    .byte N24, Dn5
-    .byte N02, Dn5
-    .byte VOL, 72
-    .byte N24, Dn4
-    .byte N02, Dn4
-    .byte VOL, 64
-    .byte N04, Bn4
-    .byte N11, Cn5
-    .byte W24
-    .byte W02
-    .byte N24, Cn5
-    .byte N02, Cn5
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte VOL, 64
-    .byte N24, Cn5
-    .byte N02, Cn5
-    .byte W24
-    .byte W02
-    .byte N24, Cn5
-    .byte N02, Cn5
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte VOL, 64
-    .byte N24, Cn5
-    .byte N02, Cn5
-    .byte N24, Cn5
-    .byte N02, Cn5
-    .byte N24, Fn4
-    .byte N02, Fn4
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte VOL, 64
-    .byte N24, Dn4
-    .byte N02, Dn4
-    .byte W24
-    .byte W02
-    .byte N24, Fn4
-    .byte N02, Fn4
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte VOL, 64
-    .byte N36, Cn5
-    .byte N03, Cn5
-    .byte N24, Dn5
-    .byte N02, Dn5
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte VOL, 64
-    .byte N24, An4
-    .byte N02, An4
-    .byte W24
-    .byte W02
-    .byte N24, Bn4
-    .byte N02, Bn4
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte VOL, 64
-    .byte N24, An4
-    .byte N02, An4
-    .byte N24, Gn4
-    .byte N02, Gn4
-    .byte N24, An4
-    .byte N02, An4
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte VOL, 64
-    .byte N36, Cn5
-    .byte N03, Cn5
-    .byte N04, Bn4
-    .byte N11, Cn5
-    .byte N24, Bn4
-    .byte N02, Bn4
-    .byte N36, As4
-    .byte N03, As4
-    .byte N24, As4
-    .byte N02, As4
-    .byte W24
-    .byte W02
-    .byte N24, As4
-    .byte N02, As4
-    .byte W24
-    .byte W02
-    .byte N24, As4
-    .byte N02, As4
-    .byte W24
-    .byte W02
-    .byte N52, Cn5
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte W24
-    .byte W02
-    .byte VOL, 64
-    .byte N24, An4
-    .byte N02, An4
-    .byte N24, Cn5
-    .byte N02, Cn5
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte VOL, 64
-    .byte N04, As4
-    .byte N17, Bn4
-    .byte W08
-    .byte N04, As4
-    .byte N11, Bn4
-    .byte VOL, 72
-    .byte N24, Bn3
-    .byte N02, Bn3
-    .byte VOL, 64
-    .byte N24, Bn4
-    .byte N02, Bn4
-    .byte W24
-    .byte W02
-    .byte N24, An4
-    .byte N02, An4
-    .byte VOL, 72
-    .byte N24, Bn3
-    .byte N02, Bn3
-    .byte VOL, 64
-    .byte N52, Bn4
-    .byte VOL, 72
-    .byte N24, Dn4
-    .byte N02, Dn4
-    .byte W24
-    .byte W02
-    .byte VOL, 64
-    .byte N24, Bn4
-    .byte N02, Bn4
-    .byte N24, Dn5
-    .byte N02, Dn5
-    .byte N24, Gn5
-    .byte N02, Gn5
-    .byte N24, En5
-    .byte N02, En5
-    .byte W24
-    .byte W02
-    .byte N24, Cn5
-    .byte N02, Cn5
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte VOL, 64
-    .byte N24, Cn5
-    .byte N02, Cn5
-    .byte W24
-    .byte W02
-    .byte N24, Cn5
-    .byte N02, Cn5
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte VOL, 64
-    .byte N36, Cn5
-    .byte N03, Cn5
-    .byte N24, Cn5
-    .byte N02, Cn5
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte VOL, 64
-    .byte N24, Fn4
-    .byte N02, Fn4
-    .byte W24
-    .byte W02
-    .byte N24, An4
-    .byte N02, An4
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte VOL, 64
-    .byte N36, Cn5
-    .byte N03, Cn5
-    .byte N24, Cn5
-    .byte N02, Cn5
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte VOL, 64
-    .byte N24, Fn4
-    .byte N02, Fn4
-    .byte W24
-    .byte W02
-    .byte N24, Gs4
-    .byte N02, Gs4
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte VOL, 64
-    .byte N04, Bn4
-    .byte N60, Cn5
-    .byte N03, Cn5
-    .byte W24
-    .byte W02
-    .byte N24, An4
-    .byte N02, An4
-    .byte N24, Cn5
-    .byte N02, Cn5
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte VOL, 64
-    .byte N04, As4
-    .byte N11, Bn4
-    .byte W14
-    .byte VOL, 72
-    .byte N04, As3
-    .byte N11, Bn3
-    .byte VOL, 16
-    .byte N14, Bn3
-    .byte VOL, 72
-    .byte N14, Cn4
-    .byte VOL, 16
-    .byte N14, Cn4
-    .byte VOL, 72
-    .byte N36, Dn4
-    .byte N03, Dn4
-    .byte VOL, 16
-    .byte N24, Dn4
-    .byte N02, Dn4
-    .byte VOL, 64
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte N24, Dn4
-    .byte N02, Dn4
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte VOL, 64
-    .byte N36, Bn4
-    .byte N03, Bn4
-    .byte N24, An4
-    .byte N02, An4
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte VOL, 64
-    .byte N04, Ds4
-    .byte N48, En4
-    .byte N02, En4
-    .byte VOL, 72
-    .byte N24, Dn4
-    .byte N02, Dn4
-    .byte VOICE, 6
-    .byte VOL, 56
-    .byte N06, Gn5
-    .byte VOL, 16
-    .byte N09, Gn5
-    .byte VOL, 56
-    .byte N06, Fn5
-    .byte N05, Gn5
-    .byte N05, Fn5
-    .byte N06, En5
-    .byte VOL, 16
-    .byte N09, En5
-    .byte VOICE, 5
-    .byte VOL, 72
-    .byte N14, Dn4
-    .byte VOICE, 6
-    .byte VOL, 56
-    .byte N06, Cn5
-    .byte VOL, 16
-    .byte N09, Cn5
-    .byte VOL, 56
-    .byte N14, Dn5
-    .byte N06, En5
-    .byte VOL, 16
-    .byte N09, En5
-    .byte VOL, 56
-    .byte N06, Cn5
-    .byte VOL, 16
-    .byte N09, Cn5
-    .byte VOL, 56
-    .byte N64, En4
-    .byte N01, En4
-    .byte N06, Cn6
-    .byte VOL, 16
-    .byte N09, Cn6
-    .byte VOL, 56
-    .byte N14, Bn5
-    .byte N06, Cn6
-    .byte VOL, 16
-    .byte N09, Cn6
-    .byte VOL, 56
-    .byte N06, Bn5
-    .byte VOL, 16
-    .byte N09, Bn5
-    .byte VOL, 56
-    .byte N06, Gn5
-    .byte VOL, 16
-    .byte N09, Gn5
-    .byte VOICE, 5
-    .byte VOL, 64
-    .byte N04, Bn3
-    .byte N11, Cn4
-    .byte N24, Dn4
-    .byte N02, Dn4
-    .byte N24, En4
-    .byte N02, En4
-    .byte N36, Fn4
-    .byte N03, Fn4
-    .byte W24
-    .byte W02
-    .byte N24, An3
-    .byte N02, An3
-    .byte W24
-    .byte W02
-    .byte N24, Bn3
-    .byte N02, Bn3
-    .byte N24, An3
-    .byte N02, An3
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte VOL, 64
-    .byte N36, En4
-    .byte N03, En4
-    .byte W24
-    .byte W02
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte W24
-    .byte W02
-    .byte N24, Gn3
-    .byte N02, Gn3
-    .byte N24, Gn3
-    .byte N02, Gn3
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte VOL, 64
-    .byte N04, En3
-    .byte N36, Fn3
-    .byte N01, Fn3
-    .byte W24
-    .byte W02
-    .byte VOICE, 6
-    .byte VOL, 56
-    .byte N14, Fn4
-    .byte N07, An4
-    .byte VOL, 16
-    .byte N08, An4
-    .byte VOL, 56
-    .byte N07, Cn5
-    .byte VOL, 16
-    .byte N08, Cn5
-    .byte VOL, 56
-    .byte N07, En5
-    .byte VOL, 16
-    .byte N08, En5
-    .byte VOICE, 5
-    .byte VOL, 72
-    .byte N14, Cn4
-    .byte VOICE, 6
-    .byte VOL, 56
-    .byte N04, Ds5
-    .byte N36, En5
-    .byte N01, En5
-    .byte N24, Fn5
-    .byte N02, Fn5
-    .byte N06, En5
-    .byte VOL, 16
-    .byte N09, En5
-    .byte VOL, 56
-    .byte N06, Dn5
-    .byte VOL, 16
-    .byte N09, Dn5
-    .byte W24
-    .byte W02
-    .byte VOL, 72
-    .byte VOICE, 5
-    .byte N24, Bn3
-    .byte N02, Bn3
-    .byte N07, Cn4
-    .byte VOL, 16
-    .byte N08, Cn4
-    .byte VOL, 72
-    .byte N07, Dn4
-    .byte VOL, 16
-    .byte N08, Dn4
-    .byte VOL, 64
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte N24, Dn4
-    .byte N02, Dn4
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte VOL, 64
-    .byte N36, Bn4
-    .byte N03, Bn4
-    .byte N24, An4
-    .byte N02, An4
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte VOL, 64
-    .byte N04, Ds4
-    .byte N48, En4
-    .byte N02, En4
-    .byte VOL, 72
-    .byte N24, Dn4
-    .byte N02, Dn4
-    .byte VOICE, 6
-    .byte VOL, 56
-    .byte N06, Gn5
-    .byte VOL, 16
-    .byte N09, Gn5
-    .byte VOL, 56
-    .byte N06, Fn5
-    .byte N05, Gn5
-    .byte N05, Fn5
-    .byte N06, En5
-    .byte VOL, 16
-    .byte N09, En5
-    .byte VOICE, 5
-    .byte VOL, 72
-    .byte N14, Dn4
-    .byte VOICE, 6
-    .byte VOL, 56
-    .byte N06, Cn5
-    .byte VOL, 16
-    .byte N09, Cn5
-    .byte VOL, 56
-    .byte N14, Dn5
-    .byte N06, En5
-    .byte VOL, 16
-    .byte N09, En5
-    .byte VOL, 56
-    .byte N06, Cn5
-    .byte VOL, 16
-    .byte N09, Cn5
-    .byte VOL, 56
-    .byte N64, En4
-    .byte N01, En4
-    .byte N06, Cn6
-    .byte VOL, 16
-    .byte N09, Cn6
-    .byte VOL, 56
-    .byte N14, Bn5
-    .byte N06, Cn6
-    .byte VOL, 16
-    .byte N09, Cn6
-    .byte VOL, 56
-    .byte N06, Bn5
-    .byte VOL, 16
-    .byte N09, Bn5
-    .byte VOL, 56
-    .byte N06, Gn5
-    .byte VOL, 16
-    .byte N09, Gn5
-    .byte VOICE, 5
-    .byte VOL, 64
-    .byte N04, Bn3
-    .byte N11, Cn4
-    .byte N24, Dn4
-    .byte N02, Dn4
-    .byte N24, En4
-    .byte N02, En4
-    .byte N36, Fn4
-    .byte N03, Fn4
-    .byte W24
-    .byte W02
-    .byte N24, Fn4
-    .byte N02, Fn4
-    .byte W24
-    .byte W02
-    .byte N24, Gs4
-    .byte N02, Gs4
-    .byte N24, Fn4
-    .byte N02, Fn4
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte VOL, 64
-    .byte N04, Dn5
-    .byte N48, Ds5
-    .byte N02, Ds5
-    .byte VOL, 72
-    .byte N24, Gs3
-    .byte N02, Gs3
-    .byte W24
-    .byte W02
-    .byte W07
-    .byte VOL, 72
-    .byte N08, Gs3
-    .byte N07, Cn4
-    .byte N08, Ds4
-    .byte N07, Gn4
-    .byte N08, As4
-    .byte VOL, 64
-    .byte N52, Cn5
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte W36
-    .byte W03
-    .byte VOL, 64
-    .byte N24, Dn5
-    .byte N02, Dn5
-    .byte N24, En5
-    .byte N02, En5
-    .byte N52, Cn5
-    .byte VOL, 72
-    .byte N24, Dn4
-    .byte N02, Dn4
-    .byte W36
-    .byte W03
-    .byte VOL, 64
-    .byte N24, Dn5
-    .byte N02, Dn5
-    .byte N24, En5
-    .byte N02, En5
-    .byte N52, An4
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte W36
-    .byte W03
-    .byte VOL, 64
-    .byte N24, Fn4
-    .byte N02, Fn4
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte VOL, 64
-    .byte N52, Gs4
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte VOL, 64
-    .byte N24, Gs4
-    .byte N02, Gs4
-    .byte W24
-    .byte W02
-    .byte N24, Fn4
-    .byte N02, Fn4
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte VOL, 64
-    .byte N52, En4
-    .byte VOL, 72
-    .byte N24, Dn4
-    .byte N02, Dn4
-    .byte W24
-    .byte W02
-    .byte VOL, 64
-    .byte N24, Bn3
-    .byte N02, Bn3
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte VOL, 72
-    .byte N24, Dn4
-    .byte N02, Dn4
-    .byte VOL, 64
-    .byte N52, En4
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte W24
-    .byte W02
-    .byte VOL, 64
-    .byte N24, En4
-    .byte N02, En4
-    .byte N24, Fn4
-    .byte N02, Fn4
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte VOL, 64
-    .byte N52, An4
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte N24, An4
-    .byte N02, An4
-    .byte W24
-    .byte W02
-    .byte N24, Fn4
-    .byte N02, Fn4
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte VOL, 64
-    .byte N52, An4
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte W24
-    .byte W02
-    .byte VOL, 64
-    .byte N52, Gs4
-    .byte W24
-    .byte W02
-    .byte VOL, 72
-    .byte N24, En4
-    .byte N02, En4
-    .byte VOL, 24
-    .byte N24, En4
-    .byte N02, En4
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte W24
-    .byte W02
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte N24, En4
-    .byte N02, En4
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte VOL, 72
-    .byte N24, Fn4
-    .byte N02, Fn4
-    .byte VOL, 24
-    .byte N24, Fn4
-    .byte N02, Fn4
-    .byte W24
-    .byte W02
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte VOL, 72
-    .byte N24, Gn4
-    .byte N02, Gn4
-    .byte VOL, 24
-    .byte N24, Gn4
-    .byte N02, Gn4
-    .byte VOL, 72
-    .byte N24, Fn4
-    .byte N02, Fn4
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte VOL, 72
-    .byte N24, En4
-    .byte N02, En4
-    .byte VOL, 24
-    .byte N24, En4
-    .byte N02, En4
-    .byte W24
-    .byte W02
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte W24
-    .byte W02
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte N24, En4
-    .byte N02, En4
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte VOL, 72
-    .byte N24, An3
-    .byte N02, An3
-    .byte VOL, 24
-    .byte N24, An3
-    .byte N02, An3
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte VOL, 72
-    .byte N24, Bn3
-    .byte N02, Bn3
-    .byte VOL, 24
-    .byte N24, Bn3
-    .byte N02, Bn3
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte N24, Dn4
-    .byte N02, Dn4
-    .byte N24, En4
-    .byte N02, En4
-    .byte VOL, 24
-    .byte N24, En4
-    .byte N02, En4
-    .byte W24
-    .byte W02
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte W24
-    .byte W02
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte N24, En4
-    .byte N02, En4
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte VOL, 72
-    .byte N24, Fn4
-    .byte N02, Fn4
-    .byte VOL, 24
-    .byte N24, Fn4
-    .byte N02, Fn4
-    .byte W24
-    .byte W02
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte VOL, 72
-    .byte N24, Gn4
-    .byte N02, Gn4
-    .byte VOL, 24
-    .byte N24, Gn4
-    .byte N02, Gn4
-    .byte VOL, 72
-    .byte N24, Fn4
-    .byte N02, Fn4
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte VOL, 72
-    .byte N24, En4
-    .byte N02, En4
-    .byte VOL, 24
-    .byte N24, En4
-    .byte N02, En4
-    .byte W24
-    .byte W02
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte W24
-    .byte W02
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte N24, En4
-    .byte N02, En4
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte VOL, 72
-    .byte N04, En4
-    .byte N36, Fn4
-    .byte N01, Fn4
-    .byte N24, En4
-    .byte N02, En4
-    .byte VOL, 24
-    .byte N24, En4
-    .byte N02, En4
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte VOL, 24
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte VOL, 72
-    .byte N52, Dn4
-    .byte VOL, 72
-    .byte VOICE, 5
-    .byte W36
-    .byte W03
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte W24
-    .byte W02
-    .byte W36
-    .byte W03
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte W24
-    .byte W02
-    .byte W36
-    .byte W03
-    .byte N24, Dn4
-    .byte N02, Dn4
-    .byte W24
-    .byte W02
-    .byte W36
-    .byte W03
-    .byte N24, Dn4
-    .byte N02, Dn4
-    .byte W24
-    .byte W02
-    .byte W36
-    .byte W03
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte W36
-    .byte W03
-    .byte VOICE, 6
-    .byte VOL, 56
-    .byte N04, Fs5
-    .byte N11, Gn5
-    .byte VOICE, 5
-    .byte VOL, 72
-    .byte N14, Cn4
-    .byte VOICE, 6
-    .byte VOL, 56
-    .byte N06, En5
-    .byte VOL, 16
-    .byte N09, En5
-    .byte VOL, 56
-    .byte N04, En5
-    .byte N11, Fn5
-    .byte N06, En5
-    .byte VOL, 16
-    .byte N09, En5
-    .byte VOICE, 5
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte VOICE, 6
-    .byte VOL, 56
-    .byte N24, Gn4
-    .byte N02, Gn4
-    .byte W36
-    .byte W03
-    .byte VOICE, 5
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte W24
-    .byte W02
-    .byte W36
-    .byte W03
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte W24
-    .byte W02
-    .byte W36
-    .byte W03
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte W24
-    .byte W02
-    .byte W36
-    .byte W03
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte W24
-    .byte W02
-    .byte W36
-    .byte W03
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte W24
-    .byte W02
-    .byte W36
-    .byte W03
-    .byte VOICE, 6
-    .byte VOL, 56
-    .byte N04, En4
-    .byte N11, Fn4
-    .byte N06, An4
-    .byte VOL, 16
-    .byte N09, An4
-    .byte VOL, 56
-    .byte N06, Cn5
-    .byte VOL, 16
-    .byte N09, Cn5
-    .byte VOL, 56
-    .byte N06, En5
-    .byte VOL, 16
-    .byte N09, En5
-    .byte VOL, 72
-    .byte VOICE, 5
-    .byte N14, Cn4
-    .byte VOICE, 6
-    .byte VOL, 56
-    .byte N04, En5
-    .byte N24, Fn5
-    .byte N01, Fn5
-    .byte N06, En5
-    .byte N05, Fn5
-    .byte N05, En5
-    .byte VOICE, 5
-    .byte VOL, 72
-    .byte N14, Cn4
-    .byte VOICE, 6
-    .byte VOL, 56
-    .byte N06, An4
-    .byte VOL, 16
-    .byte N09, An4
-    .byte VOL, 56
-    .byte N06, Cn5
-    .byte VOL, 16
-    .byte N09, Cn5
-    .byte VOL, 56
-    .byte N04, Cs5
-    .byte N11, Dn5
-    .byte VOICE, 5
-    .byte VOL, 72
-    .byte N14, Cn4
-    .byte W14
-    .byte VOL, 64
-    .byte N04, Bn3
-    .byte N60, Cn4
-    .byte N03, Cn4
-    .byte W24
-    .byte W02
-    .byte N24, En4
-    .byte N02, En4
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte VOL, 64
-    .byte N04, As4
-    .byte N76, Bn4
-    .byte W24
-    .byte W02
-    .byte N24, Cn5
-    .byte N02, Cn5
-    .byte VOICE, 5
-    .byte VOL, 72
-    .byte N24, Dn4
-    .byte N02, Dn4
-    .byte VOL, 64
-    .byte N78, En4
-    .byte W24
-    .byte W02
-    .byte VOICE, 6
-    .byte VOL, 56
-    .byte N04, Fs5
-    .byte N11, Gn5
-    .byte VOICE, 5
-    .byte VOL, 72
-    .byte N14, Cn4
-    .byte VOICE, 6
-    .byte VOL, 56
-    .byte N06, En5
-    .byte VOL, 16
-    .byte N09, En5
-    .byte VOL, 56
-    .byte N04, En5
-    .byte N11, Fn5
-    .byte N06, En5
-    .byte VOL, 16
-    .byte N09, En5
-    .byte VOICE, 5
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte VOICE, 6
-    .byte VOL, 56
-    .byte N24, Gn4
-    .byte N02, Gn4
-    .byte VOICE, 5
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte N24, Dn4
-    .byte N02, Dn4
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte VOL, 64
-    .byte N04, En4
-    .byte N36, Fn4
-    .byte N01, Fn4
-    .byte W24
-    .byte W02
-    .byte N24, Fn4
-    .byte N02, Fn4
-    .byte W24
-    .byte W02
-    .byte N24, Gs4
-    .byte N02, Gs4
-    .byte N24, Fn4
-    .byte N02, Fn4
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte VOL, 64
-    .byte N04, Dn5
-    .byte N48, Ds5
-    .byte N02, Ds5
-    .byte VOL, 72
-    .byte N24, Gs3
-    .byte N02, Gs3
-    .byte W24
-    .byte W02
-    .byte VOL, 64
-    .byte N24, Gs4
-    .byte N02, Gs4
-    .byte N24, As4
-    .byte N02, As4
-    .byte VOL, 72
-    .byte N24, Gs3
-    .byte N02, Gs3
-    .byte VOL, 64
-    .byte N52, Cn5
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte W24
-    .byte W02
-    .byte VOL, 64
-    .byte N04, Fs4
-    .byte N11, Gn4
-    .byte N24, Cn5
-    .byte N02, Cn5
-    .byte N24, Bn4
-    .byte N02, Bn4
-    .byte N24, As4
-    .byte N02, As4
-    .byte W24
-    .byte W02
-    .byte N24, As4
-    .byte N02, As4
-    .byte W24
-    .byte W02
-    .byte N24, As4
-    .byte N02, As4
-    .byte W24
-    .byte W02
-    .byte N24, As4
-    .byte N02, As4
-    .byte W24
-    .byte W02
-    .byte N52, Cn5
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte W24
-    .byte W02
-    .byte VOL, 64
-    .byte N24, An4
-    .byte N02, An4
-    .byte N24, Cn5
-    .byte N02, Cn5
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte VOL, 64
-    .byte N04, As4
-    .byte N17, Bn4
-    .byte W08
-    .byte N04, As4
-    .byte N11, Bn4
-    .byte VOL, 72
-    .byte N24, Bn3
-    .byte N02, Bn3
-    .byte VOL, 64
-    .byte N24, Bn4
-    .byte N02, Bn4
-    .byte W24
-    .byte W02
-    .byte N24, An4
-    .byte N02, An4
-    .byte VOL, 72
-    .byte N24, Bn3
-    .byte N02, Bn3
-    .byte VOL, 64
-    .byte N52, Bn4
-    .byte VOL, 72
-    .byte N24, Dn4
-    .byte N02, Dn4
-    .byte W24
-    .byte W02
-    .byte VOL, 64
-    .byte N24, Bn4
-    .byte N02, Bn4
-    .byte N24, Dn5
-    .byte N02, Dn5
-    .byte VOL, 72
-    .byte N24, Dn4
-    .byte N02, Dn4
-    .byte VOL, 64
-    .byte N04, Bn4
-    .byte N11, Cn5
-    .byte W24
-    .byte W02
-    .byte N24, Cn5
-    .byte N02, Cn5
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte VOL, 64
-    .byte N24, Cn5
-    .byte N02, Cn5
-    .byte W24
-    .byte W02
-    .byte N24, Cn5
-    .byte N02, Cn5
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte VOL, 64
-    .byte N24, Cn5
-    .byte N02, Cn5
-    .byte N24, Cn5
-    .byte N02, Cn5
-    .byte N24, Fn4
-    .byte N02, Fn4
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte VOL, 64
-    .byte N24, Dn4
-    .byte N02, Dn4
-    .byte W24
-    .byte W02
-    .byte N24, Fn4
-    .byte N02, Fn4
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte VOL, 64
-    .byte N36, Cn5
-    .byte N03, Cn5
-    .byte N24, Dn5
-    .byte N02, Dn5
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte VOL, 64
-    .byte N24, An4
-    .byte N02, An4
-    .byte W24
-    .byte W02
-    .byte N24, Bn4
-    .byte N02, Bn4
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte VOL, 64
-    .byte N24, An4
-    .byte N02, An4
-    .byte N24, Gn4
-    .byte N02, Gn4
-    .byte N24, An4
-    .byte N02, An4
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte VOL, 64
-    .byte N36, Cn5
-    .byte N03, Cn5
-    .byte N04, Bn4
-    .byte N11, Cn5
-    .byte N24, Bn4
-    .byte N02, Bn4
-    .byte N36, As4
-    .byte N03, As4
-    .byte N24, As4
-    .byte N02, As4
-    .byte W24
-    .byte W02
-    .byte N24, As4
-    .byte N02, As4
-    .byte W24
-    .byte W02
-    .byte N24, As4
-    .byte N02, As4
-    .byte W24
-    .byte W02
-    .byte N52, Cn5
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte W24
-    .byte W02
-    .byte VOL, 64
-    .byte N24, An4
-    .byte N02, An4
-    .byte N24, Cn5
-    .byte N02, Cn5
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte VOL, 64
-    .byte N04, As4
-    .byte N17, Bn4
-    .byte W08
-    .byte N04, As4
-    .byte N11, Bn4
-    .byte VOL, 72
-    .byte N24, Bn3
-    .byte N02, Bn3
-    .byte VOL, 64
-    .byte N24, Bn4
-    .byte N02, Bn4
-    .byte W24
-    .byte W02
-    .byte N24, An4
-    .byte N02, An4
-    .byte VOL, 72
-    .byte N24, Bn3
-    .byte N02, Bn3
-    .byte VOL, 64
-    .byte N52, Bn4
-    .byte VOL, 72
-    .byte N24, Dn4
-    .byte N02, Dn4
-    .byte W24
-    .byte W02
-    .byte VOL, 64
-    .byte N24, Bn4
-    .byte N02, Bn4
-    .byte N24, Dn5
-    .byte N02, Dn5
-    .byte N24, Gn5
-    .byte N02, Gn5
-    .byte N24, En5
-    .byte N02, En5
-    .byte W24
-    .byte W02
-    .byte N24, Cn5
-    .byte N02, Cn5
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte VOL, 64
-    .byte N24, Cn5
-    .byte N02, Cn5
-    .byte W24
-    .byte W02
-    .byte N24, Cn5
-    .byte N02, Cn5
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte VOL, 64
-    .byte N36, Cn5
-    .byte N03, Cn5
-    .byte N24, Cn5
-    .byte N02, Cn5
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte VOL, 64
-    .byte N24, Fn4
-    .byte N02, Fn4
-    .byte W24
-    .byte W02
-    .byte N24, An4
-    .byte N02, An4
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte VOL, 64
-    .byte N36, Cn5
-    .byte N03, Cn5
-    .byte N24, Cn5
-    .byte N02, Cn5
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte VOL, 64
-    .byte N24, Fn4
-    .byte N02, Fn4
-    .byte W24
-    .byte W02
-    .byte N24, Gs4
-    .byte N02, Gs4
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte VOL, 64
-    .byte N04, Bn4
-    .byte N60, Cn5
-    .byte N03, Cn5
-    .byte W24
-    .byte W02
-    .byte N24, An4
-    .byte N02, An4
-    .byte N24, Cn5
-    .byte N02, Cn5
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte VOL, 64
-    .byte N04, As4
-    .byte N11, Bn4
-    .byte W14
-    .byte VOL, 72
-    .byte N04, As3
-    .byte N11, Bn3
-    .byte VOL, 16
-    .byte N14, Bn3
-    .byte VOL, 72
-    .byte N14, Cn4
-    .byte VOL, 16
-    .byte N14, Cn4
-    .byte VOL, 72
-    .byte N36, Dn4
-    .byte N03, Dn4
-    .byte VOL, 16
-    .byte N24, Dn4
-    .byte N02, Dn4
-    .byte VOL, 64
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte N24, Dn4
-    .byte N02, Dn4
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte VOL, 64
-    .byte N36, Bn4
-    .byte N03, Bn4
-    .byte N24, An4
-    .byte N02, An4
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte VOL, 64
-    .byte N04, Ds4
-    .byte N48, En4
-    .byte N02, En4
-    .byte VOL, 72
-    .byte N24, Dn4
-    .byte N02, Dn4
-    .byte VOICE, 6
-    .byte VOL, 56
-    .byte N06, Gn5
-    .byte VOL, 16
-    .byte N09, Gn5
-    .byte VOL, 56
-    .byte N06, Fn5
-    .byte N05, Gn5
-    .byte N05, Fn5
-    .byte N06, En5
-    .byte VOL, 16
-    .byte N09, En5
-    .byte VOICE, 5
-    .byte VOL, 72
-    .byte N14, Dn4
-    .byte VOICE, 6
-    .byte VOL, 56
-    .byte N06, Cn5
-    .byte VOL, 16
-    .byte N09, Cn5
-    .byte VOL, 56
-    .byte N14, Dn5
-    .byte N06, En5
-    .byte VOL, 16
-    .byte N09, En5
-    .byte VOL, 56
-    .byte N06, Cn5
-    .byte VOL, 16
-    .byte N09, Cn5
-    .byte VOL, 56
-    .byte N64, En4
-    .byte N01, En4
-    .byte N06, Cn6
-    .byte VOL, 16
-    .byte N09, Cn6
-    .byte VOL, 56
-    .byte N14, Bn5
-    .byte N06, Cn6
-    .byte VOL, 16
-    .byte N09, Cn6
-    .byte VOL, 56
-    .byte N06, Bn5
-    .byte VOL, 16
-    .byte N09, Bn5
-    .byte VOL, 56
-    .byte N06, Gn5
-    .byte VOL, 16
-    .byte N09, Gn5
-    .byte VOICE, 5
-    .byte VOL, 64
-    .byte N04, Bn3
-    .byte N11, Cn4
-    .byte N24, Dn4
-    .byte N02, Dn4
-    .byte N24, En4
-    .byte N02, En4
-    .byte N36, Fn4
-    .byte N03, Fn4
-    .byte W24
-    .byte W02
-    .byte N24, An3
-    .byte N02, An3
-    .byte W24
-    .byte W02
-    .byte N24, Bn3
-    .byte N02, Bn3
-    .byte N24, An3
-    .byte N02, An3
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte VOL, 64
-    .byte N36, En4
-    .byte N03, En4
-    .byte W24
-    .byte W02
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte W24
-    .byte W02
-    .byte N24, Gn3
-    .byte N02, Gn3
-    .byte N24, Gn3
-    .byte N02, Gn3
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte VOL, 64
-    .byte N04, En3
-    .byte N36, Fn3
-    .byte N01, Fn3
-    .byte W24
-    .byte W02
-    .byte VOICE, 6
-    .byte VOL, 56
-    .byte N14, Fn4
-    .byte N07, An4
-    .byte VOL, 16
-    .byte N08, An4
-    .byte VOL, 56
-    .byte N07, Cn5
-    .byte VOL, 16
-    .byte N08, Cn5
-    .byte VOL, 56
-    .byte N07, En5
-    .byte VOL, 16
-    .byte N08, En5
-    .byte VOICE, 5
-    .byte VOL, 72
-    .byte N14, Cn4
-    .byte VOICE, 6
-    .byte VOL, 56
-    .byte N04, Ds5
-    .byte N36, En5
-    .byte N01, En5
-    .byte N24, Fn5
-    .byte N02, Fn5
-    .byte N06, En5
-    .byte VOL, 16
-    .byte N09, En5
-    .byte VOL, 56
-    .byte N06, Dn5
-    .byte VOL, 16
-    .byte N09, Dn5
-    .byte W24
-    .byte W02
-    .byte VOL, 72
-    .byte VOICE, 5
-    .byte N24, Bn3
-    .byte N02, Bn3
-    .byte N07, Cn4
-    .byte VOL, 16
-    .byte N08, Cn4
-    .byte VOL, 72
-    .byte N07, Dn4
-    .byte VOL, 16
-    .byte N08, Dn4
-    .byte VOL, 64
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte N24, Dn4
-    .byte N02, Dn4
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte VOL, 64
-    .byte N36, Bn4
-    .byte N03, Bn4
-    .byte N24, An4
-    .byte N02, An4
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte VOL, 64
-    .byte N04, Ds4
-    .byte N48, En4
-    .byte N02, En4
-    .byte VOL, 72
-    .byte N24, Dn4
-    .byte N02, Dn4
-    .byte VOICE, 6
-    .byte VOL, 56
-    .byte N06, Gn5
-    .byte VOL, 16
-    .byte N09, Gn5
-    .byte VOL, 56
-    .byte N06, Fn5
-    .byte N05, Gn5
-    .byte N05, Fn5
-    .byte N06, En5
-    .byte VOL, 16
-    .byte N09, En5
-    .byte VOICE, 5
-    .byte VOL, 72
-    .byte N14, Dn4
-    .byte VOICE, 6
-    .byte VOL, 56
-    .byte N06, Cn5
-    .byte VOL, 16
-    .byte N09, Cn5
-    .byte VOL, 56
-    .byte N14, Dn5
-    .byte N06, En5
-    .byte VOL, 16
-    .byte N09, En5
-    .byte VOL, 56
-    .byte N06, Cn5
-    .byte VOL, 16
-    .byte N09, Cn5
-    .byte VOL, 56
-    .byte N64, En4
-    .byte N01, En4
-    .byte N06, Cn6
-    .byte VOL, 16
-    .byte N09, Cn6
-    .byte VOL, 56
-    .byte N14, Bn5
-    .byte N06, Cn6
-    .byte VOL, 16
-    .byte N09, Cn6
-    .byte VOL, 56
-    .byte N06, Bn5
-    .byte VOL, 16
-    .byte N09, Bn5
-    .byte VOL, 56
-    .byte N06, Gn5
-    .byte VOL, 16
-    .byte N09, Gn5
-    .byte VOICE, 5
-    .byte VOL, 64
-    .byte N04, Bn3
-    .byte N11, Cn4
-    .byte N24, Dn4
-    .byte N02, Dn4
-    .byte N24, En4
-    .byte N02, En4
-    .byte N36, Fn4
-    .byte N03, Fn4
-    .byte W24
-    .byte W02
-    .byte N24, Fn4
-    .byte N02, Fn4
-    .byte W24
-    .byte W02
-    .byte N24, Gs4
-    .byte N02, Gs4
-    .byte N24, Fn4
-    .byte N02, Fn4
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte VOL, 64
-    .byte N04, Dn5
-    .byte N48, Ds5
-    .byte N02, Ds5
-    .byte VOL, 72
-    .byte N24, Gs3
-    .byte N02, Gs3
-    .byte W24
-    .byte W02
-    .byte W07
-    .byte VOL, 72
-    .byte N08, Gs3
-    .byte N07, Cn4
-    .byte N08, Ds4
-    .byte N07, Gn4
-    .byte N08, As4
-    .byte VOL, 64
-    .byte N64, Cn5
-    .byte N01, Cn5
-    .byte VOL, 72
-    .byte N24, Gs3
-    .byte N02, Gs3
-    .byte W36
-    .byte W03
-    .byte VOL, 64
-    .byte N24, As4
-    .byte N02, As4
-    .byte VOL, 72
-    .byte N24, Gs3
-    .byte N02, Gs3
-    .byte VOL, 64
-    .byte N64, Cn5
-    .byte N01, Cn5
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte W24
-    .byte W02
-    .byte VOL, 64
-    .byte N24, Cn5
-    .byte N02, Cn5
-    .byte N24, Cn5
-    .byte N02, Cn5
-    .byte VOL, 72
-    .byte N24, Cn4
-    .byte N02, Cn4
-    .byte VOL, 64
-    .byte N90, En5
-    .byte N01, En5
-    .byte VOL, 64
-    .byte N07, Cn3
-    .byte N08, Fn3
-    .byte N07, An3
-    .byte N08, Fn3
-    .byte N07, En3
-    .byte N08, Gn3
-    .byte N07, Dn4
-    .byte N08, Bn3
-    .byte N96, Cn4
-    .byte N44, Cn4
-    .byte N03, Cn4
-    .byte VOL, 16
-    .byte N36, Cn4
-    .byte N03, Cn4
-    .byte FINE
+	gbs_switch 1
+	note_type 4, 12, 0
+	volume_envelope 12, 0
+	duty_cycle 2
+	octave 1
+	stereo_panning TRUE, TRUE
+	duty_cycle 1
+	octave 2
+	note_type 13, 12, 0
+	volume_envelope 3, -7
+	note A_, 1
+	volume_envelope 7, 0
+	note A_, 2
+	note_type 1, 7, 0
+	note A_, 6
+	volume_envelope 2, 7
+	note A_, 7
+	note_type 13, 2, 7
+	volume_envelope 7, -7
+	note B_, 1
+	volume_envelope 8, 0
+	note B_, 2
+	note_type 1, 8, 0
+	note B_, 6
+	volume_envelope 3, 7
+	note B_, 7
+	octave 3
+	note_type 13, 3, 7
+	volume_envelope 5, -7
+	note C_, 1
+	volume_envelope 9, 0
+	note C_, 2
+	note_type 1, 9, 0
+	note C_, 6
+	volume_envelope 3, 7
+	note C_, 7
+	note_type 13, 3, 7
+	volume_envelope 9, 0
+	note D_, 3
+	volume_envelope 3, 7
+	note D_, 1
+	volume_envelope 9, 0
+	note E_, 1
+	volume_envelope 3, 7
+	note E_, 1
+	volume_envelope 9, 2
+	note C_, 1
+	rest 1
+	volume_envelope 9, 0
+	note C_, 1
+	note E_, 1
+	volume_envelope 9, 2
+	note C_, 1
+	volume_envelope 9, 0
+	note F_, 1
+	volume_envelope 3, 7
+	note F_, 1
+	rest 1
+	volume_envelope 9, 2
+	note C_, 1
+	volume_envelope 9, 0
+	note G_, 1
+	volume_envelope 3, 7
+	note G_, 1
+	volume_envelope 9, 0
+	note F_, 1
+	volume_envelope 9, 2
+	note C_, 1
+	volume_envelope 9, 0
+	note E_, 1
+	volume_envelope 3, 7
+	note E_, 1
+	rest 1
+	volume_envelope 9, 2
+	note C_, 1
+	rest 1
+	volume_envelope 9, 0
+	note C_, 1
+	note E_, 1
+	volume_envelope 9, 2
+	note C_, 1
+	octave 2
+	volume_envelope 9, 0
+	note A_, 1
+	volume_envelope 3, 7
+	note A_, 1
+	octave 3
+	volume_envelope 9, 0
+	note C_, 1
+	volume_envelope 9, 2
+	note C_, 1
+	octave 2
+	volume_envelope 9, 0
+	note B_, 1
+	volume_envelope 3, 7
+	note B_, 1
+	octave 3
+	volume_envelope 9, 0
+	note C_, 1
+	note D_, 1
+	note E_, 1
+	volume_envelope 3, 7
+	note E_, 1
+	rest 1
+	volume_envelope 9, 2
+	note C_, 1
+	rest 1
+	volume_envelope 9, 0
+	note C_, 1
+	note E_, 1
+	volume_envelope 9, 2
+	note C_, 1
+	volume_envelope 9, 0
+	note F_, 1
+	volume_envelope 3, 7
+	note F_, 1
+	rest 1
+	volume_envelope 9, 2
+	note C_, 1
+	volume_envelope 9, 0
+	note G_, 1
+	volume_envelope 3, 7
+	note G_, 1
+	volume_envelope 9, 0
+	note F_, 1
+	volume_envelope 9, 2
+	note C_, 1
+	volume_envelope 9, 0
+	note E_, 1
+	volume_envelope 3, 7
+	note E_, 1
+	rest 1
+	volume_envelope 9, 2
+	note C_, 1
+	rest 1
+	volume_envelope 9, 0
+	note C_, 1
+	note E_, 1
+	volume_envelope 9, 2
+	note C_, 1
+	volume_envelope 9, 0
+	note_type 1, 9, 0
+	note E_, 3
+	note F_, 10
+	note_type 13, 9, 0
+	note F_, 1
+	note E_, 1
+	volume_envelope 3, 7
+	note E_, 1
+	volume_envelope 9, 0
+	note C_, 1
+	volume_envelope 3, 7
+	note C_, 1
+	volume_envelope 9, 0
+	note D_, 3
+	volume_envelope 9, 2
+	rest 2
+	note C_, 1
+	rest 1
+	rest 2
+	note C_, 1
+	rest 1
+	rest 2
+	note D_, 1
+	rest 1
+	rest 2
+	note D_, 1
+	rest 1
+	rest 2
+	note C_, 1
+	rest 2
+	octave 4
+	duty_cycle 2
+	volume_envelope 7, 0
+	note_type 1, 7, 0
+	note Fs, 3
+	note G_, 10
+	octave 3
+	duty_cycle 1
+	volume_envelope 9, 2
+	note C_, 13
+	octave 4
+	duty_cycle 2
+	volume_envelope 7, 0
+	note E_, 5
+	volume_envelope 2, 7
+	note E_, 8
+	volume_envelope 7, 0
+	note E_, 3
+	note F_, 10
+	note E_, 5
+	volume_envelope 2, 7
+	note E_, 8
+	octave 3
+	note_type 13, 2, 7
+	duty_cycle 1
+	volume_envelope 9, 2
+	note C_, 1
+	duty_cycle 2
+	volume_envelope 7, 0
+	note G_, 1
+	rest 2
+	duty_cycle 1
+	volume_envelope 9, 2
+	note C_, 1
+	rest 1
+	rest 2
+	note C_, 1
+	rest 1
+	rest 2
+	note C_, 1
+	rest 1
+	rest 2
+	note C_, 1
+	rest 1
+	rest 2
+	note C_, 1
+	rest 1
+	rest 2
+	duty_cycle 2
+	volume_envelope 7, 0
+	note_type 1, 7, 0
+	note E_, 3
+	note F_, 10
+	note A_, 5
+	volume_envelope 2, 7
+	note A_, 8
+	octave 4
+	volume_envelope 7, 0
+	note C_, 5
+	volume_envelope 2, 7
+	note C_, 8
+	volume_envelope 7, 0
+	note E_, 5
+	volume_envelope 2, 7
+	note E_, 8
+	octave 3
+	volume_envelope 9, 2
+	duty_cycle 1
+	note C_, 13
+	octave 4
+	duty_cycle 2
+	volume_envelope 7, 0
+	note E_, 3
+	note F_, 10
+	note F_, 13
+	note E_, 5
+	note F_, 4
+	note E_, 4
+	octave 3
+	duty_cycle 1
+	volume_envelope 9, 2
+	note C_, 13
+	duty_cycle 2
+	volume_envelope 7, 0
+	note A_, 5
+	volume_envelope 2, 7
+	note A_, 8
+	octave 4
+	volume_envelope 7, 0
+	note C_, 5
+	volume_envelope 2, 7
+	note C_, 8
+	volume_envelope 7, 0
+	note Cs, 3
+	note D_, 10
+	octave 3
+	duty_cycle 1
+	volume_envelope 9, 2
+	note C_, 13
+	rest 13
+	octave 2
+	volume_envelope 8, 0
+	note B_, 3
+	octave 3
+	note C_, 10
+	note_type 13, 8, 0
+	note C_, 3
+	rest 1
+	note E_, 1
+	volume_envelope 9, 2
+	note C_, 1
+	note_type 1, 9, 2
+	volume_envelope 8, 0
+	note As, 3
+	note B_, 10
+	note_type 13, 8, 0
+	note B_, 4
+	rest 1
+	octave 4
+	note C_, 1
+	octave 3
+	volume_envelope 9, 2
+	note D_, 1
+	volume_envelope 8, 0
+	note E_, 5
+	rest 1
+	octave 4
+	duty_cycle 2
+	volume_envelope 7, 0
+	note_type 1, 7, 0
+	note Fs, 3
+	note G_, 10
+	octave 3
+	duty_cycle 1
+	volume_envelope 9, 2
+	note C_, 13
+	octave 4
+	duty_cycle 2
+	volume_envelope 7, 0
+	note E_, 5
+	volume_envelope 2, 7
+	note E_, 8
+	volume_envelope 7, 0
+	note E_, 3
+	note F_, 10
+	note E_, 5
+	volume_envelope 2, 7
+	note E_, 8
+	octave 3
+	note_type 13, 2, 7
+	duty_cycle 1
+	volume_envelope 9, 2
+	note C_, 1
+	duty_cycle 2
+	volume_envelope 7, 0
+	note G_, 1
+	duty_cycle 1
+	note C_, 1
+	note D_, 1
+	volume_envelope 9, 2
+	note C_, 1
+	note_type 1, 9, 2
+	volume_envelope 8, 0
+	note E_, 3
+	note F_, 10
+	note_type 13, 8, 0
+	note F_, 1
+	rest 1
+	note F_, 1
+	rest 1
+	note Gs, 1
+	note F_, 1
+	volume_envelope 9, 2
+	note C_, 1
+	octave 4
+	volume_envelope 8, 0
+	note_type 1, 8, 0
+	note D_, 3
+	note Ds, 10
+	note_type 13, 8, 0
+	note Ds, 2
+	octave 3
+	octave 2
+	volume_envelope 9, 2
+	note Gs, 1
+	rest 1
+	octave 3
+	volume_envelope 8, 0
+	note Gs, 1
+	note As, 1
+	octave 2
+	volume_envelope 9, 3
+	note Gs, 1
+	octave 3
+	octave 4
+	volume_envelope 8, 0
+	note C_, 3
+	octave 3
+	volume_envelope 9, 2
+	note C_, 1
+	rest 1
+	volume_envelope 8, 0
+	note_type 1, 8, 0
+	note Fs, 3
+	note G_, 10
+	octave 4
+	note_type 13, 8, 0
+	note C_, 1
+	octave 3
+	note B_, 1
+	note As, 1
+	rest 1
+	note As, 1
+	rest 1
+	note As, 1
+	rest 1
+	note As, 1
+	rest 1
+	octave 4
+	note C_, 3
+	octave 3
+	volume_envelope 9, 2
+	note C_, 1
+	rest 1
+	volume_envelope 8, 0
+	note A_, 1
+	octave 4
+	note C_, 1
+	octave 3
+	volume_envelope 9, 2
+	note C_, 1
+	note_type 1, 9, 2
+	volume_envelope 8, 0
+	note As, 3
+	note B_, 16
+	rest 7
+	note As, 3
+	note B_, 10
+	octave 2
+	note_type 13, 8, 0
+	volume_envelope 9, 2
+	note B_, 1
+	octave 3
+	volume_envelope 8, 0
+	note B_, 1
+	rest 1
+	note A_, 1
+	octave 2
+	volume_envelope 9, 2
+	note B_, 1
+	octave 3
+	volume_envelope 8, 0
+	note B_, 3
+	volume_envelope 9, 2
+	note D_, 1
+	rest 1
+	volume_envelope 8, 0
+	note B_, 1
+	octave 4
+	note D_, 1
+	octave 3
+	volume_envelope 9, 2
+	note D_, 1
+	note_type 1, 9, 2
+	volume_envelope 8, 0
+	note B_, 3
+	octave 4
+	note C_, 10
+	note_type 13, 8, 0
+	rest 1
+	note C_, 1
+	octave 3
+	volume_envelope 9, 2
+	note C_, 1
+	octave 4
+	volume_envelope 8, 0
+	note C_, 1
+	rest 1
+	note C_, 1
+	octave 3
+	volume_envelope 9, 2
+	note C_, 1
+	octave 4
+	volume_envelope 8, 0
+	note C_, 1
+	note C_, 1
+	octave 3
+	note F_, 1
+	volume_envelope 9, 2
+	note C_, 1
+	volume_envelope 8, 0
+	note D_, 1
+	rest 1
+	note F_, 1
+	volume_envelope 9, 2
+	note C_, 1
+	octave 4
+	volume_envelope 8, 0
+	note C_, 2
+	note D_, 1
+	octave 3
+	volume_envelope 9, 2
+	note C_, 1
+	volume_envelope 8, 0
+	note A_, 1
+	rest 1
+	note B_, 1
+	volume_envelope 9, 2
+	note C_, 1
+	volume_envelope 8, 0
+	note A_, 1
+	note G_, 1
+	note A_, 1
+	volume_envelope 9, 2
+	note C_, 1
+	octave 4
+	volume_envelope 8, 0
+	note C_, 2
+	octave 3
+	note_type 1, 8, 0
+	note B_, 3
+	octave 4
+	note C_, 10
+	octave 3
+	note_type 13, 8, 0
+	note B_, 1
+	note As, 2
+	note As, 1
+	rest 1
+	note As, 1
+	rest 1
+	note As, 1
+	rest 1
+	octave 4
+	note C_, 3
+	octave 3
+	volume_envelope 9, 2
+	note C_, 1
+	rest 1
+	volume_envelope 8, 0
+	note A_, 1
+	octave 4
+	note C_, 1
+	octave 3
+	volume_envelope 9, 2
+	note C_, 1
+	note_type 1, 9, 2
+	volume_envelope 8, 0
+	note As, 3
+	note B_, 16
+	rest 7
+	note As, 3
+	note B_, 10
+	octave 2
+	note_type 13, 8, 0
+	volume_envelope 9, 2
+	note B_, 1
+	octave 3
+	volume_envelope 8, 0
+	note B_, 1
+	rest 1
+	note A_, 1
+	octave 2
+	volume_envelope 9, 2
+	note B_, 1
+	octave 3
+	volume_envelope 8, 0
+	note B_, 3
+	volume_envelope 9, 2
+	note D_, 1
+	rest 1
+	volume_envelope 8, 0
+	note B_, 1
+	octave 4
+	note D_, 1
+	note G_, 1
+	note E_, 1
+	rest 1
+	note C_, 1
+	octave 3
+	volume_envelope 9, 2
+	note C_, 1
+	octave 4
+	volume_envelope 8, 0
+	note C_, 1
+	rest 1
+	note C_, 1
+	octave 3
+	volume_envelope 9, 2
+	note C_, 1
+	octave 4
+	volume_envelope 8, 0
+	note C_, 2
+	note C_, 1
+	octave 3
+	volume_envelope 9, 2
+	note C_, 1
+	volume_envelope 8, 0
+	note F_, 1
+	rest 1
+	note A_, 1
+	volume_envelope 9, 2
+	note C_, 1
+	octave 4
+	volume_envelope 8, 0
+	note C_, 2
+	note C_, 1
+	octave 3
+	volume_envelope 9, 2
+	note C_, 1
+	volume_envelope 8, 0
+	note F_, 1
+	rest 1
+	note Gs, 1
+	volume_envelope 9, 2
+	note C_, 1
+	note_type 1, 9, 2
+	volume_envelope 8, 0
+	note B_, 3
+	octave 4
+	note C_, 10
+	note_type 13, 8, 0
+	note C_, 3
+	rest 1
+	octave 3
+	note A_, 1
+	octave 4
+	note C_, 1
+	octave 3
+	volume_envelope 9, 2
+	note C_, 1
+	note_type 1, 9, 2
+	volume_envelope 8, 0
+	note As, 3
+	note B_, 10
+	rest 13
+	octave 2
+	volume_envelope 9, 0
+	note As, 3
+	note B_, 10
+	volume_envelope 2, 7
+	note B_, 13
+	octave 3
+	volume_envelope 9, 0
+	note C_, 13
+	volume_envelope 2, 7
+	note C_, 13
+	volume_envelope 9, 0
+	note_type 13, 9, 0
+	note D_, 2
+	volume_envelope 2, 7
+	note D_, 1
+	volume_envelope 8, 0
+	note C_, 1
+	note D_, 1
+	volume_envelope 9, 2
+	note C_, 1
+	volume_envelope 8, 0
+	note B_, 2
+	note A_, 1
+	volume_envelope 9, 3
+	note C_, 1
+	note_type 1, 9, 3
+	volume_envelope 8, 0
+	note Ds, 3
+	note E_, 10
+	note_type 13, 8, 0
+	note E_, 2
+	volume_envelope 9, 2
+	note D_, 1
+	octave 4
+	duty_cycle 2
+	volume_envelope 7, 0
+	note_type 1, 7, 0
+	note G_, 5
+	volume_envelope 2, 7
+	note G_, 8
+	volume_envelope 7, 0
+	note F_, 5
+	note G_, 4
+	note F_, 4
+	note E_, 5
+	volume_envelope 2, 7
+	note E_, 8
+	octave 3
+	duty_cycle 1
+	volume_envelope 9, 2
+	note D_, 13
+	octave 4
+	duty_cycle 2
+	volume_envelope 7, 0
+	note C_, 5
+	volume_envelope 2, 7
+	note C_, 8
+	volume_envelope 7, 0
+	note D_, 13
+	note E_, 5
+	volume_envelope 2, 7
+	note E_, 8
+	volume_envelope 7, 0
+	note C_, 5
+	volume_envelope 2, 7
+	note C_, 8
+	octave 3
+	note_type 13, 2, 7
+	volume_envelope 7, 0
+	note E_, 4
+	octave 4
+	octave 5
+	note_type 1, 7, 0
+	note C_, 5
+	volume_envelope 2, 7
+	note C_, 8
+	octave 4
+	volume_envelope 7, 0
+	note B_, 13
+	octave 5
+	note C_, 5
+	volume_envelope 2, 7
+	note C_, 8
+	octave 4
+	volume_envelope 7, 0
+	note B_, 5
+	volume_envelope 2, 7
+	note B_, 8
+	volume_envelope 7, 0
+	note G_, 5
+	volume_envelope 2, 7
+	note G_, 8
+	octave 3
+	octave 2
+	duty_cycle 1
+	volume_envelope 8, 0
+	note B_, 3
+	octave 3
+	note C_, 10
+	note_type 13, 8, 0
+	note D_, 1
+	note E_, 1
+	note F_, 2
+	rest 1
+	octave 2
+	note A_, 1
+	rest 1
+	note B_, 1
+	note A_, 1
+	octave 3
+	volume_envelope 9, 2
+	note C_, 1
+	volume_envelope 8, 0
+	note E_, 2
+	rest 1
+	note C_, 1
+	rest 1
+	octave 2
+	note G_, 1
+	note G_, 1
+	octave 3
+	volume_envelope 9, 2
+	note C_, 1
+	octave 2
+	note_type 1, 9, 2
+	volume_envelope 8, 0
+	note E_, 3
+	note F_, 10
+	note_type 13, 8, 0
+	note F_, 1
+	rest 1
+	octave 3
+	duty_cycle 2
+	volume_envelope 7, 0
+	note_type 1, 7, 0
+	note F_, 13
+	note A_, 6
+	volume_envelope 2, 7
+	note A_, 7
+	octave 4
+	volume_envelope 7, 0
+	note C_, 6
+	volume_envelope 2, 7
+	note C_, 7
+	volume_envelope 7, 0
+	note E_, 6
+	volume_envelope 2, 7
+	note E_, 7
+	octave 3
+	duty_cycle 1
+	volume_envelope 9, 2
+	note C_, 13
+	octave 4
+	duty_cycle 2
+	volume_envelope 7, 0
+	note Ds, 3
+	note E_, 10
+	note_type 13, 7, 0
+	note E_, 1
+	note F_, 1
+	note_type 1, 7, 0
+	note E_, 5
+	volume_envelope 2, 7
+	note E_, 8
+	volume_envelope 7, 0
+	note D_, 5
+	volume_envelope 2, 7
+	note D_, 8
+	note_type 13, 2, 7
+	rest 1
+	octave 3
+	octave 2
+	volume_envelope 9, 0
+	duty_cycle 1
+	note B_, 1
+	octave 3
+	note_type 1, 9, 0
+	note C_, 6
+	volume_envelope 2, 7
+	note C_, 7
+	volume_envelope 9, 0
+	note D_, 6
+	volume_envelope 2, 7
+	note D_, 7
+	note_type 13, 2, 7
+	volume_envelope 8, 0
+	note C_, 1
+	note D_, 1
+	volume_envelope 9, 2
+	note C_, 1
+	volume_envelope 8, 0
+	note B_, 2
+	note A_, 1
+	volume_envelope 9, 3
+	note C_, 1
+	note_type 1, 9, 3
+	volume_envelope 8, 0
+	note Ds, 3
+	note E_, 10
+	note_type 13, 8, 0
+	note E_, 2
+	volume_envelope 9, 2
+	note D_, 1
+	octave 4
+	duty_cycle 2
+	volume_envelope 7, 0
+	note_type 1, 7, 0
+	note G_, 5
+	volume_envelope 2, 7
+	note G_, 8
+	volume_envelope 7, 0
+	note F_, 5
+	note G_, 4
+	note F_, 4
+	note E_, 5
+	volume_envelope 2, 7
+	note E_, 8
+	octave 3
+	duty_cycle 1
+	volume_envelope 9, 2
+	note D_, 13
+	octave 4
+	duty_cycle 2
+	volume_envelope 7, 0
+	note C_, 5
+	volume_envelope 2, 7
+	note C_, 8
+	volume_envelope 7, 0
+	note D_, 13
+	note E_, 5
+	volume_envelope 2, 7
+	note E_, 8
+	volume_envelope 7, 0
+	note C_, 5
+	volume_envelope 2, 7
+	note C_, 8
+	octave 3
+	note_type 13, 2, 7
+	volume_envelope 7, 0
+	note E_, 4
+	octave 4
+	octave 5
+	note_type 1, 7, 0
+	note C_, 5
+	volume_envelope 2, 7
+	note C_, 8
+	octave 4
+	volume_envelope 7, 0
+	note B_, 13
+	octave 5
+	note C_, 5
+	volume_envelope 2, 7
+	note C_, 8
+	octave 4
+	volume_envelope 7, 0
+	note B_, 5
+	volume_envelope 2, 7
+	note B_, 8
+	volume_envelope 7, 0
+	note G_, 5
+	volume_envelope 2, 7
+	note G_, 8
+	octave 3
+	octave 2
+	duty_cycle 1
+	volume_envelope 8, 0
+	note B_, 3
+	octave 3
+	note C_, 10
+	note_type 13, 8, 0
+	note D_, 1
+	note E_, 1
+	note F_, 2
+	rest 1
+	note F_, 1
+	rest 1
+	note Gs, 1
+	note F_, 1
+	volume_envelope 9, 2
+	note C_, 1
+	octave 4
+	note_type 1, 9, 2
+	volume_envelope 8, 0
+	note D_, 3
+	note Ds, 10
+	note_type 13, 8, 0
+	note Ds, 2
+	octave 3
+	octave 2
+	volume_envelope 9, 2
+	note Gs, 1
+	rest 1
+	note_type 1, 9, 2
+	rest 6
+	volume_envelope 9, 0
+	note Gs, 7
+	octave 3
+	note C_, 6
+	note Ds, 7
+	note G_, 6
+	note As, 7
+	octave 4
+	note_type 13, 9, 0
+	volume_envelope 8, 0
+	note C_, 3
+	octave 3
+	volume_envelope 9, 2
+	note C_, 1
+	rest 2
+	octave 4
+	volume_envelope 8, 0
+	note D_, 1
+	note E_, 1
+	note C_, 3
+	octave 3
+	volume_envelope 9, 2
+	note D_, 1
+	rest 2
+	octave 4
+	volume_envelope 8, 0
+	note D_, 1
+	note E_, 1
+	octave 3
+	note A_, 3
+	volume_envelope 9, 2
+	note C_, 1
+	rest 2
+	volume_envelope 8, 0
+	note F_, 1
+	volume_envelope 9, 2
+	note C_, 1
+	volume_envelope 8, 0
+	note Gs, 3
+	volume_envelope 9, 2
+	note C_, 1
+	volume_envelope 8, 0
+	note Gs, 1
+	rest 1
+	note F_, 1
+	volume_envelope 9, 2
+	note C_, 1
+	volume_envelope 8, 0
+	note E_, 3
+	volume_envelope 9, 2
+	note D_, 1
+	rest 1
+	octave 2
+	volume_envelope 8, 0
+	note B_, 1
+	octave 3
+	note C_, 1
+	volume_envelope 9, 2
+	note D_, 1
+	volume_envelope 8, 0
+	note E_, 3
+	volume_envelope 9, 2
+	note C_, 1
+	rest 1
+	volume_envelope 8, 0
+	note E_, 1
+	note F_, 1
+	volume_envelope 9, 2
+	note C_, 1
+	volume_envelope 8, 0
+	note A_, 3
+	volume_envelope 9, 2
+	note C_, 1
+	note A_, 1
+	rest 1
+	note F_, 1
+	note C_, 1
+	volume_envelope 8, 0
+	note A_, 3
+	volume_envelope 9, 2
+	note C_, 1
+	rest 1
+	volume_envelope 8, 0
+	note Gs, 3
+	rest 1
+	volume_envelope 9, 0
+	note E_, 1
+	volume_envelope 3, 7
+	note E_, 1
+	volume_envelope 9, 2
+	note C_, 1
+	rest 1
+	volume_envelope 9, 0
+	note C_, 1
+	note E_, 1
+	volume_envelope 9, 2
+	note C_, 1
+	volume_envelope 9, 0
+	note F_, 1
+	volume_envelope 3, 7
+	note F_, 1
+	rest 1
+	volume_envelope 9, 2
+	note C_, 1
+	volume_envelope 9, 0
+	note G_, 1
+	volume_envelope 3, 7
+	note G_, 1
+	volume_envelope 9, 0
+	note F_, 1
+	volume_envelope 9, 2
+	note C_, 1
+	volume_envelope 9, 0
+	note E_, 1
+	volume_envelope 3, 7
+	note E_, 1
+	rest 1
+	volume_envelope 9, 2
+	note C_, 1
+	rest 1
+	volume_envelope 9, 0
+	note C_, 1
+	note E_, 1
+	volume_envelope 9, 2
+	note C_, 1
+	octave 2
+	volume_envelope 9, 0
+	note A_, 1
+	volume_envelope 3, 7
+	note A_, 1
+	octave 3
+	volume_envelope 9, 0
+	note C_, 1
+	volume_envelope 9, 2
+	note C_, 1
+	octave 2
+	volume_envelope 9, 0
+	note B_, 1
+	volume_envelope 3, 7
+	note B_, 1
+	octave 3
+	volume_envelope 9, 0
+	note C_, 1
+	note D_, 1
+	note E_, 1
+	volume_envelope 3, 7
+	note E_, 1
+	rest 1
+	volume_envelope 9, 2
+	note C_, 1
+	rest 1
+	volume_envelope 9, 0
+	note C_, 1
+	note E_, 1
+	volume_envelope 9, 2
+	note C_, 1
+	volume_envelope 9, 0
+	note F_, 1
+	volume_envelope 3, 7
+	note F_, 1
+	rest 1
+	volume_envelope 9, 2
+	note C_, 1
+	volume_envelope 9, 0
+	note G_, 1
+	volume_envelope 3, 7
+	note G_, 1
+	volume_envelope 9, 0
+	note F_, 1
+	volume_envelope 9, 2
+	note C_, 1
+	volume_envelope 9, 0
+	note E_, 1
+	volume_envelope 3, 7
+	note E_, 1
+	rest 1
+	volume_envelope 9, 2
+	note C_, 1
+	rest 1
+	volume_envelope 9, 0
+	note C_, 1
+	note E_, 1
+	volume_envelope 9, 2
+	note C_, 1
+	volume_envelope 9, 0
+	note_type 1, 9, 0
+	note E_, 3
+	note F_, 10
+	note_type 13, 9, 0
+	note F_, 1
+	note E_, 1
+	volume_envelope 3, 7
+	note E_, 1
+	volume_envelope 9, 0
+	note C_, 1
+	volume_envelope 3, 7
+	note C_, 1
+	volume_envelope 9, 0
+	note D_, 3
+	volume_envelope 9, 2
+	rest 2
+	note C_, 1
+	rest 1
+	rest 2
+	note C_, 1
+	rest 1
+	rest 2
+	note D_, 1
+	rest 1
+	rest 2
+	note D_, 1
+	rest 1
+	rest 2
+	note C_, 1
+	rest 2
+	octave 4
+	duty_cycle 2
+	volume_envelope 7, 0
+	note_type 1, 7, 0
+	note Fs, 3
+	note G_, 10
+	octave 3
+	duty_cycle 1
+	volume_envelope 9, 2
+	note C_, 13
+	octave 4
+	duty_cycle 2
+	volume_envelope 7, 0
+	note E_, 5
+	volume_envelope 2, 7
+	note E_, 8
+	volume_envelope 7, 0
+	note E_, 3
+	note F_, 10
+	note E_, 5
+	volume_envelope 2, 7
+	note E_, 8
+	octave 3
+	note_type 13, 2, 7
+	duty_cycle 1
+	volume_envelope 9, 2
+	note C_, 1
+	duty_cycle 2
+	volume_envelope 7, 0
+	note G_, 1
+	rest 2
+	duty_cycle 1
+	volume_envelope 9, 2
+	note C_, 1
+	rest 1
+	rest 2
+	note C_, 1
+	rest 1
+	rest 2
+	note C_, 1
+	rest 1
+	rest 2
+	note C_, 1
+	rest 1
+	rest 2
+	note C_, 1
+	rest 1
+	rest 2
+	duty_cycle 2
+	volume_envelope 7, 0
+	note_type 1, 7, 0
+	note E_, 3
+	note F_, 10
+	note A_, 5
+	volume_envelope 2, 7
+	note A_, 8
+	octave 4
+	volume_envelope 7, 0
+	note C_, 5
+	volume_envelope 2, 7
+	note C_, 8
+	volume_envelope 7, 0
+	note E_, 5
+	volume_envelope 2, 7
+	note E_, 8
+	octave 3
+	volume_envelope 9, 2
+	duty_cycle 1
+	note C_, 13
+	octave 4
+	duty_cycle 2
+	volume_envelope 7, 0
+	note E_, 3
+	note F_, 10
+	note F_, 13
+	note E_, 5
+	note F_, 4
+	note E_, 4
+	octave 3
+	duty_cycle 1
+	volume_envelope 9, 2
+	note C_, 13
+	duty_cycle 2
+	volume_envelope 7, 0
+	note A_, 5
+	volume_envelope 2, 7
+	note A_, 8
+	octave 4
+	volume_envelope 7, 0
+	note C_, 5
+	volume_envelope 2, 7
+	note C_, 8
+	volume_envelope 7, 0
+	note Cs, 3
+	note D_, 10
+	octave 3
+	duty_cycle 1
+	volume_envelope 9, 2
+	note C_, 13
+	rest 13
+	octave 2
+	volume_envelope 8, 0
+	note B_, 3
+	octave 3
+	note C_, 10
+	note_type 13, 8, 0
+	note C_, 3
+	rest 1
+	note E_, 1
+	volume_envelope 9, 2
+	note C_, 1
+	note_type 1, 9, 2
+	volume_envelope 8, 0
+	note As, 3
+	note B_, 10
+	note_type 13, 8, 0
+	note B_, 4
+	rest 1
+	octave 4
+	note C_, 1
+	octave 3
+	volume_envelope 9, 2
+	note D_, 1
+	volume_envelope 8, 0
+	note E_, 5
+	rest 1
+	octave 4
+	duty_cycle 2
+	volume_envelope 7, 0
+	note_type 1, 7, 0
+	note Fs, 3
+	note G_, 10
+	octave 3
+	duty_cycle 1
+	volume_envelope 9, 2
+	note C_, 13
+	octave 4
+	duty_cycle 2
+	volume_envelope 7, 0
+	note E_, 5
+	volume_envelope 2, 7
+	note E_, 8
+	volume_envelope 7, 0
+	note E_, 3
+	note F_, 10
+	note E_, 5
+	volume_envelope 2, 7
+	note E_, 8
+	octave 3
+	note_type 13, 2, 7
+	duty_cycle 1
+	volume_envelope 9, 2
+	note C_, 1
+	duty_cycle 2
+	volume_envelope 7, 0
+	note G_, 1
+	duty_cycle 1
+	note C_, 1
+	note D_, 1
+	volume_envelope 9, 2
+	note C_, 1
+	note_type 1, 9, 2
+	volume_envelope 8, 0
+	note E_, 3
+	note F_, 10
+	note_type 13, 8, 0
+	note F_, 1
+	rest 1
+	note F_, 1
+	rest 1
+	note Gs, 1
+	note F_, 1
+	volume_envelope 9, 2
+	note C_, 1
+	octave 4
+	volume_envelope 8, 0
+	note_type 1, 8, 0
+	note D_, 3
+	note Ds, 10
+	note_type 13, 8, 0
+	note Ds, 2
+	octave 3
+	octave 2
+	volume_envelope 9, 2
+	note Gs, 1
+	rest 1
+	octave 3
+	volume_envelope 8, 0
+	note Gs, 1
+	note As, 1
+	octave 2
+	volume_envelope 9, 3
+	note Gs, 1
+	octave 3
+	octave 4
+	volume_envelope 8, 0
+	note C_, 3
+	octave 3
+	volume_envelope 9, 2
+	note C_, 1
+	rest 1
+	volume_envelope 8, 0
+	note_type 1, 8, 0
+	note Fs, 3
+	note G_, 10
+	octave 4
+	note_type 13, 8, 0
+	note C_, 1
+	octave 3
+	note B_, 1
+	note As, 1
+	rest 1
+	note As, 1
+	rest 1
+	note As, 1
+	rest 1
+	note As, 1
+	rest 1
+	octave 4
+	note C_, 3
+	octave 3
+	volume_envelope 9, 2
+	note C_, 1
+	rest 1
+	volume_envelope 8, 0
+	note A_, 1
+	octave 4
+	note C_, 1
+	octave 3
+	volume_envelope 9, 2
+	note C_, 1
+	note_type 1, 9, 2
+	volume_envelope 8, 0
+	note As, 3
+	note B_, 16
+	rest 7
+	note As, 3
+	note B_, 10
+	octave 2
+	note_type 13, 8, 0
+	volume_envelope 9, 2
+	note B_, 1
+	octave 3
+	volume_envelope 8, 0
+	note B_, 1
+	rest 1
+	note A_, 1
+	octave 2
+	volume_envelope 9, 2
+	note B_, 1
+	octave 3
+	volume_envelope 8, 0
+	note B_, 3
+	volume_envelope 9, 2
+	note D_, 1
+	rest 1
+	volume_envelope 8, 0
+	note B_, 1
+	octave 4
+	note D_, 1
+	octave 3
+	volume_envelope 9, 2
+	note D_, 1
+	note_type 1, 9, 2
+	volume_envelope 8, 0
+	note B_, 3
+	octave 4
+	note C_, 10
+	note_type 13, 8, 0
+	rest 1
+	note C_, 1
+	octave 3
+	volume_envelope 9, 2
+	note C_, 1
+	octave 4
+	volume_envelope 8, 0
+	note C_, 1
+	rest 1
+	note C_, 1
+	octave 3
+	volume_envelope 9, 2
+	note C_, 1
+	octave 4
+	volume_envelope 8, 0
+	note C_, 1
+	note C_, 1
+	octave 3
+	note F_, 1
+	volume_envelope 9, 2
+	note C_, 1
+	volume_envelope 8, 0
+	note D_, 1
+	rest 1
+	note F_, 1
+	volume_envelope 9, 2
+	note C_, 1
+	octave 4
+	volume_envelope 8, 0
+	note C_, 2
+	note D_, 1
+	octave 3
+	volume_envelope 9, 2
+	note C_, 1
+	volume_envelope 8, 0
+	note A_, 1
+	rest 1
+	note B_, 1
+	volume_envelope 9, 2
+	note C_, 1
+	volume_envelope 8, 0
+	note A_, 1
+	note G_, 1
+	note A_, 1
+	volume_envelope 9, 2
+	note C_, 1
+	octave 4
+	volume_envelope 8, 0
+	note C_, 2
+	octave 3
+	note_type 1, 8, 0
+	note B_, 3
+	octave 4
+	note C_, 10
+	octave 3
+	note_type 13, 8, 0
+	note B_, 1
+	note As, 2
+	note As, 1
+	rest 1
+	note As, 1
+	rest 1
+	note As, 1
+	rest 1
+	octave 4
+	note C_, 3
+	octave 3
+	volume_envelope 9, 2
+	note C_, 1
+	rest 1
+	volume_envelope 8, 0
+	note A_, 1
+	octave 4
+	note C_, 1
+	octave 3
+	volume_envelope 9, 2
+	note C_, 1
+	note_type 1, 9, 2
+	volume_envelope 8, 0
+	note As, 3
+	note B_, 16
+	rest 7
+	note As, 3
+	note B_, 10
+	octave 2
+	note_type 13, 8, 0
+	volume_envelope 9, 2
+	note B_, 1
+	octave 3
+	volume_envelope 8, 0
+	note B_, 1
+	rest 1
+	note A_, 1
+	octave 2
+	volume_envelope 9, 2
+	note B_, 1
+	octave 3
+	volume_envelope 8, 0
+	note B_, 3
+	volume_envelope 9, 2
+	note D_, 1
+	rest 1
+	volume_envelope 8, 0
+	note B_, 1
+	octave 4
+	note D_, 1
+	note G_, 1
+	note E_, 1
+	rest 1
+	note C_, 1
+	octave 3
+	volume_envelope 9, 2
+	note C_, 1
+	octave 4
+	volume_envelope 8, 0
+	note C_, 1
+	rest 1
+	note C_, 1
+	octave 3
+	volume_envelope 9, 2
+	note C_, 1
+	octave 4
+	volume_envelope 8, 0
+	note C_, 2
+	note C_, 1
+	octave 3
+	volume_envelope 9, 2
+	note C_, 1
+	volume_envelope 8, 0
+	note F_, 1
+	rest 1
+	note A_, 1
+	volume_envelope 9, 2
+	note C_, 1
+	octave 4
+	volume_envelope 8, 0
+	note C_, 2
+	note C_, 1
+	octave 3
+	volume_envelope 9, 2
+	note C_, 1
+	volume_envelope 8, 0
+	note F_, 1
+	rest 1
+	note Gs, 1
+	volume_envelope 9, 2
+	note C_, 1
+	note_type 1, 9, 2
+	volume_envelope 8, 0
+	note B_, 3
+	octave 4
+	note C_, 10
+	note_type 13, 8, 0
+	note C_, 3
+	rest 1
+	octave 3
+	note A_, 1
+	octave 4
+	note C_, 1
+	octave 3
+	volume_envelope 9, 2
+	note C_, 1
+	note_type 1, 9, 2
+	volume_envelope 8, 0
+	note As, 3
+	note B_, 10
+	rest 13
+	octave 2
+	volume_envelope 9, 0
+	note As, 3
+	note B_, 10
+	volume_envelope 2, 7
+	note B_, 13
+	octave 3
+	volume_envelope 9, 0
+	note C_, 13
+	volume_envelope 2, 7
+	note C_, 13
+	volume_envelope 9, 0
+	note_type 13, 9, 0
+	note D_, 2
+	volume_envelope 2, 7
+	note D_, 1
+	volume_envelope 8, 0
+	note C_, 1
+	note D_, 1
+	volume_envelope 9, 2
+	note C_, 1
+	volume_envelope 8, 0
+	note B_, 2
+	note A_, 1
+	volume_envelope 9, 3
+	note C_, 1
+	note_type 1, 9, 3
+	volume_envelope 8, 0
+	note Ds, 3
+	note E_, 10
+	note_type 13, 8, 0
+	note E_, 2
+	volume_envelope 9, 2
+	note D_, 1
+	octave 4
+	duty_cycle 2
+	volume_envelope 7, 0
+	note_type 1, 7, 0
+	note G_, 5
+	volume_envelope 2, 7
+	note G_, 8
+	volume_envelope 7, 0
+	note F_, 5
+	note G_, 4
+	note F_, 4
+	note E_, 5
+	volume_envelope 2, 7
+	note E_, 8
+	octave 3
+	duty_cycle 1
+	volume_envelope 9, 2
+	note D_, 13
+	octave 4
+	duty_cycle 2
+	volume_envelope 7, 0
+	note C_, 5
+	volume_envelope 2, 7
+	note C_, 8
+	volume_envelope 7, 0
+	note D_, 13
+	note E_, 5
+	volume_envelope 2, 7
+	note E_, 8
+	volume_envelope 7, 0
+	note C_, 5
+	volume_envelope 2, 7
+	note C_, 8
+	octave 3
+	note_type 13, 2, 7
+	volume_envelope 7, 0
+	note E_, 4
+	octave 4
+	octave 5
+	note_type 1, 7, 0
+	note C_, 5
+	volume_envelope 2, 7
+	note C_, 8
+	octave 4
+	volume_envelope 7, 0
+	note B_, 13
+	octave 5
+	note C_, 5
+	volume_envelope 2, 7
+	note C_, 8
+	octave 4
+	volume_envelope 7, 0
+	note B_, 5
+	volume_envelope 2, 7
+	note B_, 8
+	volume_envelope 7, 0
+	note G_, 5
+	volume_envelope 2, 7
+	note G_, 8
+	octave 3
+	octave 2
+	duty_cycle 1
+	volume_envelope 8, 0
+	note B_, 3
+	octave 3
+	note C_, 10
+	note_type 13, 8, 0
+	note D_, 1
+	note E_, 1
+	note F_, 2
+	rest 1
+	octave 2
+	note A_, 1
+	rest 1
+	note B_, 1
+	note A_, 1
+	octave 3
+	volume_envelope 9, 2
+	note C_, 1
+	volume_envelope 8, 0
+	note E_, 2
+	rest 1
+	note C_, 1
+	rest 1
+	octave 2
+	note G_, 1
+	note G_, 1
+	octave 3
+	volume_envelope 9, 2
+	note C_, 1
+	octave 2
+	note_type 1, 9, 2
+	volume_envelope 8, 0
+	note E_, 3
+	note F_, 10
+	note_type 13, 8, 0
+	note F_, 1
+	rest 1
+	octave 3
+	duty_cycle 2
+	volume_envelope 7, 0
+	note_type 1, 7, 0
+	note F_, 13
+	note A_, 6
+	volume_envelope 2, 7
+	note A_, 7
+	octave 4
+	volume_envelope 7, 0
+	note C_, 6
+	volume_envelope 2, 7
+	note C_, 7
+	volume_envelope 7, 0
+	note E_, 6
+	volume_envelope 2, 7
+	note E_, 7
+	octave 3
+	duty_cycle 1
+	volume_envelope 9, 2
+	note C_, 13
+	octave 4
+	duty_cycle 2
+	volume_envelope 7, 0
+	note Ds, 3
+	note E_, 10
+	note_type 13, 7, 0
+	note E_, 1
+	note F_, 1
+	note_type 1, 7, 0
+	note E_, 5
+	volume_envelope 2, 7
+	note E_, 8
+	volume_envelope 7, 0
+	note D_, 5
+	volume_envelope 2, 7
+	note D_, 8
+	note_type 13, 2, 7
+	rest 1
+	octave 3
+	octave 2
+	volume_envelope 9, 0
+	duty_cycle 1
+	note B_, 1
+	octave 3
+	note_type 1, 9, 0
+	note C_, 6
+	volume_envelope 2, 7
+	note C_, 7
+	volume_envelope 9, 0
+	note D_, 6
+	volume_envelope 2, 7
+	note D_, 7
+	note_type 13, 2, 7
+	volume_envelope 8, 0
+	note C_, 1
+	note D_, 1
+	volume_envelope 9, 2
+	note C_, 1
+	volume_envelope 8, 0
+	note B_, 2
+	note A_, 1
+	volume_envelope 9, 3
+	note C_, 1
+	note_type 1, 9, 3
+	volume_envelope 8, 0
+	note Ds, 3
+	note E_, 10
+	note_type 13, 8, 0
+	note E_, 2
+	volume_envelope 9, 2
+	note D_, 1
+	octave 4
+	duty_cycle 2
+	volume_envelope 7, 0
+	note_type 1, 7, 0
+	note G_, 5
+	volume_envelope 2, 7
+	note G_, 8
+	volume_envelope 7, 0
+	note F_, 5
+	note G_, 4
+	note F_, 4
+	note E_, 5
+	volume_envelope 2, 7
+	note E_, 8
+	octave 3
+	duty_cycle 1
+	volume_envelope 9, 2
+	note D_, 13
+	octave 4
+	duty_cycle 2
+	volume_envelope 7, 0
+	note C_, 5
+	volume_envelope 2, 7
+	note C_, 8
+	volume_envelope 7, 0
+	note D_, 13
+	note E_, 5
+	volume_envelope 2, 7
+	note E_, 8
+	volume_envelope 7, 0
+	note C_, 5
+	volume_envelope 2, 7
+	note C_, 8
+	octave 3
+	note_type 13, 2, 7
+	volume_envelope 7, 0
+	note E_, 4
+	octave 4
+	octave 5
+	note_type 1, 7, 0
+	note C_, 5
+	volume_envelope 2, 7
+	note C_, 8
+	octave 4
+	volume_envelope 7, 0
+	note B_, 13
+	octave 5
+	note C_, 5
+	volume_envelope 2, 7
+	note C_, 8
+	octave 4
+	volume_envelope 7, 0
+	note B_, 5
+	volume_envelope 2, 7
+	note B_, 8
+	volume_envelope 7, 0
+	note G_, 5
+	volume_envelope 2, 7
+	note G_, 8
+	octave 3
+	octave 2
+	duty_cycle 1
+	volume_envelope 8, 0
+	note B_, 3
+	octave 3
+	note C_, 10
+	note_type 13, 8, 0
+	note D_, 1
+	note E_, 1
+	note F_, 2
+	rest 1
+	note F_, 1
+	rest 1
+	note Gs, 1
+	note F_, 1
+	volume_envelope 9, 2
+	note C_, 1
+	octave 4
+	note_type 1, 9, 2
+	volume_envelope 8, 0
+	note D_, 3
+	note Ds, 10
+	note_type 13, 8, 0
+	note Ds, 2
+	octave 3
+	octave 2
+	volume_envelope 9, 2
+	note Gs, 1
+	rest 1
+	note_type 1, 9, 2
+	rest 6
+	volume_envelope 9, 0
+	note Gs, 7
+	octave 3
+	note C_, 6
+	note Ds, 7
+	note G_, 6
+	note As, 7
+	octave 4
+	note_type 13, 9, 0
+	volume_envelope 8, 0
+	note C_, 1
+	note C_, 2
+	octave 3
+	octave 2
+	volume_envelope 9, 2
+	note Gs, 1
+	rest 2
+	octave 3
+	volume_envelope 8, 0
+	note As, 1
+	octave 2
+	volume_envelope 9, 2
+	note Gs, 1
+	octave 3
+	octave 4
+	volume_envelope 8, 0
+	note C_, 1
+	note C_, 2
+	octave 3
+	volume_envelope 9, 2
+	note C_, 1
+	rest 1
+	octave 4
+	volume_envelope 8, 0
+	note C_, 1
+	note C_, 1
+	octave 3
+	volume_envelope 9, 2
+	note C_, 1
+	octave 4
+	volume_envelope 8, 0
+	note E_, 1
+	note E_, 4
+	octave 3
+	octave 2
+	note_type 1, 8, 0
+	note C_, 6
+	note F_, 7
+	note A_, 6
+	note F_, 7
+	note E_, 6
+	note G_, 7
+	octave 3
+	note D_, 6
+	octave 2
+	note B_, 7
+	octave 3
+	note_type 13, 8, 0
+	note C_, 8
+	note C_, 1
+	volume_envelope 2, 7
+	note C_, 2
+	sound_ret
 
 mus_tcg_credits_tcg1_3:
-	.byte KEYSH, mus_tcg_credits_tcg1_key+0
-	.byte VOL, 96
-	.byte PAN, c_v+0
-	.byte VOICE, 8
-    .byte VOL, 16
-    .byte VOICE, 9
-    .byte N07, Gn2
-    .byte W08
-    .byte N07, Gn2
-    .byte W08
-    .byte N07, Gn2
-    .byte W08
-    .byte N07, Gn2
-    .byte W08
-    .byte N07, Gn2
-    .byte W08
-    .byte N07, Gn2
-    .byte W08
-    .byte N07, Gn2
-    .byte W08
-    .byte N07, Gn2
-    .byte W08
-    .byte N07, Gn2
-    .byte W08
-    .byte N07, Gn2
-    .byte W08
-    .byte N07, Gn2
-    .byte W08
-    .byte N07, Gn2
-    .byte W08
-    .byte N07, Gn2
-    .byte N08, An2
-    .byte N07, Bn2
-    .byte N08, Cn3
-    .byte N07, Dn3
-    .byte N08, En3
-    .byte N07, Fn3
-    .byte N08, Gn3
-    .byte N07, Cn3
-    .byte W08
-    .byte N07, Cn3
-    .byte W08
-    .byte N14, Gn3
-    .byte N07, Cn3
-    .byte W08
-    .byte N07, Cn3
-    .byte W08
-    .byte N07, Cn3
-    .byte W08
-    .byte N14, Gn3
-    .byte N07, Cn3
-    .byte W08
-    .byte N07, Cn3
-    .byte W08
-    .byte N07, Cn3
-    .byte W08
-    .byte N14, An3
-    .byte N07, Cn3
-    .byte W08
-    .byte N07, Cn3
-    .byte W08
-    .byte N07, Cn3
-    .byte W08
-    .byte N14, Fn3
-    .byte N07, Cn3
-    .byte W08
-    .byte N07, Cn3
-    .byte W08
-    .byte N07, Cn3
-    .byte W08
-    .byte N14, Gn3
-    .byte N07, Cn3
-    .byte W08
-    .byte N07, Cn3
-    .byte W08
-    .byte N07, Cn3
-    .byte W08
-    .byte N14, Gn3
-    .byte N07, Cn3
-    .byte W08
-    .byte N07, Cn3
-    .byte W08
-    .byte N07, Cn3
-    .byte W08
-    .byte N14, An3
-    .byte N07, Cn3
-    .byte W08
-    .byte N07, Cn3
-    .byte W08
-    .byte N07, Cn3
-    .byte W08
-    .byte N14, Cn4
-    .byte N07, Cn3
-    .byte W08
-    .byte N07, Cn3
-    .byte W08
-    .byte N07, Cn3
-    .byte W08
-    .byte N14, Gn3
-    .byte N07, Cn3
-    .byte W08
-    .byte N07, Cn3
-    .byte W08
-    .byte N07, Cn3
-    .byte W08
-    .byte N14, Gn3
-    .byte N07, Cn3
-    .byte W08
-    .byte N07, Cn3
-    .byte W08
-    .byte N07, Cn3
-    .byte W08
-    .byte N14, An3
-    .byte N07, Cn3
-    .byte W08
-    .byte N07, Cn3
-    .byte W08
-    .byte N07, Cn3
-    .byte W08
-    .byte N14, Fn3
-    .byte N07, Cn3
-    .byte W08
-    .byte N07, Cn3
-    .byte W08
-    .byte N07, Cn3
-    .byte W08
-    .byte N14, Gn3
-    .byte N07, Cn3
-    .byte W08
-    .byte N07, Cn3
-    .byte W08
-    .byte N07, Cn3
-    .byte W08
-    .byte N14, Gn3
-    .byte N96, Gn2
-    .byte N22, Gn2
-    .byte W24
-    .byte W02
-    .byte N07, Cn3
-    .byte W08
-    .byte N07, Cn3
-    .byte W08
-    .byte N14, Gn3
-    .byte N07, Cn3
-    .byte W08
-    .byte N07, Cn3
-    .byte W08
-    .byte N07, Cn3
-    .byte W08
-    .byte N14, Gn3
-    .byte N07, Cn3
-    .byte W08
-    .byte N07, Bn2
-    .byte W08
-    .byte N07, Bn2
-    .byte W08
-    .byte N14, Gn3
-    .byte N07, Bn2
-    .byte W08
-    .byte N07, Bn2
-    .byte W08
-    .byte N07, Bn2
-    .byte W08
-    .byte N14, Gn3
-    .byte N07, Bn2
-    .byte W08
-    .byte N07, An2
-    .byte W08
-    .byte N07, An2
-    .byte W08
-    .byte N14, Gn3
-    .byte N07, An2
-    .byte W08
-    .byte N07, An2
-    .byte W08
-    .byte N07, An2
-    .byte W08
-    .byte N14, Gn3
-    .byte N07, An2
-    .byte W08
-    .byte N07, Gn2
-    .byte W08
-    .byte N07, Gn2
-    .byte W08
-    .byte N14, Gn3
-    .byte N07, Gn2
-    .byte W08
-    .byte N07, Gn2
-    .byte W08
-    .byte N07, Gn2
-    .byte W08
-    .byte N14, Gn3
-    .byte N07, Gn2
-    .byte W08
-    .byte N07, Fn2
-    .byte W08
-    .byte N07, Fn2
-    .byte W08
-    .byte N14, Fn3
-    .byte N07, Fn2
-    .byte W08
-    .byte N07, Fn2
-    .byte W08
-    .byte N07, Fn2
-    .byte W08
-    .byte N14, Fn3
-    .byte N07, Fn2
-    .byte W08
-    .byte N07, En2
-    .byte W08
-    .byte N07, En2
-    .byte W08
-    .byte N14, En3
-    .byte N07, En2
-    .byte W08
-    .byte N07, En2
-    .byte W08
-    .byte N07, En2
-    .byte W08
-    .byte N14, En3
-    .byte N07, En2
-    .byte W08
-    .byte N07, Dn2
-    .byte W08
-    .byte N07, Dn2
-    .byte W08
-    .byte N14, Fn3
-    .byte N07, Dn2
-    .byte W08
-    .byte N07, Dn2
-    .byte W08
-    .byte N07, Dn2
-    .byte W08
-    .byte N14, Fn3
-    .byte N07, Dn2
-    .byte W08
-    .byte N07, Gn2
-    .byte W08
-    .byte N07, Gn2
-    .byte W08
-    .byte N14, Fn3
-    .byte N07, Gn2
-    .byte W08
-    .byte N07, Gn2
-    .byte W08
-    .byte N07, Gn2
-    .byte W08
-    .byte N14, Fn3
-    .byte N07, Gn2
-    .byte W08
-    .byte N07, Cn3
-    .byte W08
-    .byte N07, Cn3
-    .byte W08
-    .byte N14, Gn3
-    .byte N07, Cn3
-    .byte W08
-    .byte N07, Cn3
-    .byte W08
-    .byte N07, Cn3
-    .byte W08
-    .byte N14, Gn3
-    .byte N07, Cn3
-    .byte W08
-    .byte N07, Bn2
-    .byte W08
-    .byte N07, Bn2
-    .byte W08
-    .byte N14, Gn3
-    .byte N07, Bn2
-    .byte W08
-    .byte N07, Bn2
-    .byte W08
-    .byte N07, Bn2
-    .byte W08
-    .byte N14, Gn3
-    .byte N07, Bn2
-    .byte W08
-    .byte N07, An2
-    .byte W08
-    .byte N07, An2
-    .byte W08
-    .byte N14, Gn3
-    .byte N07, An2
-    .byte W08
-    .byte N07, An2
-    .byte W08
-    .byte N07, An2
-    .byte W08
-    .byte N14, Gn3
-    .byte N07, An2
-    .byte W08
-    .byte N07, Gn2
-    .byte W08
-    .byte N07, Gn2
-    .byte W08
-    .byte N14, Gn3
-    .byte N07, Gn2
-    .byte W08
-    .byte N07, Gn2
-    .byte W08
-    .byte N07, Gn2
-    .byte W08
-    .byte N14, Gn3
-    .byte N07, Gn2
-    .byte W08
-    .byte N07, Fn2
-    .byte W08
-    .byte N07, Fn2
-    .byte W08
-    .byte N14, Gs3
-    .byte N07, Fn2
-    .byte W08
-    .byte N07, Fn2
-    .byte W08
-    .byte N07, Fn2
-    .byte W08
-    .byte N14, Gs3
-    .byte N07, Fn2
-    .byte W08
-    .byte N07, As2
-    .byte W08
-    .byte N07, As2
-    .byte W08
-    .byte N14, Fn3
-    .byte N07, As2
-    .byte W08
-    .byte N07, As2
-    .byte W08
-    .byte N07, As2
-    .byte W08
-    .byte N14, Fn3
-    .byte N07, As2
-    .byte W08
-    .byte N07, Cn3
-    .byte W08
-    .byte N07, Cn3
-    .byte W08
-    .byte N14, Gn3
-    .byte N07, Cn3
-    .byte W08
-    .byte N07, Cn3
-    .byte W08
-    .byte N07, Cn3
-    .byte W08
-    .byte N14, Gn3
-    .byte N07, Cn3
-    .byte W08
-    .byte N07, Cn3
-    .byte W08
-    .byte N14, Cn2
-    .byte W14
-    .byte N14, Dn2
-    .byte W14
-    .byte N14, En2
-    .byte W14
-    .byte N07, Cn2
-    .byte W08
-    .byte N07, Fn2
-    .byte W08
-    .byte N07, Fn2
-    .byte W08
-    .byte N14, Fn3
-    .byte N07, Fn2
-    .byte W08
-    .byte N07, Fn2
-    .byte W08
-    .byte N07, Fn2
-    .byte W08
-    .byte N14, Fn3
-    .byte N07, Fn2
-    .byte W08
-    .byte N07, Gn2
-    .byte W08
-    .byte N07, Gn2
-    .byte W08
-    .byte N14, Fn3
-    .byte N07, Gn2
-    .byte W08
-    .byte N07, Gn2
-    .byte W08
-    .byte N07, Gn2
-    .byte W08
-    .byte N14, Fn3
-    .byte N07, Gn2
-    .byte W08
-    .byte N07, En2
-    .byte W08
-    .byte N07, En2
-    .byte W08
-    .byte N14, Gn3
-    .byte N07, En2
-    .byte W08
-    .byte N07, En2
-    .byte W08
-    .byte N07, En2
-    .byte W08
-    .byte N14, Gn3
-    .byte N07, En2
-    .byte W08
-    .byte N07, An2
-    .byte W08
-    .byte N07, An2
-    .byte W08
-    .byte N14, Gn3
-    .byte N07, An2
-    .byte W08
-    .byte N07, An2
-    .byte W08
-    .byte N07, An2
-    .byte W08
-    .byte N14, Gn3
-    .byte N07, An2
-    .byte W08
-    .byte N07, Dn2
-    .byte W08
-    .byte N07, Dn2
-    .byte W08
-    .byte N14, Fn3
-    .byte N07, Dn2
-    .byte W08
-    .byte N07, Dn2
-    .byte W08
-    .byte N07, Dn2
-    .byte W08
-    .byte N14, Fn3
-    .byte N07, Dn2
-    .byte W08
-    .byte N07, Gn2
-    .byte W08
-    .byte N07, Gn2
-    .byte W08
-    .byte N14, Fn3
-    .byte N07, Gn2
-    .byte W08
-    .byte N07, Gn2
-    .byte W08
-    .byte N07, Gn2
-    .byte W08
-    .byte N14, Fn3
-    .byte N07, Gn2
-    .byte W08
-    .byte N07, Cn3
-    .byte W08
-    .byte N07, Cn3
-    .byte W08
-    .byte N14, Gn3
-    .byte N07, Cn3
-    .byte W08
-    .byte N07, Cn3
-    .byte W08
-    .byte N07, Cn3
-    .byte W08
-    .byte N14, Gn3
-    .byte N07, Cn3
-    .byte W08
-    .byte N07, Cn3
-    .byte W08
-    .byte N14, Cn2
-    .byte W14
-    .byte N14, Dn2
-    .byte W14
-    .byte N14, En2
-    .byte W14
-    .byte N07, Cn2
-    .byte W08
-    .byte N07, Fn2
-    .byte W08
-    .byte N07, Fn2
-    .byte W08
-    .byte N14, Fn3
-    .byte N07, Fn2
-    .byte W08
-    .byte N07, Fn2
-    .byte W08
-    .byte N07, Fn2
-    .byte W08
-    .byte N14, Fn3
-    .byte N07, Fn2
-    .byte W08
-    .byte N07, Gn2
-    .byte W08
-    .byte N07, Gn2
-    .byte W08
-    .byte N14, Fn3
-    .byte N07, Gn2
-    .byte W08
-    .byte N07, Gn2
-    .byte W08
-    .byte N07, Gn2
-    .byte W08
-    .byte N14, Fn3
-    .byte N07, Gn2
-    .byte W08
-    .byte N07, En2
-    .byte W08
-    .byte N07, En2
-    .byte W08
-    .byte N14, Gn3
-    .byte N07, En2
-    .byte W08
-    .byte N07, En2
-    .byte W08
-    .byte N07, En2
-    .byte W08
-    .byte N14, Gn3
-    .byte N07, En2
-    .byte W08
-    .byte N07, An2
-    .byte W08
-    .byte N07, An2
-    .byte W08
-    .byte N14, Gn3
-    .byte N07, An2
-    .byte W08
-    .byte N07, An2
-    .byte W08
-    .byte N07, An2
-    .byte W08
-    .byte N14, Gn3
-    .byte N07, An2
-    .byte W08
-    .byte N07, Dn2
-    .byte W08
-    .byte N07, Dn2
-    .byte W08
-    .byte N14, Fn3
-    .byte N07, Dn2
-    .byte W08
-    .byte N07, Dn2
-    .byte W08
-    .byte N07, Dn2
-    .byte W08
-    .byte N14, Fn3
-    .byte N07, Dn2
-    .byte W08
-    .byte N07, As2
-    .byte W08
-    .byte N07, As2
-    .byte W08
-    .byte N14, Fn3
-    .byte N07, As2
-    .byte W08
-    .byte N07, As2
-    .byte W08
-    .byte N07, As2
-    .byte W08
-    .byte N14, Fn3
-    .byte N07, As2
-    .byte W08
-    .byte N07, Gn2
-    .byte W08
-    .byte N07, Gn2
-    .byte W08
-    .byte N14, Fn3
-    .byte N07, Gn2
-    .byte W08
-    .byte N07, Gn2
-    .byte W08
-    .byte N07, Gn2
-    .byte W08
-    .byte N14, Fn3
-    .byte N07, Gn2
-    .byte W08
-    .byte N07, Gn2
-    .byte W08
-    .byte N14, Gn2
-    .byte N07, Gn3
-    .byte W08
-    .byte N07, An2
-    .byte W08
-    .byte N07, An2
-    .byte W08
-    .byte N36, Bn2
-    .byte N03, Bn2
-    .byte N24, Gn2
-    .byte N02, Gn2
-    .byte N07, Cn3
-    .byte W08
-    .byte N07, Cn3
-    .byte W08
-    .byte N14, Gn3
-    .byte N07, Cn3
-    .byte W08
-    .byte N07, Cn3
-    .byte W08
-    .byte N07, Cn3
-    .byte W08
-    .byte N14, Gn3
-    .byte N07, Cn3
-    .byte W08
-    .byte N07, Bn2
-    .byte W08
-    .byte N07, Bn2
-    .byte W08
-    .byte N14, Gn3
-    .byte N07, Bn2
-    .byte W08
-    .byte N07, Bn2
-    .byte W08
-    .byte N07, Bn2
-    .byte W08
-    .byte N14, Gn3
-    .byte N07, Bn2
-    .byte W08
-    .byte N07, An2
-    .byte W08
-    .byte N07, An2
-    .byte W08
-    .byte N14, Gn3
-    .byte N07, An2
-    .byte W08
-    .byte N07, An2
-    .byte W08
-    .byte N07, An2
-    .byte W08
-    .byte N14, Gn3
-    .byte N07, An2
-    .byte W08
-    .byte N07, Gn2
-    .byte W08
-    .byte N07, Gn2
-    .byte W08
-    .byte N14, Gn3
-    .byte N07, Gn2
-    .byte W08
-    .byte N07, Gn2
-    .byte W08
-    .byte N07, Gn2
-    .byte W08
-    .byte N14, Gn3
-    .byte N07, Gn2
-    .byte W08
-    .byte N07, Fn2
-    .byte W08
-    .byte N07, Fn2
-    .byte W08
-    .byte N14, Fn3
-    .byte N07, Fn2
-    .byte W08
-    .byte N07, Fn2
-    .byte W08
-    .byte N07, Fn2
-    .byte W08
-    .byte N14, Fn3
-    .byte N07, Fn2
-    .byte W08
-    .byte N07, En2
-    .byte W08
-    .byte N07, En2
-    .byte W08
-    .byte N14, En3
-    .byte N07, En2
-    .byte W08
-    .byte N07, En2
-    .byte W08
-    .byte N07, En2
-    .byte W08
-    .byte N14, En3
-    .byte N07, En2
-    .byte W08
-    .byte N07, Dn2
-    .byte W08
-    .byte N07, Dn2
-    .byte W08
-    .byte N14, Fn3
-    .byte N07, Dn2
-    .byte W08
-    .byte N07, Dn2
-    .byte W08
-    .byte N07, Dn2
-    .byte W08
-    .byte N14, Fn3
-    .byte N07, Dn2
-    .byte W08
-    .byte N07, Gn2
-    .byte W08
-    .byte N07, Gn2
-    .byte W08
-    .byte N14, Fn3
-    .byte N07, Gn2
-    .byte W08
-    .byte N07, Gn2
-    .byte W08
-    .byte N14, Gn2
-    .byte N14, An2
-    .byte N07, Bn2
-    .byte W08
-    .byte N07, Cn3
-    .byte W08
-    .byte N07, Cn3
-    .byte W08
-    .byte N14, Gn3
-    .byte N07, Cn3
-    .byte W08
-    .byte N07, Cn3
-    .byte W08
-    .byte N07, Cn3
-    .byte W08
-    .byte N14, Gn3
-    .byte N07, Cn3
-    .byte W08
-    .byte N07, Bn2
-    .byte W08
-    .byte N07, Bn2
-    .byte W08
-    .byte N14, Gn3
-    .byte N07, Bn2
-    .byte W08
-    .byte N07, Bn2
-    .byte W08
-    .byte N07, Bn2
-    .byte W08
-    .byte N14, Gn3
-    .byte N07, Bn2
-    .byte W08
-    .byte N07, An2
-    .byte W08
-    .byte N07, An2
-    .byte W08
-    .byte N14, Gn3
-    .byte N07, An2
-    .byte W08
-    .byte N07, An2
-    .byte W08
-    .byte N07, An2
-    .byte W08
-    .byte N14, Gn3
-    .byte N07, An2
-    .byte W08
-    .byte N07, Gn2
-    .byte W08
-    .byte N07, Gn2
-    .byte W08
-    .byte N14, Gn3
-    .byte N07, Gn2
-    .byte W08
-    .byte N07, Gn2
-    .byte W08
-    .byte N07, Gn2
-    .byte W08
-    .byte N14, Gn3
-    .byte N07, Gn2
-    .byte W08
-    .byte N07, Fn2
-    .byte W08
-    .byte N07, Fn2
-    .byte W08
-    .byte N14, Gs3
-    .byte N07, Fn2
-    .byte W08
-    .byte N07, Fn2
-    .byte W08
-    .byte N07, Fn2
-    .byte W08
-    .byte N14, Gs3
-    .byte N07, Fn2
-    .byte W08
-    .byte N07, As2
-    .byte W08
-    .byte N07, As2
-    .byte W08
-    .byte N14, Fn3
-    .byte N07, As2
-    .byte W08
-    .byte N07, As2
-    .byte N08, Fn3
-    .byte N07, Gs3
-    .byte N08, Cn4
-    .byte N07, Ds4
-    .byte N08, Gn4
-    .byte N07, As2
-    .byte W08
-    .byte N07, Cn3
-    .byte W08
-    .byte N07, Cn3
-    .byte W08
-    .byte N14, Gn3
-    .byte N07, Cn3
-    .byte W08
-    .byte N07, Cn3
-    .byte W08
-    .byte N07, Cn3
-    .byte W08
-    .byte N14, Gn3
-    .byte N07, Cn3
-    .byte W08
-    .byte N07, Bn2
-    .byte W08
-    .byte N07, Bn2
-    .byte W08
-    .byte N14, Gn3
-    .byte N07, Bn2
-    .byte W08
-    .byte N07, Bn2
-    .byte W08
-    .byte N07, Bn2
-    .byte W08
-    .byte N14, Gn3
-    .byte N07, Bn2
-    .byte W08
-    .byte N07, An2
-    .byte W08
-    .byte N07, An2
-    .byte W08
-    .byte N14, Fn3
-    .byte N07, An2
-    .byte W08
-    .byte N07, An2
-    .byte W08
-    .byte N07, An2
-    .byte W08
-    .byte N14, Fn3
-    .byte N07, An2
-    .byte W08
-    .byte N07, Gs2
-    .byte W08
-    .byte N07, Gs2
-    .byte W08
-    .byte N14, Fn3
-    .byte N07, Gs2
-    .byte W08
-    .byte N07, Gs2
-    .byte W08
-    .byte N07, Gs2
-    .byte W08
-    .byte N14, Fn3
-    .byte N07, Gs2
-    .byte W08
-    .byte N07, En2
-    .byte W08
-    .byte N07, En2
-    .byte W08
-    .byte N14, Gn3
-    .byte N07, En2
-    .byte W08
-    .byte N07, En2
-    .byte W08
-    .byte N07, En2
-    .byte W08
-    .byte N14, Gn3
-    .byte N07, En2
-    .byte W08
-    .byte N07, An2
-    .byte W08
-    .byte N07, An2
-    .byte W08
-    .byte N14, Gn3
-    .byte N07, An2
-    .byte W08
-    .byte N07, An2
-    .byte W08
-    .byte N07, An2
-    .byte W08
-    .byte N14, Gn3
-    .byte N07, An2
-    .byte W08
-    .byte N07, Dn2
-    .byte W08
-    .byte N07, Dn2
-    .byte W08
-    .byte N14, Fn3
-    .byte N07, Dn2
-    .byte W08
-    .byte N07, Dn2
-    .byte W08
-    .byte N07, Dn2
-    .byte W08
-    .byte N14, Fn3
-    .byte N07, Dn2
-    .byte W08
-    .byte N07, Gn2
-    .byte W08
-    .byte N07, Gn2
-    .byte W08
-    .byte N14, Fn3
-    .byte N07, Gn2
-    .byte W08
-    .byte N07, Gn2
-    .byte W08
-    .byte N14, Gn2
-    .byte N14, An2
-    .byte N14, Bn2
-    .byte N07, Cn3
-    .byte W08
-    .byte N07, Cn3
-    .byte W08
-    .byte N14, Gn3
-    .byte N07, Cn3
-    .byte W08
-    .byte N07, Cn3
-    .byte W08
-    .byte N07, Cn3
-    .byte W08
-    .byte N14, Gn3
-    .byte N07, Cn3
-    .byte W08
-    .byte N07, Cn3
-    .byte W08
-    .byte N07, Cn3
-    .byte W08
-    .byte N14, An3
-    .byte N07, Cn3
-    .byte W08
-    .byte N07, Cn3
-    .byte W08
-    .byte N07, Cn3
-    .byte W08
-    .byte N14, Fn3
-    .byte N07, Cn3
-    .byte W08
-    .byte N07, Cn3
-    .byte W08
-    .byte N07, Cn3
-    .byte W08
-    .byte N14, Gn3
-    .byte N07, Cn3
-    .byte W08
-    .byte N07, Cn3
-    .byte W08
-    .byte N07, Cn3
-    .byte W08
-    .byte N14, Gn3
-    .byte N07, Cn3
-    .byte W08
-    .byte N07, Cn3
-    .byte W08
-    .byte N07, Cn3
-    .byte W08
-    .byte N14, An3
-    .byte N07, Cn3
-    .byte W08
-    .byte N07, Cn3
-    .byte W08
-    .byte N07, Cn3
-    .byte W08
-    .byte N14, Cn4
-    .byte N07, Cn3
-    .byte W08
-    .byte N07, Cn3
-    .byte W08
-    .byte N07, Cn3
-    .byte W08
-    .byte N14, Gn3
-    .byte N07, Cn3
-    .byte W08
-    .byte N07, Cn3
-    .byte W08
-    .byte N07, Cn3
-    .byte W08
-    .byte N14, Gn3
-    .byte N07, Cn3
-    .byte W08
-    .byte N07, Cn3
-    .byte W08
-    .byte N07, Cn3
-    .byte W08
-    .byte N14, An3
-    .byte N07, Cn3
-    .byte W08
-    .byte N07, Cn3
-    .byte W08
-    .byte N07, Cn3
-    .byte W08
-    .byte N14, Fn3
-    .byte N07, Cn3
-    .byte W08
-    .byte N07, Cn3
-    .byte W08
-    .byte N07, Cn3
-    .byte W08
-    .byte N14, Gn3
-    .byte N07, Cn3
-    .byte W08
-    .byte N07, Cn3
-    .byte W08
-    .byte N07, Cn3
-    .byte W08
-    .byte N14, Gn3
-    .byte N96, Gn2
-    .byte N22, Gn2
-    .byte W24
-    .byte W02
-    .byte N07, Cn3
-    .byte W08
-    .byte N07, Cn3
-    .byte W08
-    .byte N14, Gn3
-    .byte N07, Cn3
-    .byte W08
-    .byte N07, Cn3
-    .byte W08
-    .byte N07, Cn3
-    .byte W08
-    .byte N14, Gn3
-    .byte N07, Cn3
-    .byte W08
-    .byte N07, Bn2
-    .byte W08
-    .byte N07, Bn2
-    .byte W08
-    .byte N14, Gn3
-    .byte N07, Bn2
-    .byte W08
-    .byte N07, Bn2
-    .byte W08
-    .byte N07, Bn2
-    .byte W08
-    .byte N14, Gn3
-    .byte N07, Bn2
-    .byte W08
-    .byte N07, An2
-    .byte W08
-    .byte N07, An2
-    .byte W08
-    .byte N14, Gn3
-    .byte N07, An2
-    .byte W08
-    .byte N07, An2
-    .byte W08
-    .byte N07, An2
-    .byte W08
-    .byte N14, Gn3
-    .byte N07, An2
-    .byte W08
-    .byte N07, Gn2
-    .byte W08
-    .byte N07, Gn2
-    .byte W08
-    .byte N14, Gn3
-    .byte N07, Gn2
-    .byte W08
-    .byte N07, Gn2
-    .byte W08
-    .byte N07, Gn2
-    .byte W08
-    .byte N14, Gn3
-    .byte N07, Gn2
-    .byte W08
-    .byte N07, Fn2
-    .byte W08
-    .byte N07, Fn2
-    .byte W08
-    .byte N14, Fn3
-    .byte N07, Fn2
-    .byte W08
-    .byte N07, Fn2
-    .byte W08
-    .byte N07, Fn2
-    .byte W08
-    .byte N14, Fn3
-    .byte N07, Fn2
-    .byte W08
-    .byte N07, En2
-    .byte W08
-    .byte N07, En2
-    .byte W08
-    .byte N14, En3
-    .byte N07, En2
-    .byte W08
-    .byte N07, En2
-    .byte W08
-    .byte N07, En2
-    .byte W08
-    .byte N14, En3
-    .byte N07, En2
-    .byte W08
-    .byte N07, Dn2
-    .byte W08
-    .byte N07, Dn2
-    .byte W08
-    .byte N14, Fn3
-    .byte N07, Dn2
-    .byte W08
-    .byte N07, Dn2
-    .byte W08
-    .byte N07, Dn2
-    .byte W08
-    .byte N14, Fn3
-    .byte N07, Dn2
-    .byte W08
-    .byte N07, Gn2
-    .byte W08
-    .byte N07, Gn2
-    .byte W08
-    .byte N14, Fn3
-    .byte N07, Gn2
-    .byte W08
-    .byte N07, Gn2
-    .byte W08
-    .byte N07, Gn2
-    .byte W08
-    .byte N14, Fn3
-    .byte N07, Gn2
-    .byte W08
-    .byte N07, Cn3
-    .byte W08
-    .byte N07, Cn3
-    .byte W08
-    .byte N14, Gn3
-    .byte N07, Cn3
-    .byte W08
-    .byte N07, Cn3
-    .byte W08
-    .byte N07, Cn3
-    .byte W08
-    .byte N14, Gn3
-    .byte N07, Cn3
-    .byte W08
-    .byte N07, Bn2
-    .byte W08
-    .byte N07, Bn2
-    .byte W08
-    .byte N14, Gn3
-    .byte N07, Bn2
-    .byte W08
-    .byte N07, Bn2
-    .byte W08
-    .byte N07, Bn2
-    .byte W08
-    .byte N14, Gn3
-    .byte N07, Bn2
-    .byte W08
-    .byte N07, An2
-    .byte W08
-    .byte N07, An2
-    .byte W08
-    .byte N14, Gn3
-    .byte N07, An2
-    .byte W08
-    .byte N07, An2
-    .byte W08
-    .byte N07, An2
-    .byte W08
-    .byte N14, Gn3
-    .byte N07, An2
-    .byte W08
-    .byte N07, Gn2
-    .byte W08
-    .byte N07, Gn2
-    .byte W08
-    .byte N14, Gn3
-    .byte N07, Gn2
-    .byte W08
-    .byte N07, Gn2
-    .byte W08
-    .byte N07, Gn2
-    .byte W08
-    .byte N14, Gn3
-    .byte N07, Gn2
-    .byte W08
-    .byte N07, Fn2
-    .byte W08
-    .byte N07, Fn2
-    .byte W08
-    .byte N14, Gs3
-    .byte N07, Fn2
-    .byte W08
-    .byte N07, Fn2
-    .byte W08
-    .byte N07, Fn2
-    .byte W08
-    .byte N14, Gs3
-    .byte N07, Fn2
-    .byte W08
-    .byte N07, As2
-    .byte W08
-    .byte N07, As2
-    .byte W08
-    .byte N14, Fn3
-    .byte N07, As2
-    .byte W08
-    .byte N07, As2
-    .byte W08
-    .byte N07, As2
-    .byte W08
-    .byte N14, Fn3
-    .byte N07, As2
-    .byte W08
-    .byte N07, Cn3
-    .byte W08
-    .byte N07, Cn3
-    .byte W08
-    .byte N14, Gn3
-    .byte N07, Cn3
-    .byte W08
-    .byte N07, Cn3
-    .byte W08
-    .byte N07, Cn3
-    .byte W08
-    .byte N14, Gn3
-    .byte N07, Cn3
-    .byte W08
-    .byte N07, Cn3
-    .byte W08
-    .byte N14, Cn2
-    .byte W14
-    .byte N14, Dn2
-    .byte W14
-    .byte N14, En2
-    .byte W14
-    .byte N07, Cn2
-    .byte W08
-    .byte N07, Fn2
-    .byte W08
-    .byte N07, Fn2
-    .byte W08
-    .byte N14, Fn3
-    .byte N07, Fn2
-    .byte W08
-    .byte N07, Fn2
-    .byte W08
-    .byte N07, Fn2
-    .byte W08
-    .byte N14, Fn3
-    .byte N07, Fn2
-    .byte W08
-    .byte N07, Gn2
-    .byte W08
-    .byte N07, Gn2
-    .byte W08
-    .byte N14, Fn3
-    .byte N07, Gn2
-    .byte W08
-    .byte N07, Gn2
-    .byte W08
-    .byte N07, Gn2
-    .byte W08
-    .byte N14, Fn3
-    .byte N07, Gn2
-    .byte W08
-    .byte N07, En2
-    .byte W08
-    .byte N07, En2
-    .byte W08
-    .byte N14, Gn3
-    .byte N07, En2
-    .byte W08
-    .byte N07, En2
-    .byte W08
-    .byte N07, En2
-    .byte W08
-    .byte N14, Gn3
-    .byte N07, En2
-    .byte W08
-    .byte N07, An2
-    .byte W08
-    .byte N07, An2
-    .byte W08
-    .byte N14, Gn3
-    .byte N07, An2
-    .byte W08
-    .byte N07, An2
-    .byte W08
-    .byte N07, An2
-    .byte W08
-    .byte N14, Gn3
-    .byte N07, An2
-    .byte W08
-    .byte N07, Dn2
-    .byte W08
-    .byte N07, Dn2
-    .byte W08
-    .byte N14, Fn3
-    .byte N07, Dn2
-    .byte W08
-    .byte N07, Dn2
-    .byte W08
-    .byte N07, Dn2
-    .byte W08
-    .byte N14, Fn3
-    .byte N07, Dn2
-    .byte W08
-    .byte N07, Gn2
-    .byte W08
-    .byte N07, Gn2
-    .byte W08
-    .byte N14, Fn3
-    .byte N07, Gn2
-    .byte W08
-    .byte N07, Gn2
-    .byte W08
-    .byte N07, Gn2
-    .byte W08
-    .byte N14, Fn3
-    .byte N07, Gn2
-    .byte W08
-    .byte N07, Cn3
-    .byte W08
-    .byte N07, Cn3
-    .byte W08
-    .byte N14, Gn3
-    .byte N07, Cn3
-    .byte W08
-    .byte N07, Cn3
-    .byte W08
-    .byte N07, Cn3
-    .byte W08
-    .byte N14, Gn3
-    .byte N07, Cn3
-    .byte W08
-    .byte N07, Cn3
-    .byte W08
-    .byte N14, Cn2
-    .byte W14
-    .byte N14, Dn2
-    .byte W14
-    .byte N14, En2
-    .byte W14
-    .byte N07, Cn2
-    .byte W08
-    .byte N07, Fn2
-    .byte W08
-    .byte N07, Fn2
-    .byte W08
-    .byte N14, Fn3
-    .byte N07, Fn2
-    .byte W08
-    .byte N07, Fn2
-    .byte W08
-    .byte N07, Fn2
-    .byte W08
-    .byte N14, Fn3
-    .byte N07, Fn2
-    .byte W08
-    .byte N07, Gn2
-    .byte W08
-    .byte N07, Gn2
-    .byte W08
-    .byte N14, Fn3
-    .byte N07, Gn2
-    .byte W08
-    .byte N07, Gn2
-    .byte W08
-    .byte N07, Gn2
-    .byte W08
-    .byte N14, Fn3
-    .byte N07, Gn2
-    .byte W08
-    .byte N07, En2
-    .byte W08
-    .byte N07, En2
-    .byte W08
-    .byte N14, Gn3
-    .byte N07, En2
-    .byte W08
-    .byte N07, En2
-    .byte W08
-    .byte N07, En2
-    .byte W08
-    .byte N14, Gn3
-    .byte N07, En2
-    .byte W08
-    .byte N07, An2
-    .byte W08
-    .byte N07, An2
-    .byte W08
-    .byte N14, Gn3
-    .byte N07, An2
-    .byte W08
-    .byte N07, An2
-    .byte W08
-    .byte N07, An2
-    .byte W08
-    .byte N14, Gn3
-    .byte N07, An2
-    .byte W08
-    .byte N07, Dn2
-    .byte W08
-    .byte N07, Dn2
-    .byte W08
-    .byte N14, Fn3
-    .byte N07, Dn2
-    .byte W08
-    .byte N07, Dn2
-    .byte W08
-    .byte N07, Dn2
-    .byte W08
-    .byte N14, Fn3
-    .byte N07, Dn2
-    .byte W08
-    .byte N07, As2
-    .byte W08
-    .byte N07, As2
-    .byte W08
-    .byte N14, Fn3
-    .byte N07, As2
-    .byte W08
-    .byte N07, As2
-    .byte W08
-    .byte N07, As2
-    .byte W08
-    .byte N14, Fn3
-    .byte N07, As2
-    .byte W08
-    .byte N07, Gn2
-    .byte W08
-    .byte N07, Gn2
-    .byte W08
-    .byte N14, Fn3
-    .byte N07, Gn2
-    .byte W08
-    .byte N07, Gn2
-    .byte W08
-    .byte N07, Gn2
-    .byte W08
-    .byte N14, Fn3
-    .byte N07, Gn2
-    .byte W08
-    .byte N07, Gn2
-    .byte W08
-    .byte N14, Gn2
-    .byte N07, Gn3
-    .byte W08
-    .byte N07, An2
-    .byte W08
-    .byte N07, An2
-    .byte W08
-    .byte N36, Bn2
-    .byte N03, Bn2
-    .byte N24, Gn2
-    .byte N02, Gn2
-    .byte N07, Cn3
-    .byte W08
-    .byte N07, Cn3
-    .byte W08
-    .byte N14, Gn3
-    .byte N07, Cn3
-    .byte W08
-    .byte N07, Cn3
-    .byte W08
-    .byte N07, Cn3
-    .byte W08
-    .byte N14, Gn3
-    .byte N07, Cn3
-    .byte W08
-    .byte N07, Bn2
-    .byte W08
-    .byte N07, Bn2
-    .byte W08
-    .byte N14, Gn3
-    .byte N07, Bn2
-    .byte W08
-    .byte N07, Bn2
-    .byte W08
-    .byte N07, Bn2
-    .byte W08
-    .byte N14, Gn3
-    .byte N07, Bn2
-    .byte W08
-    .byte N07, An2
-    .byte W08
-    .byte N07, An2
-    .byte W08
-    .byte N14, Gn3
-    .byte N07, An2
-    .byte W08
-    .byte N07, An2
-    .byte W08
-    .byte N07, An2
-    .byte W08
-    .byte N14, Gn3
-    .byte N07, An2
-    .byte W08
-    .byte N07, Gn2
-    .byte W08
-    .byte N07, Gn2
-    .byte W08
-    .byte N14, Gn3
-    .byte N07, Gn2
-    .byte W08
-    .byte N07, Gn2
-    .byte W08
-    .byte N07, Gn2
-    .byte W08
-    .byte N14, Gn3
-    .byte N07, Gn2
-    .byte W08
-    .byte N07, Fn2
-    .byte W08
-    .byte N07, Fn2
-    .byte W08
-    .byte N14, Fn3
-    .byte N07, Fn2
-    .byte W08
-    .byte N07, Fn2
-    .byte W08
-    .byte N07, Fn2
-    .byte W08
-    .byte N14, Fn3
-    .byte N07, Fn2
-    .byte W08
-    .byte N07, En2
-    .byte W08
-    .byte N07, En2
-    .byte W08
-    .byte N14, En3
-    .byte N07, En2
-    .byte W08
-    .byte N07, En2
-    .byte W08
-    .byte N07, En2
-    .byte W08
-    .byte N14, En3
-    .byte N07, En2
-    .byte W08
-    .byte N07, Dn2
-    .byte W08
-    .byte N07, Dn2
-    .byte W08
-    .byte N14, Fn3
-    .byte N07, Dn2
-    .byte W08
-    .byte N07, Dn2
-    .byte W08
-    .byte N07, Dn2
-    .byte W08
-    .byte N14, Fn3
-    .byte N07, Dn2
-    .byte W08
-    .byte N07, Gn2
-    .byte W08
-    .byte N07, Gn2
-    .byte W08
-    .byte N14, Fn3
-    .byte N07, Gn2
-    .byte W08
-    .byte N07, Gn2
-    .byte W08
-    .byte N14, Gn2
-    .byte N14, An2
-    .byte N07, Bn2
-    .byte W08
-    .byte N07, Cn3
-    .byte W08
-    .byte N07, Cn3
-    .byte W08
-    .byte N14, Gn3
-    .byte N07, Cn3
-    .byte W08
-    .byte N07, Cn3
-    .byte W08
-    .byte N07, Cn3
-    .byte W08
-    .byte N14, Gn3
-    .byte N07, Cn3
-    .byte W08
-    .byte N07, Bn2
-    .byte W08
-    .byte N07, Bn2
-    .byte W08
-    .byte N14, Gn3
-    .byte N07, Bn2
-    .byte W08
-    .byte N07, Bn2
-    .byte W08
-    .byte N07, Bn2
-    .byte W08
-    .byte N14, Gn3
-    .byte N07, Bn2
-    .byte W08
-    .byte N07, An2
-    .byte W08
-    .byte N07, An2
-    .byte W08
-    .byte N14, Gn3
-    .byte N07, An2
-    .byte W08
-    .byte N07, An2
-    .byte W08
-    .byte N07, An2
-    .byte W08
-    .byte N14, Gn3
-    .byte N07, An2
-    .byte W08
-    .byte N07, Gn2
-    .byte W08
-    .byte N07, Gn2
-    .byte W08
-    .byte N14, Gn3
-    .byte N07, Gn2
-    .byte W08
-    .byte N07, Gn2
-    .byte W08
-    .byte N07, Gn2
-    .byte W08
-    .byte N14, Gn3
-    .byte N07, Gn2
-    .byte W08
-    .byte N07, Fn2
-    .byte W08
-    .byte N07, Fn2
-    .byte W08
-    .byte N14, Gs3
-    .byte N07, Fn2
-    .byte W08
-    .byte N07, Fn2
-    .byte W08
-    .byte N07, Fn2
-    .byte W08
-    .byte N14, Gs3
-    .byte N07, Fn2
-    .byte W08
-    .byte N07, As2
-    .byte W08
-    .byte N07, As2
-    .byte W08
-    .byte N14, Fn3
-    .byte N07, As2
-    .byte W08
-    .byte N07, As2
-    .byte N08, Fn3
-    .byte N07, Gs3
-    .byte N08, Cn4
-    .byte N07, Ds4
-    .byte N08, Gn4
-    .byte N07, As2
-    .byte W08
-    .byte N07, Gs2
-    .byte W08
-    .byte N07, Gs2
-    .byte W08
-    .byte N14, Ds4
-    .byte N07, Gs2
-    .byte W08
-    .byte N07, Gs2
-    .byte W08
-    .byte N07, Gs2
-    .byte W08
-    .byte N14, Ds4
-    .byte N07, Gs2
-    .byte W08
-    .byte N07, Cs3
-    .byte W08
-    .byte N07, Cs3
-    .byte W08
-    .byte N14, Fn4
-    .byte N07, Cs3
-    .byte W08
-    .byte N07, Cs3
-    .byte W08
-    .byte N07, Cs3
-    .byte W08
-    .byte N14, Fn4
-    .byte N07, Cs3
-    .byte W08
-    .byte N07, Cn3
-    .byte W08
-    .byte N07, Cn3
-    .byte W08
-    .byte N14, Cn4
-    .byte N07, Cn3
-    .byte W08
-    .byte N07, Cn3
-    .byte W08
-    .byte N07, Cn3
-    .byte W08
-    .byte N07, Gn2
-    .byte W08
-    .byte N07, Gn2
-    .byte W08
-    .byte N96, Cn2
-    .byte N44, Cn2
-    .byte N03, Cn2
-    .byte W36
-    .byte W03
-    .byte FINE
+	gbs_switch 2
+	note_type 4, 12, 0
+	volume_envelope 12, 0
+	octave 2
+	stereo_panning TRUE, TRUE
+	note_type 1, 12, 0
+	volume_envelope 2, 0
+	volume_envelope 2, 1
+	note G_, 6
+	rest 7
+	note G_, 6
+	rest 7
+	note G_, 6
+	rest 7
+	note G_, 6
+	rest 7
+	note G_, 6
+	rest 7
+	note G_, 6
+	rest 7
+	note G_, 6
+	rest 7
+	note G_, 6
+	rest 7
+	note G_, 6
+	rest 7
+	note G_, 6
+	rest 7
+	note G_, 6
+	rest 7
+	note G_, 6
+	rest 7
+	note G_, 6
+	note A_, 7
+	note B_, 6
+	octave 3
+	note C_, 7
+	note D_, 6
+	note E_, 7
+	note F_, 6
+	note G_, 7
+	note C_, 6
+	rest 7
+	note C_, 6
+	rest 7
+	note G_, 13
+	note C_, 6
+	rest 7
+	note C_, 6
+	rest 7
+	note C_, 6
+	rest 7
+	note G_, 13
+	note C_, 6
+	rest 7
+	note C_, 6
+	rest 7
+	note C_, 6
+	rest 7
+	note A_, 13
+	note C_, 6
+	rest 7
+	note C_, 6
+	rest 7
+	note C_, 6
+	rest 7
+	note F_, 13
+	note C_, 6
+	rest 7
+	note C_, 6
+	rest 7
+	note C_, 6
+	rest 7
+	note G_, 13
+	note C_, 6
+	rest 7
+	note C_, 6
+	rest 7
+	note C_, 6
+	rest 7
+	note G_, 13
+	note C_, 6
+	rest 7
+	note C_, 6
+	rest 7
+	note C_, 6
+	rest 7
+	note A_, 13
+	note C_, 6
+	rest 7
+	note C_, 6
+	rest 7
+	note C_, 6
+	rest 7
+	octave 4
+	note C_, 13
+	octave 3
+	note C_, 6
+	rest 7
+	note C_, 6
+	rest 7
+	note C_, 6
+	rest 7
+	note G_, 13
+	note C_, 6
+	rest 7
+	note C_, 6
+	rest 7
+	note C_, 6
+	rest 7
+	note G_, 13
+	note C_, 6
+	rest 7
+	note C_, 6
+	rest 7
+	note C_, 6
+	rest 7
+	note A_, 13
+	note C_, 6
+	rest 7
+	note C_, 6
+	rest 7
+	note C_, 6
+	rest 7
+	note F_, 13
+	note C_, 6
+	rest 7
+	note C_, 6
+	rest 7
+	note C_, 6
+	rest 7
+	note G_, 13
+	note C_, 6
+	rest 7
+	note C_, 6
+	rest 7
+	note C_, 6
+	rest 7
+	note G_, 13
+	octave 2
+	note G_, 13
+	note_type 13, 2, 1
+	note G_, 7
+	rest 1
+	note_type 1, 2, 1
+	octave 3
+	note C_, 6
+	rest 7
+	note C_, 6
+	rest 7
+	note G_, 13
+	note C_, 6
+	rest 7
+	note C_, 6
+	rest 7
+	note C_, 6
+	rest 7
+	note G_, 13
+	note C_, 6
+	rest 7
+	octave 2
+	note B_, 6
+	rest 7
+	note B_, 6
+	rest 7
+	octave 3
+	note G_, 13
+	octave 2
+	note B_, 6
+	rest 7
+	note B_, 6
+	rest 7
+	note B_, 6
+	rest 7
+	octave 3
+	note G_, 13
+	octave 2
+	note B_, 6
+	rest 7
+	note A_, 6
+	rest 7
+	note A_, 6
+	rest 7
+	octave 3
+	note G_, 13
+	octave 2
+	note A_, 6
+	rest 7
+	note A_, 6
+	rest 7
+	note A_, 6
+	rest 7
+	octave 3
+	note G_, 13
+	octave 2
+	note A_, 6
+	rest 7
+	note G_, 6
+	rest 7
+	note G_, 6
+	rest 7
+	octave 3
+	note G_, 13
+	octave 2
+	note G_, 6
+	rest 7
+	note G_, 6
+	rest 7
+	note G_, 6
+	rest 7
+	octave 3
+	note G_, 13
+	octave 2
+	note G_, 6
+	rest 7
+	note F_, 6
+	rest 7
+	note F_, 6
+	rest 7
+	octave 3
+	note F_, 13
+	octave 2
+	note F_, 6
+	rest 7
+	note F_, 6
+	rest 7
+	note F_, 6
+	rest 7
+	octave 3
+	note F_, 13
+	octave 2
+	note F_, 6
+	rest 7
+	note E_, 6
+	rest 7
+	note E_, 6
+	rest 7
+	octave 3
+	note E_, 13
+	octave 2
+	note E_, 6
+	rest 7
+	note E_, 6
+	rest 7
+	note E_, 6
+	rest 7
+	octave 3
+	note E_, 13
+	octave 2
+	note E_, 6
+	rest 7
+	note D_, 6
+	rest 7
+	note D_, 6
+	rest 7
+	octave 3
+	note F_, 13
+	octave 2
+	note D_, 6
+	rest 7
+	note D_, 6
+	rest 7
+	note D_, 6
+	rest 7
+	octave 3
+	note F_, 13
+	octave 2
+	note D_, 6
+	rest 7
+	note G_, 6
+	rest 7
+	note G_, 6
+	rest 7
+	octave 3
+	note F_, 13
+	octave 2
+	note G_, 6
+	rest 7
+	note G_, 6
+	rest 7
+	note G_, 6
+	rest 7
+	octave 3
+	note F_, 13
+	octave 2
+	note G_, 6
+	rest 7
+	octave 3
+	note C_, 6
+	rest 7
+	note C_, 6
+	rest 7
+	note G_, 13
+	note C_, 6
+	rest 7
+	note C_, 6
+	rest 7
+	note C_, 6
+	rest 7
+	note G_, 13
+	note C_, 6
+	rest 7
+	octave 2
+	note B_, 6
+	rest 7
+	note B_, 6
+	rest 7
+	octave 3
+	note G_, 13
+	octave 2
+	note B_, 6
+	rest 7
+	note B_, 6
+	rest 7
+	note B_, 6
+	rest 7
+	octave 3
+	note G_, 13
+	octave 2
+	note B_, 6
+	rest 7
+	note A_, 6
+	rest 7
+	note A_, 6
+	rest 7
+	octave 3
+	note G_, 13
+	octave 2
+	note A_, 6
+	rest 7
+	note A_, 6
+	rest 7
+	note A_, 6
+	rest 7
+	octave 3
+	note G_, 13
+	octave 2
+	note A_, 6
+	rest 7
+	note G_, 6
+	rest 7
+	note G_, 6
+	rest 7
+	octave 3
+	note G_, 13
+	octave 2
+	note G_, 6
+	rest 7
+	note G_, 6
+	rest 7
+	note G_, 6
+	rest 7
+	octave 3
+	note G_, 13
+	octave 2
+	note G_, 6
+	rest 7
+	note F_, 6
+	rest 7
+	note F_, 6
+	rest 7
+	octave 3
+	note Gs, 13
+	octave 2
+	note F_, 6
+	rest 7
+	note F_, 6
+	rest 7
+	note F_, 6
+	rest 7
+	octave 3
+	note Gs, 13
+	octave 2
+	note F_, 6
+	rest 7
+	note As, 6
+	rest 7
+	note As, 6
+	rest 7
+	octave 3
+	note F_, 13
+	octave 2
+	note As, 6
+	rest 7
+	note As, 6
+	rest 7
+	note As, 6
+	rest 7
+	octave 3
+	note F_, 13
+	octave 2
+	note As, 6
+	rest 7
+	octave 3
+	note C_, 6
+	rest 7
+	note C_, 6
+	rest 7
+	note G_, 13
+	note C_, 6
+	rest 7
+	note C_, 6
+	rest 7
+	note C_, 6
+	rest 7
+	note G_, 13
+	note C_, 6
+	rest 7
+	note C_, 6
+	rest 7
+	octave 2
+	note C_, 13
+	rest 13
+	note D_, 13
+	rest 13
+	note E_, 13
+	rest 13
+	note C_, 6
+	rest 7
+	note F_, 6
+	rest 7
+	note F_, 6
+	rest 7
+	octave 3
+	note F_, 13
+	octave 2
+	note F_, 6
+	rest 7
+	note F_, 6
+	rest 7
+	note F_, 6
+	rest 7
+	octave 3
+	note F_, 13
+	octave 2
+	note F_, 6
+	rest 7
+	note G_, 6
+	rest 7
+	note G_, 6
+	rest 7
+	octave 3
+	note F_, 13
+	octave 2
+	note G_, 6
+	rest 7
+	note G_, 6
+	rest 7
+	note G_, 6
+	rest 7
+	octave 3
+	note F_, 13
+	octave 2
+	note G_, 6
+	rest 7
+	note E_, 6
+	rest 7
+	note E_, 6
+	rest 7
+	octave 3
+	note G_, 13
+	octave 2
+	note E_, 6
+	rest 7
+	note E_, 6
+	rest 7
+	note E_, 6
+	rest 7
+	octave 3
+	note G_, 13
+	octave 2
+	note E_, 6
+	rest 7
+	note A_, 6
+	rest 7
+	note A_, 6
+	rest 7
+	octave 3
+	note G_, 13
+	octave 2
+	note A_, 6
+	rest 7
+	note A_, 6
+	rest 7
+	note A_, 6
+	rest 7
+	octave 3
+	note G_, 13
+	octave 2
+	note A_, 6
+	rest 7
+	note D_, 6
+	rest 7
+	note D_, 6
+	rest 7
+	octave 3
+	note F_, 13
+	octave 2
+	note D_, 6
+	rest 7
+	note D_, 6
+	rest 7
+	note D_, 6
+	rest 7
+	octave 3
+	note F_, 13
+	octave 2
+	note D_, 6
+	rest 7
+	note G_, 6
+	rest 7
+	note G_, 6
+	rest 7
+	octave 3
+	note F_, 13
+	octave 2
+	note G_, 6
+	rest 7
+	note G_, 6
+	rest 7
+	note G_, 6
+	rest 7
+	octave 3
+	note F_, 13
+	octave 2
+	note G_, 6
+	rest 7
+	octave 3
+	note C_, 6
+	rest 7
+	note C_, 6
+	rest 7
+	note G_, 13
+	note C_, 6
+	rest 7
+	note C_, 6
+	rest 7
+	note C_, 6
+	rest 7
+	note G_, 13
+	note C_, 6
+	rest 7
+	note C_, 6
+	rest 7
+	octave 2
+	note C_, 13
+	rest 13
+	note D_, 13
+	rest 13
+	note E_, 13
+	rest 13
+	note C_, 6
+	rest 7
+	note F_, 6
+	rest 7
+	note F_, 6
+	rest 7
+	octave 3
+	note F_, 13
+	octave 2
+	note F_, 6
+	rest 7
+	note F_, 6
+	rest 7
+	note F_, 6
+	rest 7
+	octave 3
+	note F_, 13
+	octave 2
+	note F_, 6
+	rest 7
+	note G_, 6
+	rest 7
+	note G_, 6
+	rest 7
+	octave 3
+	note F_, 13
+	octave 2
+	note G_, 6
+	rest 7
+	note G_, 6
+	rest 7
+	note G_, 6
+	rest 7
+	octave 3
+	note F_, 13
+	octave 2
+	note G_, 6
+	rest 7
+	note E_, 6
+	rest 7
+	note E_, 6
+	rest 7
+	octave 3
+	note G_, 13
+	octave 2
+	note E_, 6
+	rest 7
+	note E_, 6
+	rest 7
+	note E_, 6
+	rest 7
+	octave 3
+	note G_, 13
+	octave 2
+	note E_, 6
+	rest 7
+	note A_, 6
+	rest 7
+	note A_, 6
+	rest 7
+	octave 3
+	note G_, 13
+	octave 2
+	note A_, 6
+	rest 7
+	note A_, 6
+	rest 7
+	note A_, 6
+	rest 7
+	octave 3
+	note G_, 13
+	octave 2
+	note A_, 6
+	rest 7
+	note D_, 6
+	rest 7
+	note D_, 6
+	rest 7
+	octave 3
+	note F_, 13
+	octave 2
+	note D_, 6
+	rest 7
+	note D_, 6
+	rest 7
+	note D_, 6
+	rest 7
+	octave 3
+	note F_, 13
+	octave 2
+	note D_, 6
+	rest 7
+	note As, 6
+	rest 7
+	note As, 6
+	rest 7
+	octave 3
+	note F_, 13
+	octave 2
+	note As, 6
+	rest 7
+	note As, 6
+	rest 7
+	note As, 6
+	rest 7
+	octave 3
+	note F_, 13
+	octave 2
+	note As, 6
+	rest 7
+	note G_, 6
+	rest 7
+	note G_, 6
+	rest 7
+	octave 3
+	note F_, 13
+	octave 2
+	note G_, 6
+	rest 7
+	note G_, 6
+	rest 7
+	note G_, 6
+	rest 7
+	octave 3
+	note F_, 13
+	octave 2
+	note G_, 6
+	rest 7
+	note G_, 6
+	rest 7
+	note G_, 13
+	octave 3
+	note G_, 6
+	rest 7
+	octave 2
+	note A_, 6
+	rest 7
+	note A_, 6
+	rest 7
+	note_type 13, 2, 1
+	note B_, 2
+	note G_, 1
+	note_type 1, 2, 1
+	octave 3
+	note C_, 6
+	rest 7
+	note C_, 6
+	rest 7
+	note G_, 13
+	note C_, 6
+	rest 7
+	note C_, 6
+	rest 7
+	note C_, 6
+	rest 7
+	note G_, 13
+	note C_, 6
+	rest 7
+	octave 2
+	note B_, 6
+	rest 7
+	note B_, 6
+	rest 7
+	octave 3
+	note G_, 13
+	octave 2
+	note B_, 6
+	rest 7
+	note B_, 6
+	rest 7
+	note B_, 6
+	rest 7
+	octave 3
+	note G_, 13
+	octave 2
+	note B_, 6
+	rest 7
+	note A_, 6
+	rest 7
+	note A_, 6
+	rest 7
+	octave 3
+	note G_, 13
+	octave 2
+	note A_, 6
+	rest 7
+	note A_, 6
+	rest 7
+	note A_, 6
+	rest 7
+	octave 3
+	note G_, 13
+	octave 2
+	note A_, 6
+	rest 7
+	note G_, 6
+	rest 7
+	note G_, 6
+	rest 7
+	octave 3
+	note G_, 13
+	octave 2
+	note G_, 6
+	rest 7
+	note G_, 6
+	rest 7
+	note G_, 6
+	rest 7
+	octave 3
+	note G_, 13
+	octave 2
+	note G_, 6
+	rest 7
+	note F_, 6
+	rest 7
+	note F_, 6
+	rest 7
+	octave 3
+	note F_, 13
+	octave 2
+	note F_, 6
+	rest 7
+	note F_, 6
+	rest 7
+	note F_, 6
+	rest 7
+	octave 3
+	note F_, 13
+	octave 2
+	note F_, 6
+	rest 7
+	note E_, 6
+	rest 7
+	note E_, 6
+	rest 7
+	octave 3
+	note E_, 13
+	octave 2
+	note E_, 6
+	rest 7
+	note E_, 6
+	rest 7
+	note E_, 6
+	rest 7
+	octave 3
+	note E_, 13
+	octave 2
+	note E_, 6
+	rest 7
+	note D_, 6
+	rest 7
+	note D_, 6
+	rest 7
+	octave 3
+	note F_, 13
+	octave 2
+	note D_, 6
+	rest 7
+	note D_, 6
+	rest 7
+	note D_, 6
+	rest 7
+	octave 3
+	note F_, 13
+	octave 2
+	note D_, 6
+	rest 7
+	note G_, 6
+	rest 7
+	note G_, 6
+	rest 7
+	octave 3
+	note F_, 13
+	octave 2
+	note G_, 6
+	rest 7
+	note G_, 6
+	rest 7
+	note G_, 13
+	note A_, 13
+	note B_, 6
+	rest 7
+	octave 3
+	note C_, 6
+	rest 7
+	note C_, 6
+	rest 7
+	note G_, 13
+	note C_, 6
+	rest 7
+	note C_, 6
+	rest 7
+	note C_, 6
+	rest 7
+	note G_, 13
+	note C_, 6
+	rest 7
+	octave 2
+	note B_, 6
+	rest 7
+	note B_, 6
+	rest 7
+	octave 3
+	note G_, 13
+	octave 2
+	note B_, 6
+	rest 7
+	note B_, 6
+	rest 7
+	note B_, 6
+	rest 7
+	octave 3
+	note G_, 13
+	octave 2
+	note B_, 6
+	rest 7
+	note A_, 6
+	rest 7
+	note A_, 6
+	rest 7
+	octave 3
+	note G_, 13
+	octave 2
+	note A_, 6
+	rest 7
+	note A_, 6
+	rest 7
+	note A_, 6
+	rest 7
+	octave 3
+	note G_, 13
+	octave 2
+	note A_, 6
+	rest 7
+	note G_, 6
+	rest 7
+	note G_, 6
+	rest 7
+	octave 3
+	note G_, 13
+	octave 2
+	note G_, 6
+	rest 7
+	note G_, 6
+	rest 7
+	note G_, 6
+	rest 7
+	octave 3
+	note G_, 13
+	octave 2
+	note G_, 6
+	rest 7
+	note F_, 6
+	rest 7
+	note F_, 6
+	rest 7
+	octave 3
+	note Gs, 13
+	octave 2
+	note F_, 6
+	rest 7
+	note F_, 6
+	rest 7
+	note F_, 6
+	rest 7
+	octave 3
+	note Gs, 13
+	octave 2
+	note F_, 6
+	rest 7
+	note As, 6
+	rest 7
+	note As, 6
+	rest 7
+	octave 3
+	note F_, 13
+	octave 2
+	note As, 6
+	rest 7
+	note As, 6
+	octave 3
+	note F_, 7
+	note Gs, 6
+	octave 4
+	note C_, 7
+	note Ds, 6
+	note G_, 7
+	octave 3
+	octave 2
+	note As, 6
+	rest 7
+	octave 3
+	note C_, 6
+	rest 7
+	note C_, 6
+	rest 7
+	note G_, 13
+	note C_, 6
+	rest 7
+	note C_, 6
+	rest 7
+	note C_, 6
+	rest 7
+	note G_, 13
+	note C_, 6
+	rest 7
+	octave 2
+	note B_, 6
+	rest 7
+	note B_, 6
+	rest 7
+	octave 3
+	note G_, 13
+	octave 2
+	note B_, 6
+	rest 7
+	note B_, 6
+	rest 7
+	note B_, 6
+	rest 7
+	octave 3
+	note G_, 13
+	octave 2
+	note B_, 6
+	rest 7
+	note A_, 6
+	rest 7
+	note A_, 6
+	rest 7
+	octave 3
+	note F_, 13
+	octave 2
+	note A_, 6
+	rest 7
+	note A_, 6
+	rest 7
+	note A_, 6
+	rest 7
+	octave 3
+	note F_, 13
+	octave 2
+	note A_, 6
+	rest 7
+	note Gs, 6
+	rest 7
+	note Gs, 6
+	rest 7
+	octave 3
+	note F_, 13
+	octave 2
+	note Gs, 6
+	rest 7
+	note Gs, 6
+	rest 7
+	note Gs, 6
+	rest 7
+	octave 3
+	note F_, 13
+	octave 2
+	note Gs, 6
+	rest 7
+	note E_, 6
+	rest 7
+	note E_, 6
+	rest 7
+	octave 3
+	note G_, 13
+	octave 2
+	note E_, 6
+	rest 7
+	note E_, 6
+	rest 7
+	note E_, 6
+	rest 7
+	octave 3
+	note G_, 13
+	octave 2
+	note E_, 6
+	rest 7
+	note A_, 6
+	rest 7
+	note A_, 6
+	rest 7
+	octave 3
+	note G_, 13
+	octave 2
+	note A_, 6
+	rest 7
+	note A_, 6
+	rest 7
+	note A_, 6
+	rest 7
+	octave 3
+	note G_, 13
+	octave 2
+	note A_, 6
+	rest 7
+	note D_, 6
+	rest 7
+	note D_, 6
+	rest 7
+	octave 3
+	note F_, 13
+	octave 2
+	note D_, 6
+	rest 7
+	note D_, 6
+	rest 7
+	note D_, 6
+	rest 7
+	octave 3
+	note F_, 13
+	octave 2
+	note D_, 6
+	rest 7
+	note G_, 6
+	rest 7
+	note G_, 6
+	rest 7
+	octave 3
+	note F_, 13
+	octave 2
+	note G_, 6
+	rest 7
+	note G_, 6
+	rest 7
+	note G_, 13
+	note A_, 13
+	note B_, 13
+	octave 3
+	note C_, 6
+	rest 7
+	note C_, 6
+	rest 7
+	note G_, 13
+	note C_, 6
+	rest 7
+	note C_, 6
+	rest 7
+	note C_, 6
+	rest 7
+	note G_, 13
+	note C_, 6
+	rest 7
+	note C_, 6
+	rest 7
+	note C_, 6
+	rest 7
+	note A_, 13
+	note C_, 6
+	rest 7
+	note C_, 6
+	rest 7
+	note C_, 6
+	rest 7
+	note F_, 13
+	note C_, 6
+	rest 7
+	note C_, 6
+	rest 7
+	note C_, 6
+	rest 7
+	note G_, 13
+	note C_, 6
+	rest 7
+	note C_, 6
+	rest 7
+	note C_, 6
+	rest 7
+	note G_, 13
+	note C_, 6
+	rest 7
+	note C_, 6
+	rest 7
+	note C_, 6
+	rest 7
+	note A_, 13
+	note C_, 6
+	rest 7
+	note C_, 6
+	rest 7
+	note C_, 6
+	rest 7
+	octave 4
+	note C_, 13
+	octave 3
+	note C_, 6
+	rest 7
+	note C_, 6
+	rest 7
+	note C_, 6
+	rest 7
+	note G_, 13
+	note C_, 6
+	rest 7
+	note C_, 6
+	rest 7
+	note C_, 6
+	rest 7
+	note G_, 13
+	note C_, 6
+	rest 7
+	note C_, 6
+	rest 7
+	note C_, 6
+	rest 7
+	note A_, 13
+	note C_, 6
+	rest 7
+	note C_, 6
+	rest 7
+	note C_, 6
+	rest 7
+	note F_, 13
+	note C_, 6
+	rest 7
+	note C_, 6
+	rest 7
+	note C_, 6
+	rest 7
+	note G_, 13
+	note C_, 6
+	rest 7
+	note C_, 6
+	rest 7
+	note C_, 6
+	rest 7
+	note G_, 13
+	octave 2
+	note G_, 13
+	note_type 13, 2, 1
+	note G_, 7
+	rest 1
+	note_type 1, 2, 1
+	octave 3
+	note C_, 6
+	rest 7
+	note C_, 6
+	rest 7
+	note G_, 13
+	note C_, 6
+	rest 7
+	note C_, 6
+	rest 7
+	note C_, 6
+	rest 7
+	note G_, 13
+	note C_, 6
+	rest 7
+	octave 2
+	note B_, 6
+	rest 7
+	note B_, 6
+	rest 7
+	octave 3
+	note G_, 13
+	octave 2
+	note B_, 6
+	rest 7
+	note B_, 6
+	rest 7
+	note B_, 6
+	rest 7
+	octave 3
+	note G_, 13
+	octave 2
+	note B_, 6
+	rest 7
+	note A_, 6
+	rest 7
+	note A_, 6
+	rest 7
+	octave 3
+	note G_, 13
+	octave 2
+	note A_, 6
+	rest 7
+	note A_, 6
+	rest 7
+	note A_, 6
+	rest 7
+	octave 3
+	note G_, 13
+	octave 2
+	note A_, 6
+	rest 7
+	note G_, 6
+	rest 7
+	note G_, 6
+	rest 7
+	octave 3
+	note G_, 13
+	octave 2
+	note G_, 6
+	rest 7
+	note G_, 6
+	rest 7
+	note G_, 6
+	rest 7
+	octave 3
+	note G_, 13
+	octave 2
+	note G_, 6
+	rest 7
+	note F_, 6
+	rest 7
+	note F_, 6
+	rest 7
+	octave 3
+	note F_, 13
+	octave 2
+	note F_, 6
+	rest 7
+	note F_, 6
+	rest 7
+	note F_, 6
+	rest 7
+	octave 3
+	note F_, 13
+	octave 2
+	note F_, 6
+	rest 7
+	note E_, 6
+	rest 7
+	note E_, 6
+	rest 7
+	octave 3
+	note E_, 13
+	octave 2
+	note E_, 6
+	rest 7
+	note E_, 6
+	rest 7
+	note E_, 6
+	rest 7
+	octave 3
+	note E_, 13
+	octave 2
+	note E_, 6
+	rest 7
+	note D_, 6
+	rest 7
+	note D_, 6
+	rest 7
+	octave 3
+	note F_, 13
+	octave 2
+	note D_, 6
+	rest 7
+	note D_, 6
+	rest 7
+	note D_, 6
+	rest 7
+	octave 3
+	note F_, 13
+	octave 2
+	note D_, 6
+	rest 7
+	note G_, 6
+	rest 7
+	note G_, 6
+	rest 7
+	octave 3
+	note F_, 13
+	octave 2
+	note G_, 6
+	rest 7
+	note G_, 6
+	rest 7
+	note G_, 6
+	rest 7
+	octave 3
+	note F_, 13
+	octave 2
+	note G_, 6
+	rest 7
+	octave 3
+	note C_, 6
+	rest 7
+	note C_, 6
+	rest 7
+	note G_, 13
+	note C_, 6
+	rest 7
+	note C_, 6
+	rest 7
+	note C_, 6
+	rest 7
+	note G_, 13
+	note C_, 6
+	rest 7
+	octave 2
+	note B_, 6
+	rest 7
+	note B_, 6
+	rest 7
+	octave 3
+	note G_, 13
+	octave 2
+	note B_, 6
+	rest 7
+	note B_, 6
+	rest 7
+	note B_, 6
+	rest 7
+	octave 3
+	note G_, 13
+	octave 2
+	note B_, 6
+	rest 7
+	note A_, 6
+	rest 7
+	note A_, 6
+	rest 7
+	octave 3
+	note G_, 13
+	octave 2
+	note A_, 6
+	rest 7
+	note A_, 6
+	rest 7
+	note A_, 6
+	rest 7
+	octave 3
+	note G_, 13
+	octave 2
+	note A_, 6
+	rest 7
+	note G_, 6
+	rest 7
+	note G_, 6
+	rest 7
+	octave 3
+	note G_, 13
+	octave 2
+	note G_, 6
+	rest 7
+	note G_, 6
+	rest 7
+	note G_, 6
+	rest 7
+	octave 3
+	note G_, 13
+	octave 2
+	note G_, 6
+	rest 7
+	note F_, 6
+	rest 7
+	note F_, 6
+	rest 7
+	octave 3
+	note Gs, 13
+	octave 2
+	note F_, 6
+	rest 7
+	note F_, 6
+	rest 7
+	note F_, 6
+	rest 7
+	octave 3
+	note Gs, 13
+	octave 2
+	note F_, 6
+	rest 7
+	note As, 6
+	rest 7
+	note As, 6
+	rest 7
+	octave 3
+	note F_, 13
+	octave 2
+	note As, 6
+	rest 7
+	note As, 6
+	rest 7
+	note As, 6
+	rest 7
+	octave 3
+	note F_, 13
+	octave 2
+	note As, 6
+	rest 7
+	octave 3
+	note C_, 6
+	rest 7
+	note C_, 6
+	rest 7
+	note G_, 13
+	note C_, 6
+	rest 7
+	note C_, 6
+	rest 7
+	note C_, 6
+	rest 7
+	note G_, 13
+	note C_, 6
+	rest 7
+	note C_, 6
+	rest 7
+	octave 2
+	note C_, 13
+	rest 13
+	note D_, 13
+	rest 13
+	note E_, 13
+	rest 13
+	note C_, 6
+	rest 7
+	note F_, 6
+	rest 7
+	note F_, 6
+	rest 7
+	octave 3
+	note F_, 13
+	octave 2
+	note F_, 6
+	rest 7
+	note F_, 6
+	rest 7
+	note F_, 6
+	rest 7
+	octave 3
+	note F_, 13
+	octave 2
+	note F_, 6
+	rest 7
+	note G_, 6
+	rest 7
+	note G_, 6
+	rest 7
+	octave 3
+	note F_, 13
+	octave 2
+	note G_, 6
+	rest 7
+	note G_, 6
+	rest 7
+	note G_, 6
+	rest 7
+	octave 3
+	note F_, 13
+	octave 2
+	note G_, 6
+	rest 7
+	note E_, 6
+	rest 7
+	note E_, 6
+	rest 7
+	octave 3
+	note G_, 13
+	octave 2
+	note E_, 6
+	rest 7
+	note E_, 6
+	rest 7
+	note E_, 6
+	rest 7
+	octave 3
+	note G_, 13
+	octave 2
+	note E_, 6
+	rest 7
+	note A_, 6
+	rest 7
+	note A_, 6
+	rest 7
+	octave 3
+	note G_, 13
+	octave 2
+	note A_, 6
+	rest 7
+	note A_, 6
+	rest 7
+	note A_, 6
+	rest 7
+	octave 3
+	note G_, 13
+	octave 2
+	note A_, 6
+	rest 7
+	note D_, 6
+	rest 7
+	note D_, 6
+	rest 7
+	octave 3
+	note F_, 13
+	octave 2
+	note D_, 6
+	rest 7
+	note D_, 6
+	rest 7
+	note D_, 6
+	rest 7
+	octave 3
+	note F_, 13
+	octave 2
+	note D_, 6
+	rest 7
+	note G_, 6
+	rest 7
+	note G_, 6
+	rest 7
+	octave 3
+	note F_, 13
+	octave 2
+	note G_, 6
+	rest 7
+	note G_, 6
+	rest 7
+	note G_, 6
+	rest 7
+	octave 3
+	note F_, 13
+	octave 2
+	note G_, 6
+	rest 7
+	octave 3
+	note C_, 6
+	rest 7
+	note C_, 6
+	rest 7
+	note G_, 13
+	note C_, 6
+	rest 7
+	note C_, 6
+	rest 7
+	note C_, 6
+	rest 7
+	note G_, 13
+	note C_, 6
+	rest 7
+	note C_, 6
+	rest 7
+	octave 2
+	note C_, 13
+	rest 13
+	note D_, 13
+	rest 13
+	note E_, 13
+	rest 13
+	note C_, 6
+	rest 7
+	note F_, 6
+	rest 7
+	note F_, 6
+	rest 7
+	octave 3
+	note F_, 13
+	octave 2
+	note F_, 6
+	rest 7
+	note F_, 6
+	rest 7
+	note F_, 6
+	rest 7
+	octave 3
+	note F_, 13
+	octave 2
+	note F_, 6
+	rest 7
+	note G_, 6
+	rest 7
+	note G_, 6
+	rest 7
+	octave 3
+	note F_, 13
+	octave 2
+	note G_, 6
+	rest 7
+	note G_, 6
+	rest 7
+	note G_, 6
+	rest 7
+	octave 3
+	note F_, 13
+	octave 2
+	note G_, 6
+	rest 7
+	note E_, 6
+	rest 7
+	note E_, 6
+	rest 7
+	octave 3
+	note G_, 13
+	octave 2
+	note E_, 6
+	rest 7
+	note E_, 6
+	rest 7
+	note E_, 6
+	rest 7
+	octave 3
+	note G_, 13
+	octave 2
+	note E_, 6
+	rest 7
+	note A_, 6
+	rest 7
+	note A_, 6
+	rest 7
+	octave 3
+	note G_, 13
+	octave 2
+	note A_, 6
+	rest 7
+	note A_, 6
+	rest 7
+	note A_, 6
+	rest 7
+	octave 3
+	note G_, 13
+	octave 2
+	note A_, 6
+	rest 7
+	note D_, 6
+	rest 7
+	note D_, 6
+	rest 7
+	octave 3
+	note F_, 13
+	octave 2
+	note D_, 6
+	rest 7
+	note D_, 6
+	rest 7
+	note D_, 6
+	rest 7
+	octave 3
+	note F_, 13
+	octave 2
+	note D_, 6
+	rest 7
+	note As, 6
+	rest 7
+	note As, 6
+	rest 7
+	octave 3
+	note F_, 13
+	octave 2
+	note As, 6
+	rest 7
+	note As, 6
+	rest 7
+	note As, 6
+	rest 7
+	octave 3
+	note F_, 13
+	octave 2
+	note As, 6
+	rest 7
+	note G_, 6
+	rest 7
+	note G_, 6
+	rest 7
+	octave 3
+	note F_, 13
+	octave 2
+	note G_, 6
+	rest 7
+	note G_, 6
+	rest 7
+	note G_, 6
+	rest 7
+	octave 3
+	note F_, 13
+	octave 2
+	note G_, 6
+	rest 7
+	note G_, 6
+	rest 7
+	note G_, 13
+	octave 3
+	note G_, 6
+	rest 7
+	octave 2
+	note A_, 6
+	rest 7
+	note A_, 6
+	rest 7
+	note_type 13, 2, 1
+	note B_, 2
+	note G_, 1
+	note_type 1, 2, 1
+	octave 3
+	note C_, 6
+	rest 7
+	note C_, 6
+	rest 7
+	note G_, 13
+	note C_, 6
+	rest 7
+	note C_, 6
+	rest 7
+	note C_, 6
+	rest 7
+	note G_, 13
+	note C_, 6
+	rest 7
+	octave 2
+	note B_, 6
+	rest 7
+	note B_, 6
+	rest 7
+	octave 3
+	note G_, 13
+	octave 2
+	note B_, 6
+	rest 7
+	note B_, 6
+	rest 7
+	note B_, 6
+	rest 7
+	octave 3
+	note G_, 13
+	octave 2
+	note B_, 6
+	rest 7
+	note A_, 6
+	rest 7
+	note A_, 6
+	rest 7
+	octave 3
+	note G_, 13
+	octave 2
+	note A_, 6
+	rest 7
+	note A_, 6
+	rest 7
+	note A_, 6
+	rest 7
+	octave 3
+	note G_, 13
+	octave 2
+	note A_, 6
+	rest 7
+	note G_, 6
+	rest 7
+	note G_, 6
+	rest 7
+	octave 3
+	note G_, 13
+	octave 2
+	note G_, 6
+	rest 7
+	note G_, 6
+	rest 7
+	note G_, 6
+	rest 7
+	octave 3
+	note G_, 13
+	octave 2
+	note G_, 6
+	rest 7
+	note F_, 6
+	rest 7
+	note F_, 6
+	rest 7
+	octave 3
+	note F_, 13
+	octave 2
+	note F_, 6
+	rest 7
+	note F_, 6
+	rest 7
+	note F_, 6
+	rest 7
+	octave 3
+	note F_, 13
+	octave 2
+	note F_, 6
+	rest 7
+	note E_, 6
+	rest 7
+	note E_, 6
+	rest 7
+	octave 3
+	note E_, 13
+	octave 2
+	note E_, 6
+	rest 7
+	note E_, 6
+	rest 7
+	note E_, 6
+	rest 7
+	octave 3
+	note E_, 13
+	octave 2
+	note E_, 6
+	rest 7
+	note D_, 6
+	rest 7
+	note D_, 6
+	rest 7
+	octave 3
+	note F_, 13
+	octave 2
+	note D_, 6
+	rest 7
+	note D_, 6
+	rest 7
+	note D_, 6
+	rest 7
+	octave 3
+	note F_, 13
+	octave 2
+	note D_, 6
+	rest 7
+	note G_, 6
+	rest 7
+	note G_, 6
+	rest 7
+	octave 3
+	note F_, 13
+	octave 2
+	note G_, 6
+	rest 7
+	note G_, 6
+	rest 7
+	note G_, 13
+	note A_, 13
+	note B_, 6
+	rest 7
+	octave 3
+	note C_, 6
+	rest 7
+	note C_, 6
+	rest 7
+	note G_, 13
+	note C_, 6
+	rest 7
+	note C_, 6
+	rest 7
+	note C_, 6
+	rest 7
+	note G_, 13
+	note C_, 6
+	rest 7
+	octave 2
+	note B_, 6
+	rest 7
+	note B_, 6
+	rest 7
+	octave 3
+	note G_, 13
+	octave 2
+	note B_, 6
+	rest 7
+	note B_, 6
+	rest 7
+	note B_, 6
+	rest 7
+	octave 3
+	note G_, 13
+	octave 2
+	note B_, 6
+	rest 7
+	note A_, 6
+	rest 7
+	note A_, 6
+	rest 7
+	octave 3
+	note G_, 13
+	octave 2
+	note A_, 6
+	rest 7
+	note A_, 6
+	rest 7
+	note A_, 6
+	rest 7
+	octave 3
+	note G_, 13
+	octave 2
+	note A_, 6
+	rest 7
+	note G_, 6
+	rest 7
+	note G_, 6
+	rest 7
+	octave 3
+	note G_, 13
+	octave 2
+	note G_, 6
+	rest 7
+	note G_, 6
+	rest 7
+	note G_, 6
+	rest 7
+	octave 3
+	note G_, 13
+	octave 2
+	note G_, 6
+	rest 7
+	note F_, 6
+	rest 7
+	note F_, 6
+	rest 7
+	octave 3
+	note Gs, 13
+	octave 2
+	note F_, 6
+	rest 7
+	note F_, 6
+	rest 7
+	note F_, 6
+	rest 7
+	octave 3
+	note Gs, 13
+	octave 2
+	note F_, 6
+	rest 7
+	note As, 6
+	rest 7
+	note As, 6
+	rest 7
+	octave 3
+	note F_, 13
+	octave 2
+	note As, 6
+	rest 7
+	note As, 6
+	octave 3
+	note F_, 7
+	note Gs, 6
+	octave 4
+	note C_, 7
+	note Ds, 6
+	note G_, 7
+	octave 3
+	octave 2
+	note As, 6
+	rest 7
+	note Gs, 6
+	rest 7
+	note Gs, 6
+	rest 7
+	octave 3
+	octave 4
+	note Ds, 13
+	octave 3
+	octave 2
+	note Gs, 6
+	rest 7
+	note Gs, 6
+	rest 7
+	note Gs, 6
+	rest 7
+	octave 3
+	octave 4
+	note Ds, 13
+	octave 3
+	octave 2
+	note Gs, 6
+	rest 7
+	octave 3
+	note Cs, 6
+	rest 7
+	note Cs, 6
+	rest 7
+	octave 4
+	note F_, 13
+	octave 3
+	note Cs, 6
+	rest 7
+	note Cs, 6
+	rest 7
+	note Cs, 6
+	rest 7
+	octave 4
+	note F_, 13
+	octave 3
+	note Cs, 6
+	rest 7
+	note C_, 6
+	rest 7
+	note C_, 6
+	rest 7
+	octave 4
+	note C_, 13
+	octave 3
+	note C_, 6
+	rest 7
+	note C_, 6
+	rest 7
+	note C_, 6
+	rest 7
+	octave 2
+	note G_, 6
+	rest 7
+	note G_, 6
+	rest 7
+	note_type 13, 2, 1
+	note C_, 8
+	note C_, 1
+	rest 2
+	sound_ret
 
 mus_tcg_credits_tcg1_4:
-	.byte KEYSH, mus_tcg_credits_tcg1_key+0
-	.byte VOL, 96
-	.byte PAN, c_v+0
-	.byte VOICE, 15
-    .byte N14, En2
-    .byte N14, En2
-    .byte N14, En2
-    .byte N14, En2
-    .byte N14, En2
-    .byte N14, En2
-    .byte N14, En2
-    .byte N14, En2
-    .byte N14, Dn2
-    .byte N14, Dn2
-    .byte N14, Dn2
-    .byte N14, Dn2
-    .byte N07, Dn2
-    .byte N08, Dn2
-    .byte N07, Dn2
-    .byte N08, Dn2
-    .byte N07, Dn2
-    .byte N08, Dn2
-    .byte N07, Dn2
-    .byte N08, Dn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N07, Fn2
-    .byte N08, Fn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N14, Gn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N07, Fn2
-    .byte N08, Fn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N14, Gn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N07, Fn2
-    .byte N08, Fn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N14, Gn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N07, Fn2
-    .byte N08, Fn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N14, Gn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N07, Fn2
-    .byte N08, Fn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N14, Gn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N07, Fn2
-    .byte N08, Fn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N14, Gn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N07, Fn2
-    .byte N08, Fn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N96, Bn2
-    .byte N08, Bn2
-    .byte N36, Dn2
-    .byte N03, Dn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N07, Fn2
-    .byte N08, Fn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N14, Gn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N07, Fn2
-    .byte N08, Fn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N14, Gn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N07, Fn2
-    .byte N08, Fn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N14, Gn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N07, Fn2
-    .byte N08, Fn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N14, Gn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N07, Fn2
-    .byte N08, Fn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N14, Gn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N07, Fn2
-    .byte N08, Fn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N14, Gn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N07, Fn2
-    .byte N08, Fn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N14, Gn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N07, Fn2
-    .byte N08, Fn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N14, Gn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N07, Fn2
-    .byte N08, Fn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N14, Gn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N07, Fn2
-    .byte N08, Fn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N14, Gn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N07, Fn2
-    .byte N08, Fn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N14, Gn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N07, Fn2
-    .byte N08, Fn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N14, Gn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N07, Fn2
-    .byte N08, Fn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N14, Gn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N07, Fn2
-    .byte N08, Fn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N14, Gn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N07, Fn2
-    .byte N08, Fn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N14, Gn2
-    .byte N14, Cn2
-    .byte N07, Fn2
-    .byte N08, En2
-    .byte N07, Dn2
-    .byte N08, Dn2
-    .byte N07, Dn2
-    .byte N05, En2
-    .byte N04, En2
-    .byte N07, Dn2
-    .byte N08, Dn2
-    .byte N07, Dn2
-    .byte N05, En2
-    .byte N04, En2
-    .byte N07, Dn2
-    .byte N08, Dn2
-    .byte N14, Dn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N07, Fn2
-    .byte N08, Fn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N14, Gn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N07, Fn2
-    .byte N08, Fn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N14, Gn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N07, Fn2
-    .byte N08, Fn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N14, Gn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N07, Fn2
-    .byte N08, Fn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N14, Gn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N07, Fn2
-    .byte N08, Fn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N14, Gn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N07, Fn2
-    .byte N08, Fn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N14, Gn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N07, Fn2
-    .byte N08, Fn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N14, Gn2
-    .byte N14, Cn2
-    .byte N07, Fn2
-    .byte N08, En2
-    .byte N07, Dn2
-    .byte N08, Dn2
-    .byte N07, Dn2
-    .byte N05, En2
-    .byte N04, En2
-    .byte N07, Dn2
-    .byte N08, Dn2
-    .byte N07, Dn2
-    .byte N05, En2
-    .byte N04, En2
-    .byte N07, Dn2
-    .byte N08, Dn2
-    .byte N14, Dn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N07, Fn2
-    .byte N08, Fn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N14, Gn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N07, Fn2
-    .byte N08, Fn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N14, Gn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N07, Fn2
-    .byte N08, Fn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N14, Gn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N07, Fn2
-    .byte N08, Fn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N14, Gn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N07, Fn2
-    .byte N08, Fn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N14, Gn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N07, Fn2
-    .byte N08, Fn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N14, Gn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N07, Fn2
-    .byte N08, Fn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N14, Gn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N07, Fn2
-    .byte N05, En2
-    .byte N04, En2
-    .byte N07, Dn2
-    .byte N08, Dn2
-    .byte N07, Dn2
-    .byte N08, Dn2
-    .byte N07, Dn2
-    .byte N08, Dn2
-    .byte N14, Dn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N07, Fn2
-    .byte N08, Fn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N14, Gn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N07, Fn2
-    .byte N08, Fn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N14, Gn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N07, Fn2
-    .byte N08, Fn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N14, Gn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N07, Fn2
-    .byte N08, Fn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N14, Gn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N07, Fn2
-    .byte N08, Fn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N14, Gn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N07, Fn2
-    .byte N08, Fn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N14, Gn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N07, Fn2
-    .byte N08, Fn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N14, Gn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N07, Fn2
-    .byte N08, Fn2
-    .byte N14, Cn2
-    .byte N07, Fn2
-    .byte N05, En2
-    .byte N04, En2
-    .byte N07, Dn2
-    .byte N08, Dn2
-    .byte N14, Dn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N07, Fn2
-    .byte N08, Fn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N14, Gn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N07, Fn2
-    .byte N08, Fn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N14, Gn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N07, Fn2
-    .byte N08, Fn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N14, Gn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N07, Fn2
-    .byte N08, Fn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N14, Gn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N07, Fn2
-    .byte N08, Fn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N14, Gn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N07, Fn2
-    .byte N05, En2
-    .byte N04, En2
-    .byte N07, Dn2
-    .byte N08, Dn2
-    .byte N07, Dn2
-    .byte N08, Dn2
-    .byte N07, Dn2
-    .byte N08, Dn2
-    .byte N14, Dn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N07, Fn2
-    .byte N08, Fn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N14, Gn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N07, Fn2
-    .byte N08, Fn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N14, Gn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N07, Fn2
-    .byte N08, Fn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N14, Gn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N07, Fn2
-    .byte N08, Fn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N14, Gn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N07, Fn2
-    .byte N08, Fn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N14, Gn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N07, Fn2
-    .byte N08, Fn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N14, Gn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N07, Fn2
-    .byte N08, Fn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N14, Gn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N07, Fn2
-    .byte N05, En2
-    .byte N04, En2
-    .byte N07, Dn2
-    .byte N08, Dn2
-    .byte N07, Dn2
-    .byte N08, Dn2
-    .byte N07, Dn2
-    .byte N08, Dn2
-    .byte N07, Dn2
-    .byte N08, Dn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N07, Fn2
-    .byte N08, Fn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N14, Gn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N07, Fn2
-    .byte N08, Fn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N14, Gn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N07, Fn2
-    .byte N08, Fn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N14, Gn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N07, Fn2
-    .byte N08, Fn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N14, Gn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N07, Fn2
-    .byte N08, Fn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N14, Gn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N07, Fn2
-    .byte N08, Fn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N14, Gn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N07, Fn2
-    .byte N08, Fn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N96, Bn2
-    .byte N08, Bn2
-    .byte N36, Dn2
-    .byte N03, Dn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N07, Fn2
-    .byte N08, Fn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N14, Gn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N07, Fn2
-    .byte N08, Fn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N14, Gn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N07, Fn2
-    .byte N08, Fn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N14, Gn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N07, Fn2
-    .byte N08, Fn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N14, Gn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N07, Fn2
-    .byte N08, Fn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N14, Gn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N07, Fn2
-    .byte N08, Fn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N14, Gn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N07, Fn2
-    .byte N08, Fn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N14, Gn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N07, Fn2
-    .byte N08, Fn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N14, Gn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N07, Fn2
-    .byte N08, Fn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N14, Gn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N07, Fn2
-    .byte N08, Fn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N14, Gn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N07, Fn2
-    .byte N08, Fn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N14, Gn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N07, Fn2
-    .byte N08, Fn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N14, Gn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N07, Fn2
-    .byte N08, Fn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N14, Gn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N07, Fn2
-    .byte N08, Fn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N14, Gn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N07, Fn2
-    .byte N08, Fn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N14, Gn2
-    .byte N14, Cn2
-    .byte N07, Fn2
-    .byte N08, En2
-    .byte N07, Dn2
-    .byte N08, Dn2
-    .byte N07, Dn2
-    .byte N05, En2
-    .byte N04, En2
-    .byte N07, Dn2
-    .byte N08, Dn2
-    .byte N07, Dn2
-    .byte N05, En2
-    .byte N04, En2
-    .byte N07, Dn2
-    .byte N08, Dn2
-    .byte N14, Dn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N07, Fn2
-    .byte N08, Fn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N14, Gn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N07, Fn2
-    .byte N08, Fn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N14, Gn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N07, Fn2
-    .byte N08, Fn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N14, Gn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N07, Fn2
-    .byte N08, Fn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N14, Gn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N07, Fn2
-    .byte N08, Fn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N14, Gn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N07, Fn2
-    .byte N08, Fn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N14, Gn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N07, Fn2
-    .byte N08, Fn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N14, Gn2
-    .byte N14, Cn2
-    .byte N07, Fn2
-    .byte N08, En2
-    .byte N07, Dn2
-    .byte N08, Dn2
-    .byte N07, Dn2
-    .byte N05, En2
-    .byte N04, En2
-    .byte N07, Dn2
-    .byte N08, Dn2
-    .byte N07, Dn2
-    .byte N05, En2
-    .byte N04, En2
-    .byte N07, Dn2
-    .byte N08, Dn2
-    .byte N14, Dn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N07, Fn2
-    .byte N08, Fn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N14, Gn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N07, Fn2
-    .byte N08, Fn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N14, Gn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N07, Fn2
-    .byte N08, Fn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N14, Gn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N07, Fn2
-    .byte N08, Fn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N14, Gn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N07, Fn2
-    .byte N08, Fn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N14, Gn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N07, Fn2
-    .byte N08, Fn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N14, Gn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N07, Fn2
-    .byte N08, Fn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N14, Gn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N07, Fn2
-    .byte N05, En2
-    .byte N04, En2
-    .byte N07, Dn2
-    .byte N08, Dn2
-    .byte N07, Dn2
-    .byte N08, Dn2
-    .byte N07, Dn2
-    .byte N08, Dn2
-    .byte N14, Dn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N07, Fn2
-    .byte N08, Fn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N14, Gn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N07, Fn2
-    .byte N08, Fn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N14, Gn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N07, Fn2
-    .byte N08, Fn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N14, Gn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N07, Fn2
-    .byte N08, Fn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N14, Gn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N07, Fn2
-    .byte N08, Fn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N14, Gn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N07, Fn2
-    .byte N08, Fn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N14, Gn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N07, Fn2
-    .byte N08, Fn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N14, Gn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N07, Fn2
-    .byte N08, Fn2
-    .byte N14, Cn2
-    .byte N07, Fn2
-    .byte N05, En2
-    .byte N04, En2
-    .byte N07, Dn2
-    .byte N08, Dn2
-    .byte N14, Dn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N07, Fn2
-    .byte N08, Fn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N14, Gn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N07, Fn2
-    .byte N08, Fn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N14, Gn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N07, Fn2
-    .byte N08, Fn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N14, Gn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N07, Fn2
-    .byte N08, Fn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N14, Gn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N07, Fn2
-    .byte N08, Fn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N14, Gn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N07, Fn2
-    .byte N05, En2
-    .byte N04, En2
-    .byte N07, Dn2
-    .byte N08, Dn2
-    .byte N07, Dn2
-    .byte N08, Dn2
-    .byte N07, Dn2
-    .byte N08, Dn2
-    .byte N14, Dn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N07, Fn2
-    .byte N08, Fn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N14, Gn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N07, Fn2
-    .byte N08, Fn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N14, Gn2
-    .byte N14, Cn2
-    .byte N14, Fn2
-    .byte N14, Dn2
-    .byte N07, Fn2
-    .byte N05, En2
-    .byte N04, En2
-    .byte N07, Dn2
-    .byte N08, Dn2
-    .byte N07, Dn2
-    .byte N08, Dn2
-    .byte N07, Dn2
-    .byte N08, Dn2
-    .byte N14, Dn2
-    .byte N96, Bn2
-    .byte N21, Bn2
-    .byte W52
-    .byte FINE
+	gbs_switch 3
+	toggle_noise 0
+	note_type 4
+	volume_envelope 12, 0
+	octave 1
+	stereo_panning TRUE, TRUE
+	note_type 1
+	drum_note 5, 13
+	drum_note 5, 13
+	drum_note 5, 13
+	drum_note 5, 13
+	drum_note 5, 13
+	drum_note 5, 13
+	drum_note 5, 13
+	drum_note 5, 13
+	drum_note 3, 13
+	drum_note 3, 13
+	drum_note 3, 13
+	drum_note 3, 13
+	drum_note 3, 6
+	drum_note 3, 7
+	drum_note 3, 6
+	drum_note 3, 7
+	drum_note 3, 6
+	drum_note 3, 7
+	drum_note 3, 6
+	drum_note 3, 7
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 7, 6
+	drum_note 7, 7
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 9, 13
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 7, 6
+	drum_note 7, 7
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 9, 13
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 7, 6
+	drum_note 7, 7
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 9, 13
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 7, 6
+	drum_note 7, 7
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 9, 13
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 7, 6
+	drum_note 7, 7
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 9, 13
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 7, 6
+	drum_note 7, 7
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 9, 13
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 7, 6
+	drum_note 7, 7
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	note_type 13
+	drum_note 12, 7
+	drum_note 3, 2
+	note_type 1
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 7, 6
+	drum_note 7, 7
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 9, 13
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 7, 6
+	drum_note 7, 7
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 9, 13
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 7, 6
+	drum_note 7, 7
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 9, 13
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 7, 6
+	drum_note 7, 7
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 9, 13
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 7, 6
+	drum_note 7, 7
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 9, 13
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 7, 6
+	drum_note 7, 7
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 9, 13
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 7, 6
+	drum_note 7, 7
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 9, 13
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 7, 6
+	drum_note 7, 7
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 9, 13
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 7, 6
+	drum_note 7, 7
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 9, 13
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 7, 6
+	drum_note 7, 7
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 9, 13
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 7, 6
+	drum_note 7, 7
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 9, 13
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 7, 6
+	drum_note 7, 7
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 9, 13
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 7, 6
+	drum_note 7, 7
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 9, 13
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 7, 6
+	drum_note 7, 7
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 9, 13
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 7, 6
+	drum_note 7, 7
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 9, 13
+	drum_note 1, 13
+	drum_note 7, 6
+	drum_note 5, 7
+	drum_note 3, 6
+	drum_note 3, 7
+	drum_note 3, 6
+	drum_note 5, 4
+	drum_note 5, 3
+	drum_note 3, 6
+	drum_note 3, 7
+	drum_note 3, 6
+	drum_note 5, 4
+	drum_note 5, 3
+	drum_note 3, 6
+	drum_note 3, 7
+	drum_note 3, 13
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 7, 6
+	drum_note 7, 7
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 9, 13
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 7, 6
+	drum_note 7, 7
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 9, 13
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 7, 6
+	drum_note 7, 7
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 9, 13
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 7, 6
+	drum_note 7, 7
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 9, 13
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 7, 6
+	drum_note 7, 7
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 9, 13
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 7, 6
+	drum_note 7, 7
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 9, 13
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 7, 6
+	drum_note 7, 7
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 9, 13
+	drum_note 1, 13
+	drum_note 7, 6
+	drum_note 5, 7
+	drum_note 3, 6
+	drum_note 3, 7
+	drum_note 3, 6
+	drum_note 5, 4
+	drum_note 5, 3
+	drum_note 3, 6
+	drum_note 3, 7
+	drum_note 3, 6
+	drum_note 5, 4
+	drum_note 5, 3
+	drum_note 3, 6
+	drum_note 3, 7
+	drum_note 3, 13
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 7, 6
+	drum_note 7, 7
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 9, 13
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 7, 6
+	drum_note 7, 7
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 9, 13
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 7, 6
+	drum_note 7, 7
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 9, 13
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 7, 6
+	drum_note 7, 7
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 9, 13
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 7, 6
+	drum_note 7, 7
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 9, 13
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 7, 6
+	drum_note 7, 7
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 9, 13
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 7, 6
+	drum_note 7, 7
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 9, 13
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 7, 6
+	drum_note 5, 4
+	drum_note 5, 3
+	drum_note 3, 6
+	drum_note 3, 7
+	drum_note 3, 6
+	drum_note 3, 7
+	drum_note 3, 6
+	drum_note 3, 7
+	drum_note 3, 13
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 7, 6
+	drum_note 7, 7
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 9, 13
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 7, 6
+	drum_note 7, 7
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 9, 13
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 7, 6
+	drum_note 7, 7
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 9, 13
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 7, 6
+	drum_note 7, 7
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 9, 13
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 7, 6
+	drum_note 7, 7
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 9, 13
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 7, 6
+	drum_note 7, 7
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 9, 13
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 7, 6
+	drum_note 7, 7
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 9, 13
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 7, 6
+	drum_note 7, 7
+	drum_note 1, 13
+	drum_note 7, 6
+	drum_note 5, 4
+	drum_note 5, 3
+	drum_note 3, 6
+	drum_note 3, 7
+	drum_note 3, 13
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 7, 6
+	drum_note 7, 7
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 9, 13
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 7, 6
+	drum_note 7, 7
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 9, 13
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 7, 6
+	drum_note 7, 7
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 9, 13
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 7, 6
+	drum_note 7, 7
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 9, 13
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 7, 6
+	drum_note 7, 7
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 9, 13
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 7, 6
+	drum_note 5, 4
+	drum_note 5, 3
+	drum_note 3, 6
+	drum_note 3, 7
+	drum_note 3, 6
+	drum_note 3, 7
+	drum_note 3, 6
+	drum_note 3, 7
+	drum_note 3, 13
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 7, 6
+	drum_note 7, 7
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 9, 13
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 7, 6
+	drum_note 7, 7
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 9, 13
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 7, 6
+	drum_note 7, 7
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 9, 13
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 7, 6
+	drum_note 7, 7
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 9, 13
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 7, 6
+	drum_note 7, 7
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 9, 13
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 7, 6
+	drum_note 7, 7
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 9, 13
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 7, 6
+	drum_note 7, 7
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 9, 13
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 7, 6
+	drum_note 5, 4
+	drum_note 5, 3
+	drum_note 3, 6
+	drum_note 3, 7
+	drum_note 3, 6
+	drum_note 3, 7
+	drum_note 3, 6
+	drum_note 3, 7
+	drum_note 3, 6
+	drum_note 3, 7
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 7, 6
+	drum_note 7, 7
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 9, 13
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 7, 6
+	drum_note 7, 7
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 9, 13
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 7, 6
+	drum_note 7, 7
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 9, 13
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 7, 6
+	drum_note 7, 7
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 9, 13
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 7, 6
+	drum_note 7, 7
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 9, 13
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 7, 6
+	drum_note 7, 7
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 9, 13
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 7, 6
+	drum_note 7, 7
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	note_type 13
+	drum_note 12, 7
+	drum_note 3, 2
+	note_type 1
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 7, 6
+	drum_note 7, 7
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 9, 13
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 7, 6
+	drum_note 7, 7
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 9, 13
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 7, 6
+	drum_note 7, 7
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 9, 13
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 7, 6
+	drum_note 7, 7
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 9, 13
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 7, 6
+	drum_note 7, 7
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 9, 13
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 7, 6
+	drum_note 7, 7
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 9, 13
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 7, 6
+	drum_note 7, 7
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 9, 13
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 7, 6
+	drum_note 7, 7
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 9, 13
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 7, 6
+	drum_note 7, 7
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 9, 13
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 7, 6
+	drum_note 7, 7
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 9, 13
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 7, 6
+	drum_note 7, 7
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 9, 13
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 7, 6
+	drum_note 7, 7
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 9, 13
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 7, 6
+	drum_note 7, 7
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 9, 13
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 7, 6
+	drum_note 7, 7
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 9, 13
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 7, 6
+	drum_note 7, 7
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 9, 13
+	drum_note 1, 13
+	drum_note 7, 6
+	drum_note 5, 7
+	drum_note 3, 6
+	drum_note 3, 7
+	drum_note 3, 6
+	drum_note 5, 4
+	drum_note 5, 3
+	drum_note 3, 6
+	drum_note 3, 7
+	drum_note 3, 6
+	drum_note 5, 4
+	drum_note 5, 3
+	drum_note 3, 6
+	drum_note 3, 7
+	drum_note 3, 13
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 7, 6
+	drum_note 7, 7
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 9, 13
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 7, 6
+	drum_note 7, 7
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 9, 13
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 7, 6
+	drum_note 7, 7
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 9, 13
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 7, 6
+	drum_note 7, 7
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 9, 13
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 7, 6
+	drum_note 7, 7
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 9, 13
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 7, 6
+	drum_note 7, 7
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 9, 13
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 7, 6
+	drum_note 7, 7
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 9, 13
+	drum_note 1, 13
+	drum_note 7, 6
+	drum_note 5, 7
+	drum_note 3, 6
+	drum_note 3, 7
+	drum_note 3, 6
+	drum_note 5, 4
+	drum_note 5, 3
+	drum_note 3, 6
+	drum_note 3, 7
+	drum_note 3, 6
+	drum_note 5, 4
+	drum_note 5, 3
+	drum_note 3, 6
+	drum_note 3, 7
+	drum_note 3, 13
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 7, 6
+	drum_note 7, 7
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 9, 13
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 7, 6
+	drum_note 7, 7
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 9, 13
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 7, 6
+	drum_note 7, 7
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 9, 13
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 7, 6
+	drum_note 7, 7
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 9, 13
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 7, 6
+	drum_note 7, 7
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 9, 13
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 7, 6
+	drum_note 7, 7
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 9, 13
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 7, 6
+	drum_note 7, 7
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 9, 13
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 7, 6
+	drum_note 5, 4
+	drum_note 5, 3
+	drum_note 3, 6
+	drum_note 3, 7
+	drum_note 3, 6
+	drum_note 3, 7
+	drum_note 3, 6
+	drum_note 3, 7
+	drum_note 3, 13
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 7, 6
+	drum_note 7, 7
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 9, 13
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 7, 6
+	drum_note 7, 7
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 9, 13
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 7, 6
+	drum_note 7, 7
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 9, 13
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 7, 6
+	drum_note 7, 7
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 9, 13
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 7, 6
+	drum_note 7, 7
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 9, 13
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 7, 6
+	drum_note 7, 7
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 9, 13
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 7, 6
+	drum_note 7, 7
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 9, 13
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 7, 6
+	drum_note 7, 7
+	drum_note 1, 13
+	drum_note 7, 6
+	drum_note 5, 4
+	drum_note 5, 3
+	drum_note 3, 6
+	drum_note 3, 7
+	drum_note 3, 13
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 7, 6
+	drum_note 7, 7
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 9, 13
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 7, 6
+	drum_note 7, 7
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 9, 13
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 7, 6
+	drum_note 7, 7
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 9, 13
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 7, 6
+	drum_note 7, 7
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 9, 13
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 7, 6
+	drum_note 7, 7
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 9, 13
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 7, 6
+	drum_note 5, 4
+	drum_note 5, 3
+	drum_note 3, 6
+	drum_note 3, 7
+	drum_note 3, 6
+	drum_note 3, 7
+	drum_note 3, 6
+	drum_note 3, 7
+	drum_note 3, 13
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 7, 6
+	drum_note 7, 7
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 9, 13
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 7, 6
+	drum_note 7, 7
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 9, 13
+	drum_note 1, 13
+	drum_note 7, 13
+	drum_note 3, 13
+	drum_note 7, 6
+	drum_note 5, 4
+	drum_note 5, 3
+	drum_note 3, 6
+	drum_note 3, 7
+	drum_note 3, 6
+	drum_note 3, 7
+	drum_note 3, 6
+	drum_note 3, 7
+	drum_note 3, 13
+	note_type 13
+	drum_note 12, 8
+	rest 3
+	sound_ret
 
-@******************************************************@
-	.align 2
-
-mus_tcg_credits_tcg1:
+	.align 4
+	.global mus_tcg_credits_tcg1_Header
+mus_tcg_credits_tcg1_Header:
 	.byte 4	@ NumTrks
 	.byte 0	@ NumBlks
-	.byte mus_tcg_credits_tcg1_pri	@ Priority
-	.byte mus_tcg_credits_tcg1_rev	@ Reverb
+	.byte 0	@ Priority
+	.byte 0	@ Reverb
 
-	.word mus_tcg_credits_tcg1_grp
+	.int voicegroup000
 
-	.word mus_tcg_credits_tcg1_1
-	.word mus_tcg_credits_tcg1_2
-	.word mus_tcg_credits_tcg1_3
-	.word mus_tcg_credits_tcg1_4
-
-	.end
+	.int mus_tcg_credits_tcg1_1
+	.int mus_tcg_credits_tcg1_2
+	.int mus_tcg_credits_tcg1_3
+	.int mus_tcg_credits_tcg1_4

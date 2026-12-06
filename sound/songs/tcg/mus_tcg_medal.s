@@ -1,152 +1,176 @@
-	.include "MPlayDef.s"
-
-	.equ mus_tcg_medal_grp, voicegroup_tcg_gbc
-	.equ mus_tcg_medal_pri, 0
-	.equ mus_tcg_medal_rev, reverb_set+50
-	.equ mus_tcg_medal_mvl, 80
-	.equ mus_tcg_medal_key, 0
-	.equ mus_tcg_medal_tbs, 1
+	.include "asm/macros/asm.inc"
+	.include "asm/macros/gbs.inc"
 
 	.section .rodata
-	.global mus_tcg_medal
 	.align 2
 
 mus_tcg_medal_1:
-	.byte KEYSH, mus_tcg_medal_key+0
-	.byte TEMPO, 150
-	.byte VOL, 96
-	.byte PAN, c_v+0
-	.byte VOICE, 0
-    .byte VOL, 72
-    .byte N06, An2
-    .byte N06, Cs3
-    .byte N06, En3
-    .byte N06, An3
-    .byte N06, Cs4
-    .byte N06, En4
-    .byte N06, Cs3
-    .byte N06, En3
-    .byte N06, An3
-    .byte N06, Cs4
-    .byte N06, En4
-    .byte N06, An4
-    .byte N56, Cn5
-    .byte VOL, 16
-    .byte N06, Cn5
-    .byte VOL, 80
-    .byte N06, Cn5
-    .byte N06, Cn5
-    .byte N06, Cn5
-    .byte N16, Dn5
-    .byte VOL, 24
-    .byte N06, Dn5
-    .byte VOL, 72
-    .byte N17, Dn5
-    .byte VOL, 16
-    .byte N06, Dn5
-    .byte VOL, 72
-    .byte N17, Dn5
-    .byte VOL, 24
-    .byte N07, Dn5
-    .byte VOL, 72
-    .byte N96, Cs5
-    .byte N32, Cs5
-    .byte N01, Cs5
-    .byte VOL, 16
-    .byte N17, Cs5
-    .byte FINE
+	gbs_switch 0
+	tempo 256
+	note_type 4, 12, 0
+	volume_envelope 12, 0
+	duty_cycle 2
+	octave 1
+	stereo_panning TRUE, TRUE
+	duty_cycle 0
+	volume_envelope 9, 0
+	note_type 1, 9, 0
+	note A_, 5
+	octave 2
+	note Cs, 5
+	note E_, 5
+	note A_, 5
+	octave 3
+	note Cs, 5
+	note E_, 5
+	octave 2
+	note Cs, 5
+	note E_, 5
+	note A_, 5
+	octave 3
+	note Cs, 5
+	note E_, 5
+	note A_, 5
+	octave 4
+	note_type 15, 9, 0
+	note C_, 2
+	note_type 1, 9, 0
+	note C_, 10
+	volume_envelope 2, 7
+	note C_, 5
+	volume_envelope 10, 0
+	note C_, 5
+	note C_, 5
+	note C_, 5
+	note D_, 15
+	volume_envelope 3, 7
+	note D_, 5
+	volume_envelope 9, 0
+	note D_, 16
+	volume_envelope 2, 7
+	note D_, 5
+	volume_envelope 9, 0
+	note D_, 16
+	volume_envelope 3, 7
+	note D_, 6
+	volume_envelope 9, 0
+	note_type 9, 9, 0
+	note Cs, 13
+	note_type 1, 9, 0
+	note Cs, 2
+	volume_envelope 2, 7
+	note Cs, 16
+	sound_ret
 
 mus_tcg_medal_2:
-	.byte KEYSH, mus_tcg_medal_key+0
-	.byte VOL, 96
-	.byte PAN, c_v+0
-	.byte VOICE, 4
-    .byte VOICE, 5
-    .byte VOL, 80
-    .byte N06, En3
-    .byte N06, An3
-    .byte N06, Cs4
-    .byte N06, En4
-    .byte N06, An4
-    .byte N06, Cs5
-    .byte N06, An3
-    .byte N06, Cs4
-    .byte N06, En4
-    .byte N06, An4
-    .byte N06, Cs5
-    .byte N06, En5
-    .byte N56, An5
-    .byte VOL, 24
-    .byte N06, An5
-    .byte VOL, 80
-    .byte N06, An5
-    .byte N06, An5
-    .byte N06, An5
-    .byte N16, An5
-    .byte VOL, 24
-    .byte N06, An5
-    .byte VOL, 80
-    .byte N17, An5
-    .byte VOL, 24
-    .byte N06, An5
-    .byte VOL, 80
-    .byte N17, An5
-    .byte VOL, 24
-    .byte N07, An5
-    .byte VOL, 80
-    .byte N96, An5
-    .byte N32, An5
-    .byte N01, An5
-    .byte VOL, 24
-    .byte N17, An5
-    .byte FINE
+	gbs_switch 1
+	note_type 4, 12, 0
+	volume_envelope 12, 0
+	duty_cycle 2
+	octave 1
+	stereo_panning TRUE, TRUE
+	octave 2
+	duty_cycle 1
+	volume_envelope 10, 0
+	note_type 1, 10, 0
+	note E_, 5
+	note A_, 5
+	octave 3
+	note Cs, 5
+	note E_, 5
+	note A_, 5
+	octave 4
+	note Cs, 5
+	octave 3
+	octave 2
+	note A_, 5
+	octave 3
+	note Cs, 5
+	note E_, 5
+	note A_, 5
+	octave 4
+	note Cs, 5
+	note E_, 5
+	note_type 15, 10, 0
+	note A_, 2
+	note_type 1, 10, 0
+	note A_, 10
+	volume_envelope 3, 7
+	note A_, 5
+	volume_envelope 10, 0
+	note A_, 5
+	note A_, 5
+	note A_, 5
+	note A_, 15
+	volume_envelope 3, 7
+	note A_, 5
+	volume_envelope 10, 0
+	note A_, 16
+	volume_envelope 3, 7
+	note A_, 5
+	volume_envelope 10, 0
+	note A_, 16
+	volume_envelope 3, 7
+	note A_, 6
+	volume_envelope 10, 0
+	note_type 9, 10, 0
+	note A_, 13
+	note_type 1, 10, 0
+	note A_, 2
+	volume_envelope 3, 7
+	note A_, 16
+	sound_ret
 
 mus_tcg_medal_3:
-	.byte KEYSH, mus_tcg_medal_key+0
-	.byte VOL, 96
-	.byte PAN, c_v+0
-	.byte VOICE, 8
-    .byte VOICE, 9
-    .byte VOL, 16
-    .byte W72
-    .byte W03
-    .byte N56, Fn2
-    .byte W06
-    .byte N06, Fn2
-    .byte N06, Fn2
-    .byte N06, Fn2
-    .byte N16, As2
-    .byte W06
-    .byte N17, As2
-    .byte W06
-    .byte N17, As2
-    .byte W07
-    .byte N96, An2
-    .byte N32, An2
-    .byte N01, An2
-    .byte FINE
+	gbs_switch 2
+	note_type 4, 12, 0
+	volume_envelope 12, 0
+	octave 2
+	stereo_panning TRUE, TRUE
+	volume_envelope 12, 1
+	volume_envelope 2, 1
+	note_type 1, 2, 1
+	note_type 15, 2, 1
+	rest 4
+	note F_, 2
+	note_type 1, 2, 1
+	note F_, 10
+	rest 5
+	note F_, 5
+	note F_, 5
+	note F_, 5
+	note As, 15
+	rest 5
+	note As, 16
+	rest 5
+	note As, 16
+	rest 6
+	note_type 9, 2, 1
+	note A_, 13
+	note_type 1, 2, 1
+	note A_, 2
+	sound_ret
 
 mus_tcg_medal_4:
-	.byte KEYSH, mus_tcg_medal_key+0
-	.byte VOL, 96
-	.byte PAN, c_v+0
-	.byte VOICE, 15
-    .byte FINE
+	gbs_switch 3
+	toggle_noise 0
+	note_type 4
+	volume_envelope 12, 0
+	octave 1
+	stereo_panning TRUE, TRUE
+	sound_ret
 
-@******************************************************@
-	.align 2
-
-mus_tcg_medal:
+	.align 4
+	.global mus_tcg_medal_Header
+mus_tcg_medal_Header:
 	.byte 4	@ NumTrks
 	.byte 0	@ NumBlks
-	.byte mus_tcg_medal_pri	@ Priority
-	.byte mus_tcg_medal_rev	@ Reverb
+	.byte 0	@ Priority
+	.byte 0	@ Reverb
 
-	.word mus_tcg_medal_grp
+	.int voicegroup000
 
-	.word mus_tcg_medal_1
-	.word mus_tcg_medal_2
-	.word mus_tcg_medal_3
-	.word mus_tcg_medal_4
-
-	.end
+	.int mus_tcg_medal_1
+	.int mus_tcg_medal_2
+	.int mus_tcg_medal_3
+	.int mus_tcg_medal_4

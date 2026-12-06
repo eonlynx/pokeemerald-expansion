@@ -1168,15 +1168,16 @@ documented in `docs/tcg_overhaul.md` section 15.11 (G2.7).
     kept-original list and final mapping are in
     [`docs/tcg_music_plan.md`](tcg_music_plan.md). Of 98 FireRed BGM
     candidates, 81 are replaced with TCG tracks and 17 keep their original
-    FireRed music; Hoenn/Emerald tracks are never mapped. The reproducible
-    GBC-to-m4a converter is `tools/port_tcg_music.py`, with native CGB voices
-    in `sound/voicegroups/tcg_gbc.inc` and generated tracks under
-    `sound/songs/tcg/`. The deduplicated TCG catalogue contains 51 musical
-    tracks. Sound effects and `MUS_DUMMY` are untouched. H3.35 fixed a mGBA
-    hang caused by `TIE` commands emitted without the paired `EOT`: long notes
-    now use repeated `Nxx` retriggers, and the converter rejects zero-tick
-    `GOTO` loops, bad ranges, wrong track counts and missing alignment.
-    H3.35 final build: `make firered -j12` **EXIT 0**, ROM timestamp
-    **2026-12-06 03:41:20**, EWRAM 94.30% (247,192 B / 256 KiB), IWRAM 87.23%
-    (28,584 B / 32 KiB), used ROM 45.77% (15,357,800 B / 32 MiB), SHA-256
-    `363A4A8ACF47F5726CA21BBC922B741E0ED8CB818EC19466BE66243B0A427845`.
+    FireRed music; Hoenn/Emerald tracks are never mapped. Playback uses the
+    same GBS interpreter architecture as `PokemonHnS-Development/master`:
+    `src/gbs.c`, `include/gbs.h`, `src/data/gbs.h` and `asm/macros/gbs.inc`
+    execute the original Game Boy command stream directly on the GBA CGB
+    channels. `tools/port_tcg_music.py` emits GBS assembly under
+    `sound/songs/tcg/`, and `sound/song_table.inc` registers 81 entries in
+    `gGBSSongTable` while leaving `gSongTable` and every `SE_*` entry untouched.
+    The deduplicated TCG catalogue contains 51 musical tracks. The broken
+    `sound/voicegroups/tcg_gbc.inc` m4a/CGB experiment was removed. H3.37
+    final build: `make firered -j12` **EXIT 0**, EWRAM 94.30% (247,192 B /
+    256 KiB), IWRAM 87.24% (28,588 B / 32 KiB), used ROM 46.44% (15,581,944 B /
+    32 MiB), SHA-256
+    `E9F446CA988AF4F29DDAB7DCB81620CA5641098550A39540CF1790EFE6A99363`.

@@ -1,419 +1,464 @@
-	.include "MPlayDef.s"
-
-	.equ mus_tcg_pcmainmenu_grp, voicegroup_tcg_gbc
-	.equ mus_tcg_pcmainmenu_pri, 0
-	.equ mus_tcg_pcmainmenu_rev, reverb_set+50
-	.equ mus_tcg_pcmainmenu_mvl, 80
-	.equ mus_tcg_pcmainmenu_key, 0
-	.equ mus_tcg_pcmainmenu_tbs, 1
+	.include "asm/macros/asm.inc"
+	.include "asm/macros/gbs.inc"
 
 	.section .rodata
-	.global mus_tcg_pcmainmenu
 	.align 2
 
 mus_tcg_pcmainmenu_1:
-	.byte KEYSH, mus_tcg_pcmainmenu_key+0
-	.byte TEMPO, 150
-	.byte VOL, 96
-	.byte PAN, c_v+0
-	.byte VOICE, 0
-    .byte VOICE, 2
+	gbs_switch 0
+	tempo 256
+	note_type 4, 12, 0
+	volume_envelope 12, 0
+	duty_cycle 2
+	octave 1
+	stereo_panning TRUE, TRUE
+	note_type 7, 12, 0
+	octave 3
 mus_tcg_pcmainmenu_1_mainloop1:
-    .byte W32
-    .byte W03
-    .byte VOICE, 1
-    .byte VOL, 48
-    .byte N14, Dn5
-    .byte W28
-    .byte VOICE, 2
-    .byte VOL, 64
-    .byte N21, Gn4
-    .byte N14, Bn4
-    .byte VOL, 16
-    .byte N14, Bn4
-    .byte VOICE, 1
-    .byte VOL, 48
-    .byte N14, Dn5
-    .byte W14
-    .byte VOICE, 2
-    .byte VOL, 64
-    .byte N14, An4
-    .byte VOL, 16
-    .byte N14, An4
-    .byte W32
-    .byte W03
-    .byte VOICE, 1
-    .byte VOL, 48
-    .byte N14, Cn5
-    .byte W14
-    .byte VOICE, 2
-    .byte VOL, 64
-    .byte N14, Fn4
-    .byte VOL, 16
-    .byte N14, Fn4
-    .byte W21
-    .byte VOL, 64
-    .byte N14, An4
-    .byte VOL, 16
-    .byte N14, An4
-    .byte VOICE, 1
-    .byte VOL, 48
-    .byte N14, Cn5
-    .byte W14
-    .byte VOICE, 2
-    .byte VOL, 64
-    .byte N14, Gn4
-    .byte VOL, 16
-    .byte N14, Gn4
-    .byte W32
-    .byte W03
-    .byte VOICE, 1
-    .byte VOL, 48
-    .byte N14, Dn5
-    .byte W28
-    .byte VOICE, 2
-    .byte VOL, 64
-    .byte N21, Gn4
-    .byte N14, Bn4
-    .byte VOL, 16
-    .byte N14, Bn4
-    .byte VOICE, 1
-    .byte VOL, 48
-    .byte N14, Dn5
-    .byte W14
-    .byte VOICE, 2
-    .byte VOL, 64
-    .byte N14, An4
-    .byte VOL, 16
-    .byte N14, An4
-    .byte W32
-    .byte W03
-    .byte VOICE, 1
-    .byte VOL, 48
-    .byte N14, Cn5
-    .byte W14
-    .byte VOICE, 2
-    .byte VOL, 64
-    .byte N14, Cn5
-    .byte VOL, 16
-    .byte N14, Cn5
-    .byte W21
-    .byte VOL, 64
-    .byte N14, An4
-    .byte VOL, 16
-    .byte N14, An4
-    .byte VOICE, 1
-    .byte VOL, 48
-    .byte N14, Cn5
-    .byte W14
-    .byte VOICE, 2
-    .byte VOL, 64
-    .byte N14, Bn4
-    .byte VOL, 16
-    .byte N14, Bn4
-    .byte GOTO
-    .word mus_tcg_pcmainmenu_1_mainloop1
+	octave 4
+	rest 4
+	duty_cycle 1
+	volume_envelope 6, 1
+	note D_, 1
+	rest 3
+	duty_cycle 2
+	octave 3
+	volume_envelope 8, 4
+	note G_, 2
+	note B_, 1
+	volume_envelope 2, 7
+	note B_, 1
+	octave 4
+	duty_cycle 1
+	volume_envelope 6, 1
+	note D_, 1
+	rest 1
+	octave 3
+	duty_cycle 2
+	volume_envelope 8, 4
+	note A_, 1
+	volume_envelope 2, 7
+	note A_, 1
+	rest 4
+	octave 4
+	duty_cycle 1
+	volume_envelope 6, 1
+	note C_, 1
+	rest 1
+	octave 3
+	duty_cycle 2
+	volume_envelope 8, 4
+	note F_, 1
+	volume_envelope 2, 7
+	note F_, 1
+	rest 2
+	volume_envelope 8, 4
+	note A_, 1
+	volume_envelope 2, 7
+	note A_, 1
+	duty_cycle 1
+	volume_envelope 6, 1
+	octave 4
+	note C_, 1
+	rest 1
+	octave 3
+	duty_cycle 2
+	volume_envelope 8, 4
+	note G_, 1
+	volume_envelope 2, 7
+	note G_, 1
+	octave 4
+	rest 4
+	duty_cycle 1
+	volume_envelope 6, 1
+	note D_, 1
+	rest 3
+	duty_cycle 2
+	octave 3
+	volume_envelope 8, 4
+	note G_, 2
+	note B_, 1
+	volume_envelope 2, 7
+	note B_, 1
+	octave 4
+	duty_cycle 1
+	volume_envelope 6, 1
+	note D_, 1
+	rest 1
+	octave 3
+	duty_cycle 2
+	volume_envelope 8, 4
+	note A_, 1
+	volume_envelope 2, 7
+	note A_, 1
+	rest 4
+	octave 4
+	duty_cycle 1
+	volume_envelope 6, 1
+	note C_, 1
+	rest 1
+	duty_cycle 2
+	volume_envelope 8, 4
+	note C_, 1
+	volume_envelope 2, 7
+	note C_, 1
+	rest 2
+	octave 3
+	volume_envelope 8, 4
+	note A_, 1
+	volume_envelope 2, 7
+	note A_, 1
+	duty_cycle 1
+	octave 4
+	volume_envelope 6, 1
+	note C_, 1
+	rest 1
+	octave 3
+	duty_cycle 2
+	volume_envelope 8, 4
+	note B_, 1
+	volume_envelope 2, 7
+	note B_, 1
+	sound_jump mus_tcg_pcmainmenu_1_mainloop1
 
 mus_tcg_pcmainmenu_2:
-	.byte KEYSH, mus_tcg_pcmainmenu_key+0
-	.byte VOL, 96
-	.byte PAN, c_v+0
-	.byte VOICE, 4
-    .byte VOICE, 6
+	gbs_switch 1
+	note_type 4, 12, 0
+	volume_envelope 12, 0
+	duty_cycle 2
+	octave 1
+	stereo_panning TRUE, TRUE
+	note_type 7, 12, 0
+	octave 3
 mus_tcg_pcmainmenu_2_mainloop1:
-    .byte W32
-    .byte W03
-    .byte VOICE, 5
-    .byte VOL, 48
-    .byte N14, Gn4
-    .byte W28
-    .byte VOICE, 6
-    .byte VOL, 88
-    .byte N21, Bn4
-    .byte N14, Dn5
-    .byte VOL, 16
-    .byte N14, Dn5
-    .byte VOICE, 5
-    .byte VOL, 48
-    .byte N14, Gn4
-    .byte W14
-    .byte VOICE, 6
-    .byte VOL, 88
-    .byte N14, Cn5
-    .byte VOL, 24
-    .byte N14, Cn5
-    .byte W32
-    .byte W03
-    .byte VOICE, 5
-    .byte VOL, 48
-    .byte N14, Fn4
-    .byte W14
-    .byte VOICE, 6
-    .byte VOL, 88
-    .byte N14, An4
-    .byte VOL, 24
-    .byte N14, An4
-    .byte W21
-    .byte VOL, 88
-    .byte N14, Cn5
-    .byte VOL, 24
-    .byte N14, Cn5
-    .byte VOICE, 5
-    .byte VOL, 48
-    .byte N14, Fn4
-    .byte W14
-    .byte VOICE, 6
-    .byte VOL, 88
-    .byte N14, Bn4
-    .byte VOL, 24
-    .byte N14, Bn4
-    .byte W32
-    .byte W03
-    .byte VOICE, 5
-    .byte VOL, 48
-    .byte N14, Gn4
-    .byte W28
-    .byte VOICE, 6
-    .byte VOL, 88
-    .byte N21, Bn4
-    .byte N14, Dn5
-    .byte VOL, 16
-    .byte N14, Dn5
-    .byte VOICE, 5
-    .byte VOL, 48
-    .byte N14, Gn4
-    .byte W14
-    .byte VOICE, 6
-    .byte VOL, 88
-    .byte N14, Cn5
-    .byte VOL, 24
-    .byte N14, Cn5
-    .byte W32
-    .byte W03
-    .byte VOICE, 5
-    .byte VOL, 48
-    .byte N14, Fn4
-    .byte W14
-    .byte VOICE, 6
-    .byte VOL, 88
-    .byte N14, En5
-    .byte VOL, 24
-    .byte N14, En5
-    .byte W21
-    .byte VOL, 88
-    .byte N14, Cn5
-    .byte VOL, 24
-    .byte N14, Cn5
-    .byte VOICE, 5
-    .byte VOL, 48
-    .byte N14, Fn4
-    .byte W14
-    .byte VOICE, 6
-    .byte VOL, 88
-    .byte N14, Dn5
-    .byte VOL, 24
-    .byte N14, Dn5
-    .byte GOTO
-    .word mus_tcg_pcmainmenu_2_mainloop1
+	rest 4
+	duty_cycle 1
+	volume_envelope 6, 1
+	note G_, 1
+	rest 3
+	duty_cycle 2
+	volume_envelope 11, 4
+	note B_, 2
+	octave 4
+	note D_, 1
+	volume_envelope 2, 7
+	note D_, 1
+	octave 3
+	duty_cycle 1
+	volume_envelope 6, 1
+	note G_, 1
+	rest 1
+	octave 4
+	duty_cycle 2
+	volume_envelope 11, 4
+	note C_, 1
+	volume_envelope 3, 7
+	note C_, 1
+	rest 4
+	octave 3
+	duty_cycle 1
+	volume_envelope 6, 1
+	note F_, 1
+	rest 1
+	duty_cycle 2
+	volume_envelope 11, 4
+	note A_, 1
+	volume_envelope 3, 7
+	note A_, 1
+	rest 2
+	octave 4
+	volume_envelope 11, 4
+	note C_, 1
+	volume_envelope 3, 7
+	note C_, 1
+	octave 3
+	duty_cycle 1
+	volume_envelope 6, 1
+	note F_, 1
+	rest 1
+	duty_cycle 2
+	volume_envelope 11, 4
+	note B_, 1
+	volume_envelope 3, 7
+	note B_, 1
+	rest 4
+	duty_cycle 1
+	volume_envelope 6, 1
+	note G_, 1
+	rest 3
+	duty_cycle 2
+	volume_envelope 11, 4
+	note B_, 2
+	octave 4
+	note D_, 1
+	volume_envelope 2, 7
+	note D_, 1
+	octave 3
+	duty_cycle 1
+	volume_envelope 6, 1
+	note G_, 1
+	rest 1
+	octave 4
+	duty_cycle 2
+	volume_envelope 11, 4
+	note C_, 1
+	volume_envelope 3, 7
+	note C_, 1
+	rest 4
+	octave 3
+	duty_cycle 1
+	volume_envelope 6, 1
+	note F_, 1
+	rest 1
+	octave 4
+	duty_cycle 2
+	volume_envelope 11, 4
+	note E_, 1
+	volume_envelope 3, 7
+	note E_, 1
+	rest 2
+	volume_envelope 11, 4
+	note C_, 1
+	volume_envelope 3, 7
+	note C_, 1
+	duty_cycle 1
+	volume_envelope 6, 1
+	octave 3
+	note F_, 1
+	rest 1
+	octave 4
+	duty_cycle 2
+	volume_envelope 11, 4
+	note D_, 1
+	volume_envelope 3, 7
+	note D_, 1
+	sound_jump mus_tcg_pcmainmenu_2_mainloop1
 
 mus_tcg_pcmainmenu_3:
-	.byte KEYSH, mus_tcg_pcmainmenu_key+0
-	.byte VOL, 96
-	.byte PAN, c_v+0
-	.byte VOICE, 8
-    .byte VOL, 16
-    .byte VOICE, 9
+	gbs_switch 2
+	note_type 4, 12, 0
+	volume_envelope 12, 0
+	octave 2
+	stereo_panning TRUE, TRUE
+	note_type 7, 12, 0
+	volume_envelope 2, 0
+	volume_envelope 2, 1
 mus_tcg_pcmainmenu_3_mainloop1:
-    .byte N14, Gn2
-    .byte W14
-    .byte N14, Gn2
-    .byte W14
-    .byte N05, As2
-    .byte N18, Bn2
-    .byte W14
-    .byte N14, Cn3
-    .byte W14
-    .byte N14, Cn3
-    .byte N21, Cs3
-    .byte N21, Dn3
-    .byte N14, Gn2
-    .byte N14, Fs2
-    .byte N14, Fn2
-    .byte W14
-    .byte N14, Fn2
-    .byte W14
-    .byte N05, Gs2
-    .byte N18, An2
-    .byte W14
-    .byte N14, As2
-    .byte W14
-    .byte N14, As2
-    .byte N21, Bn2
-    .byte N21, Cn3
-    .byte N14, Fn2
-    .byte N14, Fs2
-    .byte N14, Gn2
-    .byte W14
-    .byte N14, Gn2
-    .byte W14
-    .byte N05, As2
-    .byte N18, Bn2
-    .byte W14
-    .byte N14, Cn3
-    .byte W14
-    .byte N14, Cn3
-    .byte N21, Cs3
-    .byte N21, Dn3
-    .byte N14, Gn2
-    .byte N14, Fs2
-    .byte N14, Fn2
-    .byte W14
-    .byte N14, Fn2
-    .byte W14
-    .byte N05, Bn2
-    .byte N18, Cn3
-    .byte W14
-    .byte N05, Fs3
-    .byte N18, Gn3
-    .byte N14, Fn3
-    .byte N21, Cn3
-    .byte N21, Fn3
-    .byte N04, Cn3
-    .byte N04, Bn2
-    .byte N04, As2
-    .byte N04, An2
-    .byte N03, Gs2
-    .byte GOTO
-    .word mus_tcg_pcmainmenu_3_mainloop1
+	note G_, 1
+	rest 1
+	note G_, 1
+	rest 1
+	note_type 1, 2, 1
+	note As, 4
+	note B_, 3
+	note_type 7, 2, 1
+	note B_, 1
+	rest 1
+	octave 3
+	note C_, 1
+	rest 1
+	note C_, 1
+	note Cs, 2
+	note D_, 2
+	octave 2
+	note G_, 1
+	note Fs, 1
+	note F_, 1
+	rest 1
+	note F_, 1
+	rest 1
+	note_type 1, 2, 1
+	note Gs, 4
+	note A_, 3
+	note_type 7, 2, 1
+	note A_, 1
+	rest 1
+	note As, 1
+	rest 1
+	note As, 1
+	note B_, 2
+	octave 3
+	note C_, 2
+	octave 2
+	note F_, 1
+	note Fs, 1
+	note G_, 1
+	rest 1
+	note G_, 1
+	rest 1
+	note_type 1, 2, 1
+	note As, 4
+	note B_, 3
+	note_type 7, 2, 1
+	note B_, 1
+	rest 1
+	octave 3
+	note C_, 1
+	rest 1
+	note C_, 1
+	note Cs, 2
+	note D_, 2
+	octave 2
+	note G_, 1
+	note Fs, 1
+	note F_, 1
+	rest 1
+	note F_, 1
+	rest 1
+	note_type 1, 2, 1
+	note B_, 4
+	octave 3
+	note C_, 3
+	note_type 7, 2, 1
+	note C_, 1
+	rest 1
+	note_type 1, 2, 1
+	note Fs, 4
+	note G_, 3
+	note_type 7, 2, 1
+	note G_, 1
+	note F_, 1
+	note C_, 2
+	note F_, 2
+	note_type 1, 2, 1
+	note C_, 3
+	octave 2
+	note B_, 3
+	note As, 3
+	note A_, 3
+	note Gs, 2
+	note_type 7, 2, 1
+	sound_jump mus_tcg_pcmainmenu_3_mainloop1
 
 mus_tcg_pcmainmenu_4:
-	.byte KEYSH, mus_tcg_pcmainmenu_key+0
-	.byte VOL, 96
-	.byte PAN, c_v+0
-	.byte VOICE, 15
+	gbs_switch 3
+	toggle_noise 0
+	note_type 4
+	volume_envelope 12, 0
+	octave 1
+	stereo_panning TRUE, TRUE
+	note_type 7
 mus_tcg_pcmainmenu_4_mainloop1:
-    .byte N21, Cn2
-    .byte N14, Fn2
-    .byte N14, Fn2
-    .byte N21, Dn2
-    .byte N14, Fn2
-    .byte N14, Gn2
-    .byte N14, Cn2
-    .byte N14, En2
-    .byte N14, Fn2
-    .byte N14, Cn2
-    .byte N21, Dn2
-    .byte N14, Fn2
-    .byte N14, Gn2
-    .byte N21, Cn2
-    .byte N14, Fn2
-    .byte N14, Fn2
-    .byte N21, Dn2
-    .byte N14, Fn2
-    .byte N14, Gn2
-    .byte N14, Cn2
-    .byte N14, En2
-    .byte N14, Fn2
-    .byte N14, Cn2
-    .byte N21, Dn2
-    .byte N14, Fn2
-    .byte N14, Gn2
-    .byte N21, Cn2
-    .byte N14, Fn2
-    .byte N14, Fn2
-    .byte N21, Dn2
-    .byte N14, Fn2
-    .byte N14, Gn2
-    .byte N14, Cn2
-    .byte N14, En2
-    .byte N14, Fn2
-    .byte N14, Cn2
-    .byte N21, Dn2
-    .byte N14, Fn2
-    .byte N14, Gn2
-    .byte N21, Cn2
-    .byte N14, Fn2
-    .byte N14, Fn2
-    .byte N21, Dn2
-    .byte N14, Fn2
-    .byte N14, Gn2
-    .byte N14, Cn2
-    .byte N14, En2
-    .byte N14, Fn2
-    .byte N14, Cn2
-    .byte N21, Dn2
-    .byte N14, Fn2
-    .byte N14, Gn2
-    .byte N21, Cn2
-    .byte N14, Fn2
-    .byte N14, Fn2
-    .byte N21, Dn2
-    .byte N14, Fn2
-    .byte N14, Gn2
-    .byte N14, Cn2
-    .byte N14, En2
-    .byte N14, Fn2
-    .byte N14, Cn2
-    .byte N21, Dn2
-    .byte N14, Fn2
-    .byte N14, Gn2
-    .byte N21, Cn2
-    .byte N14, Fn2
-    .byte N14, Fn2
-    .byte N21, Dn2
-    .byte N14, Fn2
-    .byte N14, Gn2
-    .byte N14, Cn2
-    .byte N14, En2
-    .byte N14, Fn2
-    .byte N14, Cn2
-    .byte N21, Dn2
-    .byte N14, Fn2
-    .byte N14, Gn2
-    .byte N21, Cn2
-    .byte N14, Fn2
-    .byte N14, Fn2
-    .byte N21, Dn2
-    .byte N14, Fn2
-    .byte N14, Gn2
-    .byte N14, Cn2
-    .byte N14, En2
-    .byte N14, Fn2
-    .byte N14, Cn2
-    .byte N21, Dn2
-    .byte N14, Fn2
-    .byte N14, Gn2
-    .byte N21, Cn2
-    .byte N14, Fn2
-    .byte N14, Fn2
-    .byte N21, Dn2
-    .byte N14, Fn2
-    .byte N14, Gn2
-    .byte N14, Cn2
-    .byte N14, En2
-    .byte N14, Gn2
-    .byte N05, En2
-    .byte N04, En2
-    .byte N21, Dn2
-    .byte N14, Dn2
-    .byte N14, Dn2
-    .byte GOTO
-    .word mus_tcg_pcmainmenu_4_mainloop1
+	drum_note 1, 2
+	drum_note 7, 1
+	drum_note 7, 1
+	drum_note 3, 2
+	drum_note 7, 1
+	drum_note 9, 1
+	drum_note 1, 1
+	drum_note 5, 1
+	drum_note 7, 1
+	drum_note 1, 1
+	drum_note 3, 2
+	drum_note 7, 1
+	drum_note 9, 1
+	drum_note 1, 2
+	drum_note 7, 1
+	drum_note 7, 1
+	drum_note 3, 2
+	drum_note 7, 1
+	drum_note 9, 1
+	drum_note 1, 1
+	drum_note 5, 1
+	drum_note 7, 1
+	drum_note 1, 1
+	drum_note 3, 2
+	drum_note 7, 1
+	drum_note 9, 1
+	drum_note 1, 2
+	drum_note 7, 1
+	drum_note 7, 1
+	drum_note 3, 2
+	drum_note 7, 1
+	drum_note 9, 1
+	drum_note 1, 1
+	drum_note 5, 1
+	drum_note 7, 1
+	drum_note 1, 1
+	drum_note 3, 2
+	drum_note 7, 1
+	drum_note 9, 1
+	drum_note 1, 2
+	drum_note 7, 1
+	drum_note 7, 1
+	drum_note 3, 2
+	drum_note 7, 1
+	drum_note 9, 1
+	drum_note 1, 1
+	drum_note 5, 1
+	drum_note 7, 1
+	drum_note 1, 1
+	drum_note 3, 2
+	drum_note 7, 1
+	drum_note 9, 1
+	drum_note 1, 2
+	drum_note 7, 1
+	drum_note 7, 1
+	drum_note 3, 2
+	drum_note 7, 1
+	drum_note 9, 1
+	drum_note 1, 1
+	drum_note 5, 1
+	drum_note 7, 1
+	drum_note 1, 1
+	drum_note 3, 2
+	drum_note 7, 1
+	drum_note 9, 1
+	drum_note 1, 2
+	drum_note 7, 1
+	drum_note 7, 1
+	drum_note 3, 2
+	drum_note 7, 1
+	drum_note 9, 1
+	drum_note 1, 1
+	drum_note 5, 1
+	drum_note 7, 1
+	drum_note 1, 1
+	drum_note 3, 2
+	drum_note 7, 1
+	drum_note 9, 1
+	drum_note 1, 2
+	drum_note 7, 1
+	drum_note 7, 1
+	drum_note 3, 2
+	drum_note 7, 1
+	drum_note 9, 1
+	drum_note 1, 1
+	drum_note 5, 1
+	drum_note 7, 1
+	drum_note 1, 1
+	drum_note 3, 2
+	drum_note 7, 1
+	drum_note 9, 1
+	drum_note 1, 2
+	drum_note 7, 1
+	drum_note 7, 1
+	drum_note 3, 2
+	drum_note 7, 1
+	drum_note 9, 1
+	drum_note 1, 1
+	drum_note 5, 1
+	drum_note 9, 1
+	note_type 1
+	drum_note 5, 4
+	drum_note 5, 3
+	note_type 7
+	drum_note 3, 2
+	drum_note 3, 1
+	drum_note 3, 1
+	sound_jump mus_tcg_pcmainmenu_4_mainloop1
 
-@******************************************************@
-	.align 2
-
-mus_tcg_pcmainmenu:
+	.align 4
+	.global mus_tcg_pcmainmenu_Header
+mus_tcg_pcmainmenu_Header:
 	.byte 4	@ NumTrks
 	.byte 0	@ NumBlks
-	.byte mus_tcg_pcmainmenu_pri	@ Priority
-	.byte mus_tcg_pcmainmenu_rev	@ Reverb
+	.byte 0	@ Priority
+	.byte 0	@ Reverb
 
-	.word mus_tcg_pcmainmenu_grp
+	.int voicegroup000
 
-	.word mus_tcg_pcmainmenu_1
-	.word mus_tcg_pcmainmenu_2
-	.word mus_tcg_pcmainmenu_3
-	.word mus_tcg_pcmainmenu_4
-
-	.end
+	.int mus_tcg_pcmainmenu_1
+	.int mus_tcg_pcmainmenu_2
+	.int mus_tcg_pcmainmenu_3
+	.int mus_tcg_pcmainmenu_4

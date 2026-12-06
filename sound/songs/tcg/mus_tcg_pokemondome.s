@@ -1,939 +1,1033 @@
-	.include "MPlayDef.s"
-
-	.equ mus_tcg_pokemondome_grp, voicegroup_tcg_gbc
-	.equ mus_tcg_pokemondome_pri, 0
-	.equ mus_tcg_pokemondome_rev, reverb_set+50
-	.equ mus_tcg_pokemondome_mvl, 80
-	.equ mus_tcg_pokemondome_key, 0
-	.equ mus_tcg_pokemondome_tbs, 1
+	.include "asm/macros/asm.inc"
+	.include "asm/macros/gbs.inc"
 
 	.section .rodata
-	.global mus_tcg_pokemondome
 	.align 2
 
 mus_tcg_pokemondome_1:
-	.byte KEYSH, mus_tcg_pokemondome_key+0
-	.byte TEMPO, 150
-	.byte VOL, 96
-	.byte PAN, c_v+0
-	.byte VOICE, 0
-    .byte VOL, 64
-    .byte N06, Bn2
-    .byte N06, Cn3
-    .byte N05, Dn3
-    .byte N06, En3
-    .byte N06, Fn3
-    .byte N05, Gn3
-    .byte N06, En3
-    .byte N06, Fn3
-    .byte N05, Gn3
-    .byte N06, An3
-    .byte N06, Bn3
-    .byte N05, Cn4
-    .byte N06, An3
-    .byte N06, Bn3
-    .byte N05, Cn4
-    .byte N06, Dn4
-    .byte N06, En4
-    .byte N05, Fn4
-    .byte N06, Dn4
-    .byte N06, En4
-    .byte N05, Fn4
-    .byte N06, Gn4
-    .byte N06, An4
-    .byte N05, Bn4
+	gbs_switch 0
+	tempo 256
+	note_type 4, 12, 0
+	volume_envelope 12, 0
+	duty_cycle 2
+	octave 1
+	stereo_panning TRUE, TRUE
+	note_type 7, 12, 0
+	duty_cycle 0
+	volume_envelope 8, 0
+	note_type 1, 8, 0
+	note B_, 5
+	octave 2
+	note C_, 5
+	note D_, 4
+	note E_, 5
+	note F_, 5
+	note G_, 4
+	note E_, 5
+	note F_, 5
+	note G_, 4
+	note A_, 5
+	note B_, 5
+	octave 3
+	note C_, 4
+	octave 2
+	note A_, 5
+	note B_, 5
+	octave 3
+	note C_, 4
+	note D_, 5
+	note E_, 5
+	note F_, 4
+	note D_, 5
+	note E_, 5
+	note F_, 4
+	note G_, 5
+	note A_, 5
+	note B_, 4
 mus_tcg_pokemondome_1_mainloop1:
-    .byte VOICE, 1
-    .byte VOL, 56
-    .byte N12, En4
-    .byte VOL, 24
-    .byte N04, En4
-    .byte VOL, 56
-    .byte N12, En4
-    .byte VOL, 24
-    .byte N11, En4
-    .byte W08
-    .byte VOL, 56
-    .byte N05, En4
-    .byte VOL, 24
-    .byte N04, En4
-    .byte VOL, 56
-    .byte N05, En4
-    .byte VOL, 24
-    .byte N04, En4
-    .byte VOL, 56
-    .byte N12, En4
-    .byte VOL, 24
-    .byte N04, En4
-    .byte VOL, 56
-    .byte N12, En4
-    .byte VOL, 24
-    .byte N11, En4
-    .byte W28
-    .byte VOL, 56
-    .byte N12, Fn4
-    .byte VOL, 24
-    .byte N04, Fn4
-    .byte VOL, 56
-    .byte N12, Fn4
-    .byte VOL, 24
-    .byte N11, Fn4
-    .byte W08
-    .byte VOL, 56
-    .byte N05, Fn4
-    .byte VOL, 24
-    .byte N04, Fn4
-    .byte VOL, 56
-    .byte N05, Fn4
-    .byte VOL, 24
-    .byte N04, Fn4
-    .byte VOL, 56
-    .byte N12, Fn4
-    .byte VOL, 24
-    .byte N04, Fn4
-    .byte VOL, 56
-    .byte N12, Fn4
-    .byte VOL, 24
-    .byte N04, Fn4
-    .byte W32
-    .byte W03
-    .byte VOL, 56
-    .byte N12, Gn4
-    .byte VOL, 24
-    .byte N04, Gn4
-    .byte VOL, 56
-    .byte N12, Gn4
-    .byte VOL, 24
-    .byte N11, Gn4
-    .byte W08
-    .byte VOL, 56
-    .byte N05, Gn4
-    .byte VOL, 24
-    .byte N04, Gn4
-    .byte VOL, 56
-    .byte N05, Gn4
-    .byte VOL, 24
-    .byte N04, Gn4
-    .byte VOL, 56
-    .byte N12, Gn4
-    .byte VOL, 24
-    .byte N04, Gn4
-    .byte VOL, 56
-    .byte N12, Gn4
-    .byte VOL, 24
-    .byte N11, Gn4
-    .byte W28
-    .byte VOL, 56
-    .byte N12, Fn4
-    .byte VOL, 24
-    .byte N04, Fn4
-    .byte VOL, 56
-    .byte N12, Fn4
-    .byte VOL, 24
-    .byte N11, Fn4
-    .byte W08
-    .byte VOL, 56
-    .byte N05, Fn4
-    .byte VOL, 24
-    .byte N04, Fn4
-    .byte VOL, 56
-    .byte N05, Fn4
-    .byte VOL, 24
-    .byte N04, Fn4
-    .byte VOL, 56
-    .byte N12, Fn4
-    .byte VOL, 24
-    .byte N04, Fn4
-    .byte VOL, 56
-    .byte N12, Fn4
-    .byte VOL, 24
-    .byte N04, Fn4
-    .byte VOL, 64
-    .byte N05, Gn3
-    .byte N04, An3
-    .byte N05, Bn3
-    .byte N04, Cn4
-    .byte N05, Dn4
-    .byte N04, En4
-    .byte N05, Fn4
-    .byte N04, Fs4
-    .byte N76, Gn4
-    .byte N01, Gn4
-    .byte N14, Fn4
-    .byte W14
-    .byte N14, En4
-    .byte VOL, 16
-    .byte N14, En4
-    .byte W14
-    .byte VOL, 56
-    .byte N14, Gn4
-    .byte N76, Gn4
-    .byte N01, Gn4
-    .byte N21, An4
-    .byte N21, Bn4
-    .byte N21, Gn4
-    .byte N76, Cn5
-    .byte N01, Cn5
-    .byte W21
-    .byte N28, An4
-    .byte W14
-    .byte N76, Gs4
-    .byte N01, Gs4
-    .byte N14, As4
-    .byte W14
-    .byte N28, Gs4
-    .byte W14
-    .byte N60, Gn4
-    .byte N03, Gn4
-    .byte N32, Cn5
-    .byte N03, Cn5
-    .byte N32, En4
-    .byte N03, En4
-    .byte N60, Fs4
-    .byte N03, Fs4
-    .byte N32, Fs4
-    .byte N03, Fs4
-    .byte N28, Fs4
-    .byte N06, Fs4
-    .byte W03
-    .byte N96, Fn4
-    .byte N09, Fn4
-    .byte W21
-    .byte N14, Gn3
-    .byte N14, An3
-    .byte N14, Bn3
-    .byte N14, Cn4
-    .byte N14, Dn4
-    .byte N14, Bn3
-    .byte N14, Cn4
-    .byte N14, Dn4
-    .byte N14, En4
-    .byte N14, Cn4
-    .byte N14, Dn4
-    .byte N14, En4
-    .byte N14, Fn4
-    .byte N14, Fn4
-    .byte N14, An4
-    .byte N14, Bn4
-    .byte VOICE, 1
-    .byte VOL, 56
-    .byte N06, Fn4
-    .byte N06, Cn4
-    .byte N05, An3
-    .byte N06, Cn4
-    .byte N06, An3
-    .byte N05, Fn3
-    .byte N06, Fn4
-    .byte N06, Cn4
-    .byte N05, An3
-    .byte N06, Cn4
-    .byte N06, An3
-    .byte N05, Fn3
-    .byte N06, Fn4
-    .byte N06, Cn4
-    .byte N05, An3
-    .byte N06, Cn4
-    .byte N06, An3
-    .byte N05, Fn3
-    .byte N06, Fn4
-    .byte N06, Cn4
-    .byte N05, An3
-    .byte N06, Cn4
-    .byte N06, An3
-    .byte N05, Fn3
-    .byte N06, Gs4
-    .byte N06, Fn4
-    .byte N05, Cn4
-    .byte N06, Fn4
-    .byte N06, Cn4
-    .byte N05, Gs3
-    .byte N06, Gs4
-    .byte N06, Fn4
-    .byte N05, Cn4
-    .byte N06, Fn4
-    .byte N06, Cn4
-    .byte N05, Gs3
-    .byte N06, Gs4
-    .byte N06, Fn4
-    .byte N05, Cn4
-    .byte N06, Fn4
-    .byte N06, Cn4
-    .byte N05, Gs3
-    .byte N06, Gs4
-    .byte N06, Fn4
-    .byte N05, Cn4
-    .byte N06, Fn4
-    .byte N06, Cn4
-    .byte N05, Gs3
-    .byte N06, Dn5
-    .byte N06, Bn4
-    .byte N05, Gn4
-    .byte N06, Bn4
-    .byte N06, Gn4
-    .byte N05, Dn4
-    .byte N06, Dn5
-    .byte N06, Bn4
-    .byte N05, Gn4
-    .byte N06, Bn4
-    .byte N06, Gn4
-    .byte N05, Dn4
-    .byte N06, Dn5
-    .byte N06, Bn4
-    .byte N05, Gn4
-    .byte N06, Bn4
-    .byte N06, Gn4
-    .byte N05, Dn4
-    .byte N06, Dn5
-    .byte N06, Bn4
-    .byte N05, Gn4
-    .byte N06, Bn4
-    .byte N06, Gn4
-    .byte N05, Dn4
-    .byte N06, Cs5
-    .byte N06, As4
-    .byte N05, Gn4
-    .byte N06, As4
-    .byte N06, Gn4
-    .byte N05, En4
-    .byte N06, Cs5
-    .byte N06, As4
-    .byte N05, Gn4
-    .byte N06, As4
-    .byte N06, Gn4
-    .byte N05, En4
-    .byte N06, Cs5
-    .byte N06, As4
-    .byte N05, Gn4
-    .byte N06, As4
-    .byte N06, Gn4
-    .byte N05, En4
-    .byte N06, Cs5
-    .byte N06, Cs4
-    .byte N05, En4
-    .byte N06, Gn4
-    .byte N06, As4
-    .byte N05, Cs5
-    .byte VOL, 64
-    .byte N14, Cn5
-    .byte VOL, 16
-    .byte N14, Cn5
-    .byte W14
-    .byte VOL, 56
-    .byte N14, Fn4
-    .byte N60, An4
-    .byte N03, An4
-    .byte N14, En5
-    .byte VOL, 16
-    .byte N14, En5
-    .byte W14
-    .byte VOL, 56
-    .byte N14, Dn5
-    .byte N14, Cn5
-    .byte VOL, 16
-    .byte N14, Cn5
-    .byte W14
-    .byte VOL, 56
-    .byte N14, Fn4
-    .byte N60, An4
-    .byte N03, An4
-    .byte N14, En5
-    .byte VOL, 16
-    .byte N14, En5
-    .byte W14
-    .byte VOL, 56
-    .byte N14, Dn5
-    .byte N14, Cn5
-    .byte VOL, 16
-    .byte N14, Cn5
-    .byte W14
-    .byte VOL, 56
-    .byte N14, Fn4
-    .byte N90, Gs4
-    .byte N01, Gs4
-    .byte N14, Cn4
-    .byte N14, Fn3
-    .byte N14, Gs3
-    .byte N14, Cn4
-    .byte N14, Fn4
-    .byte N14, Gs3
-    .byte N14, Cn4
-    .byte N14, Fn4
-    .byte N14, Gs4
-    .byte N14, Cn4
-    .byte N14, Fn4
-    .byte N14, Gs4
-    .byte N14, Cn5
-    .byte N14, Fn4
-    .byte N14, Gs4
-    .byte N14, Bn4
-    .byte GOTO
-    .word mus_tcg_pokemondome_1_mainloop1
+	duty_cycle 1
+	volume_envelope 7, 0
+	note E_, 11
+	volume_envelope 3, 7
+	note E_, 3
+	volume_envelope 7, 0
+	note E_, 11
+	volume_envelope 3, 7
+	note E_, 10
+	rest 7
+	volume_envelope 7, 0
+	note E_, 4
+	volume_envelope 3, 7
+	note E_, 3
+	volume_envelope 7, 0
+	note E_, 4
+	volume_envelope 3, 7
+	note E_, 3
+	volume_envelope 7, 0
+	note E_, 11
+	volume_envelope 3, 7
+	note E_, 3
+	volume_envelope 7, 0
+	note E_, 11
+	volume_envelope 3, 7
+	note E_, 10
+	note_type 7, 3, 7
+	rest 3
+	note_type 1, 3, 7
+	volume_envelope 7, 0
+	note F_, 11
+	volume_envelope 3, 7
+	note F_, 3
+	volume_envelope 7, 0
+	note F_, 11
+	volume_envelope 3, 7
+	note F_, 10
+	rest 7
+	volume_envelope 7, 0
+	note F_, 4
+	volume_envelope 3, 7
+	note F_, 3
+	volume_envelope 7, 0
+	note F_, 4
+	volume_envelope 3, 7
+	note F_, 3
+	volume_envelope 7, 0
+	note F_, 11
+	volume_envelope 3, 7
+	note F_, 3
+	volume_envelope 7, 0
+	note F_, 11
+	volume_envelope 3, 7
+	note F_, 3
+	note_type 7, 3, 7
+	rest 4
+	volume_envelope 7, 0
+	note_type 1, 7, 0
+	note G_, 11
+	volume_envelope 3, 7
+	note G_, 3
+	volume_envelope 7, 0
+	note G_, 11
+	volume_envelope 3, 7
+	note G_, 10
+	rest 7
+	volume_envelope 7, 0
+	note G_, 4
+	volume_envelope 3, 7
+	note G_, 3
+	volume_envelope 7, 0
+	note G_, 4
+	volume_envelope 3, 7
+	note G_, 3
+	volume_envelope 7, 0
+	note G_, 11
+	volume_envelope 3, 7
+	note G_, 3
+	volume_envelope 7, 0
+	note G_, 11
+	volume_envelope 3, 7
+	note G_, 10
+	note_type 7, 3, 7
+	rest 3
+	note_type 1, 3, 7
+	volume_envelope 7, 0
+	note F_, 11
+	volume_envelope 3, 7
+	note F_, 3
+	volume_envelope 7, 0
+	note F_, 11
+	volume_envelope 3, 7
+	note F_, 10
+	rest 7
+	volume_envelope 7, 0
+	note F_, 4
+	volume_envelope 3, 7
+	note F_, 3
+	volume_envelope 7, 0
+	note F_, 4
+	volume_envelope 3, 7
+	note F_, 3
+	volume_envelope 7, 0
+	note F_, 11
+	volume_envelope 3, 7
+	note F_, 3
+	volume_envelope 7, 0
+	note F_, 11
+	volume_envelope 3, 7
+	note F_, 3
+	duty_cycle 0
+	volume_envelope 8, 0
+	octave 2
+	note G_, 4
+	note A_, 3
+	note B_, 4
+	octave 3
+	note C_, 3
+	note D_, 4
+	note E_, 3
+	note F_, 4
+	note Fs, 3
+	note_type 7, 8, 0
+	note G_, 10
+	note F_, 1
+	rest 1
+	note E_, 1
+	volume_envelope 2, 7
+	note E_, 1
+	rest 1
+	volume_envelope 7, 0
+	note G_, 1
+	note G_, 10
+	note A_, 2
+	note B_, 2
+	note G_, 2
+	octave 4
+	note C_, 10
+	rest 2
+	octave 3
+	note A_, 3
+	rest 1
+	note Gs, 10
+	note As, 1
+	rest 1
+	note Gs, 3
+	rest 1
+	note G_, 8
+	octave 4
+	note C_, 4
+	octave 3
+	note E_, 4
+	note Fs, 8
+	note Fs, 4
+	note Fs, 3
+	note_type 1, 7, 0
+	note Fs, 5
+	rest 2
+	note_type 7, 7, 0
+	note F_, 14
+	rest 2
+	octave 2
+	note G_, 1
+	note A_, 1
+	note B_, 1
+	octave 3
+	note C_, 1
+	note D_, 1
+	octave 2
+	note B_, 1
+	octave 3
+	note C_, 1
+	note D_, 1
+	note E_, 1
+	note C_, 1
+	note D_, 1
+	note E_, 1
+	note F_, 1
+	note F_, 1
+	note A_, 1
+	note B_, 1
+	duty_cycle 1
+	volume_envelope 7, -7
+	note_type 1, 7, -7
+	note F_, 5
+	note C_, 5
+	octave 2
+	note A_, 4
+	octave 3
+	note C_, 5
+	octave 2
+	note A_, 5
+	note F_, 4
+	octave 3
+	note F_, 5
+	note C_, 5
+	octave 2
+	note A_, 4
+	octave 3
+	note C_, 5
+	octave 2
+	note A_, 5
+	note F_, 4
+	octave 3
+	note F_, 5
+	note C_, 5
+	octave 2
+	note A_, 4
+	octave 3
+	note C_, 5
+	octave 2
+	note A_, 5
+	note F_, 4
+	octave 3
+	note F_, 5
+	note C_, 5
+	octave 2
+	note A_, 4
+	octave 3
+	note C_, 5
+	octave 2
+	note A_, 5
+	note F_, 4
+	octave 3
+	note Gs, 5
+	note F_, 5
+	note C_, 4
+	note F_, 5
+	note C_, 5
+	octave 2
+	note Gs, 4
+	octave 3
+	note Gs, 5
+	note F_, 5
+	note C_, 4
+	note F_, 5
+	note C_, 5
+	octave 2
+	note Gs, 4
+	octave 3
+	note Gs, 5
+	note F_, 5
+	note C_, 4
+	note F_, 5
+	note C_, 5
+	octave 2
+	note Gs, 4
+	octave 3
+	note Gs, 5
+	note F_, 5
+	note C_, 4
+	note F_, 5
+	note C_, 5
+	octave 2
+	note Gs, 4
+	octave 3
+	octave 4
+	note D_, 5
+	octave 3
+	note B_, 5
+	note G_, 4
+	note B_, 5
+	note G_, 5
+	note D_, 4
+	octave 4
+	note D_, 5
+	octave 3
+	note B_, 5
+	note G_, 4
+	note B_, 5
+	note G_, 5
+	note D_, 4
+	octave 4
+	note D_, 5
+	octave 3
+	note B_, 5
+	note G_, 4
+	note B_, 5
+	note G_, 5
+	note D_, 4
+	octave 4
+	note D_, 5
+	octave 3
+	note B_, 5
+	note G_, 4
+	note B_, 5
+	note G_, 5
+	note D_, 4
+	octave 4
+	note Cs, 5
+	octave 3
+	note As, 5
+	note G_, 4
+	note As, 5
+	note G_, 5
+	note E_, 4
+	octave 4
+	note Cs, 5
+	octave 3
+	note As, 5
+	note G_, 4
+	note As, 5
+	note G_, 5
+	note E_, 4
+	octave 4
+	note Cs, 5
+	octave 3
+	note As, 5
+	note G_, 4
+	note As, 5
+	note G_, 5
+	note E_, 4
+	octave 4
+	note Cs, 5
+	octave 3
+	note Cs, 5
+	note E_, 4
+	note G_, 5
+	note As, 5
+	octave 4
+	note Cs, 4
+	duty_cycle 0
+	volume_envelope 8, 0
+	note_type 7, 8, 0
+	note C_, 1
+	volume_envelope 2, 7
+	note C_, 1
+	rest 1
+	volume_envelope 7, 0
+	octave 3
+	note F_, 1
+	note A_, 8
+	octave 4
+	note E_, 1
+	volume_envelope 2, 7
+	note E_, 1
+	rest 1
+	volume_envelope 7, 0
+	note D_, 1
+	note C_, 1
+	volume_envelope 2, 7
+	note C_, 1
+	rest 1
+	volume_envelope 7, 0
+	octave 3
+	note F_, 1
+	note A_, 8
+	octave 4
+	note E_, 1
+	volume_envelope 2, 7
+	note E_, 1
+	rest 1
+	volume_envelope 7, 0
+	note D_, 1
+	note C_, 1
+	volume_envelope 2, 7
+	note C_, 1
+	rest 1
+	octave 3
+	volume_envelope 7, 0
+	note F_, 1
+	note Gs, 12
+	note C_, 1
+	octave 2
+	note F_, 1
+	note Gs, 1
+	octave 3
+	note C_, 1
+	note F_, 1
+	octave 2
+	note Gs, 1
+	octave 3
+	note C_, 1
+	note F_, 1
+	note Gs, 1
+	note C_, 1
+	note F_, 1
+	note Gs, 1
+	octave 4
+	note C_, 1
+	octave 3
+	note F_, 1
+	note Gs, 1
+	note B_, 1
+	sound_jump mus_tcg_pokemondome_1_mainloop1
 
 mus_tcg_pokemondome_2:
-	.byte KEYSH, mus_tcg_pokemondome_key+0
-	.byte VOL, 96
-	.byte PAN, c_v+0
-	.byte VOICE, 4
-    .byte VOL, 80
-    .byte N06, Gn3
-    .byte N06, An3
-    .byte N05, Bn3
-    .byte N06, Cn4
-    .byte N06, Dn4
-    .byte N05, En4
-    .byte N06, Cn4
-    .byte N06, Dn4
-    .byte N05, En4
-    .byte N06, Fn4
-    .byte N06, Gn4
-    .byte N05, An4
-    .byte N06, Fn4
-    .byte N06, Gn4
-    .byte N05, An4
-    .byte N06, Bn4
-    .byte N06, Cn5
-    .byte N05, Dn5
-    .byte N06, Bn4
-    .byte N06, Cn5
-    .byte N05, Dn5
-    .byte N06, En5
-    .byte N06, Fn5
-    .byte N05, Gn5
-    .byte VOICE, 5
-    .byte VOL, 64
-    .byte N12, Cn4
-    .byte VOL, 24
-    .byte N04, Cn4
-    .byte VOL, 64
-    .byte N12, Cn4
-    .byte VOL, 24
-    .byte N11, Cn4
-    .byte W08
-    .byte VOL, 64
-    .byte N05, Cn4
-    .byte VOL, 24
-    .byte N04, Cn4
-    .byte VOL, 64
-    .byte N05, Cn4
-    .byte VOL, 24
-    .byte N04, Cn4
-    .byte VOL, 64
-    .byte N12, Cn4
-    .byte VOL, 24
-    .byte N04, Cn4
-    .byte VOL, 64
-    .byte N12, Cn4
-    .byte VOL, 24
-    .byte N11, Cn4
-    .byte W28
-    .byte VOL, 64
-    .byte N12, Dn4
-    .byte VOL, 24
-    .byte N04, Dn4
-    .byte VOL, 64
-    .byte N12, Dn4
-    .byte VOL, 24
-    .byte N11, Dn4
-    .byte W08
-    .byte VOL, 64
-    .byte N05, Dn4
-    .byte VOL, 24
-    .byte N04, Dn4
-    .byte VOL, 64
-    .byte N05, Dn4
-    .byte VOL, 24
-    .byte N04, Dn4
-    .byte VOL, 64
-    .byte N12, Dn4
-    .byte VOL, 24
-    .byte N04, Dn4
-    .byte VOL, 64
-    .byte N12, Dn4
-    .byte VOL, 24
-    .byte N04, Dn4
+	gbs_switch 1
+	note_type 4, 12, 0
+	volume_envelope 12, 0
+	duty_cycle 2
+	octave 1
+	stereo_panning TRUE, TRUE
+	note_type 7, 12, 0
+	octave 2
+	duty_cycle 0
+	volume_envelope 10, 0
+	note_type 1, 10, 0
+	note G_, 5
+	note A_, 5
+	note B_, 4
+	octave 3
+	note C_, 5
+	note D_, 5
+	note E_, 4
+	note C_, 5
+	note D_, 5
+	note E_, 4
+	note F_, 5
+	note G_, 5
+	note A_, 4
+	note F_, 5
+	note G_, 5
+	note A_, 4
+	note B_, 5
+	octave 4
+	note C_, 5
+	note D_, 4
+	octave 3
+	note B_, 5
+	octave 4
+	note C_, 5
+	note D_, 4
+	note E_, 5
+	note F_, 5
+	note G_, 4
+	duty_cycle 1
+	volume_envelope 8, 0
+	octave 3
+	note C_, 11
+	volume_envelope 3, 7
+	note C_, 3
+	volume_envelope 8, 0
+	note C_, 11
+	volume_envelope 3, 7
+	note C_, 10
+	rest 7
+	volume_envelope 8, 0
+	note C_, 4
+	volume_envelope 3, 7
+	note C_, 3
+	volume_envelope 8, 0
+	note C_, 4
+	volume_envelope 3, 7
+	note C_, 3
+	volume_envelope 8, 0
+	note C_, 11
+	volume_envelope 3, 7
+	note C_, 3
+	volume_envelope 8, 0
+	note C_, 11
+	volume_envelope 3, 7
+	note C_, 10
+	note_type 7, 3, 7
+	rest 3
+	volume_envelope 8, 0
+	note_type 1, 8, 0
+	note D_, 11
+	volume_envelope 3, 7
+	note D_, 3
+	volume_envelope 8, 0
+	note D_, 11
+	volume_envelope 3, 7
+	note D_, 10
+	rest 7
+	volume_envelope 8, 0
+	note D_, 4
+	volume_envelope 3, 7
+	note D_, 3
+	volume_envelope 8, 0
+	note D_, 4
+	volume_envelope 3, 7
+	note D_, 3
+	volume_envelope 8, 0
+	note D_, 11
+	volume_envelope 3, 7
+	note D_, 3
+	volume_envelope 8, 0
+	note D_, 11
+	volume_envelope 3, 7
+	note D_, 3
 mus_tcg_pokemondome_2_mainloop1:
-    .byte VOICE, 5
-    .byte VOL, 80
-    .byte N32, Gn3
-    .byte N03, Gn3
-    .byte VOICE, 5
-    .byte VOL, 64
-    .byte N12, En4
-    .byte VOL, 24
-    .byte N04, En4
-    .byte VOL, 64
-    .byte N12, En4
-    .byte VOL, 24
-    .byte N11, En4
-    .byte W08
-    .byte VOL, 64
-    .byte N05, En4
-    .byte VOL, 24
-    .byte N04, En4
-    .byte VOL, 64
-    .byte N05, En4
-    .byte VOL, 24
-    .byte N04, En4
-    .byte VOL, 64
-    .byte N12, En4
-    .byte VOL, 24
-    .byte N04, En4
-    .byte VOL, 64
-    .byte N12, En4
-    .byte VOL, 24
-    .byte N11, En4
-    .byte W28
-    .byte VOL, 64
-    .byte N12, Dn4
-    .byte VOL, 24
-    .byte N04, Dn4
-    .byte VOL, 64
-    .byte N12, Dn4
-    .byte VOL, 24
-    .byte N11, Dn4
-    .byte W08
-    .byte VOL, 64
-    .byte N05, Dn4
-    .byte VOL, 24
-    .byte N04, Dn4
-    .byte VOL, 64
-    .byte N05, Dn4
-    .byte VOL, 24
-    .byte N04, Dn4
-    .byte VOL, 64
-    .byte N12, Dn4
-    .byte VOL, 24
-    .byte N04, Dn4
-    .byte VOL, 64
-    .byte N12, Dn4
-    .byte VOL, 24
-    .byte N04, Dn4
-    .byte VOL, 80
-    .byte N05, Bn3
-    .byte N04, Cn4
-    .byte N05, Dn4
-    .byte N04, En4
-    .byte N05, Fn4
-    .byte N04, Gn4
-    .byte N05, An4
-    .byte N04, Bn4
-    .byte N90, Cn5
-    .byte N01, Cn5
-    .byte N14, Gn4
-    .byte VOL, 24
-    .byte N14, Gn4
-    .byte W14
-    .byte VOL, 80
-    .byte N14, Cn5
-    .byte N76, Dn5
-    .byte N01, Dn5
-    .byte VOL, 24
-    .byte N21, Dn5
-    .byte VOL, 80
-    .byte N28, Gn5
-    .byte VOL, 24
-    .byte N14, Gn5
-    .byte VOL, 80
-    .byte N76, Fn5
-    .byte N01, Fn5
-    .byte VOL, 24
-    .byte N21, Fn5
-    .byte VOL, 80
-    .byte N28, Cn5
-    .byte VOL, 24
-    .byte N14, Cn5
-    .byte VOL, 80
-    .byte N76, Fn5
-    .byte N01, Fn5
-    .byte N14, En5
-    .byte VOL, 24
-    .byte N14, En5
-    .byte VOL, 80
-    .byte N28, Dn5
-    .byte VOL, 24
-    .byte N14, Dn5
-    .byte VOL, 80
-    .byte N90, En5
-    .byte N01, En5
-    .byte N14, Gn4
-    .byte VOL, 24
-    .byte N14, Gn4
-    .byte W14
-    .byte VOL, 80
-    .byte N14, Cn5
-    .byte N60, Dn5
-    .byte N03, Dn5
-    .byte N32, An4
-    .byte N03, An4
-    .byte N28, Dn5
-    .byte VOL, 24
-    .byte N14, Dn5
-    .byte VOL, 80
-    .byte N96, Cn5
-    .byte N09, Cn5
-    .byte VOL, 24
-    .byte N21, Cn5
-    .byte VOL, 80
-    .byte N76, Bn4
-    .byte N01, Bn4
-    .byte VOL, 24
-    .byte N21, Bn4
-    .byte VOL, 80
-    .byte N32, Gn4
-    .byte N03, Gn4
-    .byte N90, An4
-    .byte N01, An4
-    .byte N14, Bn4
-    .byte VOL, 24
-    .byte N21, Bn4
-    .byte VOL, 80
-    .byte N14, Cn5
-    .byte N60, Dn5
-    .byte N03, Dn5
-    .byte N32, En5
-    .byte N03, En5
-    .byte N32, Fn5
-    .byte N03, Fn5
-    .byte N96, Gn5
-    .byte N84, Gn5
-    .byte N02, Gn5
-    .byte VOL, 24
-    .byte N21, Gn5
-    .byte VOL, 80
-    .byte N21, Fn5
-    .byte N21, En5
-    .byte VOL, 24
-    .byte N14, En5
-    .byte VOL, 80
-    .byte N06, En5
-    .byte VOL, 24
-    .byte N03, En5
-    .byte VOL, 80
-    .byte N14, En5
-    .byte VOL, 24
-    .byte N14, En5
-    .byte W14
-    .byte VOL, 80
-    .byte N14, An4
-    .byte N60, Cn5
-    .byte N03, Cn5
-    .byte N14, Gn5
-    .byte VOL, 24
-    .byte N21, Gn5
-    .byte VOL, 80
-    .byte N14, Fn5
-    .byte N14, En5
-    .byte VOL, 24
-    .byte N14, En5
-    .byte W14
-    .byte VOL, 80
-    .byte N14, An4
-    .byte N60, Cn5
-    .byte N03, Cn5
-    .byte N14, Gn5
-    .byte VOL, 24
-    .byte N21, Gn5
-    .byte VOL, 80
-    .byte N14, Fn5
-    .byte N14, En5
-    .byte VOL, 24
-    .byte N14, En5
-    .byte W14
-    .byte VOL, 80
-    .byte N14, Gs4
-    .byte N96, Cn5
-    .byte N56, Cn5
-    .byte N02, Cn5
-    .byte N60, Dn5
-    .byte N03, Dn5
-    .byte N96, Cn5
-    .byte N96, Cn5
-    .byte N18, Cn5
-    .byte GOTO
-    .word mus_tcg_pokemondome_2_mainloop1
+	note_type 7, 3, 7
+	volume_envelope 10, 4
+	octave 2
+	note G_, 4
+	octave 3
+	volume_envelope 8, 0
+	note_type 1, 8, 0
+	note E_, 11
+	volume_envelope 3, 7
+	note E_, 3
+	volume_envelope 8, 0
+	note E_, 11
+	volume_envelope 3, 7
+	note E_, 10
+	rest 7
+	volume_envelope 8, 0
+	note E_, 4
+	volume_envelope 3, 7
+	note E_, 3
+	volume_envelope 8, 0
+	note E_, 4
+	volume_envelope 3, 7
+	note E_, 3
+	volume_envelope 8, 0
+	note E_, 11
+	volume_envelope 3, 7
+	note E_, 3
+	volume_envelope 8, 0
+	note E_, 11
+	volume_envelope 3, 7
+	note E_, 10
+	note_type 7, 3, 7
+	rest 3
+	volume_envelope 8, 0
+	note_type 1, 8, 0
+	note D_, 11
+	volume_envelope 3, 7
+	note D_, 3
+	volume_envelope 8, 0
+	note D_, 11
+	volume_envelope 3, 7
+	note D_, 10
+	rest 7
+	volume_envelope 8, 0
+	note D_, 4
+	volume_envelope 3, 7
+	note D_, 3
+	volume_envelope 8, 0
+	note D_, 4
+	volume_envelope 3, 7
+	note D_, 3
+	volume_envelope 8, 0
+	note D_, 11
+	volume_envelope 3, 7
+	note D_, 3
+	volume_envelope 8, 0
+	note D_, 11
+	volume_envelope 3, 7
+	note D_, 3
+	duty_cycle 0
+	volume_envelope 10, 0
+	octave 2
+	note B_, 4
+	octave 3
+	note C_, 3
+	note D_, 4
+	note E_, 3
+	note F_, 4
+	note G_, 3
+	note A_, 4
+	note B_, 3
+	note_type 7, 10, 0
+	octave 4
+	note C_, 12
+	octave 3
+	note G_, 1
+	volume_envelope 3, 7
+	note G_, 1
+	rest 1
+	octave 4
+	volume_envelope 10, 0
+	note C_, 1
+	note D_, 10
+	volume_envelope 3, 7
+	note D_, 2
+	volume_envelope 10, 0
+	note G_, 3
+	volume_envelope 3, 7
+	note G_, 1
+	volume_envelope 10, 0
+	note F_, 10
+	volume_envelope 3, 7
+	note F_, 2
+	volume_envelope 10, 0
+	note C_, 3
+	volume_envelope 3, 7
+	note C_, 1
+	volume_envelope 10, 0
+	note F_, 10
+	note E_, 1
+	volume_envelope 3, 7
+	note E_, 1
+	volume_envelope 10, 0
+	note D_, 3
+	volume_envelope 3, 7
+	note D_, 1
+	volume_envelope 10, 0
+	note E_, 12
+	octave 3
+	note G_, 1
+	volume_envelope 3, 7
+	note G_, 1
+	rest 1
+	octave 4
+	volume_envelope 10, 0
+	note C_, 1
+	note D_, 8
+	octave 3
+	note A_, 4
+	octave 4
+	note D_, 3
+	volume_envelope 3, 7
+	note D_, 1
+	volume_envelope 10, 0
+	note C_, 14
+	volume_envelope 3, 7
+	note C_, 2
+	octave 3
+	volume_envelope 10, 0
+	note B_, 10
+	volume_envelope 3, 7
+	note B_, 2
+	volume_envelope 10, 0
+	note G_, 4
+	note A_, 12
+	note B_, 1
+	volume_envelope 3, 7
+	note B_, 2
+	octave 4
+	volume_envelope 10, 0
+	note C_, 1
+	note D_, 8
+	note E_, 4
+	note F_, 4
+	note G_, 16
+	note G_, 8
+	volume_envelope 3, 7
+	note G_, 2
+	volume_envelope 10, 0
+	note F_, 2
+	note E_, 2
+	volume_envelope 3, 7
+	note E_, 1
+	volume_envelope 10, 0
+	note_type 1, 10, 0
+	note E_, 5
+	volume_envelope 3, 7
+	note E_, 2
+	note_type 7, 3, 7
+	volume_envelope 10, 0
+	note E_, 1
+	volume_envelope 3, 7
+	note E_, 1
+	rest 1
+	octave 3
+	volume_envelope 10, 0
+	note A_, 1
+	octave 4
+	note C_, 8
+	note G_, 1
+	volume_envelope 3, 7
+	note G_, 2
+	volume_envelope 10, 0
+	note F_, 1
+	note E_, 1
+	volume_envelope 3, 7
+	note E_, 1
+	rest 1
+	octave 3
+	volume_envelope 10, 0
+	note A_, 1
+	octave 4
+	note C_, 8
+	note G_, 1
+	volume_envelope 3, 7
+	note G_, 2
+	volume_envelope 10, 0
+	note F_, 1
+	note E_, 1
+	volume_envelope 3, 7
+	note E_, 1
+	rest 1
+	octave 3
+	volume_envelope 10, 0
+	note Gs, 1
+	octave 4
+	note C_, 12
+	note C_, 8
+	note D_, 8
+	note C_, 16
+	note C_, 12
+	sound_jump mus_tcg_pokemondome_2_mainloop1
 
 mus_tcg_pokemondome_3:
-	.byte KEYSH, mus_tcg_pokemondome_key+0
-	.byte VOL, 96
-	.byte PAN, c_v+0
-	.byte VOICE, 8
-    .byte VOL, 16
-    .byte VOICE, 9
-    .byte N06, Gn2
-    .byte N06, Gn2
-    .byte N05, Gn2
-    .byte N06, Gn2
-    .byte N06, Gn2
-    .byte N05, Gn2
-    .byte N06, Gn2
-    .byte N06, Gn2
-    .byte N05, Gn2
-    .byte N06, Gn2
-    .byte N06, Gn2
-    .byte N05, Gn2
-    .byte N06, Gn2
-    .byte N06, Gn2
-    .byte N05, Gn2
-    .byte N06, Gn2
-    .byte N06, Gn2
-    .byte N05, Gn2
-    .byte N06, Gn2
-    .byte N06, Gn2
-    .byte N05, Gn2
-    .byte N06, Gn2
-    .byte N06, Gn2
-    .byte N05, Gn2
+	gbs_switch 2
+	note_type 4, 12, 0
+	volume_envelope 12, 0
+	octave 2
+	stereo_panning TRUE, TRUE
+	note_type 7, 12, 0
+	volume_envelope 2, 0
+	volume_envelope 2, 1
+	note_type 1, 2, 1
+	note G_, 5
+	note G_, 5
+	note G_, 4
+	note G_, 5
+	note G_, 5
+	note G_, 4
+	note G_, 5
+	note G_, 5
+	note G_, 4
+	note G_, 5
+	note G_, 5
+	note G_, 4
+	note G_, 5
+	note G_, 5
+	note G_, 4
+	note G_, 5
+	note G_, 5
+	note G_, 4
+	note G_, 5
+	note G_, 5
+	note G_, 4
+	note G_, 5
+	note G_, 5
+	note G_, 4
+	note_type 7, 2, 1
 mus_tcg_pokemondome_3_mainloop1:
-    .byte N21, Cn3
-    .byte N21, Cn3
-    .byte W21
-    .byte N14, Cn3
-    .byte N14, Cn3
-    .byte N21, Cn3
-    .byte N21, Cn3
-    .byte W21
-    .byte N21, Gn2
-    .byte N21, Cn3
-    .byte N21, Cn3
-    .byte W21
-    .byte N14, Cn3
-    .byte N14, Cn3
-    .byte N21, Cn3
-    .byte N21, Cn3
-    .byte N21, Gn2
-    .byte N21, Gn2
-    .byte N21, Cn2
-    .byte N21, Cn3
-    .byte W21
-    .byte N14, Cn3
-    .byte N14, Cn3
-    .byte N21, Cn3
-    .byte N21, Cn3
-    .byte W21
-    .byte N21, Gn2
-    .byte N21, Cn3
-    .byte N21, Cn3
-    .byte W21
-    .byte N14, Cn3
-    .byte N14, Cn3
-    .byte N21, Cn3
-    .byte N21, Cn3
-    .byte N21, Gn2
-    .byte N21, Gn2
-    .byte N21, Cn3
-    .byte N21, Cn3
-    .byte W21
-    .byte N14, Cn3
-    .byte N14, Cn3
-    .byte N21, Cn3
-    .byte N21, Cn3
-    .byte W21
-    .byte N21, Gn2
-    .byte N21, Bn2
-    .byte N21, Bn2
-    .byte W21
-    .byte N14, Bn2
-    .byte N14, Bn2
-    .byte N21, Bn2
-    .byte N21, Bn2
-    .byte W21
-    .byte N21, Gn2
-    .byte N21, An2
-    .byte N21, An2
-    .byte W21
-    .byte N14, An2
-    .byte N14, An2
-    .byte N21, An2
-    .byte N21, An2
-    .byte W21
-    .byte N21, Fn2
-    .byte N21, Gs2
-    .byte N21, Gs2
-    .byte W21
-    .byte N14, Gs2
-    .byte N14, Gs2
-    .byte N21, Gs2
-    .byte N21, Gs2
-    .byte W21
-    .byte N21, Fn2
-    .byte N21, Gn2
-    .byte N21, Gn2
-    .byte W21
-    .byte N14, Gn2
-    .byte N14, Gn2
-    .byte N21, Gn2
-    .byte N21, Gn2
-    .byte W21
-    .byte N14, Gn2
-    .byte N14, Gn2
-    .byte N21, Fs2
-    .byte N21, Fs2
-    .byte W21
-    .byte N14, Fs2
-    .byte N14, Fs2
-    .byte N21, Fs2
-    .byte N21, Fs2
-    .byte W21
-    .byte N14, Fs2
-    .byte N14, Fs2
-    .byte N21, Gn2
-    .byte N21, Gn2
-    .byte W21
-    .byte N14, Gn2
-    .byte N14, Gn2
-    .byte N21, Gn2
-    .byte N21, Gn2
-    .byte W21
-    .byte N14, Gn2
-    .byte N14, Gn2
-    .byte N21, Gn2
-    .byte N21, Gn2
-    .byte W21
-    .byte N14, Gn2
-    .byte N14, Gn2
-    .byte N21, Gn2
-    .byte N21, Gn2
-    .byte W21
-    .byte N14, Gn2
-    .byte N14, Gn2
-    .byte N21, Fn2
-    .byte N21, Fn2
-    .byte W21
-    .byte N14, Fn2
-    .byte N14, Fn2
-    .byte N21, Fn2
-    .byte N21, Fn2
-    .byte W21
-    .byte N14, Fn2
-    .byte N14, Fn2
-    .byte N21, Fn2
-    .byte N21, Fn2
-    .byte W21
-    .byte N14, Fn2
-    .byte N14, Fn2
-    .byte N21, Fn2
-    .byte N21, Fn2
-    .byte W21
-    .byte N14, Fn2
-    .byte N14, Fn2
-    .byte N21, En2
-    .byte N21, En2
-    .byte W21
-    .byte N14, En2
-    .byte N14, En2
-    .byte N21, En2
-    .byte N21, En2
-    .byte W21
-    .byte N14, En2
-    .byte N14, En2
-    .byte N21, An2
-    .byte N21, An2
-    .byte W21
-    .byte N14, An2
-    .byte N14, An2
-    .byte N21, An2
-    .byte N21, An2
-    .byte W21
-    .byte N14, An2
-    .byte N14, An2
-    .byte N21, Dn2
-    .byte N21, Dn2
-    .byte W21
-    .byte N14, Dn2
-    .byte N14, Dn2
-    .byte N21, Dn2
-    .byte N21, Dn2
-    .byte W21
-    .byte N14, Dn2
-    .byte N14, Dn2
-    .byte N21, Dn2
-    .byte N21, Dn2
-    .byte W21
-    .byte N14, Dn2
-    .byte N14, Dn2
-    .byte N21, Dn2
-    .byte N21, Dn2
-    .byte W21
-    .byte N14, Dn2
-    .byte N14, Dn2
-    .byte N21, Gn2
-    .byte N21, Gn2
-    .byte W21
-    .byte N14, Gn2
-    .byte N14, Gn2
-    .byte N21, Gn2
-    .byte N21, Gn2
-    .byte W21
-    .byte N14, Gn2
-    .byte N14, Gn2
-    .byte N21, Gn2
-    .byte N21, Gn2
-    .byte W21
-    .byte N14, Gn2
-    .byte N14, Gn2
-    .byte N21, Gn2
-    .byte N21, Gn2
-    .byte W21
-    .byte N14, Gn2
-    .byte N14, Gn2
-    .byte GOTO
-    .word mus_tcg_pokemondome_3_mainloop1
+	octave 3
+	note C_, 2
+	note C_, 2
+	rest 2
+	note C_, 1
+	note C_, 1
+	note C_, 2
+	note C_, 2
+	rest 2
+	octave 2
+	note G_, 2
+	octave 3
+	note C_, 2
+	note C_, 2
+	rest 2
+	note C_, 1
+	note C_, 1
+	note C_, 2
+	note C_, 2
+	octave 2
+	note G_, 2
+	note G_, 2
+	note C_, 2
+	octave 3
+	note C_, 2
+	rest 2
+	note C_, 1
+	note C_, 1
+	note C_, 2
+	note C_, 2
+	rest 2
+	octave 2
+	note G_, 2
+	octave 3
+	note C_, 2
+	note C_, 2
+	rest 2
+	note C_, 1
+	note C_, 1
+	note C_, 2
+	note C_, 2
+	octave 2
+	note G_, 2
+	note G_, 2
+	octave 3
+	note C_, 2
+	note C_, 2
+	rest 2
+	note C_, 1
+	note C_, 1
+	note C_, 2
+	note C_, 2
+	rest 2
+	octave 2
+	note G_, 2
+	note B_, 2
+	note B_, 2
+	rest 2
+	note B_, 1
+	note B_, 1
+	note B_, 2
+	note B_, 2
+	rest 2
+	note G_, 2
+	note A_, 2
+	note A_, 2
+	rest 2
+	note A_, 1
+	note A_, 1
+	note A_, 2
+	note A_, 2
+	rest 2
+	note F_, 2
+	note Gs, 2
+	note Gs, 2
+	rest 2
+	note Gs, 1
+	note Gs, 1
+	note Gs, 2
+	note Gs, 2
+	rest 2
+	note F_, 2
+	note G_, 2
+	note G_, 2
+	rest 2
+	note G_, 1
+	note G_, 1
+	note G_, 2
+	note G_, 2
+	rest 2
+	note G_, 1
+	note G_, 1
+	note Fs, 2
+	note Fs, 2
+	rest 2
+	note Fs, 1
+	note Fs, 1
+	note Fs, 2
+	note Fs, 2
+	rest 2
+	note Fs, 1
+	note Fs, 1
+	note G_, 2
+	note G_, 2
+	rest 2
+	note G_, 1
+	note G_, 1
+	note G_, 2
+	note G_, 2
+	rest 2
+	note G_, 1
+	note G_, 1
+	note G_, 2
+	note G_, 2
+	rest 2
+	note G_, 1
+	note G_, 1
+	note G_, 2
+	note G_, 2
+	rest 2
+	note G_, 1
+	note G_, 1
+	note F_, 2
+	note F_, 2
+	rest 2
+	note F_, 1
+	note F_, 1
+	note F_, 2
+	note F_, 2
+	rest 2
+	note F_, 1
+	note F_, 1
+	note F_, 2
+	note F_, 2
+	rest 2
+	note F_, 1
+	note F_, 1
+	note F_, 2
+	note F_, 2
+	rest 2
+	note F_, 1
+	note F_, 1
+	note E_, 2
+	note E_, 2
+	rest 2
+	note E_, 1
+	note E_, 1
+	note E_, 2
+	note E_, 2
+	rest 2
+	note E_, 1
+	note E_, 1
+	note A_, 2
+	note A_, 2
+	rest 2
+	note A_, 1
+	note A_, 1
+	note A_, 2
+	note A_, 2
+	rest 2
+	note A_, 1
+	note A_, 1
+	note D_, 2
+	note D_, 2
+	rest 2
+	note D_, 1
+	note D_, 1
+	note D_, 2
+	note D_, 2
+	rest 2
+	note D_, 1
+	note D_, 1
+	note D_, 2
+	note D_, 2
+	rest 2
+	note D_, 1
+	note D_, 1
+	note D_, 2
+	note D_, 2
+	rest 2
+	note D_, 1
+	note D_, 1
+	note G_, 2
+	note G_, 2
+	rest 2
+	note G_, 1
+	note G_, 1
+	note G_, 2
+	note G_, 2
+	rest 2
+	note G_, 1
+	note G_, 1
+	note G_, 2
+	note G_, 2
+	rest 2
+	note G_, 1
+	note G_, 1
+	note G_, 2
+	note G_, 2
+	rest 2
+	note G_, 1
+	note G_, 1
+	sound_jump mus_tcg_pokemondome_3_mainloop1
 
 mus_tcg_pokemondome_4:
-	.byte KEYSH, mus_tcg_pokemondome_key+0
-	.byte VOL, 96
-	.byte PAN, c_v+0
-	.byte VOICE, 15
-    .byte N60, Bn2
-    .byte N03, Bn2
-    .byte N05, Dn2
-    .byte N04, En2
-    .byte N05, En2
-    .byte N04, En2
-    .byte N05, En2
-    .byte N04, En2
-    .byte N05, En2
-    .byte N04, En2
-    .byte N05, En2
-    .byte N04, En2
-    .byte N05, En2
-    .byte N04, En2
-    .byte N05, En2
-    .byte N04, En2
-    .byte N05, En2
-    .byte N04, En2
+	gbs_switch 3
+	toggle_noise 0
+	note_type 4
+	volume_envelope 12, 0
+	octave 1
+	stereo_panning TRUE, TRUE
+	note_type 7
+	drum_note 12, 8
+	note_type 1
+	drum_note 3, 4
+	drum_note 5, 3
+	drum_note 5, 4
+	drum_note 5, 3
+	drum_note 5, 4
+	drum_note 5, 3
+	drum_note 5, 4
+	drum_note 5, 3
+	drum_note 5, 4
+	drum_note 5, 3
+	drum_note 5, 4
+	drum_note 5, 3
+	drum_note 5, 4
+	drum_note 5, 3
+	drum_note 5, 4
+	drum_note 5, 3
 mus_tcg_pokemondome_4_mainloop1:
-    .byte N21, Dn2
-    .byte N21, Dn2
-    .byte W21
-    .byte N05, Dn2
-    .byte N04, En2
-    .byte N05, En2
-    .byte N04, En2
-    .byte N21, Dn2
-    .byte N21, Dn2
-    .byte W21
-    .byte N05, Dn2
-    .byte N04, En2
-    .byte N05, En2
-    .byte N04, En2
-    .byte GOTO
-    .word mus_tcg_pokemondome_4_mainloop1
+	note_type 7
+	drum_note 3, 2
+	drum_note 3, 2
+	rest 2
+	note_type 1
+	drum_note 3, 4
+	drum_note 5, 3
+	drum_note 5, 4
+	drum_note 5, 3
+	note_type 7
+	drum_note 3, 2
+	drum_note 3, 2
+	rest 2
+	note_type 1
+	drum_note 3, 4
+	drum_note 5, 3
+	drum_note 5, 4
+	drum_note 5, 3
+	sound_jump mus_tcg_pokemondome_4_mainloop1
 
-@******************************************************@
-	.align 2
-
-mus_tcg_pokemondome:
+	.align 4
+	.global mus_tcg_pokemondome_Header
+mus_tcg_pokemondome_Header:
 	.byte 4	@ NumTrks
 	.byte 0	@ NumBlks
-	.byte mus_tcg_pokemondome_pri	@ Priority
-	.byte mus_tcg_pokemondome_rev	@ Reverb
+	.byte 0	@ Priority
+	.byte 0	@ Reverb
 
-	.word mus_tcg_pokemondome_grp
+	.int voicegroup000
 
-	.word mus_tcg_pokemondome_1
-	.word mus_tcg_pokemondome_2
-	.word mus_tcg_pokemondome_3
-	.word mus_tcg_pokemondome_4
-
-	.end
+	.int mus_tcg_pokemondome_1
+	.int mus_tcg_pokemondome_2
+	.int mus_tcg_pokemondome_3
+	.int mus_tcg_pokemondome_4

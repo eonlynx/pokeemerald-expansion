@@ -1,216 +1,326 @@
-	.include "MPlayDef.s"
-
-	.equ mus_tcg_grandmastercupchampion_grp, voicegroup_tcg_gbc
-	.equ mus_tcg_grandmastercupchampion_pri, 0
-	.equ mus_tcg_grandmastercupchampion_rev, reverb_set+50
-	.equ mus_tcg_grandmastercupchampion_mvl, 80
-	.equ mus_tcg_grandmastercupchampion_key, 0
-	.equ mus_tcg_grandmastercupchampion_tbs, 1
+	.include "asm/macros/asm.inc"
+	.include "asm/macros/gbs.inc"
 
 	.section .rodata
-	.global mus_tcg_grandmastercupchampion
 	.align 2
 
 mus_tcg_grandmastercupchampion_1:
-	.byte KEYSH, mus_tcg_grandmastercupchampion_key+0
-	.byte TEMPO, 150
-	.byte VOL, 96
-	.byte PAN, c_v+0
-	.byte VOICE, 0
-    .byte N03, Cn4
-    .byte N04, Dn4
-    .byte N03, En4
-    .byte N04, Fn4
-    .byte N03, Gn4
-    .byte N04, An4
-    .byte N03, Bn4
-    .byte N04, Cn5
-    .byte N07, Gn4
-    .byte N06, Ds5
-    .byte N06, As4
-    .byte N06, Gn5
-    .byte N06, Gn4
-    .byte N06, Ds5
-    .byte N06, As4
-    .byte N06, Gn5
-    .byte N07, Gn4
-    .byte N06, Ds5
-    .byte N06, As4
-    .byte N06, Gn5
-    .byte N06, Gn4
-    .byte N06, Ds5
-    .byte N06, As4
-    .byte N06, Gn5
-    .byte N07, An4
-    .byte N06, Fn5
-    .byte N06, Cn5
-    .byte N06, An5
-    .byte N06, An4
-    .byte N06, Fn5
-    .byte N06, Cn5
-    .byte N06, An5
-    .byte N07, An4
-    .byte N06, Fn5
-    .byte N06, Cn5
-    .byte N06, An5
-    .byte N06, An4
-    .byte N06, Fn5
-    .byte N06, Cn5
-    .byte N06, An5
-    .byte N07, Dn5
-    .byte N06, Gn5
-    .byte N06, Dn5
-    .byte N06, Bn5
-    .byte N06, Gn4
-    .byte N06, Dn5
-    .byte N06, Dn4
-    .byte N06, Bn4
-    .byte N07, Bn3
-    .byte N06, Gn4
-    .byte N06, Gn3
-    .byte N06, Dn4
-    .byte N06, Dn3
-    .byte N06, Bn3
-    .byte N06, Gn3
-    .byte N06, Dn4
-    .byte N07, Bn3
-    .byte N06, Gn4
-    .byte N06, Dn4
-    .byte N06, Bn4
-    .byte N06, Gn4
-    .byte N06, Dn5
-    .byte N06, Bn4
-    .byte N06, Gn5
-    .byte N07, Dn5
-    .byte N06, Bn5
-    .byte N06, Gn5
-    .byte N06, Dn6
-    .byte N06, Bn5
-    .byte N06, Gn5
-    .byte N06, Bn5
-    .byte N06, Dn6
-    .byte N88, Gn6
-    .byte N22, Gn6
-    .byte FINE
+	gbs_switch 0
+	tempo 256
+	note_type 4, 12, 0
+	volume_envelope 12, 0
+	duty_cycle 2
+	octave 1
+	stereo_panning TRUE, TRUE
+	duty_cycle 0
+	note_type 1, 12, 0
+	stereo_panning FALSE, FALSE
+	octave 3
+	note C_, 2
+	note D_, 3
+	note E_, 2
+	note F_, 3
+	note G_, 2
+	note A_, 3
+	note B_, 2
+	octave 4
+	note C_, 3
+	octave 3
+	note G_, 6
+	octave 4
+	note Ds, 5
+	octave 3
+	note As, 5
+	octave 4
+	note G_, 5
+	octave 3
+	note G_, 5
+	octave 4
+	note Ds, 5
+	octave 3
+	note As, 5
+	octave 4
+	note G_, 5
+	octave 3
+	note G_, 6
+	octave 4
+	note Ds, 5
+	octave 3
+	note As, 5
+	octave 4
+	note G_, 5
+	octave 3
+	note G_, 5
+	octave 4
+	note Ds, 5
+	octave 3
+	note As, 5
+	octave 4
+	note G_, 5
+	octave 3
+	note A_, 6
+	octave 4
+	note F_, 5
+	note C_, 5
+	note A_, 5
+	octave 3
+	note A_, 5
+	octave 4
+	note F_, 5
+	note C_, 5
+	note A_, 5
+	octave 3
+	note A_, 6
+	octave 4
+	note F_, 5
+	note C_, 5
+	note A_, 5
+	octave 3
+	note A_, 5
+	octave 4
+	note F_, 5
+	note C_, 5
+	note A_, 5
+	note D_, 6
+	note G_, 5
+	note D_, 5
+	note B_, 5
+	octave 3
+	note G_, 5
+	octave 4
+	note D_, 5
+	octave 3
+	note D_, 5
+	note B_, 5
+	octave 2
+	note B_, 6
+	octave 3
+	note G_, 5
+	octave 2
+	note G_, 5
+	octave 3
+	note D_, 5
+	octave 2
+	note D_, 5
+	note B_, 5
+	note G_, 5
+	octave 3
+	note D_, 5
+	octave 2
+	note B_, 6
+	octave 3
+	note G_, 5
+	note D_, 5
+	note B_, 5
+	note G_, 5
+	octave 4
+	note D_, 5
+	octave 3
+	note B_, 5
+	octave 4
+	note G_, 5
+	note D_, 6
+	note B_, 5
+	note G_, 5
+	octave 5
+	note D_, 5
+	octave 4
+	note B_, 5
+	note G_, 5
+	note B_, 5
+	octave 5
+	note D_, 5
+	note G_, 16
+	note G_, 16
+	note G_, 16
+	note G_, 16
+	note G_, 16
+	note G_, 2
+	note_type 2, 12, 0
+	note G_, 10
+	sound_ret
 
 mus_tcg_grandmastercupchampion_2:
-	.byte KEYSH, mus_tcg_grandmastercupchampion_key+0
-	.byte VOL, 96
-	.byte PAN, c_v+0
-	.byte VOICE, 4
-    .byte N03, Fn4
-    .byte N04, Gn4
-    .byte N03, An4
-    .byte N04, Bn4
-    .byte N03, Cn5
-    .byte N04, Dn5
-    .byte N03, En5
-    .byte N04, Fn5
-    .byte N32, Gn5
-    .byte N12, Gn5
-    .byte N23, As5
-    .byte N11, As5
-    .byte N07, Gn5
-    .byte N05, As5
-    .byte N32, An5
-    .byte N12, An5
-    .byte N32, Cn6
-    .byte N12, Cn6
-    .byte N96, Bn5
-    .byte N96, Bn5
-    .byte N68, Bn5
-    .byte N03, Bn5
-    .byte N22, Bn5
-    .byte FINE
+	gbs_switch 1
+	note_type 4, 12, 0
+	volume_envelope 12, 0
+	duty_cycle 2
+	octave 1
+	stereo_panning TRUE, TRUE
+	duty_cycle 0
+	note_type 1, 12, 0
+	stereo_panning FALSE, FALSE
+	octave 3
+	note F_, 2
+	note G_, 3
+	note A_, 2
+	note B_, 3
+	octave 4
+	note C_, 2
+	note D_, 3
+	note E_, 2
+	note F_, 3
+	note G_, 16
+	note G_, 14
+	note G_, 11
+	note As, 16
+	note As, 5
+	note As, 10
+	note G_, 6
+	note As, 4
+	note A_, 16
+	note A_, 14
+	note A_, 11
+	octave 5
+	note C_, 16
+	note C_, 14
+	note C_, 11
+	octave 4
+	note B_, 16
+	note B_, 16
+	note B_, 16
+	note B_, 13
+	note B_, 16
+	note B_, 16
+	note B_, 16
+	note B_, 16
+	note B_, 16
+	note B_, 16
+	note B_, 7
+	note B_, 16
+	note B_, 16
+	note B_, 16
+	note B_, 16
+	note B_, 16
+	note B_, 2
+	note_type 2, 12, 0
+	note B_, 10
+	sound_ret
 
 mus_tcg_grandmastercupchampion_3:
-	.byte KEYSH, mus_tcg_grandmastercupchampion_key+0
-	.byte VOL, 96
-	.byte PAN, c_v+0
-	.byte VOICE, 8
-    .byte VOICE, 13
-    .byte VOL, 16
-    .byte W11
-    .byte W11
-    .byte N88, Ds2
-    .byte N88, Dn2
-    .byte N28, Gn2
-    .byte N30, Dn2
-    .byte N28, Gn2
-    .byte N30, Dn2
-    .byte N28, Gn2
-    .byte N30, Dn2
-    .byte N28, Gn2
-    .byte N30, Dn2
-    .byte N88, Gn2
-    .byte N22, Gn2
-    .byte FINE
+	gbs_switch 2
+	note_type 4, 12, 0
+	volume_envelope 12, 0
+	octave 2
+	stereo_panning TRUE, TRUE
+	volume_envelope 12, 5
+	volume_envelope 2, 5
+	note_type 1, 2, 5
+	rest 10
+	rest 10
+	note Ds, 16
+	note Ds, 16
+	note Ds, 16
+	note Ds, 16
+	note Ds, 16
+	note Ds, 2
+	note D_, 16
+	note D_, 16
+	note D_, 16
+	note D_, 16
+	note D_, 16
+	note D_, 2
+	note_type 7, 2, 5
+	note G_, 3
+	note_type 10, 2, 5
+	note D_, 2
+	note_type 7, 2, 5
+	note G_, 3
+	note_type 10, 2, 5
+	note D_, 2
+	note_type 7, 2, 5
+	note G_, 3
+	note_type 10, 2, 5
+	note D_, 2
+	note_type 7, 2, 5
+	note G_, 3
+	note_type 10, 2, 5
+	note D_, 2
+	note_type 1, 2, 5
+	note G_, 16
+	note G_, 16
+	note G_, 16
+	note G_, 16
+	note G_, 16
+	note G_, 2
+	note_type 2, 2, 5
+	note G_, 10
+	sound_ret
 
 mus_tcg_grandmastercupchampion_4:
-	.byte KEYSH, mus_tcg_grandmastercupchampion_key+0
-	.byte VOL, 96
-	.byte PAN, c_v+0
-	.byte VOICE, 15
-    .byte W11
-    .byte W11
-    .byte N07, Dn2
-    .byte N06, En2
-    .byte N06, En2
-    .byte N06, En2
-    .byte N06, En2
-    .byte N06, En2
-    .byte N06, En2
-    .byte N06, En2
-    .byte N07, En2
-    .byte N06, En2
-    .byte N06, En2
-    .byte N06, En2
-    .byte N06, En2
-    .byte N06, En2
-    .byte N06, En2
-    .byte N06, En2
-    .byte N07, En2
-    .byte N06, En2
-    .byte N06, En2
-    .byte N06, En2
-    .byte N06, En2
-    .byte N06, En2
-    .byte N06, En2
-    .byte N06, En2
-    .byte N07, En2
-    .byte N06, En2
-    .byte N06, En2
-    .byte N06, En2
-    .byte N06, En2
-    .byte N06, En2
-    .byte N06, En2
-    .byte N06, En2
-    .byte N28, Dn2
-    .byte N30, Dn2
-    .byte N28, Dn2
-    .byte N30, Dn2
-    .byte N28, Dn2
-    .byte N30, Dn2
-    .byte N28, Dn2
-    .byte N30, Dn2
-    .byte N90, Bn2
-    .byte N01, Bn2
-    .byte FINE
+	gbs_switch 3
+	toggle_noise 0
+	note_type 4
+	volume_envelope 12, 0
+	octave 1
+	stereo_panning TRUE, TRUE
+	note_type 1
+	stereo_panning FALSE, FALSE
+	rest 10
+	rest 10
+	drum_note 3, 6
+	drum_note 5, 5
+	drum_note 5, 5
+	drum_note 5, 5
+	drum_note 5, 5
+	drum_note 5, 5
+	drum_note 5, 5
+	drum_note 5, 5
+	drum_note 5, 6
+	drum_note 5, 5
+	drum_note 5, 5
+	drum_note 5, 5
+	drum_note 5, 5
+	drum_note 5, 5
+	drum_note 5, 5
+	drum_note 5, 5
+	drum_note 5, 6
+	drum_note 5, 5
+	drum_note 5, 5
+	drum_note 5, 5
+	drum_note 5, 5
+	drum_note 5, 5
+	drum_note 5, 5
+	drum_note 5, 5
+	drum_note 5, 6
+	drum_note 5, 5
+	drum_note 5, 5
+	drum_note 5, 5
+	drum_note 5, 5
+	drum_note 5, 5
+	drum_note 5, 5
+	drum_note 5, 5
+	note_type 7
+	drum_note 3, 3
+	note_type 10
+	drum_note 3, 2
+	note_type 7
+	drum_note 3, 3
+	note_type 10
+	drum_note 3, 2
+	note_type 7
+	drum_note 3, 3
+	note_type 10
+	drum_note 3, 2
+	note_type 7
+	drum_note 3, 3
+	note_type 10
+	drum_note 3, 2
+	note_type 7
+	drum_note 12, 12
+	sound_ret
 
-@******************************************************@
-	.align 2
-
-mus_tcg_grandmastercupchampion:
+	.align 4
+	.global mus_tcg_grandmastercupchampion_Header
+mus_tcg_grandmastercupchampion_Header:
 	.byte 4	@ NumTrks
 	.byte 0	@ NumBlks
-	.byte mus_tcg_grandmastercupchampion_pri	@ Priority
-	.byte mus_tcg_grandmastercupchampion_rev	@ Reverb
+	.byte 0	@ Priority
+	.byte 0	@ Reverb
 
-	.word mus_tcg_grandmastercupchampion_grp
+	.int voicegroup000
 
-	.word mus_tcg_grandmastercupchampion_1
-	.word mus_tcg_grandmastercupchampion_2
-	.word mus_tcg_grandmastercupchampion_3
-	.word mus_tcg_grandmastercupchampion_4
-
-	.end
+	.int mus_tcg_grandmastercupchampion_1
+	.int mus_tcg_grandmastercupchampion_2
+	.int mus_tcg_grandmastercupchampion_3
+	.int mus_tcg_grandmastercupchampion_4

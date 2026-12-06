@@ -1,126 +1,148 @@
-	.include "MPlayDef.s"
-
-	.equ mus_tcg_matchloss_grp, voicegroup_tcg_gbc
-	.equ mus_tcg_matchloss_pri, 0
-	.equ mus_tcg_matchloss_rev, reverb_set+50
-	.equ mus_tcg_matchloss_mvl, 80
-	.equ mus_tcg_matchloss_key, 0
-	.equ mus_tcg_matchloss_tbs, 1
+	.include "asm/macros/asm.inc"
+	.include "asm/macros/gbs.inc"
 
 	.section .rodata
-	.global mus_tcg_matchloss
 	.align 2
 
 mus_tcg_matchloss_1:
-	.byte KEYSH, mus_tcg_matchloss_key+0
-	.byte TEMPO, 150
-	.byte VOL, 96
-	.byte PAN, c_v+0
-	.byte VOICE, 0
-    .byte VOICE, 2
-    .byte VOL, 72
-    .byte W90
-    .byte W66
-    .byte W09
-    .byte W60
-    .byte W03
-    .byte N96, Gn4
-    .byte N21, Gn4
-    .byte VOL, 24
-    .byte N24, Gn4
-    .byte N03, Gn4
-    .byte FINE
+	gbs_switch 0
+	tempo 256
+	note_type 4, 12, 0
+	volume_envelope 12, 0
+	duty_cycle 2
+	octave 1
+	stereo_panning TRUE, TRUE
+	octave 3
+	volume_envelope 9, 0
+	note_type 9, 9, 0
+	rest 9
+	note_type 11, 9, 0
+	rest 5
+	note_type 1, 9, 0
+	rest 8
+	note_type 9, 9, 0
+	rest 6
+	note G_, 12
+	volume_envelope 3, 7
+	note G_, 2
+	sound_ret
 
 mus_tcg_matchloss_2:
-	.byte KEYSH, mus_tcg_matchloss_key+0
-	.byte VOL, 96
-	.byte PAN, c_v+0
-	.byte VOICE, 4
-    .byte VOICE, 6
-    .byte VOL, 88
-    .byte N04, En5
-    .byte N23, Fn5
-    .byte N10, Cn5
-    .byte VOL, 24
-    .byte N20, Cn5
-    .byte VOL, 80
-    .byte N10, As4
-    .byte VOL, 24
-    .byte N20, As4
-    .byte VOL, 80
-    .byte N04, Dn5
-    .byte N20, Ds5
-    .byte N07, As4
-    .byte VOL, 24
-    .byte N17, As4
-    .byte VOL, 80
-    .byte N07, Gs4
-    .byte VOL, 24
-    .byte N17, Gs4
-    .byte VOL, 80
-    .byte N04, Cn5
-    .byte N22, Cs5
-    .byte N12, Gs4
-    .byte VOL, 24
-    .byte N24, Gs4
-    .byte VOL, 80
-    .byte N12, Fs4
-    .byte VOL, 24
-    .byte N28, Fs4
-    .byte VOL, 80
-    .byte N06, Bn4
-    .byte N96, Cn5
-    .byte N17, Cn5
-    .byte VOL, 24
-    .byte N24, Cn5
-    .byte N03, Cn5
-    .byte FINE
+	gbs_switch 1
+	note_type 4, 12, 0
+	volume_envelope 12, 0
+	duty_cycle 2
+	octave 1
+	stereo_panning TRUE, TRUE
+	octave 4
+	volume_envelope 11, 0
+	note_type 1, 11, 0
+	note E_, 3
+	note F_, 2
+	note_type 5, 11, 0
+	note F_, 3
+	note C_, 1
+	volume_envelope 3, 7
+	note C_, 3
+	octave 3
+	volume_envelope 10, 0
+	note As, 1
+	volume_envelope 3, 7
+	note As, 3
+	octave 4
+	note_type 1, 3, 7
+	volume_envelope 10, 0
+	note D_, 3
+	note Ds, 2
+	note Ds, 16
+	octave 3
+	note As, 6
+	volume_envelope 3, 7
+	note As, 16
+	volume_envelope 10, 0
+	note Gs, 6
+	volume_envelope 3, 7
+	note Gs, 16
+	octave 4
+	volume_envelope 10, 0
+	note C_, 3
+	note Cs, 8
+	note Cs, 12
+	octave 3
+	note_type 6, 10, 0
+	note Gs, 1
+	volume_envelope 3, 7
+	note Gs, 3
+	volume_envelope 10, 0
+	note Fs, 1
+	note_type 7, 10, 0
+	volume_envelope 3, 7
+	note Fs, 3
+	note_type 1, 3, 7
+	volume_envelope 10, 0
+	note B_, 5
+	octave 4
+	note C_, 4
+	note_type 9, 10, 0
+	note C_, 11
+	volume_envelope 3, 7
+	note C_, 2
+	sound_ret
 
 mus_tcg_matchloss_3:
-	.byte KEYSH, mus_tcg_matchloss_key+0
-	.byte VOL, 96
-	.byte PAN, c_v+0
-	.byte VOICE, 8
-    .byte VOICE, 9
-    .byte VOL, 16
-    .byte N24, As2
-    .byte N01, As2
-    .byte N24, Fn3
-    .byte N01, Fn3
-    .byte N24, As3
-    .byte N01, As3
-    .byte N28, Gs2
-    .byte N24, Ds3
-    .byte N24, Gs3
-    .byte N24, Fs2
-    .byte N01, Fs2
-    .byte N36, Cs3
-    .byte N28, Fs3
-    .byte N96, Fn2
-    .byte N21, Fn2
-    .byte FINE
+	gbs_switch 2
+	note_type 4, 12, 0
+	volume_envelope 12, 0
+	octave 2
+	stereo_panning TRUE, TRUE
+	volume_envelope 12, 1
+	volume_envelope 2, 1
+	note_type 5, 2, 1
+	note As, 4
+	octave 3
+	note F_, 4
+	note As, 4
+	octave 2
+	note_type 7, 2, 1
+	note Gs, 3
+	octave 3
+	note_type 2, 2, 1
+	note Ds, 11
+	note Gs, 11
+	octave 2
+	note_type 1, 2, 1
+	note Fs, 11
+	note Fs, 12
+	octave 3
+	note_type 12, 2, 1
+	note Cs, 2
+	note_type 2, 2, 1
+	note Fs, 13
+	octave 2
+	note_type 9, 2, 1
+	note F_, 12
+	sound_ret
 
 mus_tcg_matchloss_4:
-	.byte KEYSH, mus_tcg_matchloss_key+0
-	.byte VOL, 96
-	.byte PAN, c_v+0
-	.byte VOICE, 15
-    .byte FINE
+	gbs_switch 3
+	toggle_noise 0
+	note_type 4
+	volume_envelope 12, 0
+	octave 1
+	stereo_panning TRUE, TRUE
+	sound_ret
 
-@******************************************************@
-	.align 2
-
-mus_tcg_matchloss:
+	.align 4
+	.global mus_tcg_matchloss_Header
+mus_tcg_matchloss_Header:
 	.byte 4	@ NumTrks
 	.byte 0	@ NumBlks
-	.byte mus_tcg_matchloss_pri	@ Priority
-	.byte mus_tcg_matchloss_rev	@ Reverb
+	.byte 0	@ Priority
+	.byte 0	@ Reverb
 
-	.word mus_tcg_matchloss_grp
+	.int voicegroup000
 
-	.word mus_tcg_matchloss_1
-	.word mus_tcg_matchloss_2
-	.word mus_tcg_matchloss_3
-	.word mus_tcg_matchloss_4
-
-	.end
+	.int mus_tcg_matchloss_1
+	.int mus_tcg_matchloss_2
+	.int mus_tcg_matchloss_3
+	.int mus_tcg_matchloss_4

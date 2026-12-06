@@ -1,125 +1,174 @@
-	.include "MPlayDef.s"
-
-	.equ mus_tcg_matchstartmember_grp, voicegroup_tcg_gbc
-	.equ mus_tcg_matchstartmember_pri, 0
-	.equ mus_tcg_matchstartmember_rev, reverb_set+50
-	.equ mus_tcg_matchstartmember_mvl, 80
-	.equ mus_tcg_matchstartmember_key, 0
-	.equ mus_tcg_matchstartmember_tbs, 1
+	.include "asm/macros/asm.inc"
+	.include "asm/macros/gbs.inc"
 
 	.section .rodata
-	.global mus_tcg_matchstartmember
 	.align 2
 
 mus_tcg_matchstartmember_1:
-	.byte KEYSH, mus_tcg_matchstartmember_key+0
-	.byte TEMPO, 150
-	.byte VOL, 96
-	.byte PAN, c_v+0
-	.byte VOICE, 0
-    .byte VOICE, 2
-    .byte VOL, 120
-    .byte N02, Cn4
-    .byte N02, Cn5
-    .byte N02, Gn4
-    .byte N02, Gn5
-    .byte N02, Dn4
-    .byte N02, Dn5
-    .byte N02, An4
-    .byte N02, An5
-    .byte VOICE, 1
-    .byte N02, Cn5
-    .byte N02, Cn6
-    .byte N02, Gn5
-    .byte N02, Gn6
-    .byte N02, Dn5
-    .byte N02, Dn6
-    .byte N02, An5
-    .byte N02, An6
-    .byte VOICE, 2
-    .byte VOL, 120
-    .byte N02, Cn4
-    .byte N02, Cn5
-    .byte N02, Gn4
-    .byte N02, Gn5
-    .byte N02, Dn4
-    .byte N02, Dn5
-    .byte N02, An4
-    .byte N02, An5
-    .byte VOICE, 1
-    .byte N02, Cn5
-    .byte N02, Cn6
-    .byte N02, Gn5
-    .byte N02, Gn6
-    .byte N02, Dn5
-    .byte N02, Dn6
-    .byte N02, An5
-    .byte N02, An6
-    .byte VOICE, 2
-    .byte VOL, 120
-    .byte N02, Cn4
-    .byte N02, Cn5
-    .byte N02, Gn4
-    .byte N02, Gn5
-    .byte N02, Dn4
-    .byte N02, Dn5
-    .byte N02, An4
-    .byte N02, An5
-    .byte VOICE, 1
-    .byte N02, Cn5
-    .byte N02, Cn6
-    .byte N02, Gn5
-    .byte N02, Gn6
-    .byte N02, Dn5
-    .byte N02, Dn6
-    .byte N02, An5
-    .byte N02, An6
-    .byte VOL, 48
-    .byte N02, En5
-    .byte N02, En6
-    .byte N02, Bn4
-    .byte N02, Bn5
-    .byte N02, En5
-    .byte N02, En6
-    .byte N02, Bn4
-    .byte N02, Bn5
-    .byte FINE
+	gbs_switch 0
+	tempo 256
+	note_type 4, 12, 0
+	volume_envelope 12, 0
+	duty_cycle 2
+	octave 1
+	stereo_panning TRUE, TRUE
+	note_type 1, 12, 0
+	volume_envelope 15, 0
+	octave 3
+	note C_, 1
+	octave 4
+	note C_, 1
+	octave 3
+	note G_, 1
+	octave 4
+	note G_, 1
+	octave 3
+	note D_, 1
+	octave 4
+	note D_, 1
+	octave 3
+	note A_, 1
+	octave 4
+	note A_, 1
+	duty_cycle 1
+	note C_, 1
+	octave 5
+	note C_, 1
+	octave 4
+	note G_, 1
+	octave 5
+	note G_, 1
+	octave 4
+	note D_, 1
+	octave 5
+	note D_, 1
+	octave 4
+	note A_, 1
+	octave 5
+	note A_, 1
+	duty_cycle 2
+	octave 3
+	note C_, 1
+	octave 4
+	note C_, 1
+	octave 3
+	note G_, 1
+	octave 4
+	note G_, 1
+	octave 3
+	note D_, 1
+	octave 4
+	note D_, 1
+	octave 3
+	note A_, 1
+	octave 4
+	note A_, 1
+	duty_cycle 1
+	note C_, 1
+	octave 5
+	note C_, 1
+	octave 4
+	note G_, 1
+	octave 5
+	note G_, 1
+	octave 4
+	note D_, 1
+	octave 5
+	note D_, 1
+	octave 4
+	note A_, 1
+	octave 5
+	note A_, 1
+	duty_cycle 2
+	octave 3
+	note C_, 1
+	octave 4
+	note C_, 1
+	octave 3
+	note G_, 1
+	octave 4
+	note G_, 1
+	octave 3
+	note D_, 1
+	octave 4
+	note D_, 1
+	octave 3
+	note A_, 1
+	octave 4
+	note A_, 1
+	duty_cycle 1
+	note C_, 1
+	octave 5
+	note C_, 1
+	octave 4
+	note G_, 1
+	octave 5
+	note G_, 1
+	octave 4
+	note D_, 1
+	octave 5
+	note D_, 1
+	octave 4
+	note A_, 1
+	octave 5
+	note A_, 1
+	volume_envelope 6, 0
+	octave 4
+	note E_, 1
+	octave 5
+	note E_, 1
+	octave 4
+	octave 3
+	note B_, 1
+	octave 4
+	note B_, 1
+	note E_, 1
+	octave 5
+	note E_, 1
+	octave 4
+	octave 3
+	note B_, 1
+	octave 4
+	note B_, 1
+	sound_ret
 
 mus_tcg_matchstartmember_2:
-	.byte KEYSH, mus_tcg_matchstartmember_key+0
-	.byte VOL, 96
-	.byte PAN, c_v+0
-	.byte VOICE, 4
-    .byte FINE
+	gbs_switch 1
+	note_type 4, 12, 0
+	volume_envelope 12, 0
+	duty_cycle 2
+	octave 1
+	stereo_panning TRUE, TRUE
+	sound_ret
 
 mus_tcg_matchstartmember_3:
-	.byte KEYSH, mus_tcg_matchstartmember_key+0
-	.byte VOL, 96
-	.byte PAN, c_v+0
-	.byte VOICE, 8
-    .byte FINE
+	gbs_switch 2
+	note_type 4, 12, 0
+	volume_envelope 12, 0
+	octave 2
+	stereo_panning TRUE, TRUE
+	sound_ret
 
 mus_tcg_matchstartmember_4:
-	.byte KEYSH, mus_tcg_matchstartmember_key+0
-	.byte VOL, 96
-	.byte PAN, c_v+0
-	.byte VOICE, 15
-    .byte FINE
+	gbs_switch 3
+	toggle_noise 0
+	note_type 4
+	volume_envelope 12, 0
+	octave 1
+	stereo_panning TRUE, TRUE
+	sound_ret
 
-@******************************************************@
-	.align 2
-
-mus_tcg_matchstartmember:
+	.align 4
+	.global mus_tcg_matchstartmember_Header
+mus_tcg_matchstartmember_Header:
 	.byte 4	@ NumTrks
 	.byte 0	@ NumBlks
-	.byte mus_tcg_matchstartmember_pri	@ Priority
-	.byte mus_tcg_matchstartmember_rev	@ Reverb
+	.byte 0	@ Priority
+	.byte 0	@ Reverb
 
-	.word mus_tcg_matchstartmember_grp
+	.int voicegroup000
 
-	.word mus_tcg_matchstartmember_1
-	.word mus_tcg_matchstartmember_2
-	.word mus_tcg_matchstartmember_3
-	.word mus_tcg_matchstartmember_4
-
-	.end
+	.int mus_tcg_matchstartmember_1
+	.int mus_tcg_matchstartmember_2
+	.int mus_tcg_matchstartmember_3
+	.int mus_tcg_matchstartmember_4

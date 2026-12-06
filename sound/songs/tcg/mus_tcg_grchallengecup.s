@@ -1,1424 +1,1736 @@
-	.include "MPlayDef.s"
-
-	.equ mus_tcg_grchallengecup_grp, voicegroup_tcg_gbc
-	.equ mus_tcg_grchallengecup_pri, 0
-	.equ mus_tcg_grchallengecup_rev, reverb_set+50
-	.equ mus_tcg_grchallengecup_mvl, 80
-	.equ mus_tcg_grchallengecup_key, 0
-	.equ mus_tcg_grchallengecup_tbs, 1
+	.include "asm/macros/asm.inc"
+	.include "asm/macros/gbs.inc"
 
 	.section .rodata
-	.global mus_tcg_grchallengecup
 	.align 2
 
 mus_tcg_grchallengecup_1:
-	.byte KEYSH, mus_tcg_grchallengecup_key+0
-	.byte TEMPO, 150
-	.byte VOL, 96
-	.byte PAN, c_v+0
-	.byte VOICE, 0
+	gbs_switch 0
+	tempo 256
+	note_type 4, 12, 0
+	volume_envelope 12, 0
+	duty_cycle 2
+	octave 1
+	stereo_panning TRUE, TRUE
 mus_tcg_grchallengecup_1_mainloop1:
-    .byte N05, Gn4
-    .byte N05, Gs4
-    .byte N05, An4
-    .byte N05, As4
-    .byte N40, Cs5
-    .byte N01, Cs5
-    .byte N08, Cs5
-    .byte N06, Cs5
-    .byte N04, Cs5
-    .byte N06, Cs5
-    .byte N03, Cs5
-    .byte N16, Dn5
-    .byte N06, Dn5
-    .byte N16, Dn5
-    .byte N06, Dn5
-    .byte N16, As4
-    .byte N06, As4
-    .byte N40, Cs5
-    .byte N01, Cs5
-    .byte N08, Cs5
-    .byte N06, Cs5
-    .byte N04, Cs5
-    .byte N06, Cs5
-    .byte N03, Cs5
-    .byte N16, Bn4
-    .byte N06, Bn4
-    .byte N16, Gn4
-    .byte N06, Gn4
-    .byte N16, Bn4
-    .byte N06, Bn4
-    .byte N24, Cn5
-    .byte N01, Cn5
-    .byte N08, Cn5
-    .byte N06, Cn5
-    .byte N06, Cn5
-    .byte N06, Cn5
-    .byte N06, Cn5
-    .byte N06, Cn5
-    .byte N06, Cn5
-    .byte N16, Dn5
-    .byte N06, Dn5
-    .byte N16, Bn4
-    .byte N06, Bn4
-    .byte N16, Dn5
-    .byte N06, Dn5
-    .byte VOL, 8
-    .byte N92, Cs5
-    .byte N01, Cs5
-    .byte VOL, 72
-    .byte N06, Cs5
-    .byte N32, Cs5
-    .byte N06, An2
-    .byte N11, An2
-    .byte N06, An2
-    .byte N04, An2
-    .byte N06, An2
-    .byte N03, An2
-    .byte N16, Bn3
-    .byte N06, An2
-    .byte N04, An2
-    .byte N06, An2
-    .byte N03, An2
-    .byte N06, An2
-    .byte N11, An2
-    .byte N06, An2
-    .byte N04, An2
-    .byte N06, An2
-    .byte N03, An2
-    .byte N16, Bn3
-    .byte N06, An2
-    .byte N04, An2
-    .byte N06, An2
-    .byte N03, An2
+	note_type 1, 12, 0
+	duty_cycle 0
+	octave 3
+	note G_, 4
+	note Gs, 4
+	note A_, 4
+	note As, 4
+	octave 4
+	note Cs, 15
+	note Cs, 15
+	note Cs, 8
+	note Cs, 7
+	note Cs, 5
+	note Cs, 3
+	note Cs, 5
+	note Cs, 2
+	note D_, 15
+	note D_, 5
+	note D_, 15
+	note D_, 5
+	octave 3
+	note As, 15
+	note As, 5
+	octave 4
+	note Cs, 15
+	note Cs, 15
+	note Cs, 8
+	note Cs, 7
+	note Cs, 5
+	note Cs, 3
+	note Cs, 5
+	note Cs, 2
+	octave 3
+	note B_, 15
+	note B_, 5
+	note G_, 15
+	note G_, 5
+	note B_, 15
+	note B_, 5
+	octave 4
+	note C_, 15
+	note C_, 8
+	note C_, 7
+	note C_, 5
+	note C_, 5
+	note C_, 5
+	note C_, 5
+	note C_, 5
+	note C_, 5
+	note D_, 15
+	note D_, 5
+	octave 3
+	note B_, 15
+	note B_, 5
+	octave 4
+	note D_, 15
+	note D_, 5
+	volume_envelope 1, -6
+	note_type 6, 1, -6
+	note Cs, 10
+	note_type 1, 1, -6
+	note Cs, 15
+	note Cs, 10
+	volume_envelope 9, 0
+	note Cs, 5
+	note Cs, 15
+	note Cs, 15
+	octave 1
+	note A_, 5
+	note A_, 10
+	note A_, 5
+	note A_, 3
+	note A_, 5
+	note A_, 2
+	octave 2
+	note B_, 15
+	octave 1
+	note A_, 5
+	note A_, 3
+	note A_, 5
+	note A_, 2
+	note A_, 5
+	note A_, 10
+	note A_, 5
+	note A_, 3
+	note A_, 5
+	note A_, 2
+	octave 2
+	note B_, 15
+	octave 1
+	note A_, 5
+	note A_, 3
+	note A_, 5
+	note A_, 2
 mus_tcg_grchallengecup_1_mainloop2:
-    .byte N06, An2
-    .byte N11, An2
-    .byte N06, An2
-    .byte N04, An2
-    .byte N06, An2
-    .byte N03, An2
-    .byte N16, Bn3
-    .byte N06, An2
-    .byte N04, An2
-    .byte N06, An2
-    .byte N03, An2
-    .byte N06, An2
-    .byte N11, An2
-    .byte N06, An2
-    .byte N04, An2
-    .byte N06, An2
-    .byte N03, An2
-    .byte N16, Bn3
-    .byte N06, An2
-    .byte N04, An2
-    .byte N06, An2
-    .byte N03, An2
-    .byte N06, An2
-    .byte N11, An2
-    .byte N06, An2
-    .byte N04, An2
-    .byte N06, An2
-    .byte N03, An2
-    .byte N16, Bn3
-    .byte N06, An2
-    .byte N04, An2
-    .byte N06, An2
-    .byte N03, An2
-    .byte N06, An2
-    .byte N11, An2
-    .byte N06, An2
-    .byte N04, An2
-    .byte N06, An2
-    .byte N03, An2
-    .byte N16, Bn3
-    .byte N06, An2
-    .byte N04, An2
-    .byte N06, An2
-    .byte N03, An2
-    .byte N06, An2
-    .byte N11, An2
-    .byte N06, An2
-    .byte N04, An2
-    .byte N06, An2
-    .byte N03, An2
-    .byte N16, Bn3
-    .byte N06, An2
-    .byte N04, An2
-    .byte N06, An2
-    .byte N03, An2
-    .byte N06, An2
-    .byte N11, An2
-    .byte N06, An2
-    .byte N04, An2
-    .byte N06, An2
-    .byte N03, An2
-    .byte N24, Bn3
-    .byte N01, Bn3
-    .byte VOL, 64
-    .byte N06, An3
-    .byte W03
-    .byte N32, An4
-    .byte N16, En3
-    .byte W16
-    .byte W16
-    .byte N16, En4
-    .byte N16, En3
-    .byte N16, Gn4
-    .byte N32, Fs4
-    .byte N16, En3
-    .byte N09, Fs4
-    .byte W08
-    .byte N32, Fs4
-    .byte N16, En3
-    .byte N06, Fs4
-    .byte W04
-    .byte N06, Fs4
-    .byte W03
-    .byte N32, Fn4
-    .byte N16, En3
-    .byte N09, Fn4
-    .byte W08
-    .byte N16, Dn4
-    .byte N09, Cn4
-    .byte W08
-    .byte N16, En3
-    .byte N09, Dn4
-    .byte W08
-    .byte N32, En4
-    .byte N16, En3
-    .byte W16
-    .byte W09
-    .byte N05, Gn3
-    .byte N04, Gn3
-    .byte VOL, 64
-    .byte W16
-    .byte N16, An3
-    .byte W09
-    .byte N08, An3
-    .byte N32, An4
-    .byte N16, En3
-    .byte W16
-    .byte W16
-    .byte N16, En4
-    .byte N16, En3
-    .byte N16, Gn4
-    .byte N32, Fs4
-    .byte N16, En3
-    .byte N09, Fs4
-    .byte W08
-    .byte N32, Fs4
-    .byte N16, En3
-    .byte N06, Fs4
-    .byte W04
-    .byte N06, Fs4
-    .byte W03
-    .byte N24, Fn4
-    .byte N01, Fn4
-    .byte W08
-    .byte N16, En3
-    .byte W09
-    .byte W08
-    .byte N16, Bn4
-    .byte W06
-    .byte N11, Bn4
-    .byte N16, En3
-    .byte W16
-    .byte N32, Cn5
-    .byte N16, En3
-    .byte N09, Gn4
-    .byte N08, Fn4
-    .byte N32, Gn4
-    .byte N16, En3
-    .byte N09, An4
-    .byte N08, As4
-    .byte N32, Cn5
-    .byte N16, En3
-    .byte N09, Cn5
-    .byte W08
-    .byte N16, Bn4
-    .byte N09, Bn4
-    .byte W08
-    .byte N16, En3
-    .byte N09, Dn5
-    .byte W08
-    .byte N16, Cn5
-    .byte W09
-    .byte N06, Gn4
-    .byte W03
-    .byte N40, Gn4
-    .byte N01, Gn4
-    .byte N05, Gn3
-    .byte N04, Gn3
-    .byte VOL, 64
-    .byte W09
-    .byte W08
-    .byte N16, En3
-    .byte N09, Fn4
-    .byte N08, Gn4
-    .byte N32, An4
-    .byte N16, En3
-    .byte N09, An4
-    .byte W08
-    .byte N14, Gs4
-    .byte W03
-    .byte N09, Gs4
-    .byte W08
-    .byte N16, En3
-    .byte N09, Gs4
-    .byte W08
-    .byte N32, An4
-    .byte N16, En3
-    .byte W16
-    .byte W09
-    .byte N05, Gn3
-    .byte N04, Gn3
-    .byte VOL, 64
-    .byte W16
-    .byte N16, En3
-    .byte N09, En4
-    .byte N08, Gn4
-    .byte N32, An4
-    .byte N16, En3
-    .byte N09, An4
-    .byte W08
-    .byte N16, Bn4
-    .byte N06, An4
-    .byte W11
-    .byte N16, En3
-    .byte N09, Fn4
-    .byte W08
-    .byte N32, En4
-    .byte VOL, 40
-    .byte N32, Dn5
-    .byte VOL, 48
-    .byte N32, Cs5
-    .byte N16, En3
-    .byte W09
-    .byte N06, Gn3
-    .byte W03
-    .byte N32, An3
-    .byte N16, En3
-    .byte N09, An4
-    .byte N08, Fn4
-    .byte N16, Dn4
-    .byte W06
-    .byte N11, Fn4
-    .byte N16, En3
-    .byte W16
-    .byte N32, Gn4
-    .byte N16, En3
-    .byte N05, Gn4
-    .byte N05, Dn4
-    .byte N05, Cn4
-    .byte N04, Dn4
-    .byte N32, Dn4
-    .byte W16
-    .byte N09, Gs4
-    .byte N08, Bn4
-    .byte N32, An4
-    .byte N16, Bn3
-    .byte N06, En3
-    .byte N04, En3
-    .byte N06, En3
-    .byte N03, En3
-    .byte N06, En3
-    .byte N11, En3
-    .byte N06, En3
-    .byte N04, En3
-    .byte N06, En3
-    .byte N03, En3
-    .byte N16, Bn3
-    .byte N06, En3
-    .byte N04, En3
-    .byte N06, En3
-    .byte N03, En3
-    .byte GOTO
-    .word mus_tcg_grchallengecup_1_mainloop2
+	note A_, 5
+	note A_, 10
+	note A_, 5
+	note A_, 3
+	note A_, 5
+	note A_, 2
+	octave 2
+	note B_, 15
+	octave 1
+	note A_, 5
+	note A_, 3
+	note A_, 5
+	note A_, 2
+	note A_, 5
+	note A_, 10
+	note A_, 5
+	note A_, 3
+	note A_, 5
+	note A_, 2
+	octave 2
+	note B_, 15
+	octave 1
+	note A_, 5
+	note A_, 3
+	note A_, 5
+	note A_, 2
+	note A_, 5
+	note A_, 10
+	note A_, 5
+	note A_, 3
+	note A_, 5
+	note A_, 2
+	octave 2
+	note B_, 15
+	octave 1
+	note A_, 5
+	note A_, 3
+	note A_, 5
+	note A_, 2
+	note A_, 5
+	note A_, 10
+	note A_, 5
+	note A_, 3
+	note A_, 5
+	note A_, 2
+	octave 2
+	note B_, 15
+	octave 1
+	note A_, 5
+	note A_, 3
+	note A_, 5
+	note A_, 2
+	note A_, 5
+	note A_, 10
+	note A_, 5
+	note A_, 3
+	note A_, 5
+	note A_, 2
+	octave 2
+	note B_, 15
+	octave 1
+	note A_, 5
+	note A_, 3
+	note A_, 5
+	note A_, 2
+	note A_, 5
+	note A_, 10
+	note A_, 5
+	note A_, 3
+	note A_, 5
+	note A_, 2
+	octave 2
+	note B_, 15
+	note B_, 8
+	octave 1
+	volume_envelope 8, 0
+	octave 2
+	note A_, 5
+	rest 2
+	octave 3
+	note A_, 15
+	note A_, 15
+	octave 2
+	note E_, 15
+	octave 3
+	rest 15
+	rest 15
+	note E_, 15
+	octave 2
+	note E_, 15
+	octave 3
+	note G_, 15
+	note Fs, 15
+	note Fs, 15
+	octave 2
+	note E_, 15
+	octave 3
+	note Fs, 8
+	rest 7
+	note Fs, 15
+	note Fs, 15
+	octave 2
+	note E_, 15
+	octave 3
+	note Fs, 5
+	rest 3
+	note Fs, 5
+	rest 2
+	note F_, 15
+	note F_, 15
+	octave 2
+	note E_, 15
+	octave 3
+	note F_, 8
+	rest 7
+	note D_, 15
+	note C_, 8
+	rest 7
+	octave 2
+	note E_, 15
+	octave 3
+	note D_, 8
+	rest 7
+	note E_, 15
+	note E_, 15
+	octave 2
+	note E_, 15
+	octave 3
+	rest 15
+	rest 8
+	octave 2
+	note G_, 4
+	note G_, 3
+	octave 3
+	rest 15
+	octave 2
+	note A_, 15
+	rest 8
+	note A_, 7
+	octave 3
+	note A_, 15
+	note A_, 15
+	octave 2
+	note E_, 15
+	octave 3
+	rest 15
+	rest 15
+	note E_, 15
+	octave 2
+	note E_, 15
+	octave 3
+	note G_, 15
+	note Fs, 15
+	note Fs, 15
+	octave 2
+	note E_, 15
+	octave 3
+	note Fs, 8
+	rest 7
+	note Fs, 15
+	note Fs, 15
+	octave 2
+	note E_, 15
+	octave 3
+	note Fs, 5
+	rest 3
+	note Fs, 5
+	rest 2
+	note F_, 15
+	note F_, 8
+	rest 7
+	octave 2
+	note E_, 15
+	octave 3
+	rest 8
+	rest 7
+	note B_, 15
+	rest 5
+	note B_, 10
+	octave 2
+	note E_, 15
+	octave 3
+	rest 15
+	octave 4
+	note C_, 15
+	note C_, 15
+	octave 2
+	note E_, 15
+	octave 3
+	note G_, 8
+	note F_, 7
+	note G_, 15
+	note G_, 15
+	octave 2
+	note E_, 15
+	octave 3
+	note A_, 8
+	note As, 7
+	octave 4
+	note C_, 15
+	note C_, 15
+	octave 2
+	note E_, 15
+	octave 3
+	octave 4
+	note C_, 8
+	rest 7
+	octave 3
+	note B_, 15
+	note B_, 8
+	rest 7
+	octave 2
+	note E_, 15
+	octave 3
+	octave 4
+	note D_, 8
+	rest 7
+	note C_, 15
+	rest 8
+	octave 3
+	note G_, 5
+	rest 2
+	note G_, 15
+	note G_, 15
+	note G_, 8
+	octave 2
+	note G_, 4
+	note G_, 3
+	octave 3
+	rest 8
+	rest 7
+	octave 2
+	note E_, 15
+	octave 3
+	note F_, 8
+	note G_, 7
+	note A_, 15
+	note A_, 15
+	octave 2
+	note E_, 15
+	octave 3
+	note A_, 8
+	rest 7
+	note Gs, 13
+	rest 2
+	note Gs, 8
+	rest 7
+	octave 2
+	note E_, 15
+	octave 3
+	note Gs, 8
+	rest 7
+	note A_, 15
+	note A_, 15
+	octave 2
+	note E_, 15
+	octave 3
+	rest 15
+	rest 8
+	octave 2
+	note G_, 4
+	note G_, 3
+	octave 3
+	rest 15
+	octave 2
+	note E_, 15
+	octave 3
+	note E_, 8
+	note G_, 7
+	note A_, 15
+	note A_, 15
+	octave 2
+	note E_, 15
+	octave 3
+	note A_, 8
+	rest 7
+	note B_, 15
+	note A_, 5
+	rest 10
+	octave 2
+	note E_, 15
+	octave 3
+	note F_, 8
+	rest 7
+	note E_, 15
+	note E_, 15
+	octave 4
+	volume_envelope 5, -7
+	note D_, 15
+	note D_, 15
+	volume_envelope 6, 0
+	note Cs, 15
+	note Cs, 15
+	octave 2
+	note E_, 15
+	octave 3
+	rest 8
+	octave 2
+	note G_, 5
+	rest 2
+	note A_, 15
+	note A_, 15
+	note E_, 15
+	octave 3
+	note A_, 8
+	note F_, 7
+	note D_, 15
+	rest 5
+	note F_, 10
+	octave 2
+	note E_, 15
+	octave 3
+	rest 15
+	note G_, 15
+	note G_, 15
+	octave 2
+	note E_, 15
+	octave 3
+	note G_, 4
+	note D_, 4
+	note C_, 4
+	note D_, 3
+	note D_, 15
+	note D_, 15
+	rest 15
+	note Gs, 8
+	note B_, 7
+	note A_, 15
+	note A_, 15
+	octave 2
+	note B_, 15
+	note E_, 5
+	note E_, 3
+	note E_, 5
+	note E_, 2
+	note E_, 5
+	note E_, 10
+	note E_, 5
+	note E_, 3
+	note E_, 5
+	note E_, 2
+	note B_, 15
+	note E_, 5
+	note E_, 3
+	note E_, 5
+	note E_, 2
+	sound_jump mus_tcg_grchallengecup_1_mainloop2
 
 mus_tcg_grchallengecup_2:
-	.byte KEYSH, mus_tcg_grchallengecup_key+0
-	.byte VOL, 96
-	.byte PAN, c_v+0
-	.byte VOICE, 4
+	gbs_switch 1
+	note_type 4, 12, 0
+	volume_envelope 12, 0
+	duty_cycle 2
+	octave 1
+	stereo_panning TRUE, TRUE
 mus_tcg_grchallengecup_2_mainloop1:
-    .byte N05, Cn5
-    .byte N05, Cs5
-    .byte N05, Dn5
-    .byte N05, Ds5
-    .byte N40, En5
-    .byte N01, En5
-    .byte N08, En5
-    .byte N06, En5
-    .byte N04, En5
-    .byte N06, Fn5
-    .byte N03, En5
-    .byte N16, Gn5
-    .byte N06, Gn5
-    .byte N16, Fn5
-    .byte N06, Fn5
-    .byte N16, Dn5
-    .byte N06, Dn5
-    .byte N40, En5
-    .byte N01, En5
-    .byte N08, En5
-    .byte N06, En5
-    .byte N04, En5
-    .byte N06, En5
-    .byte N03, En5
-    .byte N16, Dn5
-    .byte N06, Dn5
-    .byte N16, Bn4
-    .byte N06, Bn4
-    .byte N16, Dn5
-    .byte N06, Dn5
-    .byte N24, En5
-    .byte N01, En5
-    .byte N08, En5
-    .byte N06, An5
-    .byte N06, En5
-    .byte N06, En5
-    .byte N06, An5
-    .byte N06, An5
-    .byte N06, En5
-    .byte N16, Bn5
-    .byte N06, Bn5
-    .byte N16, Gn5
-    .byte N06, Gn5
-    .byte N16, Bn5
-    .byte N06, Bn5
-    .byte VOL, 8
-    .byte N92, An5
-    .byte N01, An5
-    .byte VOL, 80
-    .byte N06, An5
-    .byte N32, An5
-    .byte N06, En3
-    .byte N11, En3
-    .byte N06, En3
-    .byte N04, En3
-    .byte N06, En3
-    .byte N03, En3
-    .byte N16, En3
-    .byte N06, En3
-    .byte N04, En3
-    .byte N06, En3
-    .byte N03, En3
-    .byte N06, En3
-    .byte N11, En3
-    .byte N06, En3
-    .byte N04, En3
-    .byte N06, En3
-    .byte N03, En3
-    .byte N16, En3
-    .byte N06, En3
-    .byte N04, En3
-    .byte N06, En3
-    .byte N03, En3
+	note_type 1, 12, 0
+	duty_cycle 0
+	octave 4
+	note C_, 4
+	note Cs, 4
+	note D_, 4
+	note Ds, 4
+	note E_, 15
+	note E_, 15
+	note E_, 8
+	note E_, 7
+	note E_, 5
+	note E_, 3
+	note F_, 5
+	note E_, 2
+	note G_, 15
+	note G_, 5
+	note F_, 15
+	note F_, 5
+	note D_, 15
+	note D_, 5
+	note E_, 15
+	note E_, 15
+	note E_, 8
+	note E_, 7
+	note E_, 5
+	note E_, 3
+	note E_, 5
+	note E_, 2
+	note D_, 15
+	note D_, 5
+	octave 3
+	note B_, 15
+	note B_, 5
+	octave 4
+	note D_, 15
+	note D_, 5
+	note E_, 15
+	note E_, 8
+	note E_, 7
+	note A_, 5
+	note E_, 5
+	note E_, 5
+	note A_, 5
+	note A_, 5
+	note E_, 5
+	note B_, 15
+	note B_, 5
+	note G_, 15
+	note G_, 5
+	note B_, 15
+	note B_, 5
+	volume_envelope 1, -6
+	note_type 6, 1, -6
+	note A_, 10
+	note_type 1, 1, -6
+	note A_, 15
+	note A_, 10
+	volume_envelope 10, 0
+	note A_, 5
+	note A_, 15
+	note A_, 15
+	octave 2
+	note E_, 5
+	note E_, 10
+	note E_, 5
+	note E_, 3
+	note E_, 5
+	note E_, 2
+	note E_, 15
+	note E_, 5
+	note E_, 3
+	note E_, 5
+	note E_, 2
+	note E_, 5
+	note E_, 10
+	note E_, 5
+	note E_, 3
+	note E_, 5
+	note E_, 2
+	note E_, 15
+	note E_, 5
+	note E_, 3
+	note E_, 5
+	note E_, 2
 mus_tcg_grchallengecup_2_mainloop2:
-    .byte N06, Fn3
-    .byte N11, Fn3
-    .byte N06, Fn3
-    .byte N04, Fn3
-    .byte N06, Fn3
-    .byte N03, Fn3
-    .byte N16, Fn3
-    .byte N06, Fn3
-    .byte N04, Fn3
-    .byte N06, Fn3
-    .byte N03, Fn3
-    .byte N06, Fn3
-    .byte N11, Fn3
-    .byte N06, Fn3
-    .byte N04, Fn3
-    .byte N06, Fn3
-    .byte N03, Fn3
-    .byte N16, Fn3
-    .byte N06, Fn3
-    .byte N04, Fn3
-    .byte N06, Fn3
-    .byte N03, Fn3
-    .byte N06, Fs3
-    .byte N11, Fs3
-    .byte N06, Fs3
-    .byte N04, Fs3
-    .byte N06, Fs3
-    .byte N03, Fs3
-    .byte N16, Fs3
-    .byte N06, Fs3
-    .byte N04, Fs3
-    .byte N06, Fs3
-    .byte N03, Fs3
-    .byte N06, Fs3
-    .byte N11, Fs3
-    .byte N06, Fs3
-    .byte N04, Fs3
-    .byte N06, Fs3
-    .byte N03, Fs3
-    .byte N16, Fs3
-    .byte N06, Fs3
-    .byte N04, Fs3
-    .byte N06, Fs3
-    .byte N03, Fs3
-    .byte N06, Fn3
-    .byte N11, Fn3
-    .byte N06, Fn3
-    .byte N04, Fn3
-    .byte N06, Fn3
-    .byte N03, Fn3
-    .byte N16, Fn3
-    .byte N06, Fn3
-    .byte N04, Fn3
-    .byte N06, Fn3
-    .byte N03, Fn3
-    .byte N06, Fn3
-    .byte N11, Fn3
-    .byte N06, Fn3
-    .byte N04, Fn3
-    .byte N06, Fn3
-    .byte N03, Fn3
-    .byte N16, En4
-    .byte N09, En4
-    .byte N06, En4
-    .byte N03, En4
-    .byte N72, En5
-    .byte N01, En5
-    .byte N08, En5
-    .byte N16, An4
-    .byte N16, Bn4
-    .byte N16, Cn5
-    .byte N32, Dn5
-    .byte N16, Dn5
-    .byte N09, Cn5
-    .byte N08, Dn5
-    .byte N32, Cn5
-    .byte N16, Cn5
-    .byte N09, An4
-    .byte N08, Bn4
-    .byte N32, Cn5
-    .byte N16, Cn5
-    .byte N09, Cn5
-    .byte N08, Cn5
-    .byte N16, Bn4
-    .byte N09, An4
-    .byte N08, Bn4
-    .byte N09, Gn4
-    .byte N08, An4
-    .byte N09, Bn4
-    .byte N08, Gn4
-    .byte N80, An4
-    .byte N16, An4
-    .byte N16, En4
-    .byte N09, En4
-    .byte N06, En4
-    .byte N03, En4
-    .byte N72, En5
-    .byte N01, En5
-    .byte N08, En5
-    .byte N16, An4
-    .byte N16, Bn4
-    .byte N16, Cn5
-    .byte N32, Dn5
-    .byte N16, Dn5
-    .byte N09, Cn5
-    .byte N08, Dn5
-    .byte N32, Cn5
-    .byte N16, Cn5
-    .byte N09, An4
-    .byte N08, Bn4
-    .byte N24, Cn5
-    .byte N01, Cn5
-    .byte N08, Cn5
-    .byte N24, En5
-    .byte N01, En5
-    .byte N08, En5
-    .byte N16, Dn5
-    .byte N06, Dn5
-    .byte N16, Gn5
-    .byte N06, Gn5
-    .byte N16, Dn5
-    .byte N06, Dn5
-    .byte N48, Fn5
-    .byte N09, En5
-    .byte N08, Fn5
-    .byte N32, En5
-    .byte N16, En5
-    .byte N09, Fn5
-    .byte N08, Gn5
-    .byte N32, An5
-    .byte N16, An5
-    .byte N09, An5
-    .byte N08, An5
-    .byte N16, An5
-    .byte N09, Gn5
-    .byte N08, An5
-    .byte N09, Fn5
-    .byte N08, Gn5
-    .byte N09, An5
-    .byte N08, Fn5
-    .byte N16, Gn5
-    .byte N09, Gn5
-    .byte N06, Cn5
-    .byte N03, Gn5
-    .byte N64, Cn5
-    .byte N16, Cn5
-    .byte N09, Dn5
-    .byte N08, En5
-    .byte N32, Fn5
-    .byte N16, Fn5
-    .byte N09, Fn5
-    .byte N08, Fn5
-    .byte N16, Fn5
-    .byte N09, En5
-    .byte N08, Fn5
-    .byte N09, Dn5
-    .byte N08, En5
-    .byte N09, Fn5
-    .byte N08, Dn5
-    .byte N96, En5
-    .byte N16, En5
-    .byte N09, An4
-    .byte N08, Bn4
-    .byte N32, Cn5
-    .byte N16, Cn5
-    .byte N09, Cn5
-    .byte N08, Cn5
-    .byte N16, Dn5
-    .byte N09, Cn5
-    .byte N08, Dn5
-    .byte N09, Bn4
-    .byte N08, Cn5
-    .byte N09, An4
-    .byte N08, Bn4
-    .byte N16, Gn4
-    .byte N16, Gn4
-    .byte N64, Gn5
-    .byte N16, Fn5
-    .byte N09, Fn5
-    .byte N06, En5
-    .byte N03, Fn5
-    .byte N32, En5
-    .byte N09, En5
-    .byte N08, Fn5
-    .byte N06, En5
-    .byte N04, Fn5
-    .byte N06, Cn5
-    .byte N03, En5
-    .byte N16, An4
-    .byte N06, An4
-    .byte N16, Cn5
-    .byte N06, Dn5
-    .byte N16, Dn5
-    .byte N06, Dn5
-    .byte N48, Cn5
-    .byte N05, Bn4
-    .byte N05, Cn5
-    .byte N05, Bn4
-    .byte N04, An4
-    .byte N32, Bn4
-    .byte N16, Bn4
-    .byte N09, Cn5
-    .byte N08, Dn5
-    .byte N96, En5
-    .byte N32, En5
-    .byte GOTO
-    .word mus_tcg_grchallengecup_2_mainloop2
+	note F_, 5
+	note F_, 10
+	note F_, 5
+	note F_, 3
+	note F_, 5
+	note F_, 2
+	note F_, 15
+	note F_, 5
+	note F_, 3
+	note F_, 5
+	note F_, 2
+	note F_, 5
+	note F_, 10
+	note F_, 5
+	note F_, 3
+	note F_, 5
+	note F_, 2
+	note F_, 15
+	note F_, 5
+	note F_, 3
+	note F_, 5
+	note F_, 2
+	note Fs, 5
+	note Fs, 10
+	note Fs, 5
+	note Fs, 3
+	note Fs, 5
+	note Fs, 2
+	note Fs, 15
+	note Fs, 5
+	note Fs, 3
+	note Fs, 5
+	note Fs, 2
+	note Fs, 5
+	note Fs, 10
+	note Fs, 5
+	note Fs, 3
+	note Fs, 5
+	note Fs, 2
+	note Fs, 15
+	note Fs, 5
+	note Fs, 3
+	note Fs, 5
+	note Fs, 2
+	note F_, 5
+	note F_, 10
+	note F_, 5
+	note F_, 3
+	note F_, 5
+	note F_, 2
+	note F_, 15
+	note F_, 5
+	note F_, 3
+	note F_, 5
+	note F_, 2
+	note F_, 5
+	note F_, 10
+	note F_, 5
+	note F_, 3
+	note F_, 5
+	note F_, 2
+	octave 3
+	note E_, 15
+	note E_, 8
+	note E_, 5
+	note E_, 2
+	octave 4
+	note E_, 15
+	note E_, 15
+	note E_, 15
+	note E_, 15
+	note E_, 8
+	note E_, 7
+	octave 3
+	note A_, 15
+	note B_, 15
+	octave 4
+	note C_, 15
+	note D_, 15
+	note D_, 15
+	note D_, 15
+	note C_, 8
+	note D_, 7
+	note C_, 15
+	note C_, 15
+	note C_, 15
+	octave 3
+	note A_, 8
+	note B_, 7
+	octave 4
+	note C_, 15
+	note C_, 15
+	note C_, 15
+	note C_, 8
+	note C_, 7
+	octave 3
+	note B_, 15
+	note A_, 8
+	note B_, 7
+	note G_, 8
+	note A_, 7
+	note B_, 8
+	note G_, 7
+	note A_, 15
+	note A_, 15
+	note A_, 15
+	note A_, 15
+	note A_, 15
+	note A_, 15
+	note E_, 15
+	note E_, 8
+	note E_, 5
+	note E_, 2
+	octave 4
+	note E_, 15
+	note E_, 15
+	note E_, 15
+	note E_, 15
+	note E_, 8
+	note E_, 7
+	octave 3
+	note A_, 15
+	note B_, 15
+	octave 4
+	note C_, 15
+	note D_, 15
+	note D_, 15
+	note D_, 15
+	note C_, 8
+	note D_, 7
+	note C_, 15
+	note C_, 15
+	note C_, 15
+	octave 3
+	note A_, 8
+	note B_, 7
+	octave 4
+	note C_, 15
+	note C_, 8
+	note C_, 7
+	note E_, 15
+	note E_, 8
+	note E_, 7
+	note D_, 15
+	note D_, 5
+	note G_, 15
+	note G_, 5
+	note D_, 15
+	note D_, 5
+	note F_, 15
+	note F_, 15
+	note F_, 15
+	note E_, 8
+	note F_, 7
+	note E_, 15
+	note E_, 15
+	note E_, 15
+	note F_, 8
+	note G_, 7
+	note A_, 15
+	note A_, 15
+	note A_, 15
+	note A_, 8
+	note A_, 7
+	note A_, 15
+	note G_, 8
+	note A_, 7
+	note F_, 8
+	note G_, 7
+	note A_, 8
+	note F_, 7
+	note G_, 15
+	note G_, 8
+	note C_, 5
+	note G_, 2
+	note C_, 15
+	note C_, 15
+	note C_, 15
+	note C_, 15
+	note C_, 15
+	note D_, 8
+	note E_, 7
+	note F_, 15
+	note F_, 15
+	note F_, 15
+	note F_, 8
+	note F_, 7
+	note F_, 15
+	note E_, 8
+	note F_, 7
+	note D_, 8
+	note E_, 7
+	note F_, 8
+	note D_, 7
+	note E_, 15
+	note E_, 15
+	note E_, 15
+	note E_, 15
+	note E_, 15
+	note E_, 15
+	note E_, 15
+	octave 3
+	note A_, 8
+	note B_, 7
+	octave 4
+	note C_, 15
+	note C_, 15
+	note C_, 15
+	note C_, 8
+	note C_, 7
+	note D_, 15
+	note C_, 8
+	note D_, 7
+	octave 3
+	note B_, 8
+	octave 4
+	note C_, 7
+	octave 3
+	note A_, 8
+	note B_, 7
+	note G_, 15
+	note G_, 15
+	octave 4
+	note G_, 15
+	note G_, 15
+	note G_, 15
+	note G_, 15
+	note F_, 15
+	note F_, 8
+	note E_, 5
+	note F_, 2
+	note E_, 15
+	note E_, 15
+	note E_, 8
+	note F_, 7
+	note E_, 5
+	note F_, 3
+	note C_, 5
+	note E_, 2
+	octave 3
+	note A_, 15
+	note A_, 5
+	octave 4
+	note C_, 15
+	note D_, 5
+	note D_, 15
+	note D_, 5
+	note C_, 15
+	note C_, 15
+	note C_, 15
+	octave 3
+	note B_, 4
+	octave 4
+	note C_, 4
+	octave 3
+	note B_, 4
+	note A_, 3
+	note B_, 15
+	note B_, 15
+	note B_, 15
+	octave 4
+	note C_, 8
+	note D_, 7
+	note E_, 15
+	note E_, 15
+	note E_, 15
+	note E_, 15
+	note E_, 15
+	note E_, 15
+	note E_, 15
+	note E_, 15
+	sound_jump mus_tcg_grchallengecup_2_mainloop2
 
 mus_tcg_grchallengecup_3:
-	.byte KEYSH, mus_tcg_grchallengecup_key+0
-	.byte VOL, 96
-	.byte PAN, c_v+0
-	.byte VOICE, 8
-    .byte VOICE, 9
-    .byte VOL, 16
-    .byte W17
-    .byte N40, An2
-    .byte N01, An2
-    .byte W08
-    .byte N06, An2
-    .byte W04
-    .byte N06, An2
-    .byte W03
-    .byte N16, As2
-    .byte W06
-    .byte N16, As2
-    .byte W06
-    .byte N16, As2
-    .byte W06
-    .byte N40, An2
-    .byte N01, An2
-    .byte W08
-    .byte N06, An2
-    .byte W04
-    .byte N06, An2
-    .byte W03
-    .byte N16, Gn2
-    .byte W06
-    .byte N16, Gn2
-    .byte W06
-    .byte N16, Gn2
-    .byte W06
-    .byte N40, Fn2
-    .byte N01, Fn2
-    .byte W08
-    .byte N06, Fn2
-    .byte W04
-    .byte N06, Fn2
-    .byte W03
-    .byte N16, Gn2
-    .byte W06
-    .byte N16, Gn2
-    .byte W06
-    .byte N16, Gn2
-    .byte W06
-    .byte N96, An2
-    .byte W17
-    .byte W15
-    .byte N16, An2
-    .byte N09, An2
-    .byte N08, An2
-    .byte VOL, 32
-    .byte N16, An3
-    .byte VOL, 16
-    .byte N09, An2
-    .byte N08, An2
-    .byte N16, An2
-    .byte N09, An2
-    .byte N08, An2
-    .byte VOL, 32
-    .byte N16, An3
-    .byte VOL, 16
-    .byte N09, An2
-    .byte N08, An2
+	gbs_switch 2
+	note_type 4, 12, 0
+	volume_envelope 12, 0
+	octave 2
+	stereo_panning TRUE, TRUE
+	note_type 1, 12, 0
+	volume_envelope 12, 1
+	volume_envelope 2, 1
+	octave 5
+	rest 16
+	octave 2
+	note A_, 15
+	note A_, 15
+	note A_, 8
+	rest 7
+	note A_, 5
+	rest 3
+	note A_, 5
+	rest 2
+	note As, 15
+	rest 5
+	note As, 15
+	rest 5
+	note As, 15
+	rest 5
+	note A_, 15
+	note A_, 15
+	note A_, 8
+	rest 7
+	note A_, 5
+	rest 3
+	note A_, 5
+	rest 2
+	note G_, 15
+	rest 5
+	note G_, 15
+	rest 5
+	note G_, 15
+	rest 5
+	note F_, 15
+	note F_, 15
+	note F_, 8
+	rest 7
+	note F_, 5
+	rest 3
+	note F_, 5
+	rest 2
+	note G_, 15
+	rest 5
+	note G_, 15
+	rest 5
+	note G_, 15
+	rest 5
+	note A_, 16
+	note A_, 16
+	note A_, 16
+	note A_, 16
+	note A_, 16
+	note A_, 10
+	rest 16
+	rest 14
+	note A_, 15
+	note A_, 8
+	note A_, 7
+	octave 3
+	volume_envelope 4, 1
+	note A_, 15
+	volume_envelope 2, 1
+	octave 2
+	note A_, 8
+	note A_, 7
+	note A_, 15
+	note A_, 8
+	note A_, 7
+	octave 3
+	volume_envelope 4, 1
+	note A_, 15
+	volume_envelope 2, 1
+	octave 2
+	note A_, 8
+	note A_, 7
 mus_tcg_grchallengecup_3_mainloop1:
-    .byte N16, An2
-    .byte N09, An2
-    .byte N08, An2
-    .byte VOL, 32
-    .byte N16, An3
-    .byte VOL, 16
-    .byte N09, An2
-    .byte N08, An2
-    .byte N16, An2
-    .byte N09, An2
-    .byte N08, An2
-    .byte VOL, 32
-    .byte N16, An3
-    .byte VOL, 16
-    .byte N09, An2
-    .byte N08, An2
-    .byte N16, An2
-    .byte N09, An2
-    .byte N08, An2
-    .byte VOL, 32
-    .byte N16, An3
-    .byte VOL, 16
-    .byte N09, An2
-    .byte N08, An2
-    .byte N16, An2
-    .byte N09, An2
-    .byte N08, An2
-    .byte VOL, 32
-    .byte N16, An3
-    .byte VOL, 16
-    .byte N09, An2
-    .byte N08, An2
-    .byte N16, An2
-    .byte N09, An2
-    .byte N08, An2
-    .byte VOL, 32
-    .byte N16, An3
-    .byte VOL, 16
-    .byte N09, An2
-    .byte N08, An2
-    .byte N16, An2
-    .byte N09, An2
-    .byte N08, An2
-    .byte VOL, 32
-    .byte N16, An3
-    .byte VOL, 16
-    .byte N09, An2
-    .byte N08, An2
-    .byte N16, An2
-    .byte N09, An2
-    .byte N08, An2
-    .byte VOL, 32
-    .byte N16, An3
-    .byte VOL, 16
-    .byte N09, An2
-    .byte N08, An2
-    .byte N16, An2
-    .byte N09, An2
-    .byte N08, An2
-    .byte VOL, 32
-    .byte N16, An3
-    .byte VOL, 16
-    .byte N09, An2
-    .byte N08, An2
-    .byte N16, An2
-    .byte N09, An2
-    .byte N08, An2
-    .byte VOL, 32
-    .byte N16, An3
-    .byte VOL, 16
-    .byte N09, An2
-    .byte N08, An2
-    .byte N16, An2
-    .byte N09, An2
-    .byte N08, An2
-    .byte VOL, 32
-    .byte N16, An3
-    .byte VOL, 16
-    .byte N09, An2
-    .byte N08, An2
-    .byte N16, An2
-    .byte N09, An2
-    .byte N08, An2
-    .byte VOL, 32
-    .byte N16, An3
-    .byte VOL, 16
-    .byte N09, An2
-    .byte N08, An2
-    .byte N16, An2
-    .byte N09, An2
-    .byte N08, An2
-    .byte VOL, 32
-    .byte N16, An3
-    .byte VOL, 16
-    .byte N09, An2
-    .byte N08, An2
-    .byte N16, An2
-    .byte N09, An2
-    .byte N08, An2
-    .byte VOL, 32
-    .byte N16, An3
-    .byte VOL, 16
-    .byte N09, An2
-    .byte N08, An2
-    .byte N09, An2
-    .byte N05, Cn4
-    .byte W04
-    .byte N16, Fs2
-    .byte N16, Gn2
-    .byte N16, Gs2
-    .byte N16, An2
-    .byte N09, An2
-    .byte N08, An2
-    .byte VOL, 32
-    .byte N16, An3
-    .byte VOL, 16
-    .byte N09, An2
-    .byte N08, An2
-    .byte N16, An2
-    .byte N09, An2
-    .byte N08, An2
-    .byte VOL, 32
-    .byte N16, An3
-    .byte VOL, 16
-    .byte N09, An2
-    .byte N08, An2
-    .byte N16, An2
-    .byte N09, An2
-    .byte N08, An2
-    .byte VOL, 32
-    .byte N16, An3
-    .byte VOL, 16
-    .byte N09, An2
-    .byte N08, An2
-    .byte N16, An2
-    .byte N09, An2
-    .byte N08, An2
-    .byte VOL, 32
-    .byte N16, An3
-    .byte VOL, 16
-    .byte N09, An2
-    .byte N08, An2
-    .byte N16, An2
-    .byte N09, An2
-    .byte N08, An2
-    .byte VOL, 32
-    .byte N16, An3
-    .byte VOL, 16
-    .byte N09, An2
-    .byte N08, An2
-    .byte N16, Bn2
-    .byte N09, Bn2
-    .byte N08, Bn2
-    .byte VOL, 32
-    .byte N16, An3
-    .byte VOL, 16
-    .byte N09, Bn2
-    .byte N08, Bn2
-    .byte N16, Cn3
-    .byte N09, Cn3
-    .byte N08, Cn3
-    .byte VOL, 32
-    .byte N16, An3
-    .byte VOL, 16
-    .byte N09, Cn3
-    .byte N08, Gn2
-    .byte N09, Cn2
-    .byte N05, En4
-    .byte W04
-    .byte N09, Cn2
-    .byte N08, Cn2
-    .byte N16, Dn2
-    .byte N16, En2
-    .byte N16, Fn2
-    .byte N09, Fn2
-    .byte N08, Fn2
-    .byte VOL, 32
-    .byte N16, An3
-    .byte VOL, 16
-    .byte N09, Fn2
-    .byte N08, Fn2
-    .byte N16, Fn2
-    .byte N09, Fn2
-    .byte N08, Fn2
-    .byte VOL, 32
-    .byte N16, An3
-    .byte VOL, 16
-    .byte N09, Fn2
-    .byte N08, Fn2
-    .byte N16, En2
-    .byte N09, En2
-    .byte N08, En2
-    .byte VOL, 32
-    .byte N16, An3
-    .byte VOL, 16
-    .byte N09, En2
-    .byte N08, En2
-    .byte N09, En2
-    .byte N05, Cn4
-    .byte W04
-    .byte N09, En2
-    .byte N08, En2
-    .byte VOL, 32
-    .byte N16, An3
-    .byte VOL, 16
-    .byte N09, En2
-    .byte N08, En2
-    .byte N16, Dn2
-    .byte N09, Dn2
-    .byte N08, Dn2
-    .byte VOL, 32
-    .byte N16, An3
-    .byte VOL, 16
-    .byte N09, Dn2
-    .byte N08, Dn2
-    .byte N16, En2
-    .byte N09, En2
-    .byte N08, En2
-    .byte VOL, 32
-    .byte N16, An3
-    .byte VOL, 16
-    .byte N09, En2
-    .byte N08, En2
-    .byte N16, An2
-    .byte N09, An2
-    .byte N08, An2
-    .byte VOL, 32
-    .byte N16, An3
-    .byte VOL, 16
-    .byte N09, An2
-    .byte N08, An2
-    .byte N09, Gn2
-    .byte N05, Cn4
-    .byte W04
-    .byte N09, Gn2
-    .byte N08, Gn2
-    .byte VOL, 32
-    .byte N16, An3
-    .byte VOL, 16
-    .byte N09, Gn2
-    .byte N08, Gn2
-    .byte N16, Fn2
-    .byte N09, Fn2
-    .byte N08, Fn2
-    .byte VOL, 32
-    .byte N16, An3
-    .byte VOL, 16
-    .byte N09, Fn2
-    .byte N08, Fn2
-    .byte N16, Fn2
-    .byte N09, Fn2
-    .byte N08, Fn2
-    .byte VOL, 32
-    .byte N16, An3
-    .byte VOL, 16
-    .byte N09, Fn2
-    .byte N08, Fn2
-    .byte N16, En2
-    .byte N09, En2
-    .byte N08, En2
-    .byte VOL, 32
-    .byte N16, An3
-    .byte VOL, 16
-    .byte N09, En2
-    .byte N08, En2
-    .byte N09, Ds2
-    .byte N05, Cs4
-    .byte W04
-    .byte N09, Ds2
-    .byte N08, Ds2
-    .byte VOL, 32
-    .byte N16, An3
-    .byte VOL, 16
-    .byte N09, Ds2
-    .byte N08, Ds2
-    .byte N16, Dn2
-    .byte N09, Dn2
-    .byte N08, Dn2
-    .byte VOL, 32
-    .byte N16, An3
-    .byte VOL, 16
-    .byte N09, Dn2
-    .byte N08, Dn2
-    .byte N16, Dn2
-    .byte N09, Dn2
-    .byte N08, Dn2
-    .byte VOL, 32
-    .byte N16, An3
-    .byte VOL, 16
-    .byte N09, Dn2
-    .byte N08, Dn2
-    .byte N16, Gn2
-    .byte N09, Gn2
-    .byte N08, Gn2
-    .byte VOL, 32
-    .byte N16, An3
-    .byte VOL, 16
-    .byte N09, Dn3
-    .byte N08, Dn3
-    .byte N16, Gn3
-    .byte N16, Gn2
-    .byte N16, Gs2
-    .byte N16, Gs3
-    .byte N16, An2
-    .byte N09, An2
-    .byte N08, An2
-    .byte VOL, 32
-    .byte N16, An3
-    .byte VOL, 16
-    .byte N09, An2
-    .byte N08, An2
-    .byte N16, An2
-    .byte N09, An2
-    .byte N08, An2
-    .byte VOL, 32
-    .byte N16, An3
-    .byte VOL, 16
-    .byte N09, An2
-    .byte N08, An2
-    .byte GOTO
-    .word mus_tcg_grchallengecup_3_mainloop1
+	note A_, 15
+	note A_, 8
+	note A_, 7
+	octave 3
+	volume_envelope 4, 1
+	note A_, 15
+	volume_envelope 2, 1
+	octave 2
+	note A_, 8
+	note A_, 7
+	note A_, 15
+	note A_, 8
+	note A_, 7
+	octave 3
+	volume_envelope 4, 1
+	note A_, 15
+	volume_envelope 2, 1
+	octave 2
+	note A_, 8
+	note A_, 7
+	note A_, 15
+	note A_, 8
+	note A_, 7
+	octave 3
+	volume_envelope 4, 1
+	note A_, 15
+	volume_envelope 2, 1
+	octave 2
+	note A_, 8
+	note A_, 7
+	note A_, 15
+	note A_, 8
+	note A_, 7
+	octave 3
+	volume_envelope 4, 1
+	note A_, 15
+	volume_envelope 2, 1
+	octave 2
+	note A_, 8
+	note A_, 7
+	note A_, 15
+	note A_, 8
+	note A_, 7
+	octave 3
+	volume_envelope 4, 1
+	note A_, 15
+	volume_envelope 2, 1
+	octave 2
+	note A_, 8
+	note A_, 7
+	note A_, 15
+	note A_, 8
+	note A_, 7
+	octave 3
+	volume_envelope 4, 1
+	note A_, 15
+	volume_envelope 2, 1
+	octave 2
+	note A_, 8
+	note A_, 7
+	note A_, 15
+	note A_, 8
+	note A_, 7
+	octave 3
+	volume_envelope 4, 1
+	note A_, 15
+	volume_envelope 2, 1
+	octave 2
+	note A_, 8
+	note A_, 7
+	note A_, 15
+	note A_, 8
+	note A_, 7
+	octave 3
+	volume_envelope 4, 1
+	note A_, 15
+	volume_envelope 2, 1
+	octave 2
+	note A_, 8
+	note A_, 7
+	note A_, 15
+	note A_, 8
+	note A_, 7
+	octave 3
+	volume_envelope 4, 1
+	note A_, 15
+	volume_envelope 2, 1
+	octave 2
+	note A_, 8
+	note A_, 7
+	note A_, 15
+	note A_, 8
+	note A_, 7
+	octave 3
+	volume_envelope 4, 1
+	note A_, 15
+	volume_envelope 2, 1
+	octave 2
+	note A_, 8
+	note A_, 7
+	note A_, 15
+	note A_, 8
+	note A_, 7
+	octave 3
+	volume_envelope 4, 1
+	note A_, 15
+	volume_envelope 2, 1
+	octave 2
+	note A_, 8
+	note A_, 7
+	note A_, 15
+	note A_, 8
+	note A_, 7
+	octave 3
+	volume_envelope 4, 1
+	note A_, 15
+	volume_envelope 2, 1
+	octave 2
+	note A_, 8
+	note A_, 7
+	note A_, 15
+	note A_, 8
+	note A_, 7
+	octave 3
+	volume_envelope 4, 1
+	note A_, 15
+	volume_envelope 2, 1
+	octave 2
+	note A_, 8
+	note A_, 7
+	note A_, 8
+	octave 4
+	note C_, 4
+	rest 3
+	octave 2
+	note Fs, 15
+	note G_, 15
+	note Gs, 15
+	note A_, 15
+	note A_, 8
+	note A_, 7
+	octave 3
+	volume_envelope 4, 1
+	note A_, 15
+	volume_envelope 2, 1
+	octave 2
+	note A_, 8
+	note A_, 7
+	note A_, 15
+	note A_, 8
+	note A_, 7
+	octave 3
+	volume_envelope 4, 1
+	note A_, 15
+	volume_envelope 2, 1
+	octave 2
+	note A_, 8
+	note A_, 7
+	note A_, 15
+	note A_, 8
+	note A_, 7
+	octave 3
+	volume_envelope 4, 1
+	note A_, 15
+	volume_envelope 2, 1
+	octave 2
+	note A_, 8
+	note A_, 7
+	note A_, 15
+	note A_, 8
+	note A_, 7
+	octave 3
+	volume_envelope 4, 1
+	note A_, 15
+	volume_envelope 2, 1
+	octave 2
+	note A_, 8
+	note A_, 7
+	note A_, 15
+	note A_, 8
+	note A_, 7
+	octave 3
+	volume_envelope 4, 1
+	note A_, 15
+	volume_envelope 2, 1
+	octave 2
+	note A_, 8
+	note A_, 7
+	note B_, 15
+	note B_, 8
+	note B_, 7
+	octave 3
+	volume_envelope 4, 1
+	note A_, 15
+	volume_envelope 2, 1
+	octave 2
+	note B_, 8
+	note B_, 7
+	octave 3
+	note C_, 15
+	note C_, 8
+	note C_, 7
+	volume_envelope 4, 1
+	note A_, 15
+	volume_envelope 2, 1
+	octave 2
+	octave 3
+	note C_, 8
+	octave 2
+	note G_, 7
+	note C_, 8
+	octave 3
+	octave 4
+	note E_, 4
+	rest 3
+	octave 3
+	octave 2
+	note C_, 8
+	note C_, 7
+	note D_, 15
+	note E_, 15
+	note F_, 15
+	note F_, 8
+	note F_, 7
+	octave 3
+	volume_envelope 4, 1
+	note A_, 15
+	volume_envelope 2, 1
+	octave 2
+	note F_, 8
+	note F_, 7
+	note F_, 15
+	note F_, 8
+	note F_, 7
+	octave 3
+	volume_envelope 4, 1
+	note A_, 15
+	volume_envelope 2, 1
+	octave 2
+	note F_, 8
+	note F_, 7
+	note E_, 15
+	note E_, 8
+	note E_, 7
+	octave 3
+	volume_envelope 4, 1
+	note A_, 15
+	volume_envelope 2, 1
+	octave 2
+	note E_, 8
+	note E_, 7
+	note E_, 8
+	octave 3
+	octave 4
+	note C_, 4
+	rest 3
+	octave 3
+	octave 2
+	note E_, 8
+	note E_, 7
+	octave 3
+	volume_envelope 4, 1
+	note A_, 15
+	volume_envelope 2, 1
+	octave 2
+	note E_, 8
+	note E_, 7
+	note D_, 15
+	note D_, 8
+	note D_, 7
+	octave 3
+	volume_envelope 4, 1
+	note A_, 15
+	volume_envelope 2, 1
+	octave 2
+	note D_, 8
+	note D_, 7
+	note E_, 15
+	note E_, 8
+	note E_, 7
+	octave 3
+	volume_envelope 4, 1
+	note A_, 15
+	volume_envelope 2, 1
+	octave 2
+	note E_, 8
+	note E_, 7
+	note A_, 15
+	note A_, 8
+	note A_, 7
+	octave 3
+	volume_envelope 4, 1
+	note A_, 15
+	volume_envelope 2, 1
+	octave 2
+	note A_, 8
+	note A_, 7
+	note G_, 8
+	octave 3
+	octave 4
+	note C_, 4
+	rest 3
+	octave 3
+	octave 2
+	note G_, 8
+	note G_, 7
+	octave 3
+	volume_envelope 4, 1
+	note A_, 15
+	volume_envelope 2, 1
+	octave 2
+	note G_, 8
+	note G_, 7
+	note F_, 15
+	note F_, 8
+	note F_, 7
+	octave 3
+	volume_envelope 4, 1
+	note A_, 15
+	volume_envelope 2, 1
+	octave 2
+	note F_, 8
+	note F_, 7
+	note F_, 15
+	note F_, 8
+	note F_, 7
+	octave 3
+	volume_envelope 4, 1
+	note A_, 15
+	volume_envelope 2, 1
+	octave 2
+	note F_, 8
+	note F_, 7
+	note E_, 15
+	note E_, 8
+	note E_, 7
+	octave 3
+	volume_envelope 4, 1
+	note A_, 15
+	volume_envelope 2, 1
+	octave 2
+	note E_, 8
+	note E_, 7
+	note Ds, 8
+	octave 3
+	octave 4
+	note Cs, 4
+	rest 3
+	octave 3
+	octave 2
+	note Ds, 8
+	note Ds, 7
+	octave 3
+	volume_envelope 4, 1
+	note A_, 15
+	volume_envelope 2, 1
+	octave 2
+	note Ds, 8
+	note Ds, 7
+	note D_, 15
+	note D_, 8
+	note D_, 7
+	octave 3
+	volume_envelope 4, 1
+	note A_, 15
+	volume_envelope 2, 1
+	octave 2
+	note D_, 8
+	note D_, 7
+	note D_, 15
+	note D_, 8
+	note D_, 7
+	octave 3
+	volume_envelope 4, 1
+	note A_, 15
+	volume_envelope 2, 1
+	octave 2
+	note D_, 8
+	note D_, 7
+	note G_, 15
+	note G_, 8
+	note G_, 7
+	octave 3
+	volume_envelope 4, 1
+	note A_, 15
+	volume_envelope 2, 1
+	octave 2
+	octave 3
+	note D_, 8
+	note D_, 7
+	note G_, 15
+	octave 2
+	note G_, 15
+	note Gs, 15
+	octave 3
+	note Gs, 15
+	octave 2
+	note A_, 15
+	note A_, 8
+	note A_, 7
+	octave 3
+	volume_envelope 4, 1
+	note A_, 15
+	volume_envelope 2, 1
+	octave 2
+	note A_, 8
+	note A_, 7
+	note A_, 15
+	note A_, 8
+	note A_, 7
+	octave 3
+	volume_envelope 4, 1
+	note A_, 15
+	volume_envelope 2, 1
+	octave 2
+	note A_, 8
+	note A_, 7
+	sound_jump mus_tcg_grchallengecup_3_mainloop1
 
 mus_tcg_grchallengecup_4:
-	.byte KEYSH, mus_tcg_grchallengecup_key+0
-	.byte VOL, 96
-	.byte PAN, c_v+0
-	.byte VOICE, 15
-    .byte W17
-    .byte N17, Dn2
-    .byte W17
-    .byte W14
-    .byte N06, Dn2
-    .byte N06, Dn2
-    .byte N06, Dn2
-    .byte N17, Dn2
-    .byte W05
-    .byte N17, Dn2
-    .byte W05
-    .byte N17, Dn2
-    .byte W05
-    .byte N17, Dn2
-    .byte W17
-    .byte W14
-    .byte N06, Dn2
-    .byte N06, Dn2
-    .byte N06, Dn2
-    .byte N17, Dn2
-    .byte W05
-    .byte N17, Dn2
-    .byte W05
-    .byte N17, Dn2
-    .byte W05
-    .byte N17, Dn2
-    .byte W17
-    .byte W14
-    .byte N06, Dn2
-    .byte N06, Dn2
-    .byte N06, Dn2
-    .byte N17, Dn2
-    .byte W05
-    .byte N17, Dn2
-    .byte W05
-    .byte N17, Dn2
-    .byte W05
-    .byte N84, Bn2
-    .byte N01, Bn2
-    .byte W11
-    .byte N09, Dn2
-    .byte N16, Cn2
-    .byte N08, Dn2
-    .byte N09, Cn2
-    .byte N08, Fn2
-    .byte N09, Fn2
-    .byte N08, Fn2
-    .byte N09, Dn2
-    .byte N08, Fn2
-    .byte N09, Fn2
-    .byte N08, Fn2
-    .byte N09, Cn2
-    .byte N08, Fn2
-    .byte N09, Fn2
-    .byte N08, Cn2
-    .byte N09, Dn2
-    .byte N08, Fn2
-    .byte N09, Fn2
-    .byte N08, Gn2
+	gbs_switch 3
+	toggle_noise 0
+	note_type 4
+	volume_envelope 12, 0
+	octave 1
+	stereo_panning TRUE, TRUE
+	note_type 1
+	rest 16
+	drum_note 3, 16
+	rest 16
+	rest 13
+	drum_note 3, 5
+	drum_note 3, 5
+	drum_note 3, 5
+	drum_note 3, 16
+	rest 4
+	drum_note 3, 16
+	rest 4
+	drum_note 3, 16
+	rest 4
+	drum_note 3, 16
+	rest 16
+	rest 13
+	drum_note 3, 5
+	drum_note 3, 5
+	drum_note 3, 5
+	drum_note 3, 16
+	rest 4
+	drum_note 3, 16
+	rest 4
+	drum_note 3, 16
+	rest 4
+	drum_note 3, 16
+	rest 16
+	rest 13
+	drum_note 3, 5
+	drum_note 3, 5
+	drum_note 3, 5
+	drum_note 3, 16
+	rest 4
+	drum_note 3, 16
+	rest 4
+	drum_note 3, 16
+	rest 4
+	note_type 5
+	drum_note 12, 16
+	note_type 1
+	rest 10
+	drum_note 3, 8
+	drum_note 1, 15
+	drum_note 3, 7
+	drum_note 1, 8
+	drum_note 7, 7
+	drum_note 7, 8
+	drum_note 7, 7
+	drum_note 3, 8
+	drum_note 7, 7
+	drum_note 7, 8
+	drum_note 7, 7
+	drum_note 1, 8
+	drum_note 7, 7
+	drum_note 7, 8
+	drum_note 1, 7
+	drum_note 3, 8
+	drum_note 7, 7
+	drum_note 7, 8
+	drum_note 9, 7
 mus_tcg_grchallengecup_4_mainloop1:
-    .byte N09, Cn2
-    .byte N08, Fn2
-    .byte N09, Fn2
-    .byte N08, Fn2
-    .byte N09, Dn2
-    .byte N08, Fn2
-    .byte N09, Fn2
-    .byte N08, Fn2
-    .byte N09, Cn2
-    .byte N08, Dn2
-    .byte N09, Fn2
-    .byte N08, Fn2
-    .byte N09, Dn2
-    .byte N08, Fn2
-    .byte N09, Gn2
-    .byte N08, Dn2
-    .byte N09, Cn2
-    .byte N08, Fn2
-    .byte N09, Fn2
-    .byte N08, Fn2
-    .byte N09, Dn2
-    .byte N08, Fn2
-    .byte N09, Fn2
-    .byte N08, Fn2
-    .byte N09, Cn2
-    .byte N08, Fn2
-    .byte N09, Fn2
-    .byte N08, Cn2
-    .byte N09, Dn2
-    .byte N08, Fn2
-    .byte N09, Fn2
-    .byte N08, Gn2
-    .byte N09, Cn2
-    .byte N08, Dn2
-    .byte N09, Fn2
-    .byte N08, Cn2
-    .byte N09, Dn2
-    .byte N08, Fn2
-    .byte N09, Fn2
-    .byte N05, Dn2
-    .byte N04, Dn2
-    .byte N09, Dn2
-    .byte N08, Dn2
-    .byte N09, Fn2
-    .byte N05, Dn2
-    .byte N04, Dn2
-    .byte N09, Dn2
-    .byte N08, Dn2
-    .byte N09, Dn2
-    .byte N08, Gn2
-    .byte N09, Cn2
-    .byte N08, Fn2
-    .byte N09, Fn2
-    .byte N08, Fn2
-    .byte N09, Dn2
-    .byte N08, Fn2
-    .byte N09, Fn2
-    .byte N08, Fn2
-    .byte N09, Cn2
-    .byte N08, Fn2
-    .byte N09, Fn2
-    .byte N08, Cn2
-    .byte N09, Dn2
-    .byte N08, Fn2
-    .byte N09, Fn2
-    .byte N08, Gn2
-    .byte N09, Cn2
-    .byte N08, Fn2
-    .byte N09, Fn2
-    .byte N08, Fn2
-    .byte N09, Dn2
-    .byte N08, Fn2
-    .byte N09, Fn2
-    .byte N08, Fn2
-    .byte N09, Cn2
-    .byte N08, Dn2
-    .byte N09, Fn2
-    .byte N08, Fn2
-    .byte N09, Dn2
-    .byte N08, Fn2
-    .byte N09, Gn2
-    .byte N08, Dn2
-    .byte N09, Cn2
-    .byte N08, Fn2
-    .byte N09, Fn2
-    .byte N08, Fn2
-    .byte N09, Dn2
-    .byte N08, Fn2
-    .byte N09, Fn2
-    .byte N08, Fn2
-    .byte N09, Cn2
-    .byte N08, Fn2
-    .byte N09, Fn2
-    .byte N08, Cn2
-    .byte N09, Dn2
-    .byte N08, Fn2
-    .byte N09, Fn2
-    .byte N08, Gn2
-    .byte N09, Cn2
-    .byte N08, Fn2
-    .byte N09, Fn2
-    .byte N08, Fn2
-    .byte N09, Dn2
-    .byte N08, Fn2
-    .byte N09, Fn2
-    .byte N08, Fn2
-    .byte N09, Cn2
-    .byte N08, Dn2
-    .byte N09, Fn2
-    .byte N08, Fn2
-    .byte N09, Dn2
-    .byte N08, Cn2
-    .byte N09, Gn2
-    .byte N08, Dn2
-    .byte N09, Cn2
-    .byte N08, Fn2
-    .byte N09, Fn2
-    .byte N08, Fn2
-    .byte N09, Dn2
-    .byte N08, Fn2
-    .byte N09, Fn2
-    .byte N08, Fn2
-    .byte N09, Cn2
-    .byte N08, Fn2
-    .byte N09, Fn2
-    .byte N08, Cn2
-    .byte N09, Dn2
-    .byte N08, Fn2
-    .byte N09, Fn2
-    .byte N08, Gn2
-    .byte N09, Cn2
-    .byte N08, Fn2
-    .byte N09, Fn2
-    .byte N08, Fn2
-    .byte N09, Dn2
-    .byte N08, Fn2
-    .byte N09, Fn2
-    .byte N08, Fn2
-    .byte N09, Cn2
-    .byte N08, Dn2
-    .byte N09, Fn2
-    .byte N08, Fn2
-    .byte N09, Dn2
-    .byte N08, Fn2
-    .byte N09, Gn2
-    .byte N08, Dn2
-    .byte N09, Cn2
-    .byte N08, Fn2
-    .byte N09, Fn2
-    .byte N08, Fn2
-    .byte N09, Dn2
-    .byte N08, Fn2
-    .byte N09, Fn2
-    .byte N08, Fn2
-    .byte N09, Cn2
-    .byte N08, Fn2
-    .byte N09, Fn2
-    .byte N08, Cn2
-    .byte N09, Dn2
-    .byte N08, Fn2
-    .byte N09, Fn2
-    .byte N08, Gn2
-    .byte N09, Cn2
-    .byte N08, Fn2
-    .byte N09, Fn2
-    .byte N08, Fn2
-    .byte N09, Dn2
-    .byte N08, Fn2
-    .byte N09, Fn2
-    .byte N08, Fn2
-    .byte N09, Cn2
-    .byte N08, Dn2
-    .byte N09, Fn2
-    .byte N05, Dn2
-    .byte N04, Dn2
-    .byte N09, Dn2
-    .byte N08, Dn2
-    .byte N09, Dn2
-    .byte N08, Dn2
-    .byte N09, Cn2
-    .byte N08, Fn2
-    .byte N09, Fn2
-    .byte N08, Fn2
-    .byte N09, Dn2
-    .byte N08, Fn2
-    .byte N09, Fn2
-    .byte N08, Fn2
-    .byte N09, Cn2
-    .byte N08, Fn2
-    .byte N09, Fn2
-    .byte N08, Cn2
-    .byte N09, Dn2
-    .byte N08, Fn2
-    .byte N09, Fn2
-    .byte N08, Gn2
-    .byte N09, Cn2
-    .byte N08, Fn2
-    .byte N09, Fn2
-    .byte N08, Fn2
-    .byte N09, Dn2
-    .byte N08, Fn2
-    .byte N09, Fn2
-    .byte N08, Fn2
-    .byte N09, Cn2
-    .byte N08, Dn2
-    .byte N09, Fn2
-    .byte N08, Fn2
-    .byte N09, Dn2
-    .byte N08, Fn2
-    .byte N09, Gn2
-    .byte N08, Dn2
-    .byte N09, Cn2
-    .byte N08, Fn2
-    .byte N09, Fn2
-    .byte N08, Fn2
-    .byte N09, Dn2
-    .byte N08, Fn2
-    .byte N09, Fn2
-    .byte N08, Fn2
-    .byte N09, Cn2
-    .byte N08, Fn2
-    .byte N09, Fn2
-    .byte N08, Cn2
-    .byte N09, Dn2
-    .byte N08, Fn2
-    .byte N09, Fn2
-    .byte N08, Gn2
-    .byte N09, Cn2
-    .byte N08, Fn2
-    .byte N09, Fn2
-    .byte N08, Fn2
-    .byte N09, Dn2
-    .byte N08, Fn2
-    .byte N09, Fn2
-    .byte N08, Fn2
-    .byte N09, Cn2
-    .byte N08, Dn2
-    .byte N09, Fn2
-    .byte N08, Fn2
-    .byte N09, Dn2
-    .byte N08, Fn2
-    .byte N09, Gn2
-    .byte N08, Dn2
-    .byte N09, Cn2
-    .byte N08, Fn2
-    .byte N09, Fn2
-    .byte N08, Fn2
-    .byte N09, Dn2
-    .byte N08, Fn2
-    .byte N09, Fn2
-    .byte N08, Fn2
-    .byte N09, Cn2
-    .byte N08, Fn2
-    .byte N09, Fn2
-    .byte N08, Cn2
-    .byte N09, Dn2
-    .byte N08, Fn2
-    .byte N09, Fn2
-    .byte N08, Gn2
-    .byte N09, Cn2
-    .byte N08, Fn2
-    .byte N09, Fn2
-    .byte N08, Fn2
-    .byte N09, Dn2
-    .byte N08, Fn2
-    .byte N09, Fn2
-    .byte N08, Fn2
-    .byte N09, Cn2
-    .byte N08, Dn2
-    .byte N09, Fn2
-    .byte N08, Fn2
-    .byte N09, Dn2
-    .byte N08, Fn2
-    .byte N09, Gn2
-    .byte N08, Dn2
-    .byte N09, Cn2
-    .byte N08, Fn2
-    .byte N09, Fn2
-    .byte N08, Fn2
-    .byte N09, Dn2
-    .byte N08, Fn2
-    .byte N09, Fn2
-    .byte N08, Fn2
-    .byte N09, Cn2
-    .byte N08, Fn2
-    .byte N09, Fn2
-    .byte N08, Cn2
-    .byte N09, Dn2
-    .byte N08, Fn2
-    .byte N09, Fn2
-    .byte N08, Gn2
-    .byte N09, Cn2
-    .byte N08, Fn2
-    .byte N09, Fn2
-    .byte N08, Fn2
-    .byte N09, Dn2
-    .byte N08, Fn2
-    .byte N09, Fn2
-    .byte N05, Dn2
-    .byte N04, Dn2
-    .byte N09, Dn2
-    .byte N08, Dn2
-    .byte N09, Dn2
-    .byte N08, Dn2
-    .byte N09, Dn2
-    .byte N08, Dn2
-    .byte N09, Dn2
-    .byte N08, Dn2
-    .byte N09, Cn2
-    .byte N08, Fn2
-    .byte N09, Fn2
-    .byte N08, Fn2
-    .byte N09, Dn2
-    .byte N08, Fn2
-    .byte N09, Fn2
-    .byte N08, Fn2
-    .byte N09, Cn2
-    .byte N08, Fn2
-    .byte N09, Fn2
-    .byte N08, Cn2
-    .byte N09, Dn2
-    .byte N08, Fn2
-    .byte N09, Fn2
-    .byte N08, Gn2
-    .byte GOTO
-    .word mus_tcg_grchallengecup_4_mainloop1
+	drum_note 1, 8
+	drum_note 7, 7
+	drum_note 7, 8
+	drum_note 7, 7
+	drum_note 3, 8
+	drum_note 7, 7
+	drum_note 7, 8
+	drum_note 7, 7
+	drum_note 1, 8
+	drum_note 3, 7
+	drum_note 7, 8
+	drum_note 7, 7
+	drum_note 3, 8
+	drum_note 7, 7
+	drum_note 9, 8
+	drum_note 3, 7
+	drum_note 1, 8
+	drum_note 7, 7
+	drum_note 7, 8
+	drum_note 7, 7
+	drum_note 3, 8
+	drum_note 7, 7
+	drum_note 7, 8
+	drum_note 7, 7
+	drum_note 1, 8
+	drum_note 7, 7
+	drum_note 7, 8
+	drum_note 1, 7
+	drum_note 3, 8
+	drum_note 7, 7
+	drum_note 7, 8
+	drum_note 9, 7
+	drum_note 1, 8
+	drum_note 3, 7
+	drum_note 7, 8
+	drum_note 1, 7
+	drum_note 3, 8
+	drum_note 7, 7
+	drum_note 7, 8
+	drum_note 3, 4
+	drum_note 3, 3
+	drum_note 3, 8
+	drum_note 3, 7
+	drum_note 7, 8
+	drum_note 3, 4
+	drum_note 3, 3
+	drum_note 3, 8
+	drum_note 3, 7
+	drum_note 3, 8
+	drum_note 9, 7
+	drum_note 1, 8
+	drum_note 7, 7
+	drum_note 7, 8
+	drum_note 7, 7
+	drum_note 3, 8
+	drum_note 7, 7
+	drum_note 7, 8
+	drum_note 7, 7
+	drum_note 1, 8
+	drum_note 7, 7
+	drum_note 7, 8
+	drum_note 1, 7
+	drum_note 3, 8
+	drum_note 7, 7
+	drum_note 7, 8
+	drum_note 9, 7
+	drum_note 1, 8
+	drum_note 7, 7
+	drum_note 7, 8
+	drum_note 7, 7
+	drum_note 3, 8
+	drum_note 7, 7
+	drum_note 7, 8
+	drum_note 7, 7
+	drum_note 1, 8
+	drum_note 3, 7
+	drum_note 7, 8
+	drum_note 7, 7
+	drum_note 3, 8
+	drum_note 7, 7
+	drum_note 9, 8
+	drum_note 3, 7
+	drum_note 1, 8
+	drum_note 7, 7
+	drum_note 7, 8
+	drum_note 7, 7
+	drum_note 3, 8
+	drum_note 7, 7
+	drum_note 7, 8
+	drum_note 7, 7
+	drum_note 1, 8
+	drum_note 7, 7
+	drum_note 7, 8
+	drum_note 1, 7
+	drum_note 3, 8
+	drum_note 7, 7
+	drum_note 7, 8
+	drum_note 9, 7
+	drum_note 1, 8
+	drum_note 7, 7
+	drum_note 7, 8
+	drum_note 7, 7
+	drum_note 3, 8
+	drum_note 7, 7
+	drum_note 7, 8
+	drum_note 7, 7
+	drum_note 1, 8
+	drum_note 3, 7
+	drum_note 7, 8
+	drum_note 7, 7
+	drum_note 3, 8
+	drum_note 1, 7
+	drum_note 9, 8
+	drum_note 3, 7
+	drum_note 1, 8
+	drum_note 7, 7
+	drum_note 7, 8
+	drum_note 7, 7
+	drum_note 3, 8
+	drum_note 7, 7
+	drum_note 7, 8
+	drum_note 7, 7
+	drum_note 1, 8
+	drum_note 7, 7
+	drum_note 7, 8
+	drum_note 1, 7
+	drum_note 3, 8
+	drum_note 7, 7
+	drum_note 7, 8
+	drum_note 9, 7
+	drum_note 1, 8
+	drum_note 7, 7
+	drum_note 7, 8
+	drum_note 7, 7
+	drum_note 3, 8
+	drum_note 7, 7
+	drum_note 7, 8
+	drum_note 7, 7
+	drum_note 1, 8
+	drum_note 3, 7
+	drum_note 7, 8
+	drum_note 7, 7
+	drum_note 3, 8
+	drum_note 7, 7
+	drum_note 9, 8
+	drum_note 3, 7
+	drum_note 1, 8
+	drum_note 7, 7
+	drum_note 7, 8
+	drum_note 7, 7
+	drum_note 3, 8
+	drum_note 7, 7
+	drum_note 7, 8
+	drum_note 7, 7
+	drum_note 1, 8
+	drum_note 7, 7
+	drum_note 7, 8
+	drum_note 1, 7
+	drum_note 3, 8
+	drum_note 7, 7
+	drum_note 7, 8
+	drum_note 9, 7
+	drum_note 1, 8
+	drum_note 7, 7
+	drum_note 7, 8
+	drum_note 7, 7
+	drum_note 3, 8
+	drum_note 7, 7
+	drum_note 7, 8
+	drum_note 7, 7
+	drum_note 1, 8
+	drum_note 3, 7
+	drum_note 7, 8
+	drum_note 3, 4
+	drum_note 3, 3
+	drum_note 3, 8
+	drum_note 3, 7
+	drum_note 3, 8
+	drum_note 3, 7
+	drum_note 1, 8
+	drum_note 7, 7
+	drum_note 7, 8
+	drum_note 7, 7
+	drum_note 3, 8
+	drum_note 7, 7
+	drum_note 7, 8
+	drum_note 7, 7
+	drum_note 1, 8
+	drum_note 7, 7
+	drum_note 7, 8
+	drum_note 1, 7
+	drum_note 3, 8
+	drum_note 7, 7
+	drum_note 7, 8
+	drum_note 9, 7
+	drum_note 1, 8
+	drum_note 7, 7
+	drum_note 7, 8
+	drum_note 7, 7
+	drum_note 3, 8
+	drum_note 7, 7
+	drum_note 7, 8
+	drum_note 7, 7
+	drum_note 1, 8
+	drum_note 3, 7
+	drum_note 7, 8
+	drum_note 7, 7
+	drum_note 3, 8
+	drum_note 7, 7
+	drum_note 9, 8
+	drum_note 3, 7
+	drum_note 1, 8
+	drum_note 7, 7
+	drum_note 7, 8
+	drum_note 7, 7
+	drum_note 3, 8
+	drum_note 7, 7
+	drum_note 7, 8
+	drum_note 7, 7
+	drum_note 1, 8
+	drum_note 7, 7
+	drum_note 7, 8
+	drum_note 1, 7
+	drum_note 3, 8
+	drum_note 7, 7
+	drum_note 7, 8
+	drum_note 9, 7
+	drum_note 1, 8
+	drum_note 7, 7
+	drum_note 7, 8
+	drum_note 7, 7
+	drum_note 3, 8
+	drum_note 7, 7
+	drum_note 7, 8
+	drum_note 7, 7
+	drum_note 1, 8
+	drum_note 3, 7
+	drum_note 7, 8
+	drum_note 7, 7
+	drum_note 3, 8
+	drum_note 7, 7
+	drum_note 9, 8
+	drum_note 3, 7
+	drum_note 1, 8
+	drum_note 7, 7
+	drum_note 7, 8
+	drum_note 7, 7
+	drum_note 3, 8
+	drum_note 7, 7
+	drum_note 7, 8
+	drum_note 7, 7
+	drum_note 1, 8
+	drum_note 7, 7
+	drum_note 7, 8
+	drum_note 1, 7
+	drum_note 3, 8
+	drum_note 7, 7
+	drum_note 7, 8
+	drum_note 9, 7
+	drum_note 1, 8
+	drum_note 7, 7
+	drum_note 7, 8
+	drum_note 7, 7
+	drum_note 3, 8
+	drum_note 7, 7
+	drum_note 7, 8
+	drum_note 7, 7
+	drum_note 1, 8
+	drum_note 3, 7
+	drum_note 7, 8
+	drum_note 7, 7
+	drum_note 3, 8
+	drum_note 7, 7
+	drum_note 9, 8
+	drum_note 3, 7
+	drum_note 1, 8
+	drum_note 7, 7
+	drum_note 7, 8
+	drum_note 7, 7
+	drum_note 3, 8
+	drum_note 7, 7
+	drum_note 7, 8
+	drum_note 7, 7
+	drum_note 1, 8
+	drum_note 7, 7
+	drum_note 7, 8
+	drum_note 1, 7
+	drum_note 3, 8
+	drum_note 7, 7
+	drum_note 7, 8
+	drum_note 9, 7
+	drum_note 1, 8
+	drum_note 7, 7
+	drum_note 7, 8
+	drum_note 7, 7
+	drum_note 3, 8
+	drum_note 7, 7
+	drum_note 7, 8
+	drum_note 3, 4
+	drum_note 3, 3
+	drum_note 3, 8
+	drum_note 3, 7
+	drum_note 3, 8
+	drum_note 3, 7
+	drum_note 3, 8
+	drum_note 3, 7
+	drum_note 3, 8
+	drum_note 3, 7
+	drum_note 1, 8
+	drum_note 7, 7
+	drum_note 7, 8
+	drum_note 7, 7
+	drum_note 3, 8
+	drum_note 7, 7
+	drum_note 7, 8
+	drum_note 7, 7
+	drum_note 1, 8
+	drum_note 7, 7
+	drum_note 7, 8
+	drum_note 1, 7
+	drum_note 3, 8
+	drum_note 7, 7
+	drum_note 7, 8
+	drum_note 9, 7
+	sound_jump mus_tcg_grchallengecup_4_mainloop1
 
-@******************************************************@
-	.align 2
-
-mus_tcg_grchallengecup:
+	.align 4
+	.global mus_tcg_grchallengecup_Header
+mus_tcg_grchallengecup_Header:
 	.byte 4	@ NumTrks
 	.byte 0	@ NumBlks
-	.byte mus_tcg_grchallengecup_pri	@ Priority
-	.byte mus_tcg_grchallengecup_rev	@ Reverb
+	.byte 0	@ Priority
+	.byte 0	@ Reverb
 
-	.word mus_tcg_grchallengecup_grp
+	.int voicegroup000
 
-	.word mus_tcg_grchallengecup_1
-	.word mus_tcg_grchallengecup_2
-	.word mus_tcg_grchallengecup_3
-	.word mus_tcg_grchallengecup_4
-
-	.end
+	.int mus_tcg_grchallengecup_1
+	.int mus_tcg_grchallengecup_2
+	.int mus_tcg_grchallengecup_3
+	.int mus_tcg_grchallengecup_4
