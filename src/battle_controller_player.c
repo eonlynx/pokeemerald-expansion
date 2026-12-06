@@ -412,6 +412,11 @@ static void Task_OpenTcgHandAfterFade(enum BattlerId battler)
         gBattlerControllerFuncs[battler] = CompleteWhenUsedHand;
         ReshowBattleScreenDummy();
         CloseMainBattleScreen();
+        // Opening Active selection: enforce the 5-card invariant again at the
+        // UI boundary. A malformed/short deck or a stale battle state from a
+        // previous duel can never leave the visible hand at two cards.
+        if (!gTcgBattleState.activeMonPlaced)
+            TcgHand_RepairOpeningHand();
         // Free the battle mon graphics while the hand party menu is open.
         FreeMonSpritesGfx();
         OpenHandPartyMenuInBattle();
@@ -500,6 +505,7 @@ static EWRAM_DATA u16 sTcgFieldSelectCard;
 static EWRAM_DATA u8 sTcgFieldBlinkTimer;
 static EWRAM_DATA u8 sTcgBenchMoveSlot;
 static EWRAM_DATA u8 sTcgMoveSelectionLock;
+static EWRAM_DATA u16 sTcgActionMenuAnimWait;
 static EWRAM_DATA u8 sTcgEndTurnMessage[64];
 static EWRAM_DATA u8 sTcgFieldPrompt[96];
 static EWRAM_DATA u8 sTcgFieldError[96];
@@ -609,12 +615,19 @@ static void Task_TcgTrainerActivate(u8 taskId)
     case 5:
         if (!TcgTableAnimationActive(0) || ++data[3] > 180)
         {
+            u16 animId = TcgTrainerRules_GetAnimation(cardId);
+
             if (data[3] > 180)
                 TcgAnim_Reset();
-            // Universal cleanup: every animation can leave a palette/blend
-            // tint or move the textbox BG, not only the whitelisted weather
-            // animations. Always restore the battle presentation.
             TcgAnim_RestoreBattleVisuals();
+            // Only animations that actually change the background need the
+            // textbox rebuild. Reloading it for every cosmetic animation
+            // interfered with the message owner and the move-animation end.
+            if (TcgAnim_ChangesBackground(animId))
+            {
+                LoadBattleTextboxAndBackground();
+                FillAroundBattleWindows();
+            }
             TcgBattlerVisual_Settle(B_SIDE_PLAYER);
             TcgBattlerVisual_Settle(B_SIDE_OPPONENT);
             TcgMessage_PrepareWindow(B_WIN_MSG);
@@ -863,10 +876,12 @@ static void Task_TcgPlayerPowerAnimation(u8 taskId)
             TcgAnim_Reset();
             data[5] = 0;
         }
-        // Universal cleanup after the Power animation. In particular Gather
-        // Fire (Totem Flare) used to leave its fire tint because it was not in
-        // the old background whitelist.
         TcgAnim_RestoreBattleVisuals();
+        if (TcgAnim_ChangesBackground(data[4]))
+        {
+            LoadBattleTextboxAndBackground();
+            FillAroundBattleWindows();
+        }
         TcgPlayer_RefreshFieldGraphics();
         data[0] = 2;
         break;
@@ -1234,6 +1249,33 @@ static void TcgPlayer_RebuildActionSubMenuAfterMessage(enum BattlerId battler)
     if (TcgMessage_IsBusy())
         return;
 
+    // The Energy attach path queues a cosmetic animation. Do not re-open the
+    // action menu while that animation still owns BG0/palettes and the table
+    // animation task; doing so left the menu and the animation fighting and
+    // produced an apparent softlock after Attach Energy. Wait for it, with a
+    // bounded watchdog, then restore the battle presentation before input.
+    if (TcgAnim_IsBusy() || !IsBattleAnimScriptIdle())
+    {
+        if (++sTcgActionMenuAnimWait < 300)
+            return;
+        TcgAnim_Reset();
+        sTcgActionMenuAnimWait = 0;
+    }
+    else
+    {
+        sTcgActionMenuAnimWait = 0;
+    }
+
+    TcgAnim_RestoreBattleVisuals();
+    // Only rebuild BG0/textbox for Energy animations that actually change the
+    // background (Gather Fire / Fire generation). The old unconditional
+    // reload deadlocked the message owner after Attach Energy and Drew Cards.
+    if (TcgAnim_ChangesBackground(TcgEnergy_GetAnimation(
+            gTcgBattleState.lastAttachedEnergyType[B_SIDE_PLAYER])))
+    {
+        LoadBattleTextboxAndBackground();
+        FillAroundBattleWindows();
+    }
     // Re-open the submenu so ENERGY reflects the just-consumed attachment.
     InitPokemonActionSubMenu(battler);
 }
@@ -4982,6 +5024,7 @@ static void Task_TcgTurnStartMessage(u8 taskId)
                 gTcgBattleState.lastGeneratedEnergyType[B_SIDE_PLAYER]);
         }
         TcgUi_ShowMessageEx(B_WIN_MSG, line, 70);
+        data[8] = showGeneratedEnergy;
         data[0] = 1;
         break;
     case 1:
@@ -4995,6 +5038,17 @@ static void Task_TcgTurnStartMessage(u8 taskId)
             if (++data[7] < 180)
                 return;
             data[7] = 0;
+        }
+        if (data[8])
+        {
+            data[8] = 0;
+            TcgAnim_RestoreBattleVisuals();
+            if (TcgAnim_ChangesBackground(TcgEnergy_GetAnimation(
+                    gTcgBattleState.lastGeneratedEnergyType[B_SIDE_PLAYER])))
+            {
+                LoadBattleTextboxAndBackground();
+                FillAroundBattleWindows();
+            }
         }
         if (data[6])
         {

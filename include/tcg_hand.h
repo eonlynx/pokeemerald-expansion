@@ -24,5 +24,8 @@ bool8 TcgHand_RemoveAt(u8 index);
 u16 TcgHand_GetCard(u8 index);
 u8 TcgHand_GetCount(void);
 void TcgHand_ClampScroll(void);
+// Battle-start invariant: exactly five valid cards before the opening Active
+// is chosen. Repairs a truncated/invalid opening hand from the deck/fallback.
+void TcgHand_RepairOpeningHand(void);
 
 #endif // GUARD_TCG_HAND_H

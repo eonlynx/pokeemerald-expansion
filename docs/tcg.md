@@ -1375,3 +1375,75 @@ calls the same predicates before choosing a Power or Trainer card.
   ROM 46.45% (15,584,824 B / 32 MiB).
 - ROM SHA-256:
   `FE6C002F67CE067EAE7297063F08574262767A4DAA8341E20496DF04687A2395`.
+
+## 49. H3.43: restore the move/message completion contract
+
+### 49.1 Historical baseline and regression
+
+The TCG turn/message handshake was established by the Phase I commit
+("serialize TCG turns and battle messages"), extended by the end-turn/gray
+feedback commit, and hardened against opponent stalls by the H2 runtime-prompt
+commit. Those commits kept the move-animation completion in the engine's hands:
+`Controller_HandleMoveAnimation()` waits for `gAnimScriptActive` and then for
+`specificAnimActive`, while the TCG message owner advances independently only
+after `TcgMessage_IsPrinting()` is false.
+
+H3.41 introduced two changes that broke that contract:
+
+- `TcgAnim_Reset()` called a new `BattleAnim_ResetAll()` that freed every
+  animation sprite tag and zeroed `gAnimVisualTaskCount`,
+  `gAnimSoundTaskCount` and the mon-animation task ids. If a reset/cleanup ran
+  around a normal move animation, the controller's completion wait could be
+  left with a task/flag that no longer matched the counters. The result was the
+  `Squirtle used Pound!` softlock.
+- The post-animation hook unconditionally called
+  `LoadBattleTextboxAndBackground()` and `FillAroundBattleWindows()` after any
+  Trainer/Power animation. Reloading BG0 and the textbox while the TCG message
+  owner or text printer was still active displaced the printer and left
+  `TcgMessage_IsBusy()` waiting forever. That produced the Attach Energy and
+  Drew Cards softlocks.
+
+### 49.2 Structural fix
+
+- `BattleAnim_ResetAll()` now restores the pre-H3.40 completion contract: it
+  clears deferred monbg tasks and the animation script stack, sets
+  `gAnimScriptActive = FALSE`, and resets frame counters. It **does not** free
+  sprite tags or zero the visual/sound task counters that belong to an active
+  engine move animation.
+- `TcgAnim_RestoreBattleVisuals()` now only resets BG0 scroll and clears
+  blend/window registers. It never reloads the textbox.
+- Textbox/background reload is conditional on
+  `TcgAnim_ChangesBackground()` and only runs after the animation/message owner
+  is idle. `B_ANIM_TOTEM_FLARE` and `B_ANIM_BEAK_BLAST_SETUP` were added to the
+  background-change list so Gather Fire and Fire Energy still clear their tint
+  without a universal reload.
+- The Attach Energy return path waits for the cosmetic animation with a bounded
+  watchdog, then restores only the background-changing effects before
+  rebuilding the action submenu.
+- The turn-start generated-Energy path performs the same conditional restore
+  after its message/animation handshake.
+
+### 49.3 Opening-hand invariant
+
+`TcgHand_RepairOpeningHand()` is the single battle-start repair:
+
+- removes zero/invalid hand entries,
+- fills from the remaining deck while preserving the 20-card total,
+- fills with a valid fallback card only if the deck is exhausted,
+- restores the remaining deck to exactly 15 cards.
+
+It is called after `InitTcgBattleState()` builds the deck and again at the HAND
+UI boundary while the opening Active has not been placed. The invariant is
+therefore exactly 5 hand + 15 deck before the first Active choice and 4 hand +
+15 deck + 1 Active after it.
+
+### 49.4 H3.43 validation
+
+- `py -3 tools/audit_tcg_data.py`: **PASS**.
+- `py -3 tools/validate_all_decks.py`: **PASS** (871 decks, 0 errors).
+- `git diff --check`: **PASS**.
+- Full `make firered -j12` build: **EXIT 0**.
+- EWRAM 94.30% (247,192 B / 256 KiB), IWRAM 87.51% (28,676 B / 32 KiB),
+  ROM 46.45% (15,585,496 B / 32 MiB).
+- ROM SHA-256:
+  `5898B58AC15F9AE3C2F6E0B42A73AC696FD4011F34FBD14D3214D6096E0E5F63`.

@@ -1094,6 +1094,9 @@ void InitTcgBattleState(void)
         gTcgBattleState.playerDeckRemainingCount = 15;
     }
 
+    // Final battle-start invariant: exactly 5 hand + 15 deck cards.
+    TcgHand_RepairOpeningHand();
+
     // The player starts with no Pokémon on the field. During the battle intro
     // they choose the Active card from their opening hand, after the opponent's
     // send-out animation has finished.

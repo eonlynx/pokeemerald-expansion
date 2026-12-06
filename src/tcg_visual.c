@@ -138,15 +138,13 @@ void TcgAnim_RestoreBattleVisuals(void)
     if (gMain.callback2 != BattleMainCB2)
         return;
 
-    // Clear every blend/window effect an animation may have left behind.
+    // Clear blend effects only. Window registers belong to the battle UI and
+    // must not be disabled here. The caller owns the textbox reload and must
+    // perform it after the message queue/printers are idle; doing it here was
+    // the Attach Energy / Drew Cards softlock regression.
     SetGpuReg(REG_OFFSET_BLDCNT, 0);
     SetGpuReg(REG_OFFSET_BLDALPHA, 0);
     SetGpuReg(REG_OFFSET_BLDY, 0);
-    SetGpuReg(REG_OFFSET_WININ, 0);
-    SetGpuReg(REG_OFFSET_WINOUT, 0);
-
-    LoadBattleTextboxAndBackground();
-    FillAroundBattleWindows();
 }
 
 bool32 TcgAnim_IsBusy(void)
@@ -525,6 +523,10 @@ bool32 TcgAnim_ChangesBackground(u16 animId)
     case B_ANIM_RAINBOW:
     case B_ANIM_ULTRA_BURST:
     case B_ANIM_MAX_SET_WEATHER:
+    case B_ANIM_TOTEM_FLARE:
+    case B_ANIM_BEAK_BLAST_SETUP:
+    case B_ANIM_MEGA_EVOLUTION:
+    case B_ANIM_PRIMAL_REVERSION:
         return TRUE;
     default:
         return FALSE;

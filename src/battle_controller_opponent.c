@@ -976,9 +976,16 @@ static void Task_OpponentTrainerCard(u8 taskId)
     case 5:
         if (!TcgTableAnimationActive(0) || ++data[4] > 180)
         {
+            u16 animId = TcgTrainerRules_GetAnimation(cardId);
+
             if (data[4] > 180)
                 TcgAnim_Reset();
             TcgAnim_RestoreBattleVisuals();
+            if (TcgAnim_ChangesBackground(animId))
+            {
+                LoadBattleTextboxAndBackground();
+                FillAroundBattleWindows();
+            }
             TcgBattlerVisual_Settle(B_SIDE_PLAYER);
             TcgBattlerVisual_Settle(B_SIDE_OPPONENT);
             TcgMessage_PrepareWindow(B_WIN_MSG);
@@ -1585,6 +1592,12 @@ static void Task_TcgOpponentFieldAction(u8 taskId)
             bool8 powerSuccess;
 
             TcgAnim_RestoreBattleVisuals();
+            if (TcgAnim_ChangesBackground(
+                    TcgPowerAnimation(powerInfo != NULL ? powerInfo->pokemonPowerId : 0)))
+            {
+                LoadBattleTextboxAndBackground();
+                FillAroundBattleWindows();
+            }
             gBattlerControllerFuncs[0] = Tcg_PlayerBufferRunCommand;
             TcgOpponent_RefreshField();
 

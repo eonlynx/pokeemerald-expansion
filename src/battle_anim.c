@@ -698,16 +698,11 @@ void BattleAnim_ResetAll(void)
 {
     u32 i;
 
-    for (i = 0; i < ANIM_SPRITE_GFX_COUNT; i++)
-    {
-        if (sAnimSpriteGfxTags[i] != 0xFFFF)
-        {
-            FreeSpriteTilesByTag(sAnimSpriteGfxTags[i]);
-            sAnimSpriteGfxTags[i] = 0xFFFF;
-        }
-    }
-    UnloadAllSpritePalettes();
-
+    // Restore the pre-H3.40 completion contract: only tear down deferred monbg
+    // tasks and the script stack. Do NOT free sprite tags or zero the visual /
+    // sound task counters here. Those tags/counters belong to the engine's
+    // active move animation; clearing them under Controller_HandleMoveAnimation
+    // left the post-animation wait stuck (Squirtle used Pound! softlock).
     BattleAnim_ClearMonBgTasks();
 
     sBattleAnimScriptPtr = NULL;
@@ -720,10 +715,6 @@ void BattleAnim_ResetAll(void)
     sSoundAnimFramesToWait = 0;
     gAnimCustomPanning = 0;
     sAnimBackgroundFadeState = 0;
-    sMonAnimTaskIdArray[0] = TASK_NONE;
-    sMonAnimTaskIdArray[1] = TASK_NONE;
-    gAnimVisualTaskCount = 0;
-    gAnimSoundTaskCount = 0;
 }
 
 static void Cmd_unloadallspritepals(void)
