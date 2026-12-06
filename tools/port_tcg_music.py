@@ -310,12 +310,11 @@ def render_events(track: str, events: list[dict]) -> list[str]:
             lines.append(f"    .byte {ev['text']}")
         elif ev["type"] == "note":
             note = ev["note"]
-            chunks = split_duration(ev["dur"])
-            lines.append(f"    .byte N{chunks[0]:02d}, {note}")
-            if len(chunks) > 1:
-                lines.append(f"    .byte TIE, {note}")
-                for chunk in chunks[1:]:
-                    lines.append(f"    .byte W{chunk:02d}")
+            for chunk in split_duration(ev["dur"]):
+                # Deliberately retrigger long notes instead of using TIE/EOT.
+                # m4a leaves a channel in tied state until EOT; omitting EOT
+                # corrupts subsequent command parsing and can hang the mixer.
+                lines.append(f"    .byte N{chunk:02d}, {note}")
         elif ev["type"] == "rest":
             for chunk in split_duration(ev["dur"]):
                 lines.append(f"    .byte W{chunk:02d}")
@@ -480,6 +479,132 @@ def simulate_channel(tokens: list[Token], labels: dict[str, int], channel: int) 
     return events
 
 
+def validate_song(symbol: str, text: str) -> None:
+    """Fail generation on structures that can hang or corrupt m4a playback."""
+    lines = text.splitlines()
+    track_starts = {}
+    for i, line in enumerate(lines):
+        m = re.match(rf"^{re.escape(symbol)}_([1-4]):$", line.strip())
+        if m:
+            track_starts[int(m.group(1))] = i
+    if sorted(track_starts) != [1, 2, 3, 4]:
+        raise ValueError(f"{symbol}: expected tracks 1-4, got {sorted(track_starts)}")
+
+    header_index = next((i for i, line in enumerate(lines) if line.strip() == f"{symbol}:"), None)
+    if header_index is None:
+        raise ValueError(f"{symbol}: missing song header")
+    if ".align 2" not in "\n".join(lines[:min(track_starts.values())]):
+        raise ValueError(f"{symbol}: missing .align 2 before track data")
+    if ".align 2" not in "\n".join(lines[max(track_starts.values()):header_index]):
+        raise ValueError(f"{symbol}: missing .align 2 before song header")
+
+    header = lines[header_index:]
+    track_count = next((int(m.group(1)) for line in header for m in [re.match(r"\s*\.byte\s+(\d+)\s*@ NumTrks", line)] if m), None)
+    if track_count != 4:
+        raise ValueError(f"{symbol}: track count is {track_count}, expected 4")
+    pointers = [line.strip().split()[-1] for line in header if line.strip().startswith(".word") and line.strip().endswith(tuple(f"_{n}" for n in range(1, 5)))]
+    expected = [f"{symbol}_{n}" for n in range(1, 5)]
+    if pointers != expected:
+        raise ValueError(f"{symbol}: song header pointers {pointers} != {expected}")
+
+    for ch in range(1, 5):
+        start = track_starts[ch]
+        end = min([i for i in track_starts.values() if i > start] + [header_index])
+        body = lines[start:end]
+        name = f"{symbol}_{ch}"
+        if not body or not body[0].startswith(f"{name}:"):
+            raise ValueError(f"{name}: bad track start")
+        cmd_lines = [l.strip() for l in body[1:] if l.strip() and not l.strip().startswith("@")]
+        if any(l.startswith(".byte TIE") or l.startswith(".byte EOT") for l in cmd_lines):
+            raise ValueError(f"{name}: TIE/EOT is forbidden; long notes must be retriggered")
+        if not any(l.startswith(".byte N") or l.startswith(".byte W") for l in cmd_lines) and ".byte FINE" not in cmd_lines:
+            raise ValueError(f"{name}: empty track has no FINE")
+        if ".byte FINE" not in cmd_lines and ".byte GOTO" not in cmd_lines:
+            raise ValueError(f"{name}: track does not end in FINE or GOTO")
+
+        # Normalize into events.
+        events = []
+        labels = {}
+        i = 0
+        while i < len(body):
+            s = body[i].strip()
+            if s.startswith(name + "_mainloop"):
+                if not s.endswith(":"):
+                    raise ValueError(f"{name}: malformed label {s}")
+                label = s[:-1]
+                if label in labels:
+                    raise ValueError(f"{name}: duplicate label {label}")
+                labels[label] = len(events)
+                events.append(("label", label))
+                i += 1
+                continue
+            if s.startswith(".byte N"):
+                m = re.match(r"\.byte\s+N(\d{2}),\s+([A-G][ns]?\d+)$", s)
+                if not m or int(m.group(1)) not in M4A_DURS:
+                    raise ValueError(f"{name}: invalid note command {s}")
+                events.append(("wait", s))
+            elif s.startswith(".byte W"):
+                m = re.match(r"\.byte\s+W(\d{2})$", s)
+                if not m or int(m.group(1)) not in M4A_DURS:
+                    raise ValueError(f"{name}: invalid wait command {s}")
+                events.append(("wait", s))
+            elif s == ".byte GOTO":
+                if i + 1 >= len(body) or not body[i + 1].strip().startswith(".word "):
+                    raise ValueError(f"{name}: GOTO without target")
+                target = body[i + 1].strip().split()[-1]
+                if not target.startswith(name + "_"):
+                    raise ValueError(f"{name}: cross-track GOTO to {target}")
+                events.append(("goto", target))
+                i += 2
+                continue
+            elif s == ".byte FINE":
+                events.append(("fine", s))
+            elif s.startswith(".byte VOICE"):
+                m = re.match(r"\.byte\s+VOICE,\s*(\d+)$", s)
+                if not m or not 0 <= int(m.group(1)) <= 15:
+                    raise ValueError(f"{name}: invalid VOICE {s}")
+            elif s.startswith(".byte VOL"):
+                m = re.match(r"\.byte\s+VOL,\s*(\d+)$", s)
+                if not m or not 0 <= int(m.group(1)) <= 127:
+                    raise ValueError(f"{name}: invalid VOL {s}")
+            elif s.startswith(".byte TEMPO"):
+                if ch != 1:
+                    raise ValueError(f"{name}: TEMPO must only be on track 1")
+                m = re.match(r"\.byte\s+TEMPO,\s*(\d+)$", s)
+                if not m or not 1 <= int(m.group(1)) <= 255:
+                    raise ValueError(f"{name}: invalid TEMPO {s}")
+            elif s.startswith(".byte KEYSH"):
+                if not re.match(r"\.byte\s+KEYSH,\s*[A-Za-z0-9_+]+$", s):
+                    raise ValueError(f"{name}: invalid KEYSH {s}")
+            elif s.startswith(".byte PAN"):
+                if not re.match(r"\.byte\s+PAN,\s*c_v[+-]\d+$", s):
+                    raise ValueError(f"{name}: invalid PAN {s}")
+                val = int(re.search(r"c_v([+-]\d+)", s).group(1))
+                if not -64 <= val <= 63:
+                    raise ValueError(f"{name}: PAN out of range {s}")
+            i += 1
+
+        for idx, ev in enumerate(events):
+            if ev[0] != "goto":
+                continue
+            target = ev[1]
+            if target not in labels:
+                raise ValueError(f"{name}: GOTO target {target} not found")
+            start_idx = labels[target]
+            if start_idx >= idx:
+                raise ValueError(f"{name}: GOTO target {target} is not a backward loop")
+            has_wait = False
+            for j in range(start_idx, len(events)):
+                typ = events[j][0]
+                if typ == "wait":
+                    has_wait = True
+                    break
+                if typ in ("goto", "fine"):
+                    break
+            if not has_wait:
+                raise ValueError(f"{name}: zero-tick GOTO loop at {target}")
+
+
 def convert_track(symbol: str, source: Path) -> str:
     channels = parse_channel_file(source)
     lines = [
@@ -503,7 +628,8 @@ def convert_track(symbol: str, source: Path) -> str:
         events = simulate_channel(tokens, labels, ch)
         lines.append(f"{track}:")
         lines.append(f"\t.byte KEYSH, {symbol}_key+0")
-        lines.append("\t.byte TEMPO, 150")
+        if ch == 1:
+            lines.append("\t.byte TEMPO, 150")
         lines.append("\t.byte VOL, 96")
         lines.append("\t.byte PAN, c_v+0")
         lines.append(f"\t.byte VOICE, {0 if ch == 1 else 4 if ch == 2 else 8 if ch == 3 else 15}")
@@ -525,7 +651,9 @@ def convert_track(symbol: str, source: Path) -> str:
     for ch in range(1, 5):
         lines.append(f"\t.word {symbol}_{ch}")
     lines.extend(["", "\t.end", ""])
-    return "\n".join(lines)
+    text = "\n".join(lines)
+    validate_song(symbol, text)
+    return text
 
 
 def write_voicegroup() -> None:
@@ -611,13 +739,26 @@ def update_song_table() -> None:
     print(f"updated {changed} FireRed BGM entries in {path.relative_to(ROOT)}")
 
 
+def verify_generated() -> None:
+    for name, _ in TRACKS:
+        symbol = f"mus_tcg_{name}"
+        path = OUT_DIR / f"{symbol}.s"
+        if not path.exists():
+            raise FileNotFoundError(path)
+        validate_song(symbol, path.read_text(encoding="utf-8"))
+    print(f"validated {len(TRACKS)} generated TCG tracks")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--no-generate", action="store_true")
     parser.add_argument("--write-table", action="store_true")
+    parser.add_argument("--verify", action="store_true")
     args = parser.parse_args()
     if not args.no_generate:
         generate_tracks()
+    if args.verify:
+        verify_generated()
     if args.write_table:
         update_song_table()
 

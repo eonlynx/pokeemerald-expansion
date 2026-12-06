@@ -1172,8 +1172,11 @@ documented in `docs/tcg_overhaul.md` section 15.11 (G2.7).
     GBC-to-m4a converter is `tools/port_tcg_music.py`, with native CGB voices
     in `sound/voicegroups/tcg_gbc.inc` and generated tracks under
     `sound/songs/tcg/`. The deduplicated TCG catalogue contains 51 musical
-    tracks. Sound effects and `MUS_DUMMY` are untouched. H3.34 final build:
-    `make firered -j12` **EXIT 0**, ROM timestamp **2026-12-06 03:03:55**,
-    EWRAM 94.30% (247,192 B / 256 KiB), IWRAM 87.23% (28,584 B / 32 KiB),
-    used ROM 45.78% (15,360,452 B / 32 MiB), SHA-256
-    `8312C84BBC3F3D18BDA2A830E8D75065F0248AB52E246D85374242DFB99B0D18`.
+    tracks. Sound effects and `MUS_DUMMY` are untouched. H3.35 fixed a mGBA
+    hang caused by `TIE` commands emitted without the paired `EOT`: long notes
+    now use repeated `Nxx` retriggers, and the converter rejects zero-tick
+    `GOTO` loops, bad ranges, wrong track counts and missing alignment.
+    H3.35 final build: `make firered -j12` **EXIT 0**, ROM timestamp
+    **2026-12-06 03:41:20**, EWRAM 94.30% (247,192 B / 256 KiB), IWRAM 87.23%
+    (28,584 B / 32 KiB), used ROM 45.77% (15,357,800 B / 32 MiB), SHA-256
+    `363A4A8ACF47F5726CA21BBC922B741E0ED8CB818EC19466BE66243B0A427845`.

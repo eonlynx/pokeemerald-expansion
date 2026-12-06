@@ -29,8 +29,7 @@ mus_tcg_imakuniblack_1:
     .byte W96
     .byte W03
     .byte N32, Cs4
-    .byte TIE, Cs4
-    .byte W01
+    .byte N01, Cs4
     .byte W66
     .byte W16
     .byte N08, Cs4
@@ -41,8 +40,7 @@ mus_tcg_imakuniblack_1:
     .byte W96
     .byte W03
     .byte N32, Cs4
-    .byte TIE, Cs4
-    .byte W01
+    .byte N01, Cs4
     .byte W66
     .byte W16
     .byte N08, Cs4
@@ -53,8 +51,7 @@ mus_tcg_imakuniblack_1:
     .byte W96
     .byte W03
     .byte N32, Cs4
-    .byte TIE, Cs4
-    .byte W01
+    .byte N01, Cs4
     .byte W66
     .byte W16
     .byte N08, Cs4
@@ -65,8 +62,7 @@ mus_tcg_imakuniblack_1:
     .byte W96
     .byte W03
     .byte N32, Cs4
-    .byte TIE, Cs4
-    .byte W01
+    .byte N01, Cs4
     .byte W66
     .byte W16
     .byte N08, Cs4
@@ -77,8 +73,7 @@ mus_tcg_imakuniblack_1:
     .byte W96
     .byte W03
     .byte N32, Cs4
-    .byte TIE, Cs4
-    .byte W01
+    .byte N01, Cs4
     .byte W66
     .byte W16
     .byte N08, Cs4
@@ -89,8 +84,7 @@ mus_tcg_imakuniblack_1:
     .byte W96
     .byte W03
     .byte N32, Cs4
-    .byte TIE, Cs4
-    .byte W01
+    .byte N01, Cs4
     .byte W32
     .byte W01
     .byte N08, Cn4
@@ -110,8 +104,7 @@ mus_tcg_imakuniblack_1:
     .byte W32
     .byte W01
     .byte N32, Cn4
-    .byte TIE, Cn4
-    .byte W01
+    .byte N01, Cn4
     .byte W32
     .byte W01
     .byte N08, Cn4
@@ -131,8 +124,7 @@ mus_tcg_imakuniblack_1:
     .byte W32
     .byte W01
     .byte N32, Cn4
-    .byte TIE, Cn4
-    .byte W01
+    .byte N01, Cn4
     .byte W66
     .byte W16
     .byte N08, Cs4
@@ -143,8 +135,7 @@ mus_tcg_imakuniblack_1:
     .byte W96
     .byte W03
     .byte N32, Cs4
-    .byte TIE, Cs4
-    .byte W01
+    .byte N01, Cs4
     .byte W66
     .byte W16
     .byte N08, Cs4
@@ -155,8 +146,7 @@ mus_tcg_imakuniblack_1:
     .byte W96
     .byte W03
     .byte N32, Cs4
-    .byte TIE, Cs4
-    .byte W01
+    .byte N01, Cs4
     .byte N24, Fn3
     .byte N09, Fn4
     .byte N08, Ds4
@@ -204,7 +194,6 @@ mus_tcg_imakuniblack_1:
 
 mus_tcg_imakuniblack_2:
 	.byte KEYSH, mus_tcg_imakuniblack_key+0
-	.byte TEMPO, 150
 	.byte VOL, 96
 	.byte PAN, c_v+0
 	.byte VOICE, 4
@@ -274,8 +263,7 @@ mus_tcg_imakuniblack_2_mainloop1:
     .byte N08, Gn4
     .byte W09
     .byte N96, Fn4
-    .byte TIE, Fn4
-    .byte W11
+    .byte N11, Fn4
     .byte W09
     .byte W96
     .byte W03
@@ -311,8 +299,7 @@ mus_tcg_imakuniblack_2_mainloop1:
     .byte N08, Gn5
     .byte W09
     .byte N96, Fn5
-    .byte TIE, Fn5
-    .byte W11
+    .byte N11, Fn5
     .byte W09
     .byte W96
     .byte W03
@@ -346,8 +333,7 @@ mus_tcg_imakuniblack_2_mainloop1:
     .byte N08, Gs4
     .byte W09
     .byte N96, Fs4
-    .byte TIE, Fs4
-    .byte W16
+    .byte N16, Fs4
     .byte W96
     .byte W03
     .byte N08, Cs5
@@ -382,8 +368,7 @@ mus_tcg_imakuniblack_2_mainloop1:
     .byte N08, Gn5
     .byte W09
     .byte N96, Fn5
-    .byte TIE, Fn5
-    .byte W11
+    .byte N11, Fn5
     .byte W09
     .byte W96
     .byte W03
@@ -400,8 +385,7 @@ mus_tcg_imakuniblack_2_mainloop1:
     .byte N08, Gs4
     .byte N09, An4
     .byte N32, Fn4
-    .byte TIE, Fn4
-    .byte W01
+    .byte N01, Fn4
     .byte N08, Ds4
     .byte W09
     .byte N08, An4
@@ -415,8 +399,7 @@ mus_tcg_imakuniblack_2_mainloop1:
     .byte N08, Fs4
     .byte N09, Gn4
     .byte N32, Ds4
-    .byte TIE, Ds4
-    .byte W01
+    .byte N01, Ds4
     .byte N08, Dn4
     .byte N09, An3
     .byte N08, Dn3
@@ -446,14 +429,12 @@ mus_tcg_imakuniblack_2_mainloop1:
     .byte N08, Dn3
     .byte N09, An3
     .byte N32, Dn3
-    .byte TIE, Dn3
-    .byte W01
+    .byte N01, Dn3
     .byte GOTO
     .word mus_tcg_imakuniblack_2_mainloop1
 
 mus_tcg_imakuniblack_3:
 	.byte KEYSH, mus_tcg_imakuniblack_key+0
-	.byte TEMPO, 150
 	.byte VOL, 96
 	.byte PAN, c_v+0
 	.byte VOICE, 8
@@ -501,8 +482,7 @@ mus_tcg_imakuniblack_3_mainloop1:
     .byte N18, Dn3
     .byte W18
     .byte N32, Dn4
-    .byte TIE, Dn4
-    .byte W01
+    .byte N01, Dn4
     .byte N18, Gn2
     .byte W18
     .byte N08, Gn3
@@ -522,8 +502,7 @@ mus_tcg_imakuniblack_3_mainloop1:
     .byte N18, Dn3
     .byte W18
     .byte N32, Dn4
-    .byte TIE, Dn4
-    .byte W01
+    .byte N01, Dn4
     .byte N18, Gn2
     .byte W18
     .byte N08, Gn3
@@ -543,8 +522,7 @@ mus_tcg_imakuniblack_3_mainloop1:
     .byte N18, Dn3
     .byte W18
     .byte N32, Dn4
-    .byte TIE, Dn4
-    .byte W01
+    .byte N01, Dn4
     .byte N18, Gn2
     .byte W18
     .byte N08, Gn3
@@ -564,8 +542,7 @@ mus_tcg_imakuniblack_3_mainloop1:
     .byte N18, Dn3
     .byte W18
     .byte N32, Dn4
-    .byte TIE, Dn4
-    .byte W01
+    .byte N01, Dn4
     .byte N18, Gn2
     .byte W18
     .byte N08, Gn3
@@ -585,8 +562,7 @@ mus_tcg_imakuniblack_3_mainloop1:
     .byte N18, Dn3
     .byte W18
     .byte N32, Dn4
-    .byte TIE, Dn4
-    .byte W01
+    .byte N01, Dn4
     .byte N18, Cn3
     .byte W18
     .byte N08, En4
@@ -606,8 +582,7 @@ mus_tcg_imakuniblack_3_mainloop1:
     .byte N18, An3
     .byte W18
     .byte N32, Ds4
-    .byte TIE, Ds4
-    .byte W01
+    .byte N01, Ds4
     .byte N18, Cn3
     .byte W18
     .byte N08, En4
@@ -627,8 +602,7 @@ mus_tcg_imakuniblack_3_mainloop1:
     .byte N18, An3
     .byte W18
     .byte N32, Ds4
-    .byte TIE, Ds4
-    .byte W01
+    .byte N01, Ds4
     .byte N18, Gn2
     .byte W18
     .byte N08, Gn3
@@ -648,8 +622,7 @@ mus_tcg_imakuniblack_3_mainloop1:
     .byte N18, Dn3
     .byte W18
     .byte N32, Dn4
-    .byte TIE, Dn4
-    .byte W01
+    .byte N01, Dn4
     .byte N18, Gn2
     .byte W18
     .byte N08, Gn3
@@ -669,8 +642,7 @@ mus_tcg_imakuniblack_3_mainloop1:
     .byte N18, Dn3
     .byte W18
     .byte N32, Dn4
-    .byte TIE, Dn4
-    .byte W01
+    .byte N01, Dn4
     .byte N24, Fn2
     .byte N09, Fn3
     .byte N08, Ds3
@@ -682,8 +654,7 @@ mus_tcg_imakuniblack_3_mainloop1:
     .byte N08, Fn3
     .byte N09, Ds3
     .byte N32, Fn3
-    .byte TIE, Fn3
-    .byte W01
+    .byte N01, Fn3
     .byte N24, Ds2
     .byte N09, Ds3
     .byte N08, Cs3
@@ -695,8 +666,7 @@ mus_tcg_imakuniblack_3_mainloop1:
     .byte N08, Ds3
     .byte N09, Cs3
     .byte N32, Ds3
-    .byte TIE, Ds3
-    .byte W01
+    .byte N01, Ds3
     .byte N08, Cn4
     .byte W09
     .byte N08, Dn2
@@ -734,7 +704,6 @@ mus_tcg_imakuniblack_3_mainloop1:
 
 mus_tcg_imakuniblack_4:
 	.byte KEYSH, mus_tcg_imakuniblack_key+0
-	.byte TEMPO, 150
 	.byte VOL, 96
 	.byte PAN, c_v+0
 	.byte VOICE, 15
@@ -949,8 +918,7 @@ mus_tcg_imakuniblack_4:
     .byte N08, Fn2
     .byte N09, Dn2
     .byte N32, Bn2
-    .byte TIE, Bn2
-    .byte W01
+    .byte N01, Bn2
     .byte N09, Dn2
     .byte N16, Dn2
     .byte N16, Dn2
@@ -959,11 +927,9 @@ mus_tcg_imakuniblack_4:
     .byte N08, Dn2
     .byte N09, Dn2
     .byte N32, Bn2
-    .byte TIE, Bn2
-    .byte W01
+    .byte N01, Bn2
     .byte N32, Bn2
-    .byte TIE, Bn2
-    .byte W01
+    .byte N01, Bn2
     .byte N09, Dn2
     .byte N16, Dn2
     .byte N16, Dn2
@@ -972,8 +938,7 @@ mus_tcg_imakuniblack_4:
     .byte N08, Dn2
     .byte N09, Dn2
     .byte N32, Bn2
-    .byte TIE, Bn2
-    .byte W01
+    .byte N01, Bn2
     .byte N16, Dn2
     .byte N08, Fn2
     .byte N09, Dn2

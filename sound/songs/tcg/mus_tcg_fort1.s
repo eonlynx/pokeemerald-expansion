@@ -66,11 +66,9 @@ mus_tcg_fort1_1_mainloop1:
     .byte N04, Ds4
     .byte N30, En4
     .byte N32, Ds4
-    .byte TIE, Ds4
-    .byte W01
+    .byte N01, Ds4
     .byte N32, Bn3
-    .byte TIE, Bn3
-    .byte W01
+    .byte N01, Bn3
     .byte N07, Ds4
     .byte N11, Ds4
     .byte W16
@@ -116,20 +114,17 @@ mus_tcg_fort1_1_mainloop1:
     .byte N11, En4
     .byte N09, Gn5
     .byte N24, Gn5
-    .byte TIE, Gn5
-    .byte W01
+    .byte N01, Gn5
     .byte N09, En5
     .byte N08, En5
     .byte N07, En4
     .byte N11, En4
     .byte N48, Fs5
-    .byte TIE, Fs5
-    .byte W01
+    .byte N01, Fs5
     .byte N07, En4
     .byte N11, En4
     .byte N48, Dn5
-    .byte TIE, Dn5
-    .byte W01
+    .byte N01, Dn5
     .byte N07, En4
     .byte N11, En4
     .byte N09, Dn5
@@ -140,44 +135,37 @@ mus_tcg_fort1_1_mainloop1:
     .byte N11, En4
     .byte N09, Bn4
     .byte N24, Bn4
-    .byte TIE, Bn4
-    .byte W01
+    .byte N01, Bn4
     .byte N09, Gn4
     .byte N08, Gn4
     .byte N07, En4
     .byte N11, En4
     .byte N48, Cn5
-    .byte TIE, Cn5
-    .byte W01
+    .byte N01, Cn5
     .byte N07, En4
     .byte N11, En4
     .byte W16
     .byte N32, Cn5
-    .byte TIE, Cn5
-    .byte W01
+    .byte N01, Cn5
     .byte N32, Dn5
-    .byte TIE, Dn5
-    .byte W01
+    .byte N01, Dn5
     .byte N17, En5
     .byte N16, Dn5
     .byte N07, En4
     .byte N11, En4
     .byte N09, Gn5
     .byte N24, Gn5
-    .byte TIE, Gn5
-    .byte W01
+    .byte N01, Gn5
     .byte N09, En5
     .byte N08, En5
     .byte N07, En4
     .byte N11, En4
     .byte N48, Fs5
-    .byte TIE, Fs5
-    .byte W01
+    .byte N01, Fs5
     .byte N07, En4
     .byte N11, En4
     .byte N48, Dn5
-    .byte TIE, Dn5
-    .byte W01
+    .byte N01, Dn5
     .byte N07, En4
     .byte N11, En4
     .byte N09, Dn5
@@ -187,25 +175,21 @@ mus_tcg_fort1_1_mainloop1:
     .byte N17, Cn5
     .byte N09, Bn4
     .byte N24, Bn4
-    .byte TIE, Bn4
-    .byte W01
+    .byte N01, Bn4
     .byte N07, Dn4
     .byte N10, Dn4
     .byte N32, Cn5
-    .byte TIE, Cn5
-    .byte W01
+    .byte N01, Cn5
     .byte N17, Cn5
     .byte N09, Gn4
     .byte N08, Gn4
     .byte N32, An4
-    .byte TIE, An4
-    .byte W01
+    .byte N01, An4
     .byte N17, An4
     .byte N09, Bn4
     .byte N08, Bn4
     .byte N32, Cn5
-    .byte TIE, Cn5
-    .byte W01
+    .byte N01, Cn5
     .byte N05, Dn4
     .byte N05, En4
     .byte N05, Fn4
@@ -227,16 +211,14 @@ mus_tcg_fort1_1_mainloop1:
     .byte N11, En4
     .byte N09, Gs5
     .byte N24, Gs5
-    .byte TIE, Gs5
-    .byte W01
+    .byte N01, Gs5
     .byte N09, Bn4
     .byte N08, Bn4
     .byte N07, En4
     .byte N11, En4
     .byte N09, Ds5
     .byte N24, Ds5
-    .byte TIE, Ds5
-    .byte W01
+    .byte N01, Ds5
     .byte N09, Cs5
     .byte N08, Cs5
     .byte N07, En4
@@ -256,20 +238,17 @@ mus_tcg_fort1_1_mainloop1:
     .byte N11, En4
     .byte N09, Gs5
     .byte N24, Gs5
-    .byte TIE, Gs5
-    .byte W01
+    .byte N01, Gs5
     .byte N09, Bn4
     .byte N08, Bn4
     .byte N07, En4
     .byte N11, En4
     .byte N48, Cs5
-    .byte TIE, Cs5
-    .byte W01
+    .byte N01, Cs5
     .byte N07, En4
     .byte N11, En4
     .byte N24, An4
-    .byte TIE, An4
-    .byte W01
+    .byte N01, An4
     .byte N09, An4
     .byte N16, An4
     .byte N07, En4
@@ -283,16 +262,14 @@ mus_tcg_fort1_1_mainloop1:
     .byte N11, En4
     .byte N09, Gs5
     .byte N24, Gs5
-    .byte TIE, Gs5
-    .byte W01
+    .byte N01, Gs5
     .byte N09, Bn4
     .byte N08, Bn4
     .byte N07, En4
     .byte N11, En4
     .byte N09, Ds5
     .byte N24, Ds5
-    .byte TIE, Ds5
-    .byte W01
+    .byte N01, Ds5
     .byte N09, Cs5
     .byte N08, Cs5
     .byte N07, En4
@@ -312,20 +289,17 @@ mus_tcg_fort1_1_mainloop1:
     .byte N11, En4
     .byte N09, Gs5
     .byte N24, Gs5
-    .byte TIE, Gs5
-    .byte W01
+    .byte N01, Gs5
     .byte N09, Bn4
     .byte N08, Bn4
     .byte N07, En4
     .byte N11, En4
     .byte N48, Cs5
-    .byte TIE, Cs5
-    .byte W01
+    .byte N01, Cs5
     .byte N07, En4
     .byte N11, En4
     .byte N24, An4
-    .byte TIE, An4
-    .byte W01
+    .byte N01, An4
     .byte N09, An4
     .byte N16, An4
     .byte N07, En4
@@ -338,20 +312,17 @@ mus_tcg_fort1_1_mainloop1:
     .byte N11, En4
     .byte N09, Gn5
     .byte N24, Gn5
-    .byte TIE, Gn5
-    .byte W01
+    .byte N01, Gn5
     .byte N09, En5
     .byte N08, En5
     .byte N07, En4
     .byte N11, En4
     .byte N48, Fs5
-    .byte TIE, Fs5
-    .byte W01
+    .byte N01, Fs5
     .byte N07, En4
     .byte N11, En4
     .byte N48, Dn5
-    .byte TIE, Dn5
-    .byte W01
+    .byte N01, Dn5
     .byte N07, En4
     .byte N11, En4
     .byte N09, Dn5
@@ -363,27 +334,23 @@ mus_tcg_fort1_1_mainloop1:
     .byte N11, En4
     .byte N09, Bn4
     .byte N24, Bn4
-    .byte TIE, Bn4
-    .byte W01
+    .byte N01, Bn4
     .byte N09, Gn4
     .byte N08, Gn4
     .byte N07, En4
     .byte N11, En4
     .byte N48, Cn5
-    .byte TIE, Cn5
-    .byte W01
+    .byte N01, Cn5
     .byte N17, Cn5
     .byte N09, Gn4
     .byte N08, Gn4
     .byte N32, An4
-    .byte TIE, An4
-    .byte W01
+    .byte N01, An4
     .byte N17, An4
     .byte N09, Bn4
     .byte N08, Bn4
     .byte N32, Cn5
-    .byte TIE, Cn5
-    .byte W01
+    .byte N01, Cn5
     .byte N05, Dn4
     .byte N05, En4
     .byte N05, Fn4
@@ -403,7 +370,6 @@ mus_tcg_fort1_1_mainloop1:
 
 mus_tcg_fort1_2:
 	.byte KEYSH, mus_tcg_fort1_key+0
-	.byte TEMPO, 150
 	.byte VOL, 96
 	.byte PAN, c_v+0
 	.byte VOICE, 4
@@ -424,22 +390,18 @@ mus_tcg_fort1_2_mainloop1:
     .byte N17, Ds5
     .byte N09, Gs5
     .byte N24, Gs5
-    .byte TIE, Gs5
-    .byte W01
+    .byte N01, Gs5
     .byte N09, Bn4
     .byte N24, Bn4
-    .byte TIE, Bn4
-    .byte W01
+    .byte N01, Bn4
     .byte N03, Dn5
     .byte N07, Ds5
     .byte N24, Ds5
-    .byte TIE, Ds5
-    .byte W01
+    .byte N01, Ds5
     .byte N09, Cs5
     .byte N08, Cs5
     .byte N24, Cs5
-    .byte TIE, Cs5
-    .byte W02
+    .byte N02, Cs5
     .byte N08, Cs5
     .byte N17, Cs5
     .byte N16, Ds5
@@ -451,18 +413,15 @@ mus_tcg_fort1_2_mainloop1:
     .byte N17, Ds5
     .byte N09, Gs5
     .byte N24, Gs5
-    .byte TIE, Gs5
-    .byte W01
+    .byte N01, Gs5
     .byte N09, Bn4
     .byte N24, Bn4
-    .byte TIE, Bn4
-    .byte W01
+    .byte N01, Bn4
     .byte N03, Cn5
     .byte N64, Cs5
     .byte N16, Cs5
     .byte N32, Cs5
-    .byte TIE, Cs5
-    .byte W01
+    .byte N01, Cs5
     .byte N03, En5
     .byte N24, Fs5
     .byte N08, Fs5
@@ -471,22 +430,18 @@ mus_tcg_fort1_2_mainloop1:
     .byte N17, Ds5
     .byte N09, Gs5
     .byte N24, Gs5
-    .byte TIE, Gs5
-    .byte W01
+    .byte N01, Gs5
     .byte N09, Bn4
     .byte N24, Bn4
-    .byte TIE, Bn4
-    .byte W01
+    .byte N01, Bn4
     .byte N03, Dn5
     .byte N07, Ds5
     .byte N24, Ds5
-    .byte TIE, Ds5
-    .byte W01
+    .byte N01, Ds5
     .byte N09, Cs5
     .byte N08, Cs5
     .byte N24, Cs5
-    .byte TIE, Cs5
-    .byte W02
+    .byte N02, Cs5
     .byte N08, Cs5
     .byte N17, Cs5
     .byte N16, Ds5
@@ -498,12 +453,10 @@ mus_tcg_fort1_2_mainloop1:
     .byte N17, Ds5
     .byte N09, Gs5
     .byte N24, Gs5
-    .byte TIE, Gs5
-    .byte W01
+    .byte N01, Gs5
     .byte N09, Bn4
     .byte N24, Bn4
-    .byte TIE, Bn4
-    .byte W01
+    .byte N01, Bn4
     .byte N03, Cn5
     .byte N64, Cs5
     .byte N16, Cs5
@@ -516,20 +469,16 @@ mus_tcg_fort1_2_mainloop1:
     .byte N17, Gn5
     .byte N09, Bn5
     .byte N24, Bn5
-    .byte TIE, Bn5
-    .byte W01
+    .byte N01, Bn5
     .byte N09, Gn5
     .byte N24, Gn5
-    .byte TIE, Gn5
-    .byte W01
+    .byte N01, Gn5
     .byte N04, Gs5
     .byte N44, An5
-    .byte TIE, An5
-    .byte W02
+    .byte N02, An5
     .byte N17, An5
     .byte N48, Fs5
-    .byte TIE, Fs5
-    .byte W01
+    .byte N01, Fs5
     .byte N17, Fs5
     .byte N09, Fs5
     .byte N08, Fs5
@@ -538,43 +487,34 @@ mus_tcg_fort1_2_mainloop1:
     .byte N17, En5
     .byte N09, Dn5
     .byte N24, Dn5
-    .byte TIE, Dn5
-    .byte W01
+    .byte N01, Dn5
     .byte N09, Bn4
     .byte N24, Bn4
-    .byte TIE, Bn4
-    .byte W01
+    .byte N01, Bn4
     .byte N04, Ds5
     .byte N60, En5
-    .byte TIE, En5
-    .byte W03
+    .byte N03, En5
     .byte N16, En5
     .byte N03, Ds5
     .byte N30, En5
-    .byte TIE, En5
-    .byte W01
+    .byte N01, En5
     .byte N32, Fs5
-    .byte TIE, Fs5
-    .byte W01
+    .byte N01, Fs5
     .byte N17, Gn5
     .byte N16, Fs5
     .byte N17, Gn5
     .byte N09, Bn5
     .byte N24, Bn5
-    .byte TIE, Bn5
-    .byte W01
+    .byte N01, Bn5
     .byte N09, Gn5
     .byte N24, Gn5
-    .byte TIE, Gn5
-    .byte W01
+    .byte N01, Gn5
     .byte N04, Gs5
     .byte N44, An5
-    .byte TIE, An5
-    .byte W02
+    .byte N02, An5
     .byte N17, An5
     .byte N48, Fs5
-    .byte TIE, Fs5
-    .byte W01
+    .byte N01, Fs5
     .byte N17, Fs5
     .byte N09, Fs5
     .byte N08, Fs5
@@ -583,15 +523,13 @@ mus_tcg_fort1_2_mainloop1:
     .byte N17, En5
     .byte N09, Dn5
     .byte N24, Dn5
-    .byte TIE, Dn5
-    .byte W01
+    .byte N01, Dn5
     .byte N09, Bn4
     .byte N08, Bn4
     .byte N03, Ds5
     .byte N96, En5
-    .byte TIE, En5
-    .byte W96
-    .byte W02
+    .byte N96, En5
+    .byte N02, En5
     .byte N03, En5
     .byte N07, Ds5
     .byte N17, Ds5
@@ -604,19 +542,16 @@ mus_tcg_fort1_2_mainloop1:
     .byte N08, Gs5
     .byte N09, Bn5
     .byte N24, Bn5
-    .byte TIE, Bn5
-    .byte W01
+    .byte N01, Bn5
     .byte N09, Ds5
     .byte N08, Ds5
     .byte N09, Fs5
     .byte N24, Fs5
-    .byte TIE, Fs5
-    .byte W01
+    .byte N01, Fs5
     .byte N09, En5
     .byte N08, En5
     .byte N24, En5
-    .byte TIE, En5
-    .byte W02
+    .byte N02, En5
     .byte N08, En5
     .byte N17, En5
     .byte N16, Ds5
@@ -628,17 +563,14 @@ mus_tcg_fort1_2_mainloop1:
     .byte N08, Gs5
     .byte N09, Bn5
     .byte N24, Bn5
-    .byte TIE, Bn5
-    .byte W01
+    .byte N01, Bn5
     .byte N09, Ds5
     .byte N08, Ds5
     .byte N03, Ds5
     .byte N44, En5
-    .byte TIE, En5
-    .byte W03
+    .byte N03, En5
     .byte N32, En5
-    .byte TIE, En5
-    .byte W01
+    .byte N01, En5
     .byte N16, Ds5
     .byte N17, En5
     .byte N09, Fs5
@@ -648,19 +580,16 @@ mus_tcg_fort1_2_mainloop1:
     .byte N08, Gs5
     .byte N09, Bn5
     .byte N24, Bn5
-    .byte TIE, Bn5
-    .byte W01
+    .byte N01, Bn5
     .byte N09, Ds5
     .byte N08, Ds5
     .byte N09, Fs5
     .byte N24, Fs5
-    .byte TIE, Fs5
-    .byte W01
+    .byte N01, Fs5
     .byte N09, En5
     .byte N08, En5
     .byte N24, En5
-    .byte TIE, En5
-    .byte W02
+    .byte N02, En5
     .byte N08, En5
     .byte N17, En5
     .byte N16, Ds5
@@ -672,17 +601,14 @@ mus_tcg_fort1_2_mainloop1:
     .byte N08, Gs5
     .byte N09, Bn5
     .byte N24, Bn5
-    .byte TIE, Bn5
-    .byte W01
+    .byte N01, Bn5
     .byte N09, Ds5
     .byte N08, Ds5
     .byte N03, Ds5
     .byte N44, En5
-    .byte TIE, En5
-    .byte W03
+    .byte N03, En5
     .byte N32, En5
-    .byte TIE, En5
-    .byte W01
+    .byte N01, En5
     .byte N16, Ds5
     .byte N17, En5
     .byte N09, Fs5
@@ -692,17 +618,14 @@ mus_tcg_fort1_2_mainloop1:
     .byte N08, Gn5
     .byte N09, Bn5
     .byte N24, Bn5
-    .byte TIE, Bn5
-    .byte W01
+    .byte N01, Bn5
     .byte N09, Gn5
     .byte N08, Gn5
     .byte N03, Gn5
     .byte N44, An5
-    .byte TIE, An5
-    .byte W03
+    .byte N03, An5
     .byte N48, Fs5
-    .byte TIE, Fs5
-    .byte W01
+    .byte N01, Fs5
     .byte N09, Fs5
     .byte N08, Fs5
     .byte N17, Gn5
@@ -712,17 +635,14 @@ mus_tcg_fort1_2_mainloop1:
     .byte N09, En5
     .byte N09, Dn5
     .byte N24, Dn5
-    .byte TIE, Dn5
-    .byte W01
+    .byte N01, Dn5
     .byte N09, Bn4
     .byte N24, Bn4
-    .byte TIE, Bn4
-    .byte W01
+    .byte N01, Bn4
     .byte N03, Ds5
     .byte N96, En5
-    .byte TIE, En5
-    .byte W96
-    .byte W04
+    .byte N96, En5
+    .byte N04, En5
     .byte N16, En5
     .byte N07, Ds5
     .byte N17, Ds5
@@ -735,7 +655,6 @@ mus_tcg_fort1_2_mainloop1:
 
 mus_tcg_fort1_3:
 	.byte KEYSH, mus_tcg_fort1_key+0
-	.byte TEMPO, 150
 	.byte VOL, 96
 	.byte PAN, c_v+0
 	.byte VOICE, 8
@@ -748,8 +667,7 @@ mus_tcg_fort1_3:
     .byte W10
 mus_tcg_fort1_3_mainloop1:
     .byte N32, En2
-    .byte TIE, En2
-    .byte W01
+    .byte N01, En2
     .byte N17, Gs3
     .byte N16, Bn2
     .byte N17, En3
@@ -765,8 +683,7 @@ mus_tcg_fort1_3_mainloop1:
     .byte N17, Gs3
     .byte N16, An2
     .byte N32, En2
-    .byte TIE, En2
-    .byte W01
+    .byte N01, En2
     .byte N17, Gs3
     .byte N16, Bn2
     .byte N17, En3
@@ -778,14 +695,11 @@ mus_tcg_fort1_3_mainloop1:
     .byte N17, Gs3
     .byte N16, An3
     .byte N32, An2
-    .byte TIE, An2
-    .byte W01
+    .byte N01, An2
     .byte N32, Bn2
-    .byte TIE, Bn2
-    .byte W01
+    .byte N01, Bn2
     .byte N32, En2
-    .byte TIE, En2
-    .byte W01
+    .byte N01, En2
     .byte N17, Gs3
     .byte N16, Bn2
     .byte N17, En3
@@ -801,8 +715,7 @@ mus_tcg_fort1_3_mainloop1:
     .byte N17, Gs3
     .byte N16, An2
     .byte N32, En2
-    .byte TIE, En2
-    .byte W01
+    .byte N01, En2
     .byte N17, Gs3
     .byte N16, Bn2
     .byte N17, En3
@@ -814,22 +727,18 @@ mus_tcg_fort1_3_mainloop1:
     .byte N17, Gs3
     .byte N16, An3
     .byte N32, An2
-    .byte TIE, An2
-    .byte W01
+    .byte N01, An2
     .byte N32, Bn2
-    .byte TIE, Bn2
-    .byte W01
+    .byte N01, Bn2
     .byte N32, Cn3
-    .byte TIE, Cn3
-    .byte W01
+    .byte N01, Cn3
     .byte N17, Bn3
     .byte N16, Gn2
     .byte N17, Cn3
     .byte N16, Gn2
     .byte N17, Bn3
     .byte N24, Bn2
-    .byte TIE, Bn2
-    .byte W01
+    .byte N01, Bn2
     .byte W09
     .byte N16, Bn2
     .byte N17, An3
@@ -849,28 +758,23 @@ mus_tcg_fort1_3_mainloop1:
     .byte N17, An3
     .byte N05, Bn2
     .byte N28, Cn3
-    .byte TIE, Cn3
-    .byte W01
+    .byte N01, Cn3
     .byte N16, Cn3
     .byte N17, Bn3
     .byte N16, Gn2
     .byte N32, Cn3
-    .byte TIE, Cn3
-    .byte W01
+    .byte N01, Cn3
     .byte N32, Bn2
-    .byte TIE, Bn2
-    .byte W01
+    .byte N01, Bn2
     .byte N32, An2
-    .byte TIE, An2
-    .byte W01
+    .byte N01, An2
     .byte N17, Cn4
     .byte N16, En2
     .byte N17, An2
     .byte N16, En2
     .byte N17, Cn4
     .byte N24, Bn2
-    .byte TIE, Bn2
-    .byte W01
+    .byte N01, Bn2
     .byte W09
     .byte N16, Bn2
     .byte N17, An3
@@ -1063,8 +967,7 @@ mus_tcg_fort1_3_mainloop1:
     .byte W08
     .byte N17, Gn3
     .byte N32, Bn2
-    .byte TIE, Bn2
-    .byte W01
+    .byte N01, Bn2
     .byte N16, An3
     .byte N09, Fs3
     .byte W09
@@ -1095,19 +998,16 @@ mus_tcg_fort1_3_mainloop1:
     .byte N09, Fn2
     .byte W08
     .byte N24, Bn2
-    .byte TIE, Bn2
-    .byte W01
+    .byte N01, Bn2
     .byte W09
     .byte N24, Bn2
-    .byte TIE, Bn2
-    .byte W01
+    .byte N01, Bn2
     .byte W09
     .byte GOTO
     .word mus_tcg_fort1_3_mainloop1
 
 mus_tcg_fort1_4:
 	.byte KEYSH, mus_tcg_fort1_key+0
-	.byte TEMPO, 150
 	.byte VOL, 96
 	.byte PAN, c_v+0
 	.byte VOICE, 15

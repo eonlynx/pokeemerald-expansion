@@ -61,22 +61,19 @@ mus_tcg_matchvictory_1:
     .byte N07, Bn4
     .byte VOL, 88
     .byte N96, Cs5
-    .byte TIE, Cs5
-    .byte W08
+    .byte N08, Cs5
     .byte VOL, 16
     .byte N40, Cs5
     .byte FINE
 
 mus_tcg_matchvictory_2:
 	.byte KEYSH, mus_tcg_matchvictory_key+0
-	.byte TEMPO, 150
 	.byte VOL, 96
 	.byte PAN, c_v+0
 	.byte VOICE, 4
     .byte VOL, 88
     .byte N24, An4
-    .byte TIE, An4
-    .byte W02
+    .byte N02, An4
     .byte VOL, 16
     .byte N06, An4
     .byte VOL, 88
@@ -113,23 +110,20 @@ mus_tcg_matchvictory_2:
     .byte N07, Dn5
     .byte VOL, 88
     .byte N96, En5
-    .byte TIE, En5
-    .byte W08
+    .byte N08, En5
     .byte VOL, 16
     .byte N40, En5
     .byte FINE
 
 mus_tcg_matchvictory_3:
 	.byte KEYSH, mus_tcg_matchvictory_key+0
-	.byte TEMPO, 150
 	.byte VOL, 96
 	.byte PAN, c_v+0
 	.byte VOICE, 8
     .byte VOICE, 9
     .byte VOL, 16
     .byte N24, Fn2
-    .byte TIE, Fn2
-    .byte W02
+    .byte N02, Fn2
     .byte W06
     .byte N08, Fn2
     .byte W04
@@ -148,13 +142,11 @@ mus_tcg_matchvictory_3:
     .byte N06, En2
     .byte W07
     .byte N96, An2
-    .byte TIE, An2
-    .byte W08
+    .byte N08, An2
     .byte FINE
 
 mus_tcg_matchvictory_4:
 	.byte KEYSH, mus_tcg_matchvictory_key+0
-	.byte TEMPO, 150
 	.byte VOL, 96
 	.byte PAN, c_v+0
 	.byte VOICE, 15

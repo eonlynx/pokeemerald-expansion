@@ -87,7 +87,6 @@ mus_tcg_matchstartmember_1:
 
 mus_tcg_matchstartmember_2:
 	.byte KEYSH, mus_tcg_matchstartmember_key+0
-	.byte TEMPO, 150
 	.byte VOL, 96
 	.byte PAN, c_v+0
 	.byte VOICE, 4
@@ -95,7 +94,6 @@ mus_tcg_matchstartmember_2:
 
 mus_tcg_matchstartmember_3:
 	.byte KEYSH, mus_tcg_matchstartmember_key+0
-	.byte TEMPO, 150
 	.byte VOL, 96
 	.byte PAN, c_v+0
 	.byte VOICE, 8
@@ -103,7 +101,6 @@ mus_tcg_matchstartmember_3:
 
 mus_tcg_matchstartmember_4:
 	.byte KEYSH, mus_tcg_matchstartmember_key+0
-	.byte TEMPO, 150
 	.byte VOL, 96
 	.byte PAN, c_v+0
 	.byte VOICE, 15

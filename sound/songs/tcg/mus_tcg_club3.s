@@ -22,30 +22,25 @@ mus_tcg_club3_1_mainloop1:
     .byte W44
     .byte W01
     .byte N24, Dn3
-    .byte TIE, Dn3
-    .byte W03
+    .byte N03, Dn3
     .byte VOL, 24
     .byte N18, Dn3
     .byte VOL, 56
     .byte N18, Fn3
     .byte VOL, 24
     .byte N24, Fn3
-    .byte TIE, Fn3
-    .byte W03
+    .byte N03, Fn3
     .byte VOL, 56
     .byte N96, En3
-    .byte TIE, En3
-    .byte W84
+    .byte N84, En3
     .byte VOL, 24
     .byte N44, En3
-    .byte TIE, En3
-    .byte W01
+    .byte N01, En3
     .byte W44
     .byte W01
     .byte VOL, 56
     .byte N24, Dn3
-    .byte TIE, Dn3
-    .byte W03
+    .byte N03, Dn3
     .byte VOL, 24
     .byte N18, Dn3
     .byte VOL, 56
@@ -56,40 +51,33 @@ mus_tcg_club3_1_mainloop1:
     .byte N18, Fn3
     .byte VOL, 56
     .byte N96, En3
-    .byte TIE, En3
-    .byte W84
+    .byte N84, En3
     .byte VOL, 24
     .byte N44, En3
-    .byte TIE, En3
-    .byte W01
+    .byte N01, En3
     .byte VOL, 56
     .byte W44
     .byte W01
     .byte N24, Dn3
-    .byte TIE, Dn3
-    .byte W03
+    .byte N03, Dn3
     .byte VOL, 24
     .byte N18, Dn3
     .byte VOL, 56
     .byte N18, Fn3
     .byte VOL, 24
     .byte N24, Fn3
-    .byte TIE, Fn3
-    .byte W03
+    .byte N03, Fn3
     .byte VOL, 56
     .byte N96, En3
-    .byte TIE, En3
-    .byte W84
+    .byte N84, En3
     .byte VOL, 24
     .byte N44, En3
-    .byte TIE, En3
-    .byte W01
+    .byte N01, En3
     .byte W44
     .byte W01
     .byte VOL, 56
     .byte N24, Dn3
-    .byte TIE, Dn3
-    .byte W03
+    .byte N03, Dn3
     .byte VOL, 24
     .byte N18, Dn3
     .byte VOL, 56
@@ -100,12 +88,10 @@ mus_tcg_club3_1_mainloop1:
     .byte N18, Fn3
     .byte VOL, 56
     .byte N96, En3
-    .byte TIE, En3
-    .byte W84
+    .byte N84, En3
     .byte VOL, 24
     .byte N44, En3
-    .byte TIE, En3
-    .byte W01
+    .byte N01, En3
     .byte VOICE, 1
     .byte W18
     .byte VOL, 64
@@ -126,8 +112,7 @@ mus_tcg_club3_1_mainloop1:
     .byte N18, Fn4
     .byte VOL, 24
     .byte N24, Fn4
-    .byte TIE, Fn4
-    .byte W03
+    .byte N03, Fn4
     .byte VOL, 72
     .byte N18, En4
     .byte VOL, 64
@@ -159,8 +144,7 @@ mus_tcg_club3_1_mainloop1:
     .byte N18, As4
     .byte VOL, 24
     .byte N24, As4
-    .byte TIE, As4
-    .byte W03
+    .byte N03, As4
     .byte VOL, 72
     .byte N18, Cs5
     .byte VOL, 24
@@ -177,8 +161,7 @@ mus_tcg_club3_1_mainloop1:
     .byte N18, As3
     .byte VOL, 24
     .byte N24, As3
-    .byte TIE, As3
-    .byte W03
+    .byte N03, As3
     .byte W18
     .byte VOL, 64
     .byte N06, Dn4
@@ -198,8 +181,7 @@ mus_tcg_club3_1_mainloop1:
     .byte N18, Fn4
     .byte VOL, 24
     .byte N24, Fn4
-    .byte TIE, Fn4
-    .byte W03
+    .byte N03, Fn4
     .byte VOL, 72
     .byte N18, Dn3
     .byte VOL, 64
@@ -231,8 +213,7 @@ mus_tcg_club3_1_mainloop1:
     .byte N18, As4
     .byte VOL, 24
     .byte N24, As4
-    .byte TIE, As4
-    .byte W03
+    .byte N03, As4
     .byte VOL, 72
     .byte N18, Cs5
     .byte VOL, 24
@@ -269,8 +250,7 @@ mus_tcg_club3_1_mainloop1:
     .byte N18, Fn4
     .byte VOL, 24
     .byte N24, Fn4
-    .byte TIE, Fn4
-    .byte W03
+    .byte N03, Fn4
     .byte VOL, 72
     .byte N18, En4
     .byte VOL, 64
@@ -302,8 +282,7 @@ mus_tcg_club3_1_mainloop1:
     .byte N18, As4
     .byte VOL, 24
     .byte N24, As4
-    .byte TIE, As4
-    .byte W03
+    .byte N03, As4
     .byte VOL, 72
     .byte N18, Cs5
     .byte VOL, 24
@@ -320,8 +299,7 @@ mus_tcg_club3_1_mainloop1:
     .byte N18, As3
     .byte VOL, 24
     .byte N24, As3
-    .byte TIE, As3
-    .byte W03
+    .byte N03, As3
     .byte W18
     .byte VOL, 64
     .byte N06, Dn4
@@ -341,8 +319,7 @@ mus_tcg_club3_1_mainloop1:
     .byte N18, Fn4
     .byte VOL, 24
     .byte N24, Fn4
-    .byte TIE, Fn4
-    .byte W03
+    .byte N03, Fn4
     .byte VOL, 72
     .byte N18, Dn4
     .byte VOL, 64
@@ -373,8 +350,7 @@ mus_tcg_club3_1_mainloop1:
     .byte N18, Cs5
     .byte VOL, 24
     .byte N24, Cs5
-    .byte TIE, Cs5
-    .byte W03
+    .byte N03, Cs5
     .byte VOL, 72
     .byte N18, Cn5
     .byte VOL, 24
@@ -411,8 +387,7 @@ mus_tcg_club3_1_mainloop1:
     .byte N18, Fn4
     .byte VOL, 24
     .byte N24, Fn4
-    .byte TIE, Fn4
-    .byte W03
+    .byte N03, Fn4
     .byte VOL, 72
     .byte N18, En4
     .byte VOL, 64
@@ -444,8 +419,7 @@ mus_tcg_club3_1_mainloop1:
     .byte N18, As4
     .byte VOL, 24
     .byte N24, As4
-    .byte TIE, As4
-    .byte W03
+    .byte N03, As4
     .byte VOL, 72
     .byte N18, Cs5
     .byte VOL, 24
@@ -462,8 +436,7 @@ mus_tcg_club3_1_mainloop1:
     .byte N18, As3
     .byte VOL, 24
     .byte N24, As3
-    .byte TIE, As3
-    .byte W03
+    .byte N03, As3
     .byte W18
     .byte VOL, 64
     .byte N06, Dn4
@@ -483,8 +456,7 @@ mus_tcg_club3_1_mainloop1:
     .byte N18, Fn4
     .byte VOL, 24
     .byte N24, Fn4
-    .byte TIE, Fn4
-    .byte W03
+    .byte N03, Fn4
     .byte VOL, 72
     .byte N18, Dn3
     .byte VOL, 64
@@ -516,8 +488,7 @@ mus_tcg_club3_1_mainloop1:
     .byte N18, As4
     .byte VOL, 24
     .byte N24, As4
-    .byte TIE, As4
-    .byte W03
+    .byte N03, As4
     .byte VOL, 72
     .byte N18, Cs5
     .byte VOL, 24
@@ -554,8 +525,7 @@ mus_tcg_club3_1_mainloop1:
     .byte N18, Fn4
     .byte VOL, 24
     .byte N24, Fn4
-    .byte TIE, Fn4
-    .byte W03
+    .byte N03, Fn4
     .byte VOL, 72
     .byte N18, En4
     .byte VOL, 64
@@ -587,8 +557,7 @@ mus_tcg_club3_1_mainloop1:
     .byte N18, As4
     .byte VOL, 24
     .byte N24, As4
-    .byte TIE, As4
-    .byte W03
+    .byte N03, As4
     .byte VOL, 72
     .byte N18, Cs5
     .byte VOL, 24
@@ -605,8 +574,7 @@ mus_tcg_club3_1_mainloop1:
     .byte N18, As3
     .byte VOL, 24
     .byte N24, As3
-    .byte TIE, As3
-    .byte W03
+    .byte N03, As3
     .byte W18
     .byte VOL, 64
     .byte N06, Dn4
@@ -626,8 +594,7 @@ mus_tcg_club3_1_mainloop1:
     .byte N18, Fn4
     .byte VOL, 24
     .byte N24, Fn4
-    .byte TIE, Fn4
-    .byte W03
+    .byte N03, Fn4
     .byte VOL, 72
     .byte N18, Dn4
     .byte VOL, 64
@@ -658,8 +625,7 @@ mus_tcg_club3_1_mainloop1:
     .byte N18, Cs5
     .byte VOL, 24
     .byte N24, Cs5
-    .byte TIE, Cs5
-    .byte W03
+    .byte N03, Cs5
     .byte VOL, 72
     .byte N18, Cn5
     .byte VOL, 24
@@ -682,7 +648,6 @@ mus_tcg_club3_1_mainloop1:
 
 mus_tcg_club3_2:
 	.byte KEYSH, mus_tcg_club3_key+0
-	.byte TEMPO, 150
 	.byte VOL, 96
 	.byte PAN, c_v+0
 	.byte VOICE, 4
@@ -691,30 +656,25 @@ mus_tcg_club3_2_mainloop1:
     .byte W44
     .byte W01
     .byte N24, Gn3
-    .byte TIE, Gn3
-    .byte W03
+    .byte N03, Gn3
     .byte VOL, 24
     .byte N18, Gn3
     .byte VOL, 72
     .byte N18, Cn4
     .byte VOL, 24
     .byte N24, Cn4
-    .byte TIE, Cn4
-    .byte W03
+    .byte N03, Cn4
     .byte VOL, 72
     .byte N96, As3
-    .byte TIE, As3
-    .byte W84
+    .byte N84, As3
     .byte VOL, 24
     .byte N44, As3
-    .byte TIE, As3
-    .byte W01
+    .byte N01, As3
     .byte W44
     .byte W01
     .byte VOL, 72
     .byte N24, Gn3
-    .byte TIE, Gn3
-    .byte W03
+    .byte N03, Gn3
     .byte VOL, 24
     .byte N18, Gn3
     .byte VOL, 72
@@ -725,40 +685,33 @@ mus_tcg_club3_2_mainloop1:
     .byte N18, Cn4
     .byte VOL, 72
     .byte N96, As3
-    .byte TIE, As3
-    .byte W84
+    .byte N84, As3
     .byte VOL, 24
     .byte N44, As3
-    .byte TIE, As3
-    .byte W01
+    .byte N01, As3
     .byte VOL, 72
     .byte W44
     .byte W01
     .byte N24, Gn3
-    .byte TIE, Gn3
-    .byte W03
+    .byte N03, Gn3
     .byte VOL, 24
     .byte N18, Gn3
     .byte VOL, 72
     .byte N18, Cn4
     .byte VOL, 24
     .byte N24, Cn4
-    .byte TIE, Cn4
-    .byte W03
+    .byte N03, Cn4
     .byte VOL, 72
     .byte N96, As3
-    .byte TIE, As3
-    .byte W84
+    .byte N84, As3
     .byte VOL, 24
     .byte N44, As3
-    .byte TIE, As3
-    .byte W01
+    .byte N01, As3
     .byte W44
     .byte W01
     .byte VOL, 72
     .byte N24, Gn3
-    .byte TIE, Gn3
-    .byte W03
+    .byte N03, Gn3
     .byte VOL, 24
     .byte N18, Gn3
     .byte VOL, 72
@@ -769,12 +722,10 @@ mus_tcg_club3_2_mainloop1:
     .byte N18, Cn4
     .byte VOL, 72
     .byte N96, As3
-    .byte TIE, As3
-    .byte W84
+    .byte N84, As3
     .byte VOL, 24
     .byte N44, As3
-    .byte TIE, As3
-    .byte W01
+    .byte N01, As3
     .byte VOICE, 5
     .byte VOL, 72
     .byte N18, Gn3
@@ -1146,7 +1097,6 @@ mus_tcg_club3_2_mainloop1:
 
 mus_tcg_club3_3:
 	.byte KEYSH, mus_tcg_club3_key+0
-	.byte TEMPO, 150
 	.byte VOL, 96
 	.byte PAN, c_v+0
 	.byte VOICE, 8
@@ -1155,9 +1105,8 @@ mus_tcg_club3_3:
     .byte N18, Gn2
     .byte W18
     .byte N96, Gn2
-    .byte TIE, Gn2
-    .byte W36
-    .byte W03
+    .byte N36, Gn2
+    .byte N03, Gn2
     .byte W18
     .byte N18, Fn3
     .byte W24
@@ -1175,9 +1124,8 @@ mus_tcg_club3_3:
     .byte N18, Gn2
     .byte W18
     .byte N96, Gn2
-    .byte TIE, Gn2
-    .byte W36
-    .byte W03
+    .byte N36, Gn2
+    .byte N03, Gn2
     .byte W18
     .byte N18, Fn3
     .byte W24
@@ -1195,9 +1143,8 @@ mus_tcg_club3_3:
     .byte N18, Gn2
     .byte W18
     .byte N96, Gn2
-    .byte TIE, Gn2
-    .byte W36
-    .byte W03
+    .byte N36, Gn2
+    .byte N03, Gn2
     .byte W18
     .byte N18, Fn3
     .byte W24
@@ -1215,9 +1162,8 @@ mus_tcg_club3_3:
     .byte N18, Gn2
     .byte W18
     .byte N96, Gn2
-    .byte TIE, Gn2
-    .byte W36
-    .byte W03
+    .byte N36, Gn2
+    .byte N03, Gn2
     .byte W18
     .byte N18, Fn3
     .byte W24
@@ -1492,20 +1438,16 @@ mus_tcg_club3_3:
 
 mus_tcg_club3_4:
 	.byte KEYSH, mus_tcg_club3_key+0
-	.byte TEMPO, 150
 	.byte VOL, 96
 	.byte PAN, c_v+0
 	.byte VOICE, 15
 mus_tcg_club3_4_mainloop1:
     .byte N24, Cn2
-    .byte TIE, Cn2
-    .byte W03
+    .byte N03, Cn2
     .byte N24, Fn2
-    .byte TIE, Fn2
-    .byte W03
+    .byte N03, Fn2
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Fn2
     .byte N18, Dn2
     .byte N18, Fn2
@@ -1513,20 +1455,15 @@ mus_tcg_club3_4_mainloop1:
     .byte N18, Gn2
     .byte N18, Cn2
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N24, Gn2
-    .byte TIE, Gn2
-    .byte W03
+    .byte N03, Gn2
     .byte N24, Cn2
-    .byte TIE, Cn2
-    .byte W03
+    .byte N03, Cn2
     .byte N24, Fn2
-    .byte TIE, Fn2
-    .byte W03
+    .byte N03, Fn2
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Fn2
     .byte N18, Dn2
     .byte N18, Fn2
@@ -1534,19 +1471,15 @@ mus_tcg_club3_4_mainloop1:
     .byte N18, Gn2
     .byte N18, Cn2
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Fn2
     .byte N18, Dn2
     .byte N24, Cn2
-    .byte TIE, Cn2
-    .byte W03
+    .byte N03, Cn2
     .byte N24, Fn2
-    .byte TIE, Fn2
-    .byte W03
+    .byte N03, Fn2
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Fn2
     .byte N18, Dn2
     .byte N18, Fn2
@@ -1554,20 +1487,15 @@ mus_tcg_club3_4_mainloop1:
     .byte N18, Gn2
     .byte N18, Cn2
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N24, Gn2
-    .byte TIE, Gn2
-    .byte W03
+    .byte N03, Gn2
     .byte N24, Cn2
-    .byte TIE, Cn2
-    .byte W03
+    .byte N03, Cn2
     .byte N24, Fn2
-    .byte TIE, Fn2
-    .byte W03
+    .byte N03, Fn2
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Fn2
     .byte N18, Dn2
     .byte N18, Fn2
@@ -1575,19 +1503,15 @@ mus_tcg_club3_4_mainloop1:
     .byte N18, Gn2
     .byte N18, Cn2
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Fn2
     .byte N18, Dn2
     .byte N24, Cn2
-    .byte TIE, Cn2
-    .byte W03
+    .byte N03, Cn2
     .byte N24, Fn2
-    .byte TIE, Fn2
-    .byte W03
+    .byte N03, Fn2
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Fn2
     .byte N18, Dn2
     .byte N18, Fn2
@@ -1595,20 +1519,15 @@ mus_tcg_club3_4_mainloop1:
     .byte N18, Gn2
     .byte N18, Cn2
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N24, Gn2
-    .byte TIE, Gn2
-    .byte W03
+    .byte N03, Gn2
     .byte N24, Cn2
-    .byte TIE, Cn2
-    .byte W03
+    .byte N03, Cn2
     .byte N24, Fn2
-    .byte TIE, Fn2
-    .byte W03
+    .byte N03, Fn2
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Fn2
     .byte N18, Dn2
     .byte N18, Fn2
@@ -1616,19 +1535,15 @@ mus_tcg_club3_4_mainloop1:
     .byte N18, Gn2
     .byte N18, Cn2
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Fn2
     .byte N18, Dn2
     .byte N24, Cn2
-    .byte TIE, Cn2
-    .byte W03
+    .byte N03, Cn2
     .byte N24, Fn2
-    .byte TIE, Fn2
-    .byte W03
+    .byte N03, Fn2
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Fn2
     .byte N18, Dn2
     .byte N18, Fn2
@@ -1636,20 +1551,15 @@ mus_tcg_club3_4_mainloop1:
     .byte N18, Gn2
     .byte N18, Cn2
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N24, Gn2
-    .byte TIE, Gn2
-    .byte W03
+    .byte N03, Gn2
     .byte N24, Cn2
-    .byte TIE, Cn2
-    .byte W03
+    .byte N03, Cn2
     .byte N24, Fn2
-    .byte TIE, Fn2
-    .byte W03
+    .byte N03, Fn2
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Fn2
     .byte N18, Dn2
     .byte N18, Fn2

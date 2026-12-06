@@ -39,120 +39,103 @@ mus_tcg_hallofhonor_1_mainloop1:
     .byte N42, Fn2
     .byte VOL, 104
     .byte N96, Fn2
-    .byte TIE, Fn2
-    .byte W78
-    .byte W01
+    .byte N78, Fn2
+    .byte N01, Fn2
     .byte VOL, 48
     .byte N42, En2
     .byte VOL, 104
     .byte N96, En2
-    .byte TIE, En2
-    .byte W78
-    .byte W01
+    .byte N78, En2
+    .byte N01, En2
     .byte VOL, 48
     .byte N42, Dn2
     .byte VOL, 104
     .byte N96, Dn2
-    .byte TIE, Dn2
-    .byte W78
-    .byte W01
+    .byte N78, Dn2
+    .byte N01, Dn2
     .byte VOL, 48
     .byte N42, En2
     .byte VOL, 104
     .byte N96, En2
-    .byte TIE, En2
-    .byte W78
-    .byte W01
+    .byte N78, En2
+    .byte N01, En2
     .byte VOL, 48
     .byte N42, Fn2
     .byte VOL, 104
     .byte N96, Fn2
-    .byte TIE, Fn2
-    .byte W78
-    .byte W01
+    .byte N78, Fn2
+    .byte N01, Fn2
     .byte VOL, 48
     .byte N42, En2
     .byte VOL, 104
     .byte N96, En2
-    .byte TIE, En2
-    .byte W78
-    .byte W01
+    .byte N78, En2
+    .byte N01, En2
     .byte VOL, 48
     .byte N42, Dn2
     .byte VOL, 104
     .byte N96, Dn2
-    .byte TIE, Dn2
-    .byte W78
-    .byte W01
+    .byte N78, Dn2
+    .byte N01, Dn2
     .byte VOL, 48
     .byte N42, En2
     .byte VOL, 104
     .byte N96, En2
-    .byte TIE, En2
-    .byte W78
-    .byte W01
+    .byte N78, En2
+    .byte N01, En2
     .byte VOL, 48
     .byte N42, Fn2
     .byte VOL, 104
     .byte N96, Fn2
-    .byte TIE, Fn2
-    .byte W78
-    .byte W01
+    .byte N78, Fn2
+    .byte N01, Fn2
     .byte VOL, 48
     .byte N42, En2
     .byte VOL, 104
     .byte N96, En2
-    .byte TIE, En2
-    .byte W78
-    .byte W01
+    .byte N78, En2
+    .byte N01, En2
     .byte VOL, 48
     .byte N42, Dn2
     .byte VOL, 104
     .byte N96, Dn2
-    .byte TIE, Dn2
-    .byte W78
-    .byte W01
+    .byte N78, Dn2
+    .byte N01, Dn2
     .byte VOL, 48
     .byte N42, En2
     .byte VOL, 104
     .byte N96, En2
-    .byte TIE, En2
-    .byte W78
-    .byte W01
+    .byte N78, En2
+    .byte N01, En2
     .byte VOL, 48
     .byte N42, Fn2
     .byte VOL, 104
     .byte N96, Fn2
-    .byte TIE, Fn2
-    .byte W78
-    .byte W01
+    .byte N78, Fn2
+    .byte N01, Fn2
     .byte VOL, 48
     .byte N42, En2
     .byte VOL, 104
     .byte N96, En2
-    .byte TIE, En2
-    .byte W78
-    .byte W01
+    .byte N78, En2
+    .byte N01, En2
     .byte VOL, 48
     .byte N42, Dn2
     .byte VOL, 104
     .byte N96, Dn2
-    .byte TIE, Dn2
-    .byte W78
-    .byte W01
+    .byte N78, Dn2
+    .byte N01, Dn2
     .byte VOL, 48
     .byte N42, Gn2
     .byte VOL, 104
     .byte N96, Gn2
-    .byte TIE, Gn2
-    .byte W78
-    .byte W01
+    .byte N78, Gn2
+    .byte N01, Gn2
     .byte GOTO
     .word mus_tcg_hallofhonor_1_mainloop1
 
 mus_tcg_hallofhonor_2:
 	.byte KEYSH, mus_tcg_hallofhonor_key+0
-	.byte TEMPO, 150
 	.byte VOL, 96
 	.byte PAN, c_v+0
 	.byte VOICE, 4
@@ -1171,7 +1154,6 @@ mus_tcg_hallofhonor_2_mainloop1:
 
 mus_tcg_hallofhonor_3:
 	.byte KEYSH, mus_tcg_hallofhonor_key+0
-	.byte TEMPO, 150
 	.byte VOL, 96
 	.byte PAN, c_v+0
 	.byte VOICE, 8
@@ -1300,45 +1282,37 @@ mus_tcg_hallofhonor_3_mainloop1:
     .byte VOL, 16
     .byte N04, Bn5
     .byte N96, Cn6
-    .byte TIE, Cn6
-    .byte W84
+    .byte N84, Cn6
     .byte N21, Bn5
     .byte N21, An5
     .byte N48, Gn5
-    .byte TIE, Gn5
-    .byte W01
+    .byte N01, Gn5
     .byte N96, Cn5
-    .byte TIE, Cn5
-    .byte W72
+    .byte N72, Cn5
     .byte N04, Bn5
     .byte N96, Cn6
-    .byte TIE, Cn6
-    .byte W68
-    .byte W02
+    .byte N68, Cn6
+    .byte N02, Cn6
     .byte N21, Bn5
     .byte N21, Cn6
     .byte N21, Dn6
     .byte N04, Fs5
     .byte N96, Gn5
-    .byte TIE, Gn5
-    .byte W68
-    .byte W02
+    .byte N68, Gn5
+    .byte N02, Gn5
     .byte N21, Gn5
     .byte N21, An5
     .byte N21, Bn5
     .byte N04, Bn5
     .byte N96, Cn6
-    .byte TIE, Cn6
-    .byte W84
+    .byte N84, Cn6
     .byte N21, Bn5
     .byte N21, An5
     .byte N48, Gn5
-    .byte TIE, Gn5
-    .byte W01
+    .byte N01, Gn5
     .byte N04, Bn5
     .byte N96, Cn6
-    .byte TIE, Cn6
-    .byte W28
+    .byte N28, Cn6
     .byte N21, Gn5
     .byte N21, Cn6
     .byte N21, En6
@@ -1347,43 +1321,37 @@ mus_tcg_hallofhonor_3_mainloop1:
     .byte N21, En6
     .byte N21, Cn6
     .byte N96, Cn6
-    .byte TIE, Cn6
-    .byte W56
-    .byte W02
+    .byte N56, Cn6
+    .byte N02, Cn6
     .byte N21, En6
     .byte N04, En6
     .byte N19, Fn6
     .byte N21, En6
     .byte N21, Cn6
     .byte N96, Cn6
-    .byte TIE, Cn6
-    .byte W72
+    .byte N72, Cn6
     .byte N04, Fs6
     .byte N96, Gn6
-    .byte TIE, Gn6
-    .byte W84
+    .byte N84, Gn6
     .byte N21, Fn6
     .byte N21, En6
     .byte N21, Fn6
     .byte N21, En6
     .byte N21, Cn6
     .byte N96, Gn5
-    .byte TIE, Gn5
-    .byte W56
-    .byte W02
+    .byte N56, Gn5
+    .byte N02, Gn5
     .byte N21, En5
     .byte N21, Fn5
     .byte N21, Cn6
     .byte N96, Cn6
-    .byte TIE, Cn6
-    .byte W72
+    .byte N72, Cn6
     .byte N21, En5
     .byte N21, Fn5
     .byte N21, Cn6
     .byte N96, Cn6
-    .byte TIE, Cn6
-    .byte W84
-    .byte W02
+    .byte N84, Cn6
+    .byte N02, Cn6
     .byte W28
     .byte VOL, 48
     .byte GOTO
@@ -1391,7 +1359,6 @@ mus_tcg_hallofhonor_3_mainloop1:
 
 mus_tcg_hallofhonor_4:
 	.byte KEYSH, mus_tcg_hallofhonor_key+0
-	.byte TEMPO, 150
 	.byte VOL, 96
 	.byte PAN, c_v+0
 	.byte VOICE, 15

@@ -23,8 +23,7 @@ mus_tcg_grchallengecup_1_mainloop1:
     .byte N05, An4
     .byte N05, As4
     .byte N40, Cs5
-    .byte TIE, Cs5
-    .byte W01
+    .byte N01, Cs5
     .byte N08, Cs5
     .byte N06, Cs5
     .byte N04, Cs5
@@ -37,8 +36,7 @@ mus_tcg_grchallengecup_1_mainloop1:
     .byte N16, As4
     .byte N06, As4
     .byte N40, Cs5
-    .byte TIE, Cs5
-    .byte W01
+    .byte N01, Cs5
     .byte N08, Cs5
     .byte N06, Cs5
     .byte N04, Cs5
@@ -51,8 +49,7 @@ mus_tcg_grchallengecup_1_mainloop1:
     .byte N16, Bn4
     .byte N06, Bn4
     .byte N24, Cn5
-    .byte TIE, Cn5
-    .byte W01
+    .byte N01, Cn5
     .byte N08, Cn5
     .byte N06, Cn5
     .byte N06, Cn5
@@ -68,8 +65,7 @@ mus_tcg_grchallengecup_1_mainloop1:
     .byte N06, Dn5
     .byte VOL, 8
     .byte N92, Cs5
-    .byte TIE, Cs5
-    .byte W01
+    .byte N01, Cs5
     .byte VOL, 72
     .byte N06, Cs5
     .byte N32, Cs5
@@ -158,8 +154,7 @@ mus_tcg_grchallengecup_1_mainloop2:
     .byte N06, An2
     .byte N03, An2
     .byte N24, Bn3
-    .byte TIE, Bn3
-    .byte W01
+    .byte N01, Bn3
     .byte VOL, 64
     .byte N06, An3
     .byte W03
@@ -219,8 +214,7 @@ mus_tcg_grchallengecup_1_mainloop2:
     .byte N06, Fs4
     .byte W03
     .byte N24, Fn4
-    .byte TIE, Fn4
-    .byte W01
+    .byte N01, Fn4
     .byte W08
     .byte N16, En3
     .byte W09
@@ -253,8 +247,7 @@ mus_tcg_grchallengecup_1_mainloop2:
     .byte N06, Gn4
     .byte W03
     .byte N40, Gn4
-    .byte TIE, Gn4
-    .byte W01
+    .byte N01, Gn4
     .byte N05, Gn3
     .byte N04, Gn3
     .byte VOL, 64
@@ -345,7 +338,6 @@ mus_tcg_grchallengecup_1_mainloop2:
 
 mus_tcg_grchallengecup_2:
 	.byte KEYSH, mus_tcg_grchallengecup_key+0
-	.byte TEMPO, 150
 	.byte VOL, 96
 	.byte PAN, c_v+0
 	.byte VOICE, 4
@@ -355,8 +347,7 @@ mus_tcg_grchallengecup_2_mainloop1:
     .byte N05, Dn5
     .byte N05, Ds5
     .byte N40, En5
-    .byte TIE, En5
-    .byte W01
+    .byte N01, En5
     .byte N08, En5
     .byte N06, En5
     .byte N04, En5
@@ -369,8 +360,7 @@ mus_tcg_grchallengecup_2_mainloop1:
     .byte N16, Dn5
     .byte N06, Dn5
     .byte N40, En5
-    .byte TIE, En5
-    .byte W01
+    .byte N01, En5
     .byte N08, En5
     .byte N06, En5
     .byte N04, En5
@@ -383,8 +373,7 @@ mus_tcg_grchallengecup_2_mainloop1:
     .byte N16, Dn5
     .byte N06, Dn5
     .byte N24, En5
-    .byte TIE, En5
-    .byte W01
+    .byte N01, En5
     .byte N08, En5
     .byte N06, An5
     .byte N06, En5
@@ -400,8 +389,7 @@ mus_tcg_grchallengecup_2_mainloop1:
     .byte N06, Bn5
     .byte VOL, 8
     .byte N92, An5
-    .byte TIE, An5
-    .byte W01
+    .byte N01, An5
     .byte VOL, 80
     .byte N06, An5
     .byte N32, An5
@@ -494,8 +482,7 @@ mus_tcg_grchallengecup_2_mainloop2:
     .byte N06, En4
     .byte N03, En4
     .byte N72, En5
-    .byte TIE, En5
-    .byte W01
+    .byte N01, En5
     .byte N08, En5
     .byte N16, An4
     .byte N16, Bn4
@@ -526,8 +513,7 @@ mus_tcg_grchallengecup_2_mainloop2:
     .byte N06, En4
     .byte N03, En4
     .byte N72, En5
-    .byte TIE, En5
-    .byte W01
+    .byte N01, En5
     .byte N08, En5
     .byte N16, An4
     .byte N16, Bn4
@@ -541,12 +527,10 @@ mus_tcg_grchallengecup_2_mainloop2:
     .byte N09, An4
     .byte N08, Bn4
     .byte N24, Cn5
-    .byte TIE, Cn5
-    .byte W01
+    .byte N01, Cn5
     .byte N08, Cn5
     .byte N24, En5
-    .byte TIE, En5
-    .byte W01
+    .byte N01, En5
     .byte N08, En5
     .byte N16, Dn5
     .byte N06, Dn5
@@ -636,14 +620,12 @@ mus_tcg_grchallengecup_2_mainloop2:
     .byte N09, Cn5
     .byte N08, Dn5
     .byte N96, En5
-    .byte TIE, En5
-    .byte W32
+    .byte N32, En5
     .byte GOTO
     .word mus_tcg_grchallengecup_2_mainloop2
 
 mus_tcg_grchallengecup_3:
 	.byte KEYSH, mus_tcg_grchallengecup_key+0
-	.byte TEMPO, 150
 	.byte VOL, 96
 	.byte PAN, c_v+0
 	.byte VOICE, 8
@@ -651,8 +633,7 @@ mus_tcg_grchallengecup_3:
     .byte VOL, 16
     .byte W17
     .byte N40, An2
-    .byte TIE, An2
-    .byte W01
+    .byte N01, An2
     .byte W08
     .byte N06, An2
     .byte W04
@@ -665,8 +646,7 @@ mus_tcg_grchallengecup_3:
     .byte N16, As2
     .byte W06
     .byte N40, An2
-    .byte TIE, An2
-    .byte W01
+    .byte N01, An2
     .byte W08
     .byte N06, An2
     .byte W04
@@ -679,8 +659,7 @@ mus_tcg_grchallengecup_3:
     .byte N16, Gn2
     .byte W06
     .byte N40, Fn2
-    .byte TIE, Fn2
-    .byte W01
+    .byte N01, Fn2
     .byte W08
     .byte N06, Fn2
     .byte W04
@@ -1036,7 +1015,6 @@ mus_tcg_grchallengecup_3_mainloop1:
 
 mus_tcg_grchallengecup_4:
 	.byte KEYSH, mus_tcg_grchallengecup_key+0
-	.byte TEMPO, 150
 	.byte VOL, 96
 	.byte PAN, c_v+0
 	.byte VOICE, 15
@@ -1078,8 +1056,7 @@ mus_tcg_grchallengecup_4:
     .byte N17, Dn2
     .byte W05
     .byte N84, Bn2
-    .byte TIE, Bn2
-    .byte W01
+    .byte N01, Bn2
     .byte W11
     .byte N09, Dn2
     .byte N16, Cn2

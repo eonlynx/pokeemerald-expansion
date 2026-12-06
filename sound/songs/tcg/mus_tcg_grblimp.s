@@ -22,8 +22,7 @@ mus_tcg_grblimp_1:
     .byte N05, An4
     .byte N04, An4
     .byte N76, As4
-    .byte TIE, As4
-    .byte W01
+    .byte N01, As4
     .byte N21, As4
     .byte N05, As4
     .byte N04, As4
@@ -34,8 +33,7 @@ mus_tcg_grblimp_1:
     .byte N05, As4
     .byte N04, Gn4
     .byte N90, An4
-    .byte TIE, An4
-    .byte W01
+    .byte N01, An4
     .byte N21, An4
     .byte N05, Fn4
     .byte N04, Fn4
@@ -62,8 +60,7 @@ mus_tcg_grblimp_1:
     .byte N05, An4
     .byte N04, An4
     .byte N76, As4
-    .byte TIE, As4
-    .byte W01
+    .byte N01, As4
     .byte N21, As4
     .byte N05, As4
     .byte N04, As4
@@ -94,8 +91,7 @@ mus_tcg_grblimp_1:
     .byte N15, As3
     .byte N05, Ds4
     .byte N44, As3
-    .byte TIE, As3
-    .byte W01
+    .byte N01, As3
     .byte N05, An3
     .byte N04, As3
     .byte N05, Gn3
@@ -107,8 +103,7 @@ mus_tcg_grblimp_1:
     .byte N05, An4
     .byte N04, An4
     .byte N76, As4
-    .byte TIE, As4
-    .byte W01
+    .byte N01, As4
     .byte N21, As4
     .byte N05, As4
     .byte N04, As4
@@ -119,8 +114,7 @@ mus_tcg_grblimp_1:
     .byte N05, As4
     .byte N04, Gn4
     .byte N90, An4
-    .byte TIE, An4
-    .byte W01
+    .byte N01, An4
     .byte N21, An4
     .byte N05, Fn4
     .byte N04, Fn4
@@ -147,8 +141,7 @@ mus_tcg_grblimp_1:
     .byte N05, An4
     .byte N04, An4
     .byte N76, As4
-    .byte TIE, As4
-    .byte W01
+    .byte N01, As4
     .byte N21, As4
     .byte N05, As4
     .byte N04, As4
@@ -179,8 +172,7 @@ mus_tcg_grblimp_1:
     .byte N15, Fn4
     .byte N05, Fn4
     .byte N44, Fn4
-    .byte TIE, Fn4
-    .byte W03
+    .byte N03, Fn4
     .byte N05, En4
     .byte N04, Fn4
     .byte N05, En4
@@ -225,8 +217,7 @@ mus_tcg_grblimp_1:
     .byte N06, Cs4
     .byte N05, As3
     .byte N30, Fs4
-    .byte TIE, Fs4
-    .byte W01
+    .byte N01, Fs4
     .byte N15, Fs4
     .byte N08, Fs4
     .byte N08, Fs4
@@ -301,8 +292,7 @@ mus_tcg_grblimp_1:
     .byte N06, Cs5
     .byte N05, An4
     .byte N36, As4
-    .byte TIE, As4
-    .byte W02
+    .byte N02, As4
     .byte N08, As4
     .byte N08, As4
     .byte N08, As4
@@ -313,14 +303,12 @@ mus_tcg_grblimp_1:
     .byte N15, Gs4
     .byte N05, Ds4
     .byte N96, As4
-    .byte TIE, As4
-    .byte W23
+    .byte N23, As4
     .byte N21, As4
     .byte FINE
 
 mus_tcg_grblimp_2:
 	.byte KEYSH, mus_tcg_grblimp_key+0
-	.byte TEMPO, 150
 	.byte VOL, 96
 	.byte PAN, c_v+0
 	.byte VOICE, 4
@@ -331,8 +319,7 @@ mus_tcg_grblimp_2:
     .byte N05, Dn5
     .byte N04, Cn5
     .byte N76, Ds5
-    .byte TIE, Ds5
-    .byte W01
+    .byte N01, Ds5
     .byte N21, Ds5
     .byte N05, Dn5
     .byte N04, Dn5
@@ -343,8 +330,7 @@ mus_tcg_grblimp_2:
     .byte N05, Dn5
     .byte N04, As4
     .byte N90, Cn5
-    .byte TIE, Cn5
-    .byte W01
+    .byte N01, Cn5
     .byte N21, Cn5
     .byte N05, An4
     .byte N04, An4
@@ -371,8 +357,7 @@ mus_tcg_grblimp_2:
     .byte N05, Dn5
     .byte N04, Cn5
     .byte N76, Ds5
-    .byte TIE, Ds5
-    .byte W01
+    .byte N01, Ds5
     .byte N21, Ds5
     .byte N05, Dn5
     .byte N04, Dn5
@@ -411,8 +396,7 @@ mus_tcg_grblimp_2:
     .byte N05, Dn5
     .byte N04, Cn5
     .byte N76, Ds5
-    .byte TIE, Ds5
-    .byte W01
+    .byte N01, Ds5
     .byte N21, Ds5
     .byte N05, Dn5
     .byte N04, Dn5
@@ -423,8 +407,7 @@ mus_tcg_grblimp_2:
     .byte N05, Dn5
     .byte N04, As4
     .byte N90, Cn5
-    .byte TIE, Cn5
-    .byte W01
+    .byte N01, Cn5
     .byte N21, Cn5
     .byte N05, An4
     .byte N04, An4
@@ -451,8 +434,7 @@ mus_tcg_grblimp_2:
     .byte N05, Dn5
     .byte N04, Cn5
     .byte N76, Ds5
-    .byte TIE, Ds5
-    .byte W01
+    .byte N01, Ds5
     .byte N21, Ds5
     .byte N05, Dn5
     .byte N04, Dn5
@@ -522,16 +504,14 @@ mus_tcg_grblimp_2:
     .byte N06, As4
     .byte N05, Bn4
     .byte N72, Cs5
-    .byte TIE, Cs5
-    .byte W03
+    .byte N03, Cs5
     .byte N08, Bn4
     .byte N08, Cs5
     .byte N15, Fs4
     .byte N08, Bn4
     .byte N08, Fs4
     .byte N72, Cs5
-    .byte TIE, Cs5
-    .byte W03
+    .byte N03, Cs5
     .byte N15, Cs5
     .byte N06, Cs5
     .byte N06, Cs5
@@ -540,8 +520,7 @@ mus_tcg_grblimp_2:
     .byte N06, En5
     .byte N05, Ds5
     .byte N44, Ds5
-    .byte TIE, Ds5
-    .byte W01
+    .byte N01, Ds5
     .byte N06, Cs5
     .byte N06, Ds5
     .byte N05, Cs5
@@ -552,14 +531,12 @@ mus_tcg_grblimp_2:
     .byte N15, Cn5
     .byte N05, Gs4
     .byte N96, Dn5
-    .byte TIE, Dn5
-    .byte W23
+    .byte N23, Dn5
     .byte N21, Dn5
     .byte FINE
 
 mus_tcg_grblimp_3:
 	.byte KEYSH, mus_tcg_grblimp_key+0
-	.byte TEMPO, 150
 	.byte VOL, 96
 	.byte PAN, c_v+0
 	.byte VOICE, 8
@@ -567,289 +544,197 @@ mus_tcg_grblimp_3:
     .byte VOL, 16
     .byte W15
     .byte N32, Fn2
-    .byte TIE, Fn2
-    .byte W03
+    .byte N03, Fn2
     .byte N32, Cn2
-    .byte TIE, Cn2
-    .byte W03
+    .byte N03, Cn2
     .byte N32, Fn2
-    .byte TIE, Fn2
-    .byte W03
+    .byte N03, Fn2
     .byte N32, Cn2
-    .byte TIE, Cn2
-    .byte W03
+    .byte N03, Cn2
     .byte N32, Fn2
-    .byte TIE, Fn2
-    .byte W03
+    .byte N03, Fn2
     .byte N32, Cn2
-    .byte TIE, Cn2
-    .byte W03
+    .byte N03, Cn2
     .byte N32, Fn2
-    .byte TIE, Fn2
-    .byte W03
+    .byte N03, Fn2
     .byte N32, Cn2
-    .byte TIE, Cn2
-    .byte W03
+    .byte N03, Cn2
     .byte N32, Fn2
-    .byte TIE, Fn2
-    .byte W03
+    .byte N03, Fn2
     .byte N32, Cn2
-    .byte TIE, Cn2
-    .byte W03
+    .byte N03, Cn2
     .byte N32, Fn2
-    .byte TIE, Fn2
-    .byte W03
+    .byte N03, Fn2
     .byte N32, Cn2
-    .byte TIE, Cn2
-    .byte W03
+    .byte N03, Cn2
     .byte N32, Fn2
-    .byte TIE, Fn2
-    .byte W03
+    .byte N03, Fn2
     .byte N32, Cn2
-    .byte TIE, Cn2
-    .byte W03
+    .byte N03, Cn2
     .byte N32, Fn2
-    .byte TIE, Fn2
-    .byte W03
+    .byte N03, Fn2
     .byte N32, Cn2
-    .byte TIE, Cn2
-    .byte W03
+    .byte N03, Cn2
     .byte N32, Fn2
-    .byte TIE, Fn2
-    .byte W03
+    .byte N03, Fn2
     .byte N32, Cn2
-    .byte TIE, Cn2
-    .byte W03
+    .byte N03, Cn2
     .byte N32, Fn2
-    .byte TIE, Fn2
-    .byte W03
+    .byte N03, Fn2
     .byte N32, Cn2
-    .byte TIE, Cn2
-    .byte W03
+    .byte N03, Cn2
     .byte N32, Fn2
-    .byte TIE, Fn2
-    .byte W03
+    .byte N03, Fn2
     .byte N32, Cn2
-    .byte TIE, Cn2
-    .byte W03
+    .byte N03, Cn2
     .byte N32, Fn2
-    .byte TIE, Fn2
-    .byte W03
+    .byte N03, Fn2
     .byte N32, Ds2
-    .byte TIE, Ds2
-    .byte W03
+    .byte N03, Ds2
     .byte N32, Cs2
-    .byte TIE, Cs2
-    .byte W03
+    .byte N03, Cs2
     .byte N32, Cs2
-    .byte TIE, Cs2
-    .byte W03
+    .byte N03, Cs2
     .byte N32, Cn2
-    .byte TIE, Cn2
-    .byte W03
+    .byte N03, Cn2
     .byte N32, Cn2
-    .byte TIE, Cn2
-    .byte W03
+    .byte N03, Cn2
     .byte N32, Fn2
-    .byte TIE, Fn2
-    .byte W03
+    .byte N03, Fn2
     .byte N32, Cn2
-    .byte TIE, Cn2
-    .byte W03
+    .byte N03, Cn2
     .byte N32, Fn2
-    .byte TIE, Fn2
-    .byte W03
+    .byte N03, Fn2
     .byte N32, Cn2
-    .byte TIE, Cn2
-    .byte W03
+    .byte N03, Cn2
     .byte N32, Fn2
-    .byte TIE, Fn2
-    .byte W03
+    .byte N03, Fn2
     .byte N32, Cn2
-    .byte TIE, Cn2
-    .byte W03
+    .byte N03, Cn2
     .byte N32, Fn2
-    .byte TIE, Fn2
-    .byte W03
+    .byte N03, Fn2
     .byte N32, Cn2
-    .byte TIE, Cn2
-    .byte W03
+    .byte N03, Cn2
     .byte N32, Fn2
-    .byte TIE, Fn2
-    .byte W03
+    .byte N03, Fn2
     .byte N32, Cn2
-    .byte TIE, Cn2
-    .byte W03
+    .byte N03, Cn2
     .byte N32, Fn2
-    .byte TIE, Fn2
-    .byte W03
+    .byte N03, Fn2
     .byte N32, Cn2
-    .byte TIE, Cn2
-    .byte W03
+    .byte N03, Cn2
     .byte N32, Fn2
-    .byte TIE, Fn2
-    .byte W03
+    .byte N03, Fn2
     .byte N32, Cn2
-    .byte TIE, Cn2
-    .byte W03
+    .byte N03, Cn2
     .byte N32, Fn2
-    .byte TIE, Fn2
-    .byte W03
+    .byte N03, Fn2
     .byte N32, Cn2
-    .byte TIE, Cn2
-    .byte W03
+    .byte N03, Cn2
     .byte N32, Fn2
-    .byte TIE, Fn2
-    .byte W03
+    .byte N03, Fn2
     .byte N32, Cn2
-    .byte TIE, Cn2
-    .byte W03
+    .byte N03, Cn2
     .byte N32, Fn2
-    .byte TIE, Fn2
-    .byte W03
+    .byte N03, Fn2
     .byte N32, Cn2
-    .byte TIE, Cn2
-    .byte W03
+    .byte N03, Cn2
     .byte N32, Fn2
-    .byte TIE, Fn2
-    .byte W03
+    .byte N03, Fn2
     .byte N32, Cn2
-    .byte TIE, Cn2
-    .byte W03
+    .byte N03, Cn2
     .byte N32, Fn2
-    .byte TIE, Fn2
-    .byte W03
+    .byte N03, Fn2
     .byte N32, Cn2
-    .byte TIE, Cn2
-    .byte W03
+    .byte N03, Cn2
     .byte N32, Fn2
-    .byte TIE, Fn2
-    .byte W03
+    .byte N03, Fn2
     .byte N32, Cn2
-    .byte TIE, Cn2
-    .byte W03
+    .byte N03, Cn2
     .byte N32, Fn2
-    .byte TIE, Fn2
-    .byte W03
+    .byte N03, Fn2
     .byte N32, Gn2
-    .byte TIE, Gn2
-    .byte W03
+    .byte N03, Gn2
     .byte N32, Gs2
-    .byte TIE, Gs2
-    .byte W03
+    .byte N03, Gs2
     .byte N32, Gs2
-    .byte TIE, Gs2
-    .byte W03
+    .byte N03, Gs2
     .byte N32, Cs2
-    .byte TIE, Cs2
-    .byte W03
+    .byte N03, Cs2
     .byte N32, Cs2
-    .byte TIE, Cs2
-    .byte W03
+    .byte N03, Cs2
     .byte N32, Cn2
-    .byte TIE, Cn2
-    .byte W03
+    .byte N03, Cn2
     .byte N32, Gn2
-    .byte TIE, Gn2
-    .byte W03
+    .byte N03, Gn2
     .byte N32, Cn3
-    .byte TIE, Cn3
-    .byte W03
+    .byte N03, Cn3
     .byte N32, Cn2
-    .byte TIE, Cn2
-    .byte W03
+    .byte N03, Cn2
     .byte N32, Cs2
-    .byte TIE, Cs2
-    .byte W03
+    .byte N03, Cs2
     .byte N32, Gs2
-    .byte TIE, Gs2
-    .byte W03
+    .byte N03, Gs2
     .byte N32, Cs3
-    .byte TIE, Cs3
-    .byte W03
+    .byte N03, Cs3
     .byte N32, Gs2
-    .byte TIE, Gs2
-    .byte W03
+    .byte N03, Gs2
     .byte N32, Fs2
-    .byte TIE, Fs2
-    .byte W03
+    .byte N03, Fs2
     .byte N32, Cs2
-    .byte TIE, Cs2
-    .byte W03
+    .byte N03, Cs2
     .byte N32, Fs2
-    .byte TIE, Fs2
-    .byte W03
+    .byte N03, Fs2
     .byte N32, Cs2
-    .byte TIE, Cs2
-    .byte W03
+    .byte N03, Cs2
     .byte N32, Bn2
-    .byte TIE, Bn2
-    .byte W03
+    .byte N03, Bn2
     .byte N32, Fs2
-    .byte TIE, Fs2
-    .byte W03
+    .byte N03, Fs2
     .byte N32, Bn2
-    .byte TIE, Bn2
-    .byte W03
+    .byte N03, Bn2
     .byte N32, Fs2
-    .byte TIE, Fs2
-    .byte W03
+    .byte N03, Fs2
     .byte N32, En2
-    .byte TIE, En2
-    .byte W03
+    .byte N03, En2
     .byte N32, Bn2
-    .byte TIE, Bn2
-    .byte W03
+    .byte N03, Bn2
     .byte N32, En2
-    .byte TIE, En2
-    .byte W03
+    .byte N03, En2
     .byte N32, Bn2
-    .byte TIE, Bn2
-    .byte W03
+    .byte N03, Bn2
     .byte N32, An2
-    .byte TIE, An2
-    .byte W03
+    .byte N03, An2
     .byte N32, En2
-    .byte TIE, En2
-    .byte W03
+    .byte N03, En2
     .byte N32, An2
-    .byte TIE, An2
-    .byte W03
+    .byte N03, An2
     .byte N32, Gs2
-    .byte TIE, Gs2
-    .byte W03
+    .byte N03, Gs2
     .byte N32, Fs2
-    .byte TIE, Fs2
-    .byte W03
+    .byte N03, Fs2
     .byte N32, Cs2
-    .byte TIE, Cs2
-    .byte W03
+    .byte N03, Cs2
     .byte N32, Fs2
-    .byte TIE, Fs2
-    .byte W03
+    .byte N03, Fs2
     .byte N32, En2
-    .byte TIE, En2
-    .byte W03
+    .byte N03, En2
     .byte N32, Ds2
-    .byte TIE, Ds2
-    .byte W03
+    .byte N03, Ds2
     .byte N32, As2
-    .byte TIE, As2
-    .byte W03
+    .byte N03, As2
     .byte N21, Gs2
     .byte N21, Ds2
     .byte N20, Gs2
     .byte N05, Gs2
     .byte N05, An2
     .byte N96, As2
-    .byte TIE, As2
-    .byte W36
-    .byte W01
+    .byte N36, As2
+    .byte N01, As2
     .byte FINE
 
 mus_tcg_grblimp_4:
 	.byte KEYSH, mus_tcg_grblimp_key+0
-	.byte TEMPO, 150
 	.byte VOL, 96
 	.byte PAN, c_v+0
 	.byte VOICE, 15

@@ -577,7 +577,6 @@ mus_tcg_pausemenu_1_mainloop1:
 
 mus_tcg_pausemenu_2:
 	.byte KEYSH, mus_tcg_pausemenu_key+0
-	.byte TEMPO, 150
 	.byte VOL, 96
 	.byte PAN, c_v+0
 	.byte VOICE, 4
@@ -901,7 +900,6 @@ mus_tcg_pausemenu_2_mainloop1:
 
 mus_tcg_pausemenu_3:
 	.byte KEYSH, mus_tcg_pausemenu_key+0
-	.byte TEMPO, 150
 	.byte VOL, 96
 	.byte PAN, c_v+0
 	.byte VOICE, 8
@@ -1053,7 +1051,6 @@ mus_tcg_pausemenu_3_mainloop1:
 
 mus_tcg_pausemenu_4:
 	.byte KEYSH, mus_tcg_pausemenu_key+0
-	.byte TEMPO, 150
 	.byte VOL, 96
 	.byte PAN, c_v+0
 	.byte VOICE, 15

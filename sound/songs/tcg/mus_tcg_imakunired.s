@@ -135,8 +135,7 @@ mus_tcg_imakunired_1_mainloop1:
     .byte W17
     .byte N10, Gn3
     .byte N24, Gs3
-    .byte TIE, Gs3
-    .byte W02
+    .byte N02, Gs3
     .byte N10, An3
     .byte W09
     .byte W09
@@ -328,8 +327,7 @@ mus_tcg_imakunired_1_mainloop1:
     .byte W17
     .byte N10, Gn3
     .byte N24, Gs3
-    .byte TIE, Gs3
-    .byte W02
+    .byte N02, Gs3
     .byte N10, An3
     .byte W09
     .byte W09
@@ -464,8 +462,7 @@ mus_tcg_imakunired_1_mainloop1:
     .byte N09, Fn4
     .byte VOL, 24
     .byte N68, En4
-    .byte TIE, En4
-    .byte W03
+    .byte N03, En4
     .byte N06, Bn4
     .byte W07
     .byte N06, Bn4
@@ -483,7 +480,6 @@ mus_tcg_imakunired_1_mainloop1:
 
 mus_tcg_imakunired_2:
 	.byte KEYSH, mus_tcg_imakunired_key+0
-	.byte TEMPO, 150
 	.byte VOL, 96
 	.byte PAN, c_v+0
 	.byte VOICE, 4
@@ -614,8 +610,7 @@ mus_tcg_imakunired_2_mainloop1:
     .byte W17
     .byte N10, Ds4
     .byte N24, En4
-    .byte TIE, En4
-    .byte W02
+    .byte N02, En4
     .byte N06, Ds5
     .byte W05
     .byte W17
@@ -639,8 +634,7 @@ mus_tcg_imakunired_2_mainloop1:
     .byte N06, Fs5
     .byte W12
     .byte N24, Gn5
-    .byte TIE, Gn5
-    .byte W03
+    .byte N03, Gn5
     .byte N04, Fs5
     .byte N04, Gn5
     .byte N03, Fs5
@@ -655,8 +649,7 @@ mus_tcg_imakunired_2_mainloop1:
     .byte W13
     .byte VOL, 72
     .byte N78, Gn4
-    .byte TIE, Gn4
-    .byte W01
+    .byte N01, Gn4
     .byte N14, Fs4
     .byte N02, Fn4
     .byte W10
@@ -699,8 +692,7 @@ mus_tcg_imakunired_2_mainloop1:
     .byte N06, Fs5
     .byte W12
     .byte N24, Gn5
-    .byte TIE, Gn5
-    .byte W03
+    .byte N03, Gn5
     .byte N04, Fs5
     .byte N04, Gn5
     .byte N03, Fs5
@@ -715,8 +707,7 @@ mus_tcg_imakunired_2_mainloop1:
     .byte W13
     .byte VOL, 64
     .byte N78, Gn5
-    .byte TIE, Gn5
-    .byte W01
+    .byte N01, Gn5
     .byte N14, Fs5
     .byte N02, Fn5
     .byte N10, An3
@@ -761,8 +752,7 @@ mus_tcg_imakunired_2_mainloop1:
     .byte N06, Gs5
     .byte W12
     .byte N24, An5
-    .byte TIE, An5
-    .byte W03
+    .byte N03, An5
     .byte N04, Gs5
     .byte N04, An5
     .byte N03, Gs5
@@ -777,8 +767,7 @@ mus_tcg_imakunired_2_mainloop1:
     .byte W13
     .byte VOL, 72
     .byte N78, Gs4
-    .byte TIE, Gs4
-    .byte W01
+    .byte N01, Gs4
     .byte N14, Gn4
     .byte N02, Fs4
     .byte W10
@@ -797,8 +786,7 @@ mus_tcg_imakunired_2_mainloop1:
     .byte W17
     .byte N10, Ds4
     .byte N24, En4
-    .byte TIE, En4
-    .byte W02
+    .byte N02, En4
     .byte N06, Ds5
     .byte W05
     .byte W17
@@ -822,8 +810,7 @@ mus_tcg_imakunired_2_mainloop1:
     .byte N06, Fs5
     .byte W12
     .byte N24, Gn5
-    .byte TIE, Gn5
-    .byte W03
+    .byte N03, Gn5
     .byte N04, Fs5
     .byte N04, Gn5
     .byte N03, Fs5
@@ -838,8 +825,7 @@ mus_tcg_imakunired_2_mainloop1:
     .byte W13
     .byte VOL, 64
     .byte N78, Gn5
-    .byte TIE, Gn5
-    .byte W01
+    .byte N01, Gn5
     .byte N14, Fs5
     .byte N02, Fn5
     .byte N10, An3
@@ -949,7 +935,6 @@ mus_tcg_imakunired_2_mainloop1:
 
 mus_tcg_imakunired_3:
 	.byte KEYSH, mus_tcg_imakunired_key+0
-	.byte TEMPO, 150
 	.byte VOL, 96
 	.byte PAN, c_v+0
 	.byte VOICE, 8
@@ -1099,8 +1084,7 @@ mus_tcg_imakunired_3_mainloop1:
     .byte VOL, 16
     .byte N10, An2
     .byte N24, As2
-    .byte TIE, As2
-    .byte W02
+    .byte N02, As2
     .byte N10, An2
     .byte W17
     .byte W09
@@ -1183,8 +1167,7 @@ mus_tcg_imakunired_3_mainloop1:
     .byte N09, En2
     .byte W09
     .byte N28, Gn2
-    .byte TIE, Gn2
-    .byte W01
+    .byte N01, Gn2
     .byte N09, Gs2
     .byte N02, An2
     .byte N10, An2
@@ -1254,8 +1237,7 @@ mus_tcg_imakunired_3_mainloop1:
     .byte N06, An2
     .byte W12
     .byte N28, Cn3
-    .byte TIE, Cn3
-    .byte W01
+    .byte N01, Cn3
     .byte N09, Cs3
     .byte N02, Dn3
     .byte N10, Dn3
@@ -1340,8 +1322,7 @@ mus_tcg_imakunired_3_mainloop1:
     .byte W09
     .byte N10, An2
     .byte N24, As2
-    .byte TIE, As2
-    .byte W02
+    .byte N02, As2
     .byte N10, An2
     .byte W17
     .byte W09
@@ -1490,7 +1471,6 @@ mus_tcg_imakunired_3_mainloop1:
 
 mus_tcg_imakunired_4:
 	.byte KEYSH, mus_tcg_imakunired_key+0
-	.byte TEMPO, 150
 	.byte VOL, 96
 	.byte PAN, c_v+0
 	.byte VOICE, 15
@@ -1602,8 +1582,7 @@ mus_tcg_imakunired_4_mainloop1:
     .byte W02
     .byte W17
     .byte N32, Gn2
-    .byte TIE, Gn2
-    .byte W02
+    .byte N02, Gn2
     .byte W02
     .byte N17, Cn2
     .byte W02
@@ -1770,8 +1749,7 @@ mus_tcg_imakunired_4_mainloop1:
     .byte W02
     .byte W17
     .byte N32, Gn2
-    .byte TIE, Gn2
-    .byte W02
+    .byte N02, Gn2
     .byte W02
     .byte N17, Cn2
     .byte W02
@@ -1904,8 +1882,7 @@ mus_tcg_imakunired_4_mainloop1:
     .byte W02
     .byte W17
     .byte N32, Gn2
-    .byte TIE, Gn2
-    .byte W02
+    .byte N02, Gn2
     .byte W02
     .byte GOTO
     .word mus_tcg_imakunired_4_mainloop1

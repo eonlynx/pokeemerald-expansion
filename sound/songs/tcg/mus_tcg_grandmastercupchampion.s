@@ -95,7 +95,6 @@ mus_tcg_grandmastercupchampion_1:
 
 mus_tcg_grandmastercupchampion_2:
 	.byte KEYSH, mus_tcg_grandmastercupchampion_key+0
-	.byte TEMPO, 150
 	.byte VOL, 96
 	.byte PAN, c_v+0
 	.byte VOICE, 4
@@ -118,16 +117,14 @@ mus_tcg_grandmastercupchampion_2:
     .byte N32, Cn6
     .byte N12, Cn6
     .byte N96, Bn5
-    .byte TIE, Bn5
-    .byte W96
-    .byte W68
-    .byte W03
+    .byte N96, Bn5
+    .byte N68, Bn5
+    .byte N03, Bn5
     .byte N22, Bn5
     .byte FINE
 
 mus_tcg_grandmastercupchampion_3:
 	.byte KEYSH, mus_tcg_grandmastercupchampion_key+0
-	.byte TEMPO, 150
 	.byte VOL, 96
 	.byte PAN, c_v+0
 	.byte VOICE, 8
@@ -151,7 +148,6 @@ mus_tcg_grandmastercupchampion_3:
 
 mus_tcg_grandmastercupchampion_4:
 	.byte KEYSH, mus_tcg_grandmastercupchampion_key+0
-	.byte TEMPO, 150
 	.byte VOL, 96
 	.byte PAN, c_v+0
 	.byte VOICE, 15
@@ -198,8 +194,7 @@ mus_tcg_grandmastercupchampion_4:
     .byte N28, Dn2
     .byte N30, Dn2
     .byte N90, Bn2
-    .byte TIE, Bn2
-    .byte W01
+    .byte N01, Bn2
     .byte FINE
 
 @******************************************************@

@@ -25,9 +25,8 @@ mus_tcg_challengehall_1_mainloop1:
     .byte VOICE, 1
     .byte VOL, 72
     .byte N96, En4
-    .byte TIE, En4
-    .byte W32
-    .byte W02
+    .byte N32, En4
+    .byte N02, En4
     .byte N08, En4
     .byte VOL, 16
     .byte N09, En4
@@ -104,9 +103,8 @@ mus_tcg_challengehall_1_mainloop1:
     .byte VOL, 56
     .byte N09, Bn3
     .byte N96, An3
-    .byte TIE, An3
-    .byte W32
-    .byte W02
+    .byte N32, An3
+    .byte N02, An3
     .byte W16
     .byte VOICE, 1
     .byte VOL, 64
@@ -183,9 +181,8 @@ mus_tcg_challengehall_1_mainloop1:
     .byte VOL, 56
     .byte N09, Gs3
     .byte N96, En3
-    .byte TIE, En3
-    .byte W32
-    .byte W02
+    .byte N32, En3
+    .byte N02, En3
     .byte W16
     .byte VOICE, 1
     .byte VOL, 64
@@ -288,8 +285,7 @@ mus_tcg_challengehall_1_mainloop1:
     .byte VOL, 40
     .byte N09, Bn5
     .byte N68, Cs6
-    .byte TIE, Cs6
-    .byte W02
+    .byte N02, Cs6
     .byte VOL, 16
     .byte N16, Cs6
     .byte VOL, 56
@@ -389,7 +385,6 @@ mus_tcg_challengehall_1_mainloop1:
 
 mus_tcg_challengehall_2:
 	.byte KEYSH, mus_tcg_challengehall_key+0
-	.byte TEMPO, 150
 	.byte VOL, 96
 	.byte PAN, c_v+0
 	.byte VOICE, 4
@@ -542,9 +537,8 @@ mus_tcg_challengehall_2_mainloop1:
     .byte VOL, 80
     .byte N09, Dn4
     .byte N96, Cs4
-    .byte TIE, Cs4
-    .byte W32
-    .byte W02
+    .byte N32, Cs4
+    .byte N02, Cs4
     .byte VOL, 24
     .byte N16, Cs4
     .byte VOICE, 5
@@ -610,9 +604,8 @@ mus_tcg_challengehall_2_mainloop1:
     .byte VOL, 80
     .byte N09, Cs4
     .byte N96, An3
-    .byte TIE, An3
-    .byte W32
-    .byte W02
+    .byte N32, An3
+    .byte N02, An3
     .byte VOL, 24
     .byte N16, An3
     .byte VOICE, 5
@@ -693,8 +686,7 @@ mus_tcg_challengehall_2_mainloop1:
     .byte VOL, 80
     .byte N09, Gs4
     .byte N68, En4
-    .byte TIE, En4
-    .byte W02
+    .byte N02, En4
     .byte VOL, 24
     .byte N16, En4
     .byte VOL, 80
@@ -780,8 +772,7 @@ mus_tcg_challengehall_2_mainloop1:
     .byte N02, An4
     .byte VOL, 80
     .byte N68, An4
-    .byte TIE, An4
-    .byte W02
+    .byte N02, An4
     .byte VOICE, 6
     .byte VOL, 56
     .byte N08, Cs5
@@ -800,7 +791,6 @@ mus_tcg_challengehall_2_mainloop1:
 
 mus_tcg_challengehall_3:
 	.byte KEYSH, mus_tcg_challengehall_key+0
-	.byte TEMPO, 150
 	.byte VOL, 96
 	.byte PAN, c_v+0
 	.byte VOICE, 8
@@ -812,8 +802,7 @@ mus_tcg_challengehall_3:
     .byte W02
 mus_tcg_challengehall_3_mainloop1:
     .byte N96, En2
-    .byte TIE, En2
-    .byte W44
+    .byte N44, En2
     .byte N08, En3
     .byte W09
     .byte N08, En2
@@ -1023,7 +1012,6 @@ mus_tcg_challengehall_3_mainloop1:
 
 mus_tcg_challengehall_4:
 	.byte KEYSH, mus_tcg_challengehall_key+0
-	.byte TEMPO, 150
 	.byte VOL, 96
 	.byte PAN, c_v+0
 	.byte VOICE, 15

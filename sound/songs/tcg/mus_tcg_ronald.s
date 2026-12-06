@@ -51,8 +51,7 @@ mus_tcg_ronald_1_mainloop1:
     .byte W14
     .byte VOL, 72
     .byte N36, Cn4
-    .byte TIE, Cn4
-    .byte W03
+    .byte N03, Cn4
     .byte W24
     .byte W02
     .byte VOL, 72
@@ -88,8 +87,7 @@ mus_tcg_ronald_1_mainloop1:
     .byte W14
     .byte VOL, 72
     .byte N36, En4
-    .byte TIE, En4
-    .byte W03
+    .byte N03, En4
     .byte W24
     .byte W02
     .byte VOL, 72
@@ -125,8 +123,7 @@ mus_tcg_ronald_1_mainloop1:
     .byte W14
     .byte VOL, 72
     .byte N36, Cn4
-    .byte TIE, Cn4
-    .byte W03
+    .byte N03, Cn4
     .byte W24
     .byte W02
     .byte VOL, 72
@@ -162,280 +159,231 @@ mus_tcg_ronald_1_mainloop1:
     .byte W14
     .byte VOL, 72
     .byte N36, En4
-    .byte TIE, En4
-    .byte W03
+    .byte N03, En4
     .byte W24
     .byte W02
     .byte VOL, 72
     .byte W36
     .byte W03
     .byte N24, As3
-    .byte TIE, As3
-    .byte W02
+    .byte N02, As3
     .byte W36
     .byte W03
     .byte N24, As3
-    .byte TIE, As3
-    .byte W02
+    .byte N02, As3
     .byte W24
     .byte W02
     .byte N24, Gn3
-    .byte TIE, Gn3
-    .byte W02
+    .byte N02, Gn3
     .byte W24
     .byte W02
     .byte N24, As3
-    .byte TIE, As3
-    .byte W02
+    .byte N02, As3
     .byte W24
     .byte W02
     .byte N24, Dn4
-    .byte TIE, Dn4
-    .byte W02
+    .byte N02, Dn4
     .byte W24
     .byte W02
     .byte VOL, 64
     .byte N36, Cn4
-    .byte TIE, Cn4
-    .byte W03
+    .byte N03, Cn4
     .byte W24
     .byte W02
     .byte VOL, 72
     .byte W36
     .byte W03
     .byte N24, As3
-    .byte TIE, As3
-    .byte W02
+    .byte N02, As3
     .byte W36
     .byte W03
     .byte N24, As3
-    .byte TIE, As3
-    .byte W02
+    .byte N02, As3
     .byte W24
     .byte W02
     .byte N24, Gn3
-    .byte TIE, Gn3
-    .byte W02
+    .byte N02, Gn3
     .byte W24
     .byte W02
     .byte N24, As3
-    .byte TIE, As3
-    .byte W02
+    .byte N02, As3
     .byte W24
     .byte W02
     .byte N24, Dn4
-    .byte TIE, Dn4
-    .byte W02
+    .byte N02, Dn4
     .byte W24
     .byte W02
     .byte VOL, 64
     .byte N36, En4
-    .byte TIE, En4
-    .byte W03
+    .byte N03, En4
     .byte W24
     .byte W02
     .byte VOL, 72
     .byte W36
     .byte W03
     .byte N24, As3
-    .byte TIE, As3
-    .byte W02
+    .byte N02, As3
     .byte W36
     .byte W03
     .byte N24, As3
-    .byte TIE, As3
-    .byte W02
+    .byte N02, As3
     .byte W24
     .byte W02
     .byte N24, Gn3
-    .byte TIE, Gn3
-    .byte W02
+    .byte N02, Gn3
     .byte W24
     .byte W02
     .byte N24, As3
-    .byte TIE, As3
-    .byte W02
+    .byte N02, As3
     .byte W24
     .byte W02
     .byte N24, Dn4
-    .byte TIE, Dn4
-    .byte W02
+    .byte N02, Dn4
     .byte W24
     .byte W02
     .byte VOL, 64
     .byte N36, Cn4
-    .byte TIE, Cn4
-    .byte W03
+    .byte N03, Cn4
     .byte W24
     .byte W02
     .byte VOL, 72
     .byte W36
     .byte W03
     .byte N24, As3
-    .byte TIE, As3
-    .byte W02
+    .byte N02, As3
     .byte W36
     .byte W03
     .byte N24, As3
-    .byte TIE, As3
-    .byte W02
+    .byte N02, As3
     .byte W24
     .byte W02
     .byte N24, Gn3
-    .byte TIE, Gn3
-    .byte W02
+    .byte N02, Gn3
     .byte W24
     .byte W02
     .byte N24, As3
-    .byte TIE, As3
-    .byte W02
+    .byte N02, As3
     .byte W24
     .byte W02
     .byte N24, Dn4
-    .byte TIE, Dn4
-    .byte W02
+    .byte N02, Dn4
     .byte W24
     .byte W02
     .byte VOL, 64
     .byte N36, En4
-    .byte TIE, En4
-    .byte W03
+    .byte N03, En4
     .byte W24
     .byte W02
     .byte VOL, 72
     .byte W36
     .byte W03
     .byte N24, As3
-    .byte TIE, As3
-    .byte W02
+    .byte N02, As3
     .byte W36
     .byte W03
     .byte N24, As3
-    .byte TIE, As3
-    .byte W02
+    .byte N02, As3
     .byte W24
     .byte W02
     .byte N24, Gn3
-    .byte TIE, Gn3
-    .byte W02
+    .byte N02, Gn3
     .byte W24
     .byte W02
     .byte N24, As3
-    .byte TIE, As3
-    .byte W02
+    .byte N02, As3
     .byte W24
     .byte W02
     .byte N24, Dn4
-    .byte TIE, Dn4
-    .byte W02
+    .byte N02, Dn4
     .byte W24
     .byte W02
     .byte VOL, 64
     .byte N36, Cn4
-    .byte TIE, Cn4
-    .byte W03
+    .byte N03, Cn4
     .byte W24
     .byte W02
     .byte VOL, 72
     .byte W36
     .byte W03
     .byte N24, As3
-    .byte TIE, As3
-    .byte W02
+    .byte N02, As3
     .byte W36
     .byte W03
     .byte N24, As3
-    .byte TIE, As3
-    .byte W02
+    .byte N02, As3
     .byte W24
     .byte W02
     .byte N24, Gn3
-    .byte TIE, Gn3
-    .byte W02
+    .byte N02, Gn3
     .byte W24
     .byte W02
     .byte N24, As3
-    .byte TIE, As3
-    .byte W02
+    .byte N02, As3
     .byte W24
     .byte W02
     .byte N24, Dn4
-    .byte TIE, Dn4
-    .byte W02
+    .byte N02, Dn4
     .byte W24
     .byte W02
     .byte VOL, 64
     .byte N36, En4
-    .byte TIE, En4
-    .byte W03
+    .byte N03, En4
     .byte W24
     .byte W02
     .byte VOL, 72
     .byte W36
     .byte W03
     .byte N24, As3
-    .byte TIE, As3
-    .byte W02
+    .byte N02, As3
     .byte W36
     .byte W03
     .byte N24, As3
-    .byte TIE, As3
-    .byte W02
+    .byte N02, As3
     .byte W24
     .byte W02
     .byte N24, Gn3
-    .byte TIE, Gn3
-    .byte W02
+    .byte N02, Gn3
     .byte W24
     .byte W02
     .byte N24, As3
-    .byte TIE, As3
-    .byte W02
+    .byte N02, As3
     .byte W24
     .byte W02
     .byte N24, Dn4
-    .byte TIE, Dn4
-    .byte W02
+    .byte N02, Dn4
     .byte W24
     .byte W02
     .byte VOL, 64
     .byte N36, Cn4
-    .byte TIE, Cn4
-    .byte W03
+    .byte N03, Cn4
     .byte W24
     .byte W02
     .byte VOL, 72
     .byte W36
     .byte W03
     .byte N24, As3
-    .byte TIE, As3
-    .byte W02
+    .byte N02, As3
     .byte W36
     .byte W03
     .byte N24, As3
-    .byte TIE, As3
-    .byte W02
+    .byte N02, As3
     .byte W24
     .byte W02
     .byte N24, Gn3
-    .byte TIE, Gn3
-    .byte W02
+    .byte N02, Gn3
     .byte W24
     .byte W02
     .byte N24, As3
-    .byte TIE, As3
-    .byte W02
+    .byte N02, As3
     .byte W24
     .byte W02
     .byte N24, Dn4
-    .byte TIE, Dn4
-    .byte W02
+    .byte N02, Dn4
     .byte W24
     .byte W02
     .byte VOL, 64
     .byte N36, En4
-    .byte TIE, En4
-    .byte W03
+    .byte N03, En4
     .byte W24
     .byte W02
     .byte VOL, 64
@@ -443,77 +391,62 @@ mus_tcg_ronald_1_mainloop1:
     .byte W36
     .byte W03
     .byte N24, Fn5
-    .byte TIE, Fn5
-    .byte W02
+    .byte N02, Fn5
     .byte W24
     .byte W02
     .byte N24, Dn5
-    .byte TIE, Dn5
-    .byte W02
+    .byte N02, Dn5
     .byte VOL, 72
     .byte N24, As3
-    .byte TIE, As3
-    .byte W02
+    .byte N02, As3
     .byte W24
     .byte W02
     .byte VOICE, 1
     .byte VOL, 64
     .byte N24, Cn5
-    .byte TIE, Cn5
-    .byte W02
+    .byte N02, Cn5
     .byte W24
     .byte W02
     .byte N24, Dn5
-    .byte TIE, Dn5
-    .byte W02
+    .byte N02, Dn5
     .byte N24, En5
-    .byte TIE, En5
-    .byte W02
+    .byte N02, En5
     .byte N24, Cn5
-    .byte TIE, Cn5
-    .byte W02
+    .byte N02, Cn5
     .byte W24
     .byte W02
     .byte N24, An4
-    .byte TIE, An4
-    .byte W02
+    .byte N02, An4
     .byte W24
     .byte W02
     .byte N24, As4
-    .byte TIE, As4
-    .byte W02
+    .byte N02, As4
     .byte W36
     .byte W03
     .byte VOL, 72
     .byte N24, Fn4
-    .byte TIE, Fn4
-    .byte W02
+    .byte N02, Fn4
     .byte W36
     .byte W03
     .byte N24, Fn4
-    .byte TIE, Fn4
-    .byte W02
+    .byte N02, Fn4
     .byte W24
     .byte W02
     .byte N24, Gn3
-    .byte TIE, Gn3
-    .byte W02
+    .byte N02, Gn3
     .byte W24
     .byte W02
     .byte N24, Fn4
-    .byte TIE, Fn4
-    .byte W02
+    .byte N02, Fn4
     .byte W24
     .byte W02
     .byte N24, An4
-    .byte TIE, An4
-    .byte W02
+    .byte N02, An4
     .byte W24
     .byte W02
     .byte VOL, 72
     .byte N36, Gn4
-    .byte TIE, Gn4
-    .byte W03
+    .byte N03, Gn4
     .byte W24
     .byte W02
     .byte VOL, 64
@@ -521,205 +454,160 @@ mus_tcg_ronald_1_mainloop1:
     .byte W36
     .byte W03
     .byte N24, Fn5
-    .byte TIE, Fn5
-    .byte W02
+    .byte N02, Fn5
     .byte W24
     .byte W02
     .byte N24, Dn5
-    .byte TIE, Dn5
-    .byte W02
+    .byte N02, Dn5
     .byte VOL, 72
     .byte N24, As3
-    .byte TIE, As3
-    .byte W02
+    .byte N02, As3
     .byte W24
     .byte W02
     .byte VOICE, 1
     .byte VOL, 64
     .byte N24, Cn5
-    .byte TIE, Cn5
-    .byte W02
+    .byte N02, Cn5
     .byte W24
     .byte W02
     .byte N24, Dn5
-    .byte TIE, Dn5
-    .byte W02
+    .byte N02, Dn5
     .byte N24, En5
-    .byte TIE, En5
-    .byte W02
+    .byte N02, En5
     .byte N24, Cn5
-    .byte TIE, Cn5
-    .byte W02
+    .byte N02, Cn5
     .byte W24
     .byte W02
     .byte N24, An4
-    .byte TIE, An4
-    .byte W02
+    .byte N02, An4
     .byte W24
     .byte W02
     .byte N24, As4
-    .byte TIE, As4
-    .byte W02
+    .byte N02, As4
     .byte W36
     .byte W03
     .byte VOL, 72
     .byte N24, Fn4
-    .byte TIE, Fn4
-    .byte W02
+    .byte N02, Fn4
     .byte W36
     .byte W03
     .byte N24, Fn4
-    .byte TIE, Fn4
-    .byte W02
+    .byte N02, Fn4
     .byte W24
     .byte W02
     .byte N24, Gn3
-    .byte TIE, Gn3
-    .byte W02
+    .byte N02, Gn3
     .byte W24
     .byte W02
     .byte N24, Fn4
-    .byte TIE, Fn4
-    .byte W02
+    .byte N02, Fn4
     .byte W24
     .byte W02
     .byte N24, An4
-    .byte TIE, An4
-    .byte W02
+    .byte N02, An4
     .byte W24
     .byte W02
     .byte VOL, 72
     .byte N36, Gn4
-    .byte TIE, Gn4
-    .byte W03
+    .byte N03, Gn4
     .byte W24
     .byte W02
     .byte VOICE, 1
     .byte VOL, 64
     .byte N24, Cn5
-    .byte TIE, Cn5
-    .byte W02
+    .byte N02, Cn5
     .byte N24, Dn5
-    .byte TIE, Dn5
-    .byte W02
+    .byte N02, Dn5
     .byte N24, En5
-    .byte TIE, En5
-    .byte W02
+    .byte N02, En5
     .byte N24, Cn5
-    .byte TIE, Cn5
-    .byte W02
+    .byte N02, Cn5
     .byte W24
     .byte W02
     .byte N24, An4
-    .byte TIE, An4
-    .byte W02
+    .byte N02, An4
     .byte W24
     .byte W02
     .byte N24, As4
-    .byte TIE, As4
-    .byte W02
+    .byte N02, As4
     .byte W24
     .byte W02
     .byte N24, Cn5
-    .byte TIE, Cn5
-    .byte W02
+    .byte N02, Cn5
     .byte N24, Dn5
-    .byte TIE, Dn5
-    .byte W02
+    .byte N02, Dn5
     .byte N24, En5
-    .byte TIE, En5
-    .byte W02
+    .byte N02, En5
     .byte N24, Cn5
-    .byte TIE, Cn5
-    .byte W02
+    .byte N02, Cn5
     .byte N24, An4
-    .byte TIE, An4
-    .byte W02
+    .byte N02, An4
     .byte W24
     .byte W02
     .byte N24, As4
-    .byte TIE, As4
-    .byte W02
+    .byte N02, As4
     .byte W36
     .byte W03
     .byte VOL, 72
     .byte N24, Fn4
-    .byte TIE, Fn4
-    .byte W02
+    .byte N02, Fn4
     .byte W36
     .byte W03
     .byte N24, Fn4
-    .byte TIE, Fn4
-    .byte W02
+    .byte N02, Fn4
     .byte W24
     .byte W02
     .byte N24, Gn3
-    .byte TIE, Gn3
-    .byte W02
+    .byte N02, Gn3
     .byte W24
     .byte W02
     .byte N24, Fn4
-    .byte TIE, Fn4
-    .byte W02
+    .byte N02, Fn4
     .byte W24
     .byte W02
     .byte N24, An4
-    .byte TIE, An4
-    .byte W02
+    .byte N02, An4
     .byte W24
     .byte W02
     .byte VOL, 72
     .byte N36, Gn4
-    .byte TIE, Gn4
-    .byte W03
+    .byte N03, Gn4
     .byte W24
     .byte W02
     .byte VOICE, 1
     .byte VOL, 64
     .byte N24, Cn5
-    .byte TIE, Cn5
-    .byte W02
+    .byte N02, Cn5
     .byte N24, Dn5
-    .byte TIE, Dn5
-    .byte W02
+    .byte N02, Dn5
     .byte N24, En5
-    .byte TIE, En5
-    .byte W02
+    .byte N02, En5
     .byte N24, Cn5
-    .byte TIE, Cn5
-    .byte W02
+    .byte N02, Cn5
     .byte W24
     .byte W02
     .byte N24, An4
-    .byte TIE, An4
-    .byte W02
+    .byte N02, An4
     .byte W24
     .byte W02
     .byte N24, As4
-    .byte TIE, As4
-    .byte W02
+    .byte N02, As4
     .byte W24
     .byte W02
     .byte N24, Cn5
-    .byte TIE, Cn5
-    .byte W02
+    .byte N02, Cn5
     .byte N24, Dn5
-    .byte TIE, Dn5
-    .byte W02
+    .byte N02, Dn5
     .byte N24, En5
-    .byte TIE, En5
-    .byte W02
+    .byte N02, En5
     .byte N24, Cn5
-    .byte TIE, Cn5
-    .byte W02
+    .byte N02, Cn5
     .byte N24, An4
-    .byte TIE, An4
-    .byte W02
+    .byte N02, An4
     .byte W24
     .byte W02
     .byte N24, As4
-    .byte TIE, As4
-    .byte W02
+    .byte N02, As4
     .byte W24
     .byte W02
     .byte N04, En4
@@ -727,150 +615,124 @@ mus_tcg_ronald_1_mainloop1:
     .byte N04, En4
     .byte W11
     .byte N64, Dn4
-    .byte TIE, Dn4
-    .byte W01
+    .byte N01, Dn4
     .byte VOL, 72
     .byte N24, Gn3
-    .byte TIE, Gn3
-    .byte W02
+    .byte N02, Gn3
     .byte W24
     .byte W02
     .byte N24, Dn4
-    .byte TIE, Dn4
-    .byte W02
+    .byte N02, Dn4
     .byte W24
     .byte W02
     .byte N24, Dn4
-    .byte TIE, Dn4
-    .byte W02
+    .byte N02, Dn4
     .byte W24
     .byte W02
     .byte VOL, 72
     .byte N36, En4
-    .byte TIE, En4
-    .byte W03
+    .byte N03, En4
     .byte W24
     .byte W02
     .byte VOL, 72
     .byte W36
     .byte W03
     .byte N24, As3
-    .byte TIE, As3
-    .byte W02
+    .byte N02, As3
     .byte W36
     .byte W03
     .byte N24, As3
-    .byte TIE, As3
-    .byte W02
+    .byte N02, As3
     .byte W24
     .byte W02
     .byte N24, Cn4
-    .byte TIE, Cn4
-    .byte W02
+    .byte N02, Cn4
     .byte W24
     .byte W02
     .byte N24, As3
-    .byte TIE, As3
-    .byte W02
+    .byte N02, As3
     .byte W24
     .byte W02
     .byte N24, As3
-    .byte TIE, As3
-    .byte W02
+    .byte N02, As3
     .byte W24
     .byte W02
     .byte VOL, 72
     .byte N36, Cn4
-    .byte TIE, Cn4
-    .byte W03
+    .byte N03, Cn4
     .byte W24
     .byte W02
     .byte VOL, 72
     .byte W36
     .byte W03
     .byte N24, Fn4
-    .byte TIE, Fn4
-    .byte W02
+    .byte N02, Fn4
     .byte W36
     .byte W03
     .byte N24, Fn4
-    .byte TIE, Fn4
-    .byte W02
+    .byte N02, Fn4
     .byte W24
     .byte W02
     .byte N24, Cn4
-    .byte TIE, Cn4
-    .byte W02
+    .byte N02, Cn4
     .byte W24
     .byte W02
     .byte N24, Fn4
-    .byte TIE, Fn4
-    .byte W02
+    .byte N02, Fn4
     .byte W24
     .byte W02
     .byte N24, An4
-    .byte TIE, An4
-    .byte W02
+    .byte N02, An4
     .byte W24
     .byte W02
     .byte VOL, 72
     .byte N36, Fn4
-    .byte TIE, Fn4
-    .byte W03
+    .byte N03, Fn4
     .byte W24
     .byte W02
     .byte VOL, 72
     .byte W36
     .byte W03
     .byte N24, As3
-    .byte TIE, As3
-    .byte W02
+    .byte N02, As3
     .byte W36
     .byte W03
     .byte N24, As3
-    .byte TIE, As3
-    .byte W02
+    .byte N02, As3
     .byte W24
     .byte W02
     .byte N24, Cn4
-    .byte TIE, Cn4
-    .byte W02
+    .byte N02, Cn4
     .byte W24
     .byte W02
     .byte N24, Gn3
-    .byte TIE, Gn3
-    .byte W02
+    .byte N02, Gn3
     .byte W24
     .byte W02
     .byte N24, Gn3
-    .byte TIE, Gn3
-    .byte W02
+    .byte N02, Gn3
     .byte W24
     .byte W02
     .byte VOL, 72
     .byte N36, Cn4
-    .byte TIE, Cn4
-    .byte W03
+    .byte N03, Cn4
     .byte W24
     .byte W02
     .byte W36
     .byte W03
     .byte VOL, 72
     .byte N24, Gn3
-    .byte TIE, Gn3
-    .byte W02
+    .byte N02, Gn3
     .byte W36
     .byte W03
     .byte N24, Gn3
-    .byte TIE, Gn3
-    .byte W02
+    .byte N02, Gn3
     .byte W24
     .byte W02
     .byte VOICE, 1
     .byte VOL, 56
     .byte N96, Fs3
-    .byte TIE, Fs3
-    .byte W21
+    .byte N21, Fs3
     .byte W24
     .byte W02
     .byte GOTO
@@ -878,161 +740,128 @@ mus_tcg_ronald_1_mainloop1:
 
 mus_tcg_ronald_2:
 	.byte KEYSH, mus_tcg_ronald_key+0
-	.byte TEMPO, 150
 	.byte VOL, 96
 	.byte PAN, c_v+0
 	.byte VOICE, 4
 mus_tcg_ronald_2_mainloop1:
     .byte VOL, 72
     .byte N24, Dn4
-    .byte TIE, Dn4
-    .byte W02
+    .byte N02, Dn4
     .byte N24, Dn4
-    .byte TIE, Dn4
-    .byte W02
+    .byte N02, Dn4
     .byte N24, Fn4
-    .byte TIE, Fn4
-    .byte W02
+    .byte N02, Fn4
     .byte W36
     .byte W03
     .byte N24, Dn4
-    .byte TIE, Dn4
-    .byte W02
+    .byte N02, Dn4
     .byte W24
     .byte W02
     .byte N24, Cn4
-    .byte TIE, Cn4
-    .byte W02
+    .byte N02, Cn4
     .byte W24
     .byte W02
     .byte N24, Dn4
-    .byte TIE, Dn4
-    .byte W02
+    .byte N02, Dn4
     .byte W24
     .byte W02
     .byte N24, Fn4
-    .byte TIE, Fn4
-    .byte W02
+    .byte N02, Fn4
     .byte W24
     .byte W02
     .byte VOL, 72
     .byte N36, En4
-    .byte TIE, En4
-    .byte W03
+    .byte N03, En4
     .byte W24
     .byte W02
     .byte VOL, 72
     .byte N24, Gn3
-    .byte TIE, Gn3
-    .byte W02
+    .byte N02, Gn3
     .byte N24, Dn4
-    .byte TIE, Dn4
-    .byte W02
+    .byte N02, Dn4
     .byte N24, Fn4
-    .byte TIE, Fn4
-    .byte W02
+    .byte N02, Fn4
     .byte W36
     .byte W03
     .byte N24, Fn4
-    .byte TIE, Fn4
-    .byte W02
+    .byte N02, Fn4
     .byte W24
     .byte W02
     .byte N24, Cn4
-    .byte TIE, Cn4
-    .byte W02
+    .byte N02, Cn4
     .byte W24
     .byte W02
     .byte N24, Fn4
-    .byte TIE, Fn4
-    .byte W02
+    .byte N02, Fn4
     .byte W24
     .byte W02
     .byte N24, An4
-    .byte TIE, An4
-    .byte W02
+    .byte N02, An4
     .byte W24
     .byte W02
     .byte VOL, 72
     .byte N36, Gn4
-    .byte TIE, Gn4
-    .byte W03
+    .byte N03, Gn4
     .byte W24
     .byte W02
     .byte VOL, 72
     .byte N24, Dn4
-    .byte TIE, Dn4
-    .byte W02
+    .byte N02, Dn4
     .byte N24, Dn4
-    .byte TIE, Dn4
-    .byte W02
+    .byte N02, Dn4
     .byte N24, Fn4
-    .byte TIE, Fn4
-    .byte W02
+    .byte N02, Fn4
     .byte W36
     .byte W03
     .byte N24, Dn4
-    .byte TIE, Dn4
-    .byte W02
+    .byte N02, Dn4
     .byte W24
     .byte W02
     .byte N24, Cn4
-    .byte TIE, Cn4
-    .byte W02
+    .byte N02, Cn4
     .byte W24
     .byte W02
     .byte N24, Dn4
-    .byte TIE, Dn4
-    .byte W02
+    .byte N02, Dn4
     .byte W24
     .byte W02
     .byte N24, Fn4
-    .byte TIE, Fn4
-    .byte W02
+    .byte N02, Fn4
     .byte W24
     .byte W02
     .byte VOL, 72
     .byte N36, En4
-    .byte TIE, En4
-    .byte W03
+    .byte N03, En4
     .byte W24
     .byte W02
     .byte VOL, 72
     .byte N24, Gn3
-    .byte TIE, Gn3
-    .byte W02
+    .byte N02, Gn3
     .byte N24, Dn4
-    .byte TIE, Dn4
-    .byte W02
+    .byte N02, Dn4
     .byte N24, Fn4
-    .byte TIE, Fn4
-    .byte W02
+    .byte N02, Fn4
     .byte W36
     .byte W03
     .byte N24, Fn4
-    .byte TIE, Fn4
-    .byte W02
+    .byte N02, Fn4
     .byte W24
     .byte W02
     .byte N24, Cn4
-    .byte TIE, Cn4
-    .byte W02
+    .byte N02, Cn4
     .byte W24
     .byte W02
     .byte N24, Fn4
-    .byte TIE, Fn4
-    .byte W02
+    .byte N02, Fn4
     .byte W24
     .byte W02
     .byte N24, An4
-    .byte TIE, An4
-    .byte W02
+    .byte N02, An4
     .byte W24
     .byte W02
     .byte VOL, 72
     .byte N36, Gn4
-    .byte TIE, Gn4
-    .byte W03
+    .byte N03, Gn4
     .byte W24
     .byte W02
     .byte VOICE, 5
@@ -1052,8 +881,7 @@ mus_tcg_ronald_2_mainloop1:
     .byte W24
     .byte W02
     .byte N24, Fn5
-    .byte TIE, Fn5
-    .byte W02
+    .byte N02, Fn5
     .byte N04, Gn5
     .byte W11
     .byte N07, En5
@@ -1064,8 +892,7 @@ mus_tcg_ronald_2_mainloop1:
     .byte W14
     .byte N04, Cs5
     .byte N48, Dn5
-    .byte TIE, Dn5
-    .byte W02
+    .byte N02, Dn5
     .byte VOL, 72
     .byte N07, Fn4
     .byte W08
@@ -1082,8 +909,7 @@ mus_tcg_ronald_2_mainloop1:
     .byte W14
     .byte VOL, 72
     .byte N36, Gn4
-    .byte TIE, Gn4
-    .byte W03
+    .byte N03, Gn4
     .byte W24
     .byte W02
     .byte VOICE, 5
@@ -1103,8 +929,7 @@ mus_tcg_ronald_2_mainloop1:
     .byte W24
     .byte W02
     .byte N24, Fn5
-    .byte TIE, Fn5
-    .byte W02
+    .byte N02, Fn5
     .byte N04, Gn5
     .byte W11
     .byte N07, En5
@@ -1115,8 +940,7 @@ mus_tcg_ronald_2_mainloop1:
     .byte W14
     .byte N04, Cs5
     .byte N48, Dn5
-    .byte TIE, Dn5
-    .byte W02
+    .byte N02, Dn5
     .byte VOL, 72
     .byte N07, Fn4
     .byte W08
@@ -1133,8 +957,7 @@ mus_tcg_ronald_2_mainloop1:
     .byte W14
     .byte VOL, 72
     .byte N36, Gn4
-    .byte TIE, Gn4
-    .byte W03
+    .byte N03, Gn4
     .byte W24
     .byte W02
     .byte VOICE, 5
@@ -1166,8 +989,7 @@ mus_tcg_ronald_2_mainloop1:
     .byte W14
     .byte N04, Cs5
     .byte N48, Dn5
-    .byte TIE, Dn5
-    .byte W02
+    .byte N02, Dn5
     .byte VOL, 72
     .byte N07, Fn4
     .byte W08
@@ -1184,8 +1006,7 @@ mus_tcg_ronald_2_mainloop1:
     .byte W14
     .byte VOL, 72
     .byte N36, Gn4
-    .byte TIE, Gn4
-    .byte W03
+    .byte N03, Gn4
     .byte W24
     .byte W02
     .byte VOICE, 5
@@ -1217,8 +1038,7 @@ mus_tcg_ronald_2_mainloop1:
     .byte W14
     .byte N04, Cs5
     .byte N48, Dn5
-    .byte TIE, Dn5
-    .byte W02
+    .byte N02, Dn5
     .byte VOL, 72
     .byte N07, Fn4
     .byte W08
@@ -1235,8 +1055,7 @@ mus_tcg_ronald_2_mainloop1:
     .byte W14
     .byte VOL, 72
     .byte N36, Gn4
-    .byte TIE, Gn4
-    .byte W03
+    .byte N03, Gn4
     .byte W24
     .byte W02
     .byte VOICE, 5
@@ -1256,8 +1075,7 @@ mus_tcg_ronald_2_mainloop1:
     .byte W24
     .byte W02
     .byte N24, Fn5
-    .byte TIE, Fn5
-    .byte W02
+    .byte N02, Fn5
     .byte N04, Gn5
     .byte W11
     .byte N07, En5
@@ -1322,8 +1140,7 @@ mus_tcg_ronald_2_mainloop1:
     .byte W24
     .byte W02
     .byte N24, Fn5
-    .byte TIE, Fn5
-    .byte W02
+    .byte N02, Fn5
     .byte N04, Gn5
     .byte W11
     .byte N07, En5
@@ -1474,8 +1291,7 @@ mus_tcg_ronald_2_mainloop1:
     .byte N04, Gn4
     .byte W11
     .byte N64, Fn4
-    .byte TIE, Fn4
-    .byte W01
+    .byte N01, Fn4
     .byte VOL, 72
     .byte N07, Cn4
     .byte W08
@@ -1488,8 +1304,7 @@ mus_tcg_ronald_2_mainloop1:
     .byte W14
     .byte VOL, 72
     .byte N36, Gn4
-    .byte TIE, Gn4
-    .byte W03
+    .byte N03, Gn4
     .byte W24
     .byte W02
     .byte VOL, 80
@@ -1568,13 +1383,11 @@ mus_tcg_ronald_2_mainloop1:
     .byte W08
     .byte N04, Cs5
     .byte N88, Dn5
-    .byte TIE, Dn5
-    .byte W01
+    .byte N01, Dn5
     .byte W24
     .byte W02
     .byte N96, Dn4
-    .byte TIE, Dn4
-    .byte W21
+    .byte N21, Dn4
     .byte W24
     .byte W02
     .byte GOTO
@@ -1582,7 +1395,6 @@ mus_tcg_ronald_2_mainloop1:
 
 mus_tcg_ronald_3:
 	.byte KEYSH, mus_tcg_ronald_key+0
-	.byte TEMPO, 150
 	.byte VOL, 96
 	.byte PAN, c_v+0
 	.byte VOICE, 8
@@ -2406,8 +2218,7 @@ mus_tcg_ronald_3_mainloop1:
     .byte N07, An2
     .byte W08
     .byte N96, Gs2
-    .byte TIE, Gs2
-    .byte W21
+    .byte N21, Gs2
     .byte W24
     .byte W02
     .byte GOTO
@@ -2415,7 +2226,6 @@ mus_tcg_ronald_3_mainloop1:
 
 mus_tcg_ronald_4:
 	.byte KEYSH, mus_tcg_ronald_key+0
-	.byte TEMPO, 150
 	.byte VOL, 96
 	.byte PAN, c_v+0
 	.byte VOICE, 15
@@ -2982,8 +2792,7 @@ mus_tcg_ronald_4_mainloop1:
     .byte N08, Cn2
     .byte N14, Dn2
     .byte N64, Bn2
-    .byte TIE, Bn2
-    .byte W01
+    .byte N01, Bn2
     .byte W07
     .byte N04, En2
     .byte N05, En2

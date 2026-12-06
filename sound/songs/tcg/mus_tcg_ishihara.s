@@ -90,8 +90,7 @@ mus_tcg_ishihara_1_mainloop1:
     .byte N06, As2
     .byte W09
     .byte N28, Ds3
-    .byte TIE, Ds3
-    .byte W01
+    .byte N01, Ds3
     .byte N06, Cn3
     .byte W10
     .byte N06, Cn3
@@ -213,8 +212,7 @@ mus_tcg_ishihara_1_mainloop1:
     .byte W14
     .byte W15
     .byte N28, Gn3
-    .byte TIE, Gn3
-    .byte W01
+    .byte N01, Gn3
     .byte N06, As3
     .byte W03
     .byte N06, As3
@@ -258,8 +256,7 @@ mus_tcg_ishihara_1_mainloop1:
     .byte W03
     .byte N04, Dn5
     .byte N24, Ds5
-    .byte TIE, Ds5
-    .byte W02
+    .byte N02, Ds5
     .byte N08, Dn5
     .byte W07
     .byte N06, Gn3
@@ -441,8 +438,7 @@ mus_tcg_ishihara_1_mainloop1:
     .byte N06, Cs4
     .byte W03
     .byte N28, Dn4
-    .byte TIE, Dn4
-    .byte W01
+    .byte N01, Dn4
     .byte N06, An3
     .byte W03
     .byte N06, An3
@@ -458,23 +454,20 @@ mus_tcg_ishihara_1_mainloop1:
     .byte N08, Dn4
     .byte N08, Dn4
     .byte N28, En4
-    .byte TIE, En4
-    .byte W01
+    .byte N01, En4
     .byte N08, Cn4
     .byte N07, Cn4
     .byte N08, En4
     .byte N08, En4
     .byte N28, Fn4
-    .byte TIE, Fn4
-    .byte W01
+    .byte N01, Fn4
     .byte N08, Cs4
     .byte N07, Cs4
     .byte N08, Fn4
     .byte N08, Fn4
     .byte N04, Gn4
     .byte N24, Gs4
-    .byte TIE, Gs4
-    .byte W02
+    .byte N02, Gs4
     .byte N05, Gn4
     .byte N05, Gs4
     .byte N06, Gn4
@@ -580,8 +573,7 @@ mus_tcg_ishihara_1_mainloop1:
     .byte W14
     .byte W15
     .byte N28, Gn3
-    .byte TIE, Gn3
-    .byte W01
+    .byte N01, Gn3
     .byte N06, As3
     .byte W03
     .byte N06, As3
@@ -625,8 +617,7 @@ mus_tcg_ishihara_1_mainloop1:
     .byte W03
     .byte N04, Dn5
     .byte N24, Ds5
-    .byte TIE, Ds5
-    .byte W02
+    .byte N02, Ds5
     .byte N08, Dn5
     .byte W07
     .byte N06, Gn3
@@ -808,8 +799,7 @@ mus_tcg_ishihara_1_mainloop1:
     .byte N06, Cs4
     .byte W03
     .byte N28, Dn4
-    .byte TIE, Dn4
-    .byte W01
+    .byte N01, Dn4
     .byte N06, An3
     .byte W03
     .byte N06, An3
@@ -825,23 +815,20 @@ mus_tcg_ishihara_1_mainloop1:
     .byte N08, Dn4
     .byte N08, Dn4
     .byte N28, En4
-    .byte TIE, En4
-    .byte W01
+    .byte N01, En4
     .byte N08, Cn4
     .byte N07, Cn4
     .byte N08, En4
     .byte N08, En4
     .byte N28, Fn4
-    .byte TIE, Fn4
-    .byte W01
+    .byte N01, Fn4
     .byte N08, Cs4
     .byte N07, Cs4
     .byte N08, Fn4
     .byte N08, Fn4
     .byte N04, Gn4
     .byte N24, Gs4
-    .byte TIE, Gs4
-    .byte W02
+    .byte N02, Gs4
     .byte N05, Gn4
     .byte N05, Gs4
     .byte N06, Gn4
@@ -863,8 +850,7 @@ mus_tcg_ishihara_1_mainloop1:
     .byte W08
     .byte N04, Fs4
     .byte N24, Gn4
-    .byte TIE, Gn4
-    .byte W02
+    .byte N02, Gn4
     .byte N08, Ds4
     .byte W07
     .byte N06, Cn4
@@ -888,8 +874,7 @@ mus_tcg_ishihara_1_mainloop1:
     .byte N08, As4
     .byte W08
     .byte N28, An4
-    .byte TIE, An4
-    .byte W01
+    .byte N01, An4
     .byte N08, Fn4
     .byte W07
     .byte N06, Cn4
@@ -904,8 +889,7 @@ mus_tcg_ishihara_1_mainloop1:
     .byte N09, Cn4
     .byte N04, Cn4
     .byte N24, Cs4
-    .byte TIE, Cs4
-    .byte W02
+    .byte N02, Cs4
     .byte N06, Cn4
     .byte N10, Cn4
     .byte N06, Cn4
@@ -917,15 +901,13 @@ mus_tcg_ishihara_1_mainloop1:
     .byte W08
     .byte N04, An4
     .byte N24, As4
-    .byte TIE, As4
-    .byte W02
+    .byte N02, As4
     .byte N08, Gn4
     .byte W07
     .byte N06, Cn4
     .byte N10, Cn4
     .byte N28, As3
-    .byte TIE, As3
-    .byte W01
+    .byte N01, As3
     .byte N06, Cn4
     .byte N09, Cn4
     .byte N06, Cn4
@@ -945,8 +927,7 @@ mus_tcg_ishihara_1_mainloop1:
     .byte N10, Cn4
     .byte N04, An3
     .byte N24, As3
-    .byte TIE, As3
-    .byte W02
+    .byte N02, As3
     .byte N08, Fn4
     .byte W07
     .byte N06, Cn4
@@ -965,8 +946,7 @@ mus_tcg_ishihara_1_mainloop1:
     .byte N04, Bn3
     .byte N04, Cn4
     .byte N28, Cs4
-    .byte TIE, Cs4
-    .byte W01
+    .byte N01, Cs4
     .byte N08, Gs4
     .byte W08
     .byte N06, Cn4
@@ -978,15 +958,13 @@ mus_tcg_ishihara_1_mainloop1:
     .byte W08
     .byte N04, Fs5
     .byte N24, Gn5
-    .byte TIE, Gn5
-    .byte W02
+    .byte N02, Gn5
     .byte N06, Cn4
     .byte N09, Cn4
     .byte N08, Gs4
     .byte W08
     .byte N28, Gn4
-    .byte TIE, Gn4
-    .byte W01
+    .byte N01, Gn4
     .byte N06, Cn4
     .byte N09, Cn4
     .byte N06, Cn4
@@ -1010,8 +988,7 @@ mus_tcg_ishihara_1_mainloop1:
     .byte N08, Gn4
     .byte W08
     .byte N28, An4
-    .byte TIE, An4
-    .byte W01
+    .byte N01, An4
     .byte N14, Fn3
     .byte N06, Cn4
     .byte N10, Cn4
@@ -1025,8 +1002,7 @@ mus_tcg_ishihara_1_mainloop1:
     .byte N10, Cn4
     .byte N04, En5
     .byte N24, Fn5
-    .byte TIE, Fn5
-    .byte W02
+    .byte N02, Fn5
     .byte N08, Ds5
     .byte W07
     .byte N06, Cn4
@@ -1039,8 +1015,7 @@ mus_tcg_ishihara_1_mainloop1:
     .byte N06, Cn4
     .byte N10, Cn4
     .byte N28, Gn4
-    .byte TIE, Gn4
-    .byte W01
+    .byte N01, Gn4
     .byte N06, Cn4
     .byte N09, Cn4
     .byte N06, Cn4
@@ -1061,8 +1036,7 @@ mus_tcg_ishihara_1_mainloop1:
     .byte N06, Ds5
     .byte N10, Ds5
     .byte N28, An4
-    .byte TIE, An4
-    .byte W01
+    .byte N01, An4
     .byte N14, Cn4
     .byte N06, Fn4
     .byte N10, Fn4
@@ -1079,7 +1053,6 @@ mus_tcg_ishihara_1_mainloop1:
 
 mus_tcg_ishihara_2:
 	.byte KEYSH, mus_tcg_ishihara_key+0
-	.byte TEMPO, 150
 	.byte VOL, 96
 	.byte PAN, c_v+0
 	.byte VOICE, 4
@@ -1116,8 +1089,7 @@ mus_tcg_ishihara_2_mainloop1:
     .byte N06, Ds3
     .byte W09
     .byte N28, Gn3
-    .byte TIE, Gn3
-    .byte W01
+    .byte N01, Gn3
     .byte N06, Fn3
     .byte W10
     .byte N06, Fn3
@@ -1181,8 +1153,7 @@ mus_tcg_ishihara_2_mainloop1:
     .byte N06, Ds3
     .byte W09
     .byte N28, Gn3
-    .byte TIE, Gn3
-    .byte W01
+    .byte N01, Gn3
     .byte N06, Fn3
     .byte W10
     .byte N06, Fn3
@@ -1235,8 +1206,7 @@ mus_tcg_ishihara_2_mainloop1:
     .byte W08
     .byte N04, Dn5
     .byte N24, Ds5
-    .byte TIE, Ds5
-    .byte W02
+    .byte N02, Ds5
     .byte N08, Dn5
     .byte N07, Ds5
     .byte N08, As4
@@ -1271,8 +1241,7 @@ mus_tcg_ishihara_2_mainloop1:
     .byte N06, An3
     .byte W03
     .byte N28, As3
-    .byte TIE, As3
-    .byte W01
+    .byte N01, As3
     .byte N06, Dn4
     .byte W03
     .byte N06, Dn4
@@ -1308,8 +1277,7 @@ mus_tcg_ishihara_2_mainloop1:
     .byte W08
     .byte N04, Fs5
     .byte N24, Gn5
-    .byte TIE, Gn5
-    .byte W02
+    .byte N02, Gn5
     .byte N08, Fn5
     .byte N07, Gn5
     .byte N08, Dn5
@@ -1347,8 +1315,7 @@ mus_tcg_ishihara_2_mainloop1:
     .byte W03
     .byte N22, As3
     .byte N28, Cn4
-    .byte TIE, Cn4
-    .byte W01
+    .byte N01, Cn4
     .byte N06, Fn3
     .byte W03
     .byte N06, Fn3
@@ -1360,8 +1327,7 @@ mus_tcg_ishihara_2_mainloop1:
     .byte N08, En5
     .byte N05, Fs5
     .byte N24, Gn5
-    .byte TIE, Gn5
-    .byte W01
+    .byte N01, Gn5
     .byte N08, En5
     .byte N07, Gn5
     .byte N08, Dn5
@@ -1374,8 +1340,7 @@ mus_tcg_ishihara_2_mainloop1:
     .byte N04, Fs5
     .byte N12, Gn5
     .byte N42, Fn5
-    .byte TIE, Fn5
-    .byte W01
+    .byte N01, Fn5
     .byte N15, Fn5
     .byte N08, Cn5
     .byte N07, Fn5
@@ -1386,8 +1351,7 @@ mus_tcg_ishihara_2_mainloop1:
     .byte N08, En5
     .byte N05, Gs5
     .byte N24, An5
-    .byte TIE, An5
-    .byte W01
+    .byte N01, An5
     .byte N08, Gn5
     .byte N07, An5
     .byte N08, En5
@@ -1395,8 +1359,7 @@ mus_tcg_ishihara_2_mainloop1:
     .byte N08, Dn5
     .byte N07, En5
     .byte N84, Cn5
-    .byte TIE, Cn5
-    .byte W03
+    .byte N03, Cn5
     .byte N15, Cn5
     .byte W14
     .byte N15, Dn5
@@ -1406,8 +1369,7 @@ mus_tcg_ishihara_2_mainloop1:
     .byte N08, En5
     .byte N05, Fs5
     .byte N24, Gn5
-    .byte TIE, Gn5
-    .byte W01
+    .byte N01, Gn5
     .byte N08, En5
     .byte N07, Gn5
     .byte N08, Dn5
@@ -1420,37 +1382,32 @@ mus_tcg_ishihara_2_mainloop1:
     .byte N08, En5
     .byte N08, Dn5
     .byte N28, Fn5
-    .byte TIE, Fn5
-    .byte W01
+    .byte N01, Fn5
     .byte N08, Cn5
     .byte N07, Fn5
     .byte N08, An4
     .byte N08, Cn5
     .byte N28, As4
-    .byte TIE, As4
-    .byte W01
+    .byte N01, As4
     .byte N08, Dn5
     .byte N07, As4
     .byte N08, Fn5
     .byte N08, Dn5
     .byte N28, Cn5
-    .byte TIE, Cn5
-    .byte W01
+    .byte N01, Cn5
     .byte N08, En5
     .byte N07, Cn5
     .byte N08, Gn5
     .byte N08, En5
     .byte N28, Cs5
-    .byte TIE, Cs5
-    .byte W01
+    .byte N01, Cs5
     .byte N08, Fn5
     .byte N07, Cs5
     .byte N08, Gs5
     .byte N08, Fn5
     .byte N05, Bn5
     .byte N24, Cn6
-    .byte TIE, Cn6
-    .byte W01
+    .byte N01, Cn6
     .byte N05, As5
     .byte N05, Cn6
     .byte N06, As5
@@ -1483,8 +1440,7 @@ mus_tcg_ishihara_2_mainloop1:
     .byte W08
     .byte N04, Dn5
     .byte N24, Ds5
-    .byte TIE, Ds5
-    .byte W02
+    .byte N02, Ds5
     .byte N08, Dn5
     .byte N07, Ds5
     .byte N08, As4
@@ -1519,8 +1475,7 @@ mus_tcg_ishihara_2_mainloop1:
     .byte N06, An3
     .byte W03
     .byte N28, As3
-    .byte TIE, As3
-    .byte W01
+    .byte N01, As3
     .byte N06, Dn4
     .byte W03
     .byte N06, Dn4
@@ -1556,8 +1511,7 @@ mus_tcg_ishihara_2_mainloop1:
     .byte W08
     .byte N04, Fs5
     .byte N24, Gn5
-    .byte TIE, Gn5
-    .byte W02
+    .byte N02, Gn5
     .byte N08, Fn5
     .byte N07, Gn5
     .byte N08, Dn5
@@ -1595,8 +1549,7 @@ mus_tcg_ishihara_2_mainloop1:
     .byte W03
     .byte N22, As3
     .byte N28, Cn4
-    .byte TIE, Cn4
-    .byte W01
+    .byte N01, Cn4
     .byte N06, Fn3
     .byte W03
     .byte N06, Fn3
@@ -1608,8 +1561,7 @@ mus_tcg_ishihara_2_mainloop1:
     .byte N08, En5
     .byte N05, Fs5
     .byte N24, Gn5
-    .byte TIE, Gn5
-    .byte W01
+    .byte N01, Gn5
     .byte N08, En5
     .byte N07, Gn5
     .byte N08, Dn5
@@ -1622,8 +1574,7 @@ mus_tcg_ishihara_2_mainloop1:
     .byte N04, Fs5
     .byte N12, Gn5
     .byte N42, Fn5
-    .byte TIE, Fn5
-    .byte W01
+    .byte N01, Fn5
     .byte N15, Fn5
     .byte N08, Cn5
     .byte N07, Fn5
@@ -1634,8 +1585,7 @@ mus_tcg_ishihara_2_mainloop1:
     .byte N08, En5
     .byte N05, Gs5
     .byte N24, An5
-    .byte TIE, An5
-    .byte W01
+    .byte N01, An5
     .byte N08, Gn5
     .byte N07, An5
     .byte N08, En5
@@ -1643,8 +1593,7 @@ mus_tcg_ishihara_2_mainloop1:
     .byte N08, Dn5
     .byte N07, En5
     .byte N84, Cn5
-    .byte TIE, Cn5
-    .byte W03
+    .byte N03, Cn5
     .byte N15, Cn5
     .byte W14
     .byte N15, Dn5
@@ -1654,8 +1603,7 @@ mus_tcg_ishihara_2_mainloop1:
     .byte N08, En5
     .byte N05, Fs5
     .byte N24, Gn5
-    .byte TIE, Gn5
-    .byte W01
+    .byte N01, Gn5
     .byte N08, En5
     .byte N07, Gn5
     .byte N08, Dn5
@@ -1668,37 +1616,32 @@ mus_tcg_ishihara_2_mainloop1:
     .byte N08, En5
     .byte N08, Dn5
     .byte N28, Fn5
-    .byte TIE, Fn5
-    .byte W01
+    .byte N01, Fn5
     .byte N08, Cn5
     .byte N07, Fn5
     .byte N08, An4
     .byte N08, Cn5
     .byte N28, As4
-    .byte TIE, As4
-    .byte W01
+    .byte N01, As4
     .byte N08, Dn5
     .byte N07, As4
     .byte N08, Fn5
     .byte N08, Dn5
     .byte N28, Cn5
-    .byte TIE, Cn5
-    .byte W01
+    .byte N01, Cn5
     .byte N08, En5
     .byte N07, Cn5
     .byte N08, Gn5
     .byte N08, En5
     .byte N28, Cs5
-    .byte TIE, Cs5
-    .byte W01
+    .byte N01, Cs5
     .byte N08, Fn5
     .byte N07, Cs5
     .byte N08, Gs5
     .byte N08, Fn5
     .byte N05, Bn5
     .byte N24, Cn6
-    .byte TIE, Cn6
-    .byte W01
+    .byte N01, Cn6
     .byte N05, As5
     .byte N05, Cn6
     .byte N06, As5
@@ -1721,15 +1664,13 @@ mus_tcg_ishihara_2_mainloop1:
     .byte N08, Gn5
     .byte N04, An5
     .byte N24, As5
-    .byte TIE, As5
-    .byte W02
+    .byte N02, As5
     .byte N08, Gn5
     .byte N07, An5
     .byte N08, Fn5
     .byte N08, Gn5
     .byte N42, Ds5
-    .byte TIE, Ds5
-    .byte W01
+    .byte N01, Ds5
     .byte N15, Ds5
     .byte N08, Cn5
     .byte N07, Cn5
@@ -1747,8 +1688,7 @@ mus_tcg_ishihara_2_mainloop1:
     .byte N08, Cs5
     .byte W08
     .byte N84, Cn5
-    .byte TIE, Cn5
-    .byte W03
+    .byte N03, Cn5
     .byte N14, An3
     .byte N08, Cn5
     .byte N07, Cn5
@@ -1759,23 +1699,20 @@ mus_tcg_ishihara_2_mainloop1:
     .byte N08, Cs5
     .byte N04, Gn5
     .byte N24, Gs5
-    .byte TIE, Gs5
-    .byte W02
+    .byte N02, Gs5
     .byte N08, Gn5
     .byte N07, Gs5
     .byte N08, Fn5
     .byte N08, Gn5
     .byte N04, Fs5
     .byte N24, Gn5
-    .byte TIE, Gn5
-    .byte W02
+    .byte N02, Gn5
     .byte N08, As5
     .byte N07, Gn5
     .byte N08, Fn5
     .byte N08, As5
     .byte N42, Ds5
-    .byte TIE, Ds5
-    .byte W01
+    .byte N01, Ds5
     .byte N15, Ds5
     .byte N08, Ds5
     .byte N07, Ds5
@@ -1790,8 +1727,7 @@ mus_tcg_ishihara_2_mainloop1:
     .byte N08, Gn5
     .byte N08, Ds5
     .byte N84, Fn5
-    .byte TIE, Fn5
-    .byte W03
+    .byte N03, Fn5
     .byte N14, An3
     .byte N08, Fn5
     .byte W08
@@ -1808,15 +1744,13 @@ mus_tcg_ishihara_2_mainloop1:
     .byte N08, Gn5
     .byte N04, An5
     .byte N24, As5
-    .byte TIE, As5
-    .byte W02
+    .byte N02, As5
     .byte N08, Gn5
     .byte N07, An5
     .byte N08, Fn5
     .byte N08, Gn5
     .byte N42, Ds5
-    .byte TIE, Ds5
-    .byte W01
+    .byte N01, Ds5
     .byte N15, Ds5
     .byte N08, Cn5
     .byte N07, Cn5
@@ -1834,8 +1768,7 @@ mus_tcg_ishihara_2_mainloop1:
     .byte N08, Cs5
     .byte W08
     .byte N84, Cn5
-    .byte TIE, Cn5
-    .byte W03
+    .byte N03, Cn5
     .byte N14, An3
     .byte N08, Cn5
     .byte N07, Cn5
@@ -1846,23 +1779,20 @@ mus_tcg_ishihara_2_mainloop1:
     .byte N08, Cs5
     .byte N04, Gn5
     .byte N24, Gs5
-    .byte TIE, Gs5
-    .byte W02
+    .byte N02, Gs5
     .byte N08, Gn5
     .byte N07, Gs5
     .byte N08, Fn5
     .byte N08, Gn5
     .byte N04, Fs5
     .byte N24, Gn5
-    .byte TIE, Gn5
-    .byte W02
+    .byte N02, Gn5
     .byte N08, As5
     .byte N07, Gn5
     .byte N08, Fn5
     .byte N08, As5
     .byte N42, Ds5
-    .byte TIE, Ds5
-    .byte W01
+    .byte N01, Ds5
     .byte N15, Ds5
     .byte N08, Ds5
     .byte N07, Ds5
@@ -1878,8 +1808,7 @@ mus_tcg_ishihara_2_mainloop1:
     .byte N08, Ds5
     .byte N04, En5
     .byte N24, Fn5
-    .byte TIE, Fn5
-    .byte W02
+    .byte N02, Fn5
     .byte N14, Fn4
     .byte N06, An4
     .byte N10, An4
@@ -1898,7 +1827,6 @@ mus_tcg_ishihara_2_mainloop1:
 
 mus_tcg_ishihara_3:
 	.byte KEYSH, mus_tcg_ishihara_key+0
-	.byte TEMPO, 150
 	.byte VOL, 96
 	.byte PAN, c_v+0
 	.byte VOICE, 8
@@ -2142,8 +2070,7 @@ mus_tcg_ishihara_3_mainloop1:
     .byte N14, Gn2
     .byte W15
     .byte N28, An2
-    .byte TIE, An2
-    .byte W01
+    .byte N01, An2
     .byte N08, Fn2
     .byte W07
     .byte N08, As2
@@ -2217,32 +2144,27 @@ mus_tcg_ishihara_3_mainloop1:
     .byte N08, Cs3
     .byte W08
     .byte N28, Dn3
-    .byte TIE, Dn3
-    .byte W01
+    .byte N01, Dn3
     .byte N08, Dn2
     .byte W07
     .byte N15, Cn4
     .byte N28, Gn2
-    .byte TIE, Gn2
-    .byte W01
+    .byte N01, Gn2
     .byte N14, Dn3
     .byte N08, Gn3
     .byte W08
     .byte N28, An2
-    .byte TIE, An2
-    .byte W01
+    .byte N01, An2
     .byte N14, En3
     .byte N08, An3
     .byte W08
     .byte N28, As2
-    .byte TIE, As2
-    .byte W01
+    .byte N01, As2
     .byte N14, Fn3
     .byte N08, As3
     .byte W08
     .byte N28, Ds3
-    .byte TIE, Ds3
-    .byte W01
+    .byte N01, Ds3
     .byte N14, As2
     .byte N15, Ds2
     .byte N08, En2
@@ -2358,8 +2280,7 @@ mus_tcg_ishihara_3_mainloop1:
     .byte N14, Gn2
     .byte W15
     .byte N28, An2
-    .byte TIE, An2
-    .byte W01
+    .byte N01, An2
     .byte N08, Fn2
     .byte W07
     .byte N08, As2
@@ -2433,32 +2354,27 @@ mus_tcg_ishihara_3_mainloop1:
     .byte N08, Cs3
     .byte W08
     .byte N28, Dn3
-    .byte TIE, Dn3
-    .byte W01
+    .byte N01, Dn3
     .byte N08, Dn2
     .byte W07
     .byte N15, Cn4
     .byte N28, Gn2
-    .byte TIE, Gn2
-    .byte W01
+    .byte N01, Gn2
     .byte N14, Dn3
     .byte N08, Gn3
     .byte W08
     .byte N28, An2
-    .byte TIE, An2
-    .byte W01
+    .byte N01, An2
     .byte N14, En3
     .byte N08, An3
     .byte W08
     .byte N28, As2
-    .byte TIE, As2
-    .byte W01
+    .byte N01, As2
     .byte N14, Fn3
     .byte N08, As3
     .byte W08
     .byte N28, Ds3
-    .byte TIE, Ds3
-    .byte W01
+    .byte N01, Ds3
     .byte N14, As2
     .byte N15, Ds2
     .byte N08, Dn2
@@ -2689,7 +2605,6 @@ mus_tcg_ishihara_3_mainloop1:
 
 mus_tcg_ishihara_4:
 	.byte KEYSH, mus_tcg_ishihara_key+0
-	.byte TEMPO, 150
 	.byte VOL, 96
 	.byte PAN, c_v+0
 	.byte VOICE, 15

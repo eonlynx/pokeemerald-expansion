@@ -44,15 +44,13 @@ mus_tcg_boosterpack_1:
     .byte N03, An5
     .byte VOL, 72
     .byte N40, Gn5
-    .byte TIE, Gn5
-    .byte W01
+    .byte N01, Gn5
     .byte VOL, 16
     .byte N10, Gn5
     .byte FINE
 
 mus_tcg_boosterpack_2:
 	.byte KEYSH, mus_tcg_boosterpack_key+0
-	.byte TEMPO, 150
 	.byte VOL, 96
 	.byte PAN, c_v+0
 	.byte VOICE, 4
@@ -83,15 +81,13 @@ mus_tcg_boosterpack_2:
     .byte N03, Cn6
     .byte VOL, 80
     .byte N40, Bn5
-    .byte TIE, Bn5
-    .byte W01
+    .byte N01, Bn5
     .byte VOL, 24
     .byte N10, Bn5
     .byte FINE
 
 mus_tcg_boosterpack_3:
 	.byte KEYSH, mus_tcg_boosterpack_key+0
-	.byte TEMPO, 150
 	.byte VOL, 96
 	.byte PAN, c_v+0
 	.byte VOICE, 8
@@ -104,13 +100,11 @@ mus_tcg_boosterpack_3:
     .byte N07, Cn3
     .byte N08, Fn3
     .byte N40, Gn2
-    .byte TIE, Gn2
-    .byte W01
+    .byte N01, Gn2
     .byte FINE
 
 mus_tcg_boosterpack_4:
 	.byte KEYSH, mus_tcg_boosterpack_key+0
-	.byte TEMPO, 150
 	.byte VOL, 96
 	.byte PAN, c_v+0
 	.byte VOICE, 15

@@ -35,11 +35,9 @@ mus_tcg_herecomesgr_1_mainloop1:
     .byte N07, Fs3
     .byte N06, Gn3
     .byte N32, Gs3
-    .byte TIE, Gs3
-    .byte W01
+    .byte N01, Gs3
     .byte N32, Gn3
-    .byte TIE, Gn3
-    .byte W02
+    .byte N02, Gn3
     .byte N06, Fs3
     .byte N06, Fn3
     .byte W11
@@ -93,11 +91,9 @@ mus_tcg_herecomesgr_1_mainloop1:
     .byte N07, Fs3
     .byte N06, Gn3
     .byte N32, Gs3
-    .byte TIE, Gs3
-    .byte W01
+    .byte N01, Gs3
     .byte N32, Gn3
-    .byte TIE, Gn3
-    .byte W02
+    .byte N02, Gn3
     .byte N06, Fs3
     .byte N06, Fn3
     .byte N11, Cn5
@@ -196,8 +192,7 @@ mus_tcg_herecomesgr_1_mainloop1:
     .byte W11
     .byte N23, Gn3
     .byte N44, Gs4
-    .byte TIE, Gs4
-    .byte W01
+    .byte N01, Gs4
     .byte N03, Gs4
     .byte W05
     .byte N02, Gs4
@@ -207,8 +202,7 @@ mus_tcg_herecomesgr_1_mainloop1:
     .byte N02, Gs4
     .byte W04
     .byte N44, Gn4
-    .byte TIE, Gn4
-    .byte W02
+    .byte N02, Gn4
     .byte N07, Fn3
     .byte N06, Fs3
     .byte N11, Gn3
@@ -265,8 +259,7 @@ mus_tcg_herecomesgr_1_mainloop1:
     .byte N07, Fs3
     .byte N06, Gn3
     .byte N32, Gs3
-    .byte TIE, Gs3
-    .byte W02
+    .byte N02, Gs3
     .byte N09, Gn3
     .byte N04, Gn3
     .byte N11, Gn3
@@ -315,7 +308,6 @@ mus_tcg_herecomesgr_1_mainloop1:
 
 mus_tcg_herecomesgr_2:
 	.byte KEYSH, mus_tcg_herecomesgr_key+0
-	.byte TEMPO, 150
 	.byte VOL, 96
 	.byte PAN, c_v+0
 	.byte VOICE, 4
@@ -348,11 +340,9 @@ mus_tcg_herecomesgr_2_mainloop1:
     .byte N07, Bn3
     .byte N06, Cn4
     .byte N32, Cs4
-    .byte TIE, Cs4
-    .byte W01
+    .byte N01, Cs4
     .byte N32, Cn4
-    .byte TIE, Cn4
-    .byte W02
+    .byte N02, Cn4
     .byte N06, Bn3
     .byte N06, As3
     .byte N09, Gn3
@@ -428,11 +418,9 @@ mus_tcg_herecomesgr_2_mainloop1:
     .byte N07, Bn3
     .byte N06, Cn4
     .byte N32, Cs4
-    .byte TIE, Cs4
-    .byte W01
+    .byte N01, Cs4
     .byte N32, Cn4
-    .byte TIE, Cn4
-    .byte W02
+    .byte N02, Cn4
     .byte N06, Bn3
     .byte N06, As3
     .byte N09, Gn3
@@ -618,8 +606,7 @@ mus_tcg_herecomesgr_2_mainloop1:
     .byte N07, Bn3
     .byte N06, Cn4
     .byte N32, Cs4
-    .byte TIE, Cs4
-    .byte W02
+    .byte N02, Cs4
     .byte N09, Cn4
     .byte N04, Cn4
     .byte N11, Cn4
@@ -671,7 +658,6 @@ mus_tcg_herecomesgr_2_mainloop1:
 
 mus_tcg_herecomesgr_3:
 	.byte KEYSH, mus_tcg_herecomesgr_key+0
-	.byte TEMPO, 150
 	.byte VOL, 96
 	.byte PAN, c_v+0
 	.byte VOICE, 8
@@ -704,11 +690,9 @@ mus_tcg_herecomesgr_3_mainloop1:
     .byte N07, Gs2
     .byte N06, An2
     .byte N32, As2
-    .byte TIE, As2
-    .byte W01
+    .byte N01, As2
     .byte N44, An2
-    .byte TIE, An2
-    .byte W01
+    .byte N01, An2
     .byte N09, Gn2
     .byte W04
     .byte N11, Gn2
@@ -778,11 +762,9 @@ mus_tcg_herecomesgr_3_mainloop1:
     .byte N07, Gs2
     .byte N06, An2
     .byte N32, As2
-    .byte TIE, As2
-    .byte W01
+    .byte N01, As2
     .byte N44, An2
-    .byte TIE, An2
-    .byte W01
+    .byte N01, An2
     .byte VOL, 16
     .byte N09, Gn2
     .byte W04
@@ -961,8 +943,7 @@ mus_tcg_herecomesgr_3_mainloop1:
     .byte N06, Bn3
     .byte N06, As3
     .byte N32, Dn2
-    .byte TIE, Dn2
-    .byte W02
+    .byte N02, Dn2
     .byte N09, Dn3
     .byte W03
     .byte W12
@@ -981,8 +962,7 @@ mus_tcg_herecomesgr_3_mainloop1:
     .byte N23, Cn2
     .byte N23, Cs2
     .byte N32, Dn2
-    .byte TIE, Dn2
-    .byte W02
+    .byte N02, Dn2
     .byte N09, Dn3
     .byte W03
     .byte W12
@@ -1001,11 +981,9 @@ mus_tcg_herecomesgr_3_mainloop1:
     .byte N07, Cs2
     .byte N06, Dn2
     .byte N32, Ds2
-    .byte TIE, Ds2
-    .byte W01
+    .byte N01, Ds2
     .byte N32, Dn2
-    .byte TIE, Dn2
-    .byte W02
+    .byte N02, Dn2
     .byte N09, Dn3
     .byte W03
     .byte W12
@@ -1041,7 +1019,6 @@ mus_tcg_herecomesgr_3_mainloop1:
 
 mus_tcg_herecomesgr_4:
 	.byte KEYSH, mus_tcg_herecomesgr_key+0
-	.byte TEMPO, 150
 	.byte VOL, 96
 	.byte PAN, c_v+0
 	.byte VOICE, 15

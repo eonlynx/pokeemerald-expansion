@@ -497,7 +497,6 @@ mus_tcg_gamecenter_1_mainloop1:
 
 mus_tcg_gamecenter_2:
 	.byte KEYSH, mus_tcg_gamecenter_key+0
-	.byte TEMPO, 150
 	.byte VOL, 96
 	.byte PAN, c_v+0
 	.byte VOICE, 4
@@ -728,8 +727,7 @@ mus_tcg_gamecenter_2_mainloop1:
     .byte N08, Gs5
     .byte N07, Fs5
     .byte N28, Dn5
-    .byte TIE, Dn5
-    .byte W01
+    .byte N01, Dn5
     .byte N15, Dn5
     .byte N08, Bn4
     .byte N07, Cs5
@@ -757,8 +755,7 @@ mus_tcg_gamecenter_2_mainloop1:
     .byte N08, Fs5
     .byte N07, En5
     .byte N28, Cs5
-    .byte TIE, Cs5
-    .byte W01
+    .byte N01, Cs5
     .byte N08, Cs5
     .byte N08, Cs5
     .byte N08, Dn5
@@ -787,8 +784,7 @@ mus_tcg_gamecenter_2_mainloop1:
     .byte N08, Bn5
     .byte N07, An5
     .byte N28, Fs5
-    .byte TIE, Fs5
-    .byte W01
+    .byte N01, Fs5
     .byte N15, Fs5
     .byte N08, Fs5
     .byte N07, Gs5
@@ -817,8 +813,7 @@ mus_tcg_gamecenter_2_mainloop1:
     .byte N08, Gs4
     .byte N07, Gs4
     .byte N28, An4
-    .byte TIE, An4
-    .byte W01
+    .byte N01, An4
     .byte N15, An4
     .byte N08, An5
     .byte W07
@@ -895,8 +890,7 @@ mus_tcg_gamecenter_2_mainloop1:
     .byte N08, Gs5
     .byte N07, Fs5
     .byte N28, Dn5
-    .byte TIE, Dn5
-    .byte W01
+    .byte N01, Dn5
     .byte N15, Dn5
     .byte N08, Bn4
     .byte N07, Cs5
@@ -924,8 +918,7 @@ mus_tcg_gamecenter_2_mainloop1:
     .byte N08, Fs5
     .byte N07, En5
     .byte N28, Cs5
-    .byte TIE, Cs5
-    .byte W01
+    .byte N01, Cs5
     .byte N08, Cs5
     .byte N08, Cs5
     .byte N08, Dn5
@@ -954,8 +947,7 @@ mus_tcg_gamecenter_2_mainloop1:
     .byte N08, Bn5
     .byte N07, An5
     .byte N28, Fs5
-    .byte TIE, Fs5
-    .byte W01
+    .byte N01, Fs5
     .byte N15, Fs5
     .byte N08, Fs5
     .byte N07, Gs5
@@ -984,8 +976,7 @@ mus_tcg_gamecenter_2_mainloop1:
     .byte N08, Gs4
     .byte N07, Gs4
     .byte N28, An4
-    .byte TIE, An4
-    .byte W01
+    .byte N01, An4
     .byte N15, An4
     .byte N08, An5
     .byte N07, Cn5
@@ -1013,8 +1004,7 @@ mus_tcg_gamecenter_2_mainloop1:
     .byte N08, An4
     .byte N07, An4
     .byte N28, En4
-    .byte TIE, En4
-    .byte W01
+    .byte N01, En4
     .byte N08, En4
     .byte N08, An4
     .byte N08, Bn4
@@ -1035,8 +1025,7 @@ mus_tcg_gamecenter_2_mainloop1:
     .byte N08, Cs5
     .byte N07, Cn5
     .byte N80, Cs5
-    .byte TIE, Cs5
-    .byte W01
+    .byte N01, Cs5
     .byte N14, Cs5
     .byte N08, Cs5
     .byte N08, Dn5
@@ -1066,8 +1055,7 @@ mus_tcg_gamecenter_2_mainloop1:
     .byte N08, Dn5
     .byte N07, Dn5
     .byte N28, Fn5
-    .byte TIE, Fn5
-    .byte W01
+    .byte N01, Fn5
     .byte N08, En5
     .byte N08, En5
     .byte N08, Dn5
@@ -1107,7 +1095,6 @@ mus_tcg_gamecenter_2_mainloop1:
 
 mus_tcg_gamecenter_3:
 	.byte KEYSH, mus_tcg_gamecenter_key+0
-	.byte TEMPO, 150
 	.byte VOL, 96
 	.byte PAN, c_v+0
 	.byte VOICE, 8
@@ -1566,7 +1553,6 @@ mus_tcg_gamecenter_3_mainloop1:
 
 mus_tcg_gamecenter_4:
 	.byte KEYSH, mus_tcg_gamecenter_key+0
-	.byte TEMPO, 150
 	.byte VOL, 96
 	.byte PAN, c_v+0
 	.byte VOICE, 15

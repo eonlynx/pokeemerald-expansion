@@ -28,8 +28,7 @@ mus_tcg_grcastle_1:
     .byte N02, Bn2
     .byte W04
     .byte N24, Bn2
-    .byte TIE, Bn2
-    .byte W03
+    .byte N03, Bn2
     .byte N14, An2
     .byte N13, Bn2
     .byte W14
@@ -53,8 +52,7 @@ mus_tcg_grcastle_1:
     .byte N02, Bn2
     .byte W04
     .byte N24, Bn2
-    .byte TIE, Bn2
-    .byte W03
+    .byte N03, Bn2
     .byte N14, An2
     .byte N13, Bn2
     .byte N02, Bn2
@@ -85,8 +83,7 @@ mus_tcg_grcastle_1_mainloop1:
     .byte N02, En3
     .byte W04
     .byte N24, En3
-    .byte TIE, En3
-    .byte W03
+    .byte N03, En3
     .byte N14, Dn3
     .byte N13, En3
     .byte N03, En3
@@ -96,8 +93,7 @@ mus_tcg_grcastle_1_mainloop1:
     .byte N02, En3
     .byte W04
     .byte N24, Gn3
-    .byte TIE, Gn3
-    .byte W03
+    .byte N03, Gn3
     .byte N03, Gn3
     .byte W05
     .byte N02, Gn3
@@ -120,8 +116,7 @@ mus_tcg_grcastle_1_mainloop1:
     .byte N02, Fn3
     .byte W04
     .byte N24, Fn3
-    .byte TIE, Fn3
-    .byte W03
+    .byte N03, Fn3
     .byte N14, En3
     .byte N13, Fn3
     .byte N03, Fn3
@@ -131,8 +126,7 @@ mus_tcg_grcastle_1_mainloop1:
     .byte N02, Fn3
     .byte W04
     .byte N24, An3
-    .byte TIE, An3
-    .byte W03
+    .byte N03, An3
     .byte N03, Fn3
     .byte W05
     .byte N02, Fn3
@@ -155,8 +149,7 @@ mus_tcg_grcastle_1_mainloop1:
     .byte N02, En3
     .byte W04
     .byte N24, En3
-    .byte TIE, En3
-    .byte W03
+    .byte N03, En3
     .byte N14, Dn3
     .byte N13, En3
     .byte N03, En3
@@ -166,8 +159,7 @@ mus_tcg_grcastle_1_mainloop1:
     .byte N02, En3
     .byte W04
     .byte N24, Gn3
-    .byte TIE, Gn3
-    .byte W03
+    .byte N03, Gn3
     .byte N03, Gn3
     .byte W05
     .byte N02, Gn3
@@ -190,8 +182,7 @@ mus_tcg_grcastle_1_mainloop1:
     .byte N02, Fn3
     .byte W04
     .byte N24, Cn4
-    .byte TIE, Cn4
-    .byte W03
+    .byte N03, Cn4
     .byte N14, En3
     .byte N13, Fn3
     .byte N03, Fn3
@@ -201,8 +192,7 @@ mus_tcg_grcastle_1_mainloop1:
     .byte N02, Fn3
     .byte W04
     .byte N24, An3
-    .byte TIE, An3
-    .byte W03
+    .byte N03, An3
     .byte N03, An3
     .byte W05
     .byte N02, An3
@@ -225,8 +215,7 @@ mus_tcg_grcastle_1_mainloop1:
     .byte N02, En3
     .byte W04
     .byte N24, En3
-    .byte TIE, En3
-    .byte W03
+    .byte N03, En3
     .byte N14, Dn3
     .byte N13, En3
     .byte N03, En3
@@ -236,8 +225,7 @@ mus_tcg_grcastle_1_mainloop1:
     .byte N02, En3
     .byte W04
     .byte N24, Gn3
-    .byte TIE, Gn3
-    .byte W03
+    .byte N03, Gn3
     .byte N03, Gn3
     .byte W05
     .byte N02, Gn3
@@ -260,8 +248,7 @@ mus_tcg_grcastle_1_mainloop1:
     .byte N02, Fn3
     .byte W04
     .byte N24, Fn3
-    .byte TIE, Fn3
-    .byte W03
+    .byte N03, Fn3
     .byte N14, En3
     .byte N13, Fn3
     .byte N03, Fn3
@@ -271,8 +258,7 @@ mus_tcg_grcastle_1_mainloop1:
     .byte N02, Fn3
     .byte W04
     .byte N24, An3
-    .byte TIE, An3
-    .byte W03
+    .byte N03, An3
     .byte N03, Fn3
     .byte W05
     .byte N02, Fn3
@@ -295,8 +281,7 @@ mus_tcg_grcastle_1_mainloop1:
     .byte N02, En3
     .byte W04
     .byte N24, En3
-    .byte TIE, En3
-    .byte W03
+    .byte N03, En3
     .byte N14, Dn3
     .byte N13, En3
     .byte N03, En3
@@ -306,8 +291,7 @@ mus_tcg_grcastle_1_mainloop1:
     .byte N02, En3
     .byte W04
     .byte N24, Gn3
-    .byte TIE, Gn3
-    .byte W03
+    .byte N03, Gn3
     .byte N03, Gn3
     .byte W05
     .byte N02, Gn3
@@ -329,8 +313,7 @@ mus_tcg_grcastle_1_mainloop1:
     .byte N02, En3
     .byte W04
     .byte N24, Bn3
-    .byte TIE, Bn3
-    .byte W03
+    .byte N03, Bn3
     .byte N14, An3
     .byte N13, Bn3
     .byte N03, En3
@@ -348,126 +331,94 @@ mus_tcg_grcastle_1_mainloop1:
     .byte N14, Dn3
     .byte N13, An2
     .byte N40, En3
-    .byte TIE, En3
-    .byte W01
+    .byte N01, En3
     .byte N04, As3
     .byte N10, Bn3
     .byte N24, Bn3
-    .byte TIE, Bn3
-    .byte W03
+    .byte N03, Bn3
     .byte N17, Dn4
     .byte N16, Ds4
     .byte N54, En4
     .byte N24, Fs4
-    .byte TIE, Fs4
-    .byte W03
+    .byte N03, Fs4
     .byte N24, En4
-    .byte TIE, En4
-    .byte W03
+    .byte N03, En4
     .byte N40, Dn4
-    .byte TIE, Dn4
-    .byte W01
+    .byte N01, Dn4
     .byte N04, Gs4
     .byte N36, An4
-    .byte TIE, An4
-    .byte W01
+    .byte N01, An4
     .byte N80, En4
-    .byte TIE, En4
-    .byte W01
+    .byte N01, En4
     .byte N24, Bn3
-    .byte TIE, Bn3
-    .byte W03
+    .byte N03, Bn3
     .byte N24, En4
-    .byte TIE, En4
-    .byte W03
+    .byte N03, En4
     .byte N05, Cs4
     .byte N36, Dn4
-    .byte TIE, Dn4
-    .byte W01
+    .byte N01, Dn4
     .byte N40, Bn3
     .byte N80, Cn4
-    .byte TIE, Cn4
-    .byte W01
+    .byte N01, Cn4
     .byte N14, Bn3
     .byte N13, Cn4
     .byte N14, An4
     .byte N13, Fs4
     .byte N40, Dn4
-    .byte TIE, Dn4
-    .byte W01
+    .byte N01, Dn4
     .byte N40, En4
     .byte N68, Dn4
     .byte N13, Dn4
     .byte N24, Bn2
-    .byte TIE, Bn2
-    .byte W03
+    .byte N03, Bn2
     .byte N24, An2
-    .byte TIE, An2
-    .byte W03
+    .byte N03, An2
     .byte N40, Gn3
-    .byte TIE, Gn3
-    .byte W01
+    .byte N01, Gn3
     .byte N04, As3
     .byte N36, Bn3
-    .byte TIE, Bn3
-    .byte W01
+    .byte N01, Bn3
     .byte N17, Dn4
     .byte N16, Ds4
     .byte N54, En4
     .byte N24, Fs4
-    .byte TIE, Fs4
-    .byte W03
+    .byte N03, Fs4
     .byte N24, En4
-    .byte TIE, En4
-    .byte W03
+    .byte N03, En4
     .byte N40, Dn4
-    .byte TIE, Dn4
-    .byte W01
+    .byte N01, Dn4
     .byte N04, Fn4
     .byte N36, Fs4
-    .byte TIE, Fs4
-    .byte W01
+    .byte N01, Fs4
     .byte N68, An3
     .byte N13, An3
     .byte N24, An3
-    .byte TIE, An3
-    .byte W03
+    .byte N03, An3
     .byte N24, Bn3
-    .byte TIE, Bn3
-    .byte W03
+    .byte N03, Bn3
     .byte N40, Cn4
-    .byte TIE, Cn4
-    .byte W01
+    .byte N01, Cn4
     .byte N04, Fs4
     .byte N36, Gn4
-    .byte TIE, Gn4
-    .byte W01
+    .byte N01, Gn4
     .byte N80, An3
-    .byte TIE, An3
-    .byte W01
+    .byte N01, An3
     .byte N24, An3
-    .byte TIE, An3
-    .byte W03
+    .byte N03, An3
     .byte N24, Cn4
-    .byte TIE, Cn4
-    .byte W03
+    .byte N03, Cn4
     .byte N40, An3
-    .byte TIE, An3
-    .byte W01
+    .byte N01, An3
     .byte N08, Dn4
     .byte N08, Ds4
     .byte N24, En4
-    .byte TIE, En4
-    .byte W03
+    .byte N03, En4
     .byte N24, Cs4
-    .byte TIE, Cs4
-    .byte W03
+    .byte N03, Cs4
     .byte N80, Ds4
-    .byte TIE, Ds4
-    .byte W01
+    .byte N01, Ds4
     .byte N24, Ds4
-    .byte TIE, Ds4
-    .byte W03
+    .byte N03, Ds4
     .byte N08, En4
     .byte W07
     .byte N07, An4
@@ -601,7 +552,6 @@ mus_tcg_grcastle_1_mainloop1:
 
 mus_tcg_grcastle_2:
 	.byte KEYSH, mus_tcg_grcastle_key+0
-	.byte TEMPO, 150
 	.byte VOL, 96
 	.byte PAN, c_v+0
 	.byte VOICE, 4
@@ -618,8 +568,7 @@ mus_tcg_grcastle_2:
     .byte N02, En3
     .byte W04
     .byte N24, En3
-    .byte TIE, En3
-    .byte W03
+    .byte N03, En3
     .byte N14, Dn3
     .byte N13, En3
     .byte N02, En3
@@ -651,8 +600,7 @@ mus_tcg_grcastle_2:
     .byte N02, En3
     .byte W04
     .byte N24, En3
-    .byte TIE, En3
-    .byte W03
+    .byte N03, En3
     .byte N14, Dn3
     .byte N13, En3
     .byte N02, En3
@@ -668,48 +616,39 @@ mus_tcg_grcastle_2:
 mus_tcg_grcastle_2_mainloop1:
     .byte VOL, 48
     .byte N24, En3
-    .byte TIE, En3
-    .byte W03
+    .byte N03, En3
     .byte VOL, 88
     .byte N24, En3
-    .byte TIE, En3
-    .byte W03
+    .byte N03, En3
     .byte N17, An3
     .byte N16, As3
     .byte N96, Bn3
-    .byte TIE, Bn3
-    .byte W48
-    .byte W01
+    .byte N48, Bn3
+    .byte N01, Bn3
     .byte N17, Bn3
     .byte N14, An3
     .byte N13, Bn3
     .byte N92, Cn4
-    .byte TIE, Cn4
-    .byte W03
+    .byte N03, Cn4
     .byte N13, Cn4
     .byte N17, Cn4
     .byte N16, Cs4
     .byte N24, Dn4
-    .byte TIE, Dn4
-    .byte W03
+    .byte N03, Dn4
     .byte N40, Cn4
-    .byte TIE, Cn4
-    .byte W01
+    .byte N01, Cn4
     .byte N13, Cn4
     .byte N17, An3
     .byte N16, As3
     .byte N14, Bn3
     .byte N13, Cn4
     .byte N96, Bn3
-    .byte TIE, Bn3
-    .byte W36
-    .byte W03
+    .byte N36, Bn3
+    .byte N03, Bn3
     .byte N24, Bn3
-    .byte TIE, Bn3
-    .byte W03
+    .byte N03, Bn3
     .byte N92, An3
-    .byte TIE, An3
-    .byte W03
+    .byte N03, An3
     .byte N13, An3
     .byte N17, Cn4
     .byte N16, Cs4
@@ -720,92 +659,75 @@ mus_tcg_grcastle_2_mainloop1:
     .byte N17, An3
     .byte N16, As3
     .byte N96, Bn3
-    .byte TIE, Bn3
-    .byte W48
-    .byte W01
+    .byte N48, Bn3
+    .byte N01, Bn3
     .byte N17, Bn3
     .byte N14, An3
     .byte N13, Bn3
     .byte N92, Cn4
-    .byte TIE, Cn4
-    .byte W03
+    .byte N03, Cn4
     .byte N13, Cn4
     .byte N17, Cn4
     .byte N16, Cs4
     .byte N24, Dn4
-    .byte TIE, Dn4
-    .byte W03
+    .byte N03, Dn4
     .byte N40, En4
-    .byte TIE, En4
-    .byte W01
+    .byte N01, En4
     .byte N13, En4
     .byte N17, En4
     .byte N16, Fn4
     .byte N14, Fs4
     .byte N13, Gn4
     .byte N92, Fs4
-    .byte TIE, Fs4
-    .byte W03
+    .byte N03, Fs4
     .byte N05, Fn4
     .byte N05, En4
     .byte N05, Ds4
     .byte N24, Dn4
-    .byte TIE, Dn4
-    .byte W03
+    .byte N03, Dn4
     .byte N14, Fs4
     .byte N13, Fs4
     .byte N05, Fn4
     .byte N23, Fs4
     .byte N14, Fs4
     .byte N96, En4
-    .byte TIE, En4
-    .byte W15
+    .byte N15, En4
     .byte N15, Ds4
     .byte N02, Dn4
     .byte VOL, 56
     .byte N24, Bn3
-    .byte TIE, Bn3
-    .byte W03
+    .byte N03, Bn3
     .byte N04, Bn3
     .byte N24, Dn4
     .byte N05, Ds4
     .byte N36, En4
-    .byte TIE, En4
-    .byte W01
+    .byte N01, En4
     .byte N04, As4
     .byte N96, Bn4
-    .byte TIE, Bn4
-    .byte W09
+    .byte N09, Bn4
     .byte N13, Bn4
     .byte N24, An4
-    .byte TIE, An4
-    .byte W03
+    .byte N03, An4
     .byte N24, Gn4
-    .byte TIE, Gn4
-    .byte W03
+    .byte N03, Gn4
     .byte N14, Fs4
     .byte N13, Gn4
     .byte N14, Fs4
     .byte N24, Dn4
-    .byte TIE, Dn4
-    .byte W03
+    .byte N03, Dn4
     .byte N05, Cn4
     .byte N05, Bn3
     .byte N05, As3
     .byte N92, An3
-    .byte TIE, An3
-    .byte W03
+    .byte N03, An3
     .byte N13, An3
     .byte N24, Fs3
-    .byte TIE, Fs3
-    .byte W03
+    .byte N03, Fs3
     .byte N40, Gn3
-    .byte TIE, Gn3
-    .byte W01
+    .byte N01, Gn3
     .byte N04, Ds4
     .byte N96, En4
-    .byte TIE, En4
-    .byte W09
+    .byte N09, En4
     .byte N13, En4
     .byte N05, Ds4
     .byte N16, En4
@@ -817,30 +739,23 @@ mus_tcg_grcastle_2_mainloop1:
     .byte N14, Dn4
     .byte N07, As3
     .byte N96, Bn3
-    .byte TIE, Bn3
-    .byte W06
+    .byte N06, Bn3
     .byte N13, Bn3
     .byte N24, Cn4
-    .byte TIE, Cn4
-    .byte W03
+    .byte N03, Cn4
     .byte N24, Dn4
-    .byte TIE, Dn4
-    .byte W03
+    .byte N03, Dn4
     .byte N05, Ds4
     .byte N36, En4
-    .byte TIE, En4
-    .byte W01
+    .byte N01, En4
     .byte N04, As4
     .byte N96, Bn4
-    .byte TIE, Bn4
-    .byte W09
+    .byte N09, Bn4
     .byte N13, Bn4
     .byte N24, An4
-    .byte TIE, An4
-    .byte W03
+    .byte N03, An4
     .byte N24, Gn4
-    .byte TIE, Gn4
-    .byte W03
+    .byte N03, Gn4
     .byte N14, Fs4
     .byte N13, Gn4
     .byte N14, Fs4
@@ -854,14 +769,12 @@ mus_tcg_grcastle_2_mainloop1:
     .byte N05, As3
     .byte N23, Bn3
     .byte N24, Dn4
-    .byte TIE, Dn4
-    .byte W03
+    .byte N03, Dn4
     .byte N05, Ds4
     .byte N23, En4
     .byte N14, Dn4
     .byte N96, En4
-    .byte TIE, En4
-    .byte W12
+    .byte N12, En4
     .byte N13, En4
     .byte N21, En4
     .byte N21, An4
@@ -869,17 +782,15 @@ mus_tcg_grcastle_2_mainloop1:
     .byte N05, Fs4
     .byte N04, Gn4
     .byte N96, Fs4
-    .byte TIE, Fs4
-    .byte W96
-    .byte W04
+    .byte N96, Fs4
+    .byte N04, Fs4
     .byte N13, Fs4
     .byte N96, En2
-    .byte TIE, En2
-    .byte W96
-    .byte W96
-    .byte W96
-    .byte W40
-    .byte W01
+    .byte N96, En2
+    .byte N96, En2
+    .byte N96, En2
+    .byte N40, En2
+    .byte N01, En2
     .byte N08, En4
     .byte N07, Bn4
     .byte N07, An4
@@ -941,7 +852,6 @@ mus_tcg_grcastle_2_mainloop1:
 
 mus_tcg_grcastle_3:
 	.byte KEYSH, mus_tcg_grcastle_key+0
-	.byte TEMPO, 150
 	.byte VOL, 96
 	.byte PAN, c_v+0
 	.byte VOICE, 8
@@ -975,8 +885,7 @@ mus_tcg_grcastle_3:
     .byte W14
     .byte W13
     .byte N24, En2
-    .byte TIE, En2
-    .byte W03
+    .byte N03, En2
     .byte N14, Dn2
     .byte N10, En2
     .byte W04
@@ -1002,8 +911,7 @@ mus_tcg_grcastle_3_mainloop1:
     .byte N02, Bn2
     .byte W04
     .byte N24, Bn2
-    .byte TIE, Bn2
-    .byte W03
+    .byte N03, Bn2
     .byte VOL, 16
     .byte N14, Dn2
     .byte N10, En2
@@ -1011,8 +919,7 @@ mus_tcg_grcastle_3_mainloop1:
     .byte W14
     .byte VOL, 32
     .byte N24, Dn3
-    .byte TIE, Dn3
-    .byte W03
+    .byte N03, Dn3
     .byte VOL, 16
     .byte N10, Bn2
     .byte W04
@@ -1033,8 +940,7 @@ mus_tcg_grcastle_3_mainloop1:
     .byte N02, Bn2
     .byte W04
     .byte N24, Bn2
-    .byte TIE, Bn2
-    .byte W03
+    .byte N03, Bn2
     .byte VOL, 16
     .byte N14, Dn2
     .byte N10, En2
@@ -1042,8 +948,7 @@ mus_tcg_grcastle_3_mainloop1:
     .byte W14
     .byte VOL, 32
     .byte N24, Dn3
-    .byte TIE, Dn3
-    .byte W03
+    .byte N03, Dn3
     .byte VOL, 16
     .byte N10, Bn2
     .byte W04
@@ -1064,8 +969,7 @@ mus_tcg_grcastle_3_mainloop1:
     .byte N02, Bn2
     .byte W04
     .byte N24, Bn2
-    .byte TIE, Bn2
-    .byte W03
+    .byte N03, Bn2
     .byte VOL, 16
     .byte N14, Dn2
     .byte N10, En2
@@ -1073,8 +977,7 @@ mus_tcg_grcastle_3_mainloop1:
     .byte W14
     .byte VOL, 32
     .byte N24, Dn3
-    .byte TIE, Dn3
-    .byte W03
+    .byte N03, Dn3
     .byte VOL, 16
     .byte N10, Bn2
     .byte W04
@@ -1095,8 +998,7 @@ mus_tcg_grcastle_3_mainloop1:
     .byte N02, Cn3
     .byte W04
     .byte N24, Fn3
-    .byte TIE, Fn3
-    .byte W03
+    .byte N03, Fn3
     .byte VOL, 16
     .byte N14, Dn2
     .byte N10, En2
@@ -1123,8 +1025,7 @@ mus_tcg_grcastle_3_mainloop1:
     .byte N02, Bn2
     .byte W04
     .byte N24, Bn2
-    .byte TIE, Bn2
-    .byte W03
+    .byte N03, Bn2
     .byte VOL, 16
     .byte N14, Dn2
     .byte N10, En2
@@ -1132,8 +1033,7 @@ mus_tcg_grcastle_3_mainloop1:
     .byte W14
     .byte VOL, 32
     .byte N24, Dn3
-    .byte TIE, Dn3
-    .byte W03
+    .byte N03, Dn3
     .byte VOL, 16
     .byte N10, Bn2
     .byte W04
@@ -1154,8 +1054,7 @@ mus_tcg_grcastle_3_mainloop1:
     .byte N02, Bn2
     .byte W04
     .byte N24, Bn2
-    .byte TIE, Bn2
-    .byte W03
+    .byte N03, Bn2
     .byte VOL, 16
     .byte N14, Dn2
     .byte N10, En2
@@ -1163,8 +1062,7 @@ mus_tcg_grcastle_3_mainloop1:
     .byte W14
     .byte VOL, 32
     .byte N24, Dn3
-    .byte TIE, Dn3
-    .byte W03
+    .byte N03, Dn3
     .byte VOL, 16
     .byte N10, Bn2
     .byte W04
@@ -1186,8 +1084,7 @@ mus_tcg_grcastle_3_mainloop1:
     .byte N02, Bn2
     .byte W04
     .byte N24, Bn2
-    .byte TIE, Bn2
-    .byte W03
+    .byte N03, Bn2
     .byte VOL, 16
     .byte N14, Dn2
     .byte N10, En2
@@ -1195,8 +1092,7 @@ mus_tcg_grcastle_3_mainloop1:
     .byte W14
     .byte VOL, 32
     .byte N24, Dn3
-    .byte TIE, Dn3
-    .byte W03
+    .byte N03, Dn3
     .byte VOL, 16
     .byte N10, Bn2
     .byte W04
@@ -1217,8 +1113,7 @@ mus_tcg_grcastle_3_mainloop1:
     .byte N02, Bn2
     .byte W04
     .byte N24, Bn2
-    .byte TIE, Bn2
-    .byte W03
+    .byte N03, Bn2
     .byte VOL, 16
     .byte N14, Dn2
     .byte N10, En2
@@ -1239,35 +1134,27 @@ mus_tcg_grcastle_3_mainloop1:
     .byte N14, Gn2
     .byte N13, Dn2
     .byte N40, Cn2
-    .byte TIE, Cn2
-    .byte W01
+    .byte N01, Cn2
     .byte N40, Gn2
     .byte N08, Bn2
     .byte N72, Cn3
-    .byte TIE, Cn3
-    .byte W02
+    .byte N02, Cn3
     .byte N24, Dn3
-    .byte TIE, Dn3
-    .byte W03
+    .byte N03, Dn3
     .byte N24, Cn3
-    .byte TIE, Cn3
-    .byte W03
+    .byte N03, Cn3
     .byte N40, Bn2
-    .byte TIE, Bn2
-    .byte W01
+    .byte N01, Bn2
     .byte N40, Fs2
     .byte N04, An2
     .byte N08, As2
     .byte N72, Bn2
     .byte N24, Fs2
-    .byte TIE, Fs2
-    .byte W03
+    .byte N03, Fs2
     .byte N24, Bn2
-    .byte TIE, Bn2
-    .byte W03
+    .byte N03, Bn2
     .byte N40, An2
-    .byte TIE, An2
-    .byte W01
+    .byte N01, An2
     .byte N40, En2
     .byte N05, Gn2
     .byte N04, Gs2
@@ -1275,96 +1162,75 @@ mus_tcg_grcastle_3_mainloop1:
     .byte N14, An2
     .byte N40, Gn2
     .byte N24, Fs2
-    .byte TIE, Fs2
-    .byte W03
+    .byte N03, Fs2
     .byte N24, Gn2
-    .byte TIE, Gn2
-    .byte W03
+    .byte N03, Gn2
     .byte N40, En2
-    .byte TIE, En2
-    .byte W01
+    .byte N01, En2
     .byte N04, An2
     .byte N04, As2
     .byte N32, Bn2
-    .byte TIE, Bn2
-    .byte W01
+    .byte N01, Bn2
     .byte N05, Dn3
     .byte N04, Ds3
     .byte N32, En3
-    .byte TIE, En3
-    .byte W02
+    .byte N02, En3
     .byte N04, As2
     .byte N10, Bn2
     .byte N14, En3
     .byte N13, Bn2
     .byte N24, En2
-    .byte TIE, En2
-    .byte W03
+    .byte N03, En2
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N40, Cn2
-    .byte TIE, Cn2
-    .byte W01
+    .byte N01, Cn2
     .byte N40, Gn2
     .byte N08, Bn2
     .byte N72, Cn3
-    .byte TIE, Cn3
-    .byte W02
+    .byte N02, Cn3
     .byte N24, Dn3
-    .byte TIE, Dn3
-    .byte W03
+    .byte N03, Dn3
     .byte N24, Cn3
-    .byte TIE, Cn3
-    .byte W03
+    .byte N03, Cn3
     .byte N40, Bn2
-    .byte TIE, Bn2
-    .byte W01
+    .byte N01, Bn2
     .byte N40, Fs2
     .byte N04, An2
     .byte N08, As2
     .byte N72, Bn2
     .byte N24, Fs2
-    .byte TIE, Fs2
-    .byte W03
+    .byte N03, Fs2
     .byte N24, Bn2
-    .byte TIE, Bn2
-    .byte W03
+    .byte N03, Bn2
     .byte N40, Fn2
-    .byte TIE, Fn2
-    .byte W01
+    .byte N01, Fn2
     .byte N40, Cn3
     .byte N09, Ds3
     .byte N08, En3
     .byte N24, Fn3
-    .byte TIE, Fn3
-    .byte W03
+    .byte N03, Fn3
     .byte N40, Cn3
     .byte N24, Fn2
-    .byte TIE, Fn2
-    .byte W03
+    .byte N03, Fn2
     .byte N24, Cn3
-    .byte TIE, Cn3
-    .byte W03
+    .byte N03, Cn3
     .byte N40, Bn2
-    .byte TIE, Bn2
-    .byte W01
+    .byte N01, Bn2
     .byte N40, Fs3
     .byte N09, An3
     .byte N08, As3
     .byte N96, Bn3
-    .byte TIE, Bn3
-    .byte W18
+    .byte N18, Bn3
     .byte N12, As3
     .byte N02, An3
     .byte N96, En2
-    .byte TIE, En2
-    .byte W96
-    .byte W96
-    .byte W96
-    .byte W96
-    .byte W96
-    .byte W84
+    .byte N96, En2
+    .byte N96, En2
+    .byte N96, En2
+    .byte N96, En2
+    .byte N96, En2
+    .byte N84, En2
     .byte VOL, 48
     .byte N80, En2
     .byte VOL, 16
@@ -1385,7 +1251,6 @@ mus_tcg_grcastle_3_mainloop1:
 
 mus_tcg_grcastle_4:
 	.byte KEYSH, mus_tcg_grcastle_key+0
-	.byte TEMPO, 150
 	.byte VOL, 96
 	.byte PAN, c_v+0
 	.byte VOICE, 15
@@ -1756,8 +1621,7 @@ mus_tcg_grcastle_4_mainloop1:
     .byte N05, Dn2
     .byte N05, Dn2
     .byte N96, Dn2
-    .byte TIE, Dn2
-    .byte W06
+    .byte N06, Dn2
     .byte W05
     .byte W17
     .byte W17

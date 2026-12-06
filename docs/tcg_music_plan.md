@@ -238,9 +238,11 @@ Canonical names below use the TCG2 constant when the composition is shared. TCG1
 - Parses the `Music_*_Ch1..Ch4` channels and local branch labels from the TCG `.asm` sources.
 - Expands `Loop`/`EndLoop`, `music_call`/`music_ret` and `MainLoop`/`EndMainLoop` into a linear event stream, so the GBA side needs no GBC bytecode interpreter.
 - Converts `note`/`rest` lengths using the GBC speed value and a 60-tick-per-second m4a tempo (`TEMPO 150`).
-- Merges `tie` notes, maps GBC octaves to m4a note names, and splits durations longer than the m4a `Nxx`/`Wxx` range into supported chunks.
+- Expands tied notes into repeated `Nxx` events, maps GBC octaves to m4a note names, and splits durations into the supported `Nxx`/`Wxx` values.
 - Maps channels to native CGB m4a voices: square 1 with sweep, square 2, programmable wave and noise.
 - Emits one source file per unique composition under `sound/songs/tcg/`; shared FireRed aliases point to the same symbol, so the audio data is compiled once.
+
+For comparison, the HnS branch stores GBS songs with a dummy voicegroup and plays them through a dedicated GBS interpreter. This implementation instead uses the native CGB voice types exposed by the existing m4a engine, so the HnS material was used as a structural reference rather than copied as a playback engine.
 
 The shared voicegroup is `sound/voicegroups/tcg_gbc.inc`:
 
@@ -254,6 +256,23 @@ The shared voicegroup is `sound/voicegroups/tcg_gbc.inc`:
 `duty`, `wave`, `volume_envelope` and `stereo_panning` are translated to `VOICE`, `VOL` and `PAN`. Mix-only GBC commands without a direct m4a equivalent (vibrato tables, cutoff, echo and TCG2 presets) are approximated or omitted; note/timing and channel assignment are preserved.
 
 Song-table policy: only the selected FireRed entries are rewritten. Existing player routing is preserved (`MUSIC_PLAYER_BGM` for loops, `MUSIC_PLAYER_SE2` for fanfares), so `playfanfare` still works and no `SE_*` entry is touched. `MUS_DUMMY` is untouched.
+
+### 8.1 H3.35 mGBA hang root cause
+
+The H3.34 conversion emitted `TIE` for notes longer than 96 ticks but never emitted the matching `EOT`. In `m4a`, `TIE` and `EOT` are paired note commands, not a generic duration extension. Leaving `TIE` active corrupts the channel command stream; the first long note in the title/intro music could therefore leave the mixer in an invalid state with no sound and a frozen main loop.
+
+The repair removes `TIE`/`EOT` entirely. Long notes are now retriggered as consecutive `Nxx` events whose durations sum correctly. `TEMPO` is emitted only on track 1, and the generator validates every emitted song before writing it.
+
+Static checks now reject:
+
+- Any `TIE`/`EOT` command.
+- A `GOTO` whose target reaches another `GOTO`/`FINE` before consuming at least one `Nxx`/`Wxx` event.
+- Cross-track `GOTO` targets and missing labels.
+- Unsupported `Nxx`/`Wxx` values.
+- `VOICE` outside 0-15, `VOL` outside 0-127, invalid `PAN`/`KEYSH`, or `TEMPO` on tracks 2-4.
+- Wrong track count, wrong header pointers, missing `FINE`/`GOTO`, or missing `.align 2`.
+
+Run `py -3 tools/port_tcg_music.py --no-generate --verify` to re-check the 51 generated files without rebuilding them.
 
 ## 9. Validation summary
 
@@ -269,8 +288,8 @@ Song-table policy: only the selected FireRed entries are rewritten. Existing pla
 | `validate_all_decks.py` | PASS |
 | `git diff --check` | PASS |
 | `make firered -j12` | EXIT 0 |
-| ROM timestamp | 2026-12-06 03:03:55 |
-| ROM size | 15,360,452 B (45.78%) |
-| ROM SHA-256 | `8312C84BBC3F3D18BDA2A830E8D75065F0248AB52E246D85374242DFB99B0D18` |
+| ROM timestamp | 2026-12-06 03:41:20 |
+| ROM size | 15,357,800 B (45.77%) |
+| ROM SHA-256 | `363A4A8ACF47F5726CA21BBC922B741E0ED8CB818EC19466BE66243B0A427845` |
 
 No sound effect (`SE_*`) entry was modified.

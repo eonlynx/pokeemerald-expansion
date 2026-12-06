@@ -357,12 +357,10 @@ mus_tcg_groverworld_1_mainloop1:
     .byte N06, Cn4
     .byte N04, Cn4
     .byte N24, Dn4
-    .byte TIE, Dn4
-    .byte W03
+    .byte N03, Dn4
     .byte N09, Dn4
     .byte N24, Fn4
-    .byte TIE, Fn4
-    .byte W03
+    .byte N03, Fn4
     .byte N09, Fn4
     .byte N17, En4
     .byte N07, En4
@@ -371,8 +369,7 @@ mus_tcg_groverworld_1_mainloop1:
     .byte N17, En4
     .byte N07, En4
     .byte N76, Gn4
-    .byte TIE, Gn4
-    .byte W01
+    .byte N01, Gn4
     .byte N44, Fs4
     .byte N07, Dn3
     .byte N07, Ds3
@@ -605,22 +602,18 @@ mus_tcg_groverworld_1_mainloop1:
     .byte N05, Gn3
     .byte N05, Dn4
     .byte N96, Fn4
-    .byte TIE, Fn4
-    .byte W44
-    .byte W03
+    .byte N44, Fn4
+    .byte N03, Fn4
     .byte N76, Ds4
-    .byte TIE, Ds4
-    .byte W01
+    .byte N01, Ds4
     .byte N60, Cn4
-    .byte TIE, Cn4
-    .byte W03
+    .byte N03, Cn4
     .byte W17
     .byte GOTO
     .word mus_tcg_groverworld_1_mainloop1
 
 mus_tcg_groverworld_2:
 	.byte KEYSH, mus_tcg_groverworld_key+0
-	.byte TEMPO, 150
 	.byte VOL, 96
 	.byte PAN, c_v+0
 	.byte VOICE, 4
@@ -630,8 +623,7 @@ mus_tcg_groverworld_2_mainloop1:
     .byte N06, En4
     .byte N04, En4
     .byte N88, Fn4
-    .byte TIE, Fn4
-    .byte W01
+    .byte N01, Fn4
     .byte N17, Fn4
     .byte N06, En4
     .byte N05, En4
@@ -654,20 +646,16 @@ mus_tcg_groverworld_2_mainloop1:
     .byte N06, Gn3
     .byte N04, Gn3
     .byte N24, Fn3
-    .byte TIE, Fn3
-    .byte W03
+    .byte N03, Fn3
     .byte N09, Fn3
     .byte N24, An3
-    .byte TIE, An3
-    .byte W03
+    .byte N03, An3
     .byte N09, An3
     .byte N24, Cn4
-    .byte TIE, Cn4
-    .byte W03
+    .byte N03, Cn4
     .byte N09, Cn4
     .byte N24, En4
-    .byte TIE, En4
-    .byte W03
+    .byte N03, En4
     .byte N09, En4
     .byte N08, Dn4
     .byte N09, Dn4
@@ -682,8 +670,7 @@ mus_tcg_groverworld_2_mainloop1:
     .byte N06, En4
     .byte N04, Dn4
     .byte N88, Fn4
-    .byte TIE, Fn4
-    .byte W01
+    .byte N01, Fn4
     .byte N17, Fn4
     .byte N06, En4
     .byte N05, En4
@@ -706,12 +693,10 @@ mus_tcg_groverworld_2_mainloop1:
     .byte N06, An3
     .byte N04, Gn3
     .byte N24, As3
-    .byte TIE, As3
-    .byte W03
+    .byte N03, As3
     .byte N09, As3
     .byte N24, Dn4
-    .byte TIE, Dn4
-    .byte W03
+    .byte N03, Dn4
     .byte N09, Dn4
     .byte N17, Cn4
     .byte N07, Cn4
@@ -720,9 +705,8 @@ mus_tcg_groverworld_2_mainloop1:
     .byte N17, Fn3
     .byte N07, Fn3
     .byte N96, Gn3
-    .byte TIE, Gn3
-    .byte W44
-    .byte W03
+    .byte N44, Gn3
+    .byte N03, Gn3
     .byte N10, Bn3
     .byte N17, Bn3
     .byte W09
@@ -743,8 +727,7 @@ mus_tcg_groverworld_2_mainloop1:
     .byte N06, En4
     .byte N04, En4
     .byte N88, Fn4
-    .byte TIE, Fn4
-    .byte W01
+    .byte N01, Fn4
     .byte N17, Fn4
     .byte N06, En4
     .byte N05, En4
@@ -767,20 +750,16 @@ mus_tcg_groverworld_2_mainloop1:
     .byte N06, Gn3
     .byte N04, Gn3
     .byte N24, Fn3
-    .byte TIE, Fn3
-    .byte W03
+    .byte N03, Fn3
     .byte N09, Fn3
     .byte N24, An3
-    .byte TIE, An3
-    .byte W03
+    .byte N03, An3
     .byte N09, An3
     .byte N24, Cn4
-    .byte TIE, Cn4
-    .byte W03
+    .byte N03, Cn4
     .byte N09, Cn4
     .byte N24, En4
-    .byte TIE, En4
-    .byte W03
+    .byte N03, En4
     .byte N09, En4
     .byte N08, Dn4
     .byte N09, Dn4
@@ -795,8 +774,7 @@ mus_tcg_groverworld_2_mainloop1:
     .byte N06, En4
     .byte N04, Dn4
     .byte N88, Fn4
-    .byte TIE, Fn4
-    .byte W01
+    .byte N01, Fn4
     .byte N17, Fn4
     .byte N06, En4
     .byte N05, En4
@@ -819,12 +797,10 @@ mus_tcg_groverworld_2_mainloop1:
     .byte N06, An3
     .byte N04, Gn3
     .byte N24, As3
-    .byte TIE, As3
-    .byte W03
+    .byte N03, As3
     .byte N09, As3
     .byte N24, Dn4
-    .byte TIE, Dn4
-    .byte W03
+    .byte N03, Dn4
     .byte N09, Dn4
     .byte N17, Cn4
     .byte N07, Cn4
@@ -833,16 +809,14 @@ mus_tcg_groverworld_2_mainloop1:
     .byte N17, Cn4
     .byte N07, Cn4
     .byte N96, Dn4
-    .byte TIE, Dn4
-    .byte W11
+    .byte N11, Dn4
     .byte N17, Dn4
     .byte N05, Dn4
     .byte N05, Dn4
     .byte N06, Fn4
     .byte N04, Fn4
     .byte N88, Gn4
-    .byte TIE, Gn4
-    .byte W01
+    .byte N01, Gn4
     .byte N17, Gn4
     .byte N08, An4
     .byte N09, Gn4
@@ -859,8 +833,7 @@ mus_tcg_groverworld_2_mainloop1:
     .byte N06, Fn4
     .byte N04, An4
     .byte N54, Dn4
-    .byte TIE, Dn4
-    .byte W01
+    .byte N01, Dn4
     .byte N17, Dn4
     .byte N08, Cn4
     .byte N09, Dn4
@@ -875,8 +848,7 @@ mus_tcg_groverworld_2_mainloop1:
     .byte N06, Fn4
     .byte N04, Fn4
     .byte N48, Fn4
-    .byte TIE, Fn4
-    .byte W03
+    .byte N03, Fn4
     .byte N09, Ds4
     .byte N09, Ds4
     .byte N10, As3
@@ -892,8 +864,7 @@ mus_tcg_groverworld_2_mainloop1:
     .byte N06, Cn4
     .byte N04, Dn4
     .byte N54, Dn4
-    .byte TIE, Dn4
-    .byte W01
+    .byte N01, Dn4
     .byte N17, Dn4
     .byte N17, Ds4
     .byte N02, Ds4
@@ -906,8 +877,7 @@ mus_tcg_groverworld_2_mainloop1:
     .byte N06, Dn5
     .byte N04, Dn5
     .byte N54, Dn5
-    .byte TIE, Dn5
-    .byte W01
+    .byte N01, Dn5
     .byte N17, Dn5
     .byte N10, Cn5
     .byte N09, Dn5
@@ -918,16 +888,14 @@ mus_tcg_groverworld_2_mainloop1:
     .byte N12, Cn5
     .byte N12, Dn5
     .byte N68, An4
-    .byte TIE, An4
-    .byte W03
+    .byte N03, An4
     .byte N17, An4
     .byte N06, Gn4
     .byte N04, An4
     .byte N06, Fn4
     .byte N04, Gn4
     .byte N36, Gn4
-    .byte TIE, Gn4
-    .byte W01
+    .byte N01, Gn4
     .byte N17, Gn4
     .byte N09, Dn4
     .byte N09, Dn4
@@ -938,23 +906,18 @@ mus_tcg_groverworld_2_mainloop1:
     .byte N17, As4
     .byte N07, As4
     .byte N76, As4
-    .byte TIE, As4
-    .byte W01
+    .byte N01, As4
     .byte N76, An4
-    .byte TIE, An4
-    .byte W01
+    .byte N01, An4
     .byte N76, Gn4
-    .byte TIE, Gn4
-    .byte W01
+    .byte N01, Gn4
     .byte N60, Fn4
-    .byte TIE, Fn4
-    .byte W03
+    .byte N03, Fn4
     .byte GOTO
     .word mus_tcg_groverworld_2_mainloop1
 
 mus_tcg_groverworld_3:
 	.byte KEYSH, mus_tcg_groverworld_key+0
-	.byte TEMPO, 150
 	.byte VOL, 96
 	.byte PAN, c_v+0
 	.byte VOICE, 8
@@ -963,8 +926,7 @@ mus_tcg_groverworld_3:
     .byte W17
 mus_tcg_groverworld_3_mainloop1:
     .byte N24, Gn2
-    .byte TIE, Gn2
-    .byte W03
+    .byte N03, Gn2
     .byte W09
     .byte W10
     .byte W09
@@ -976,8 +938,7 @@ mus_tcg_groverworld_3_mainloop1:
     .byte W02
     .byte W17
     .byte N24, Gn2
-    .byte TIE, Gn2
-    .byte W03
+    .byte N03, Gn2
     .byte W09
     .byte W10
     .byte W09
@@ -989,8 +950,7 @@ mus_tcg_groverworld_3_mainloop1:
     .byte W02
     .byte W17
     .byte N24, Gn2
-    .byte TIE, Gn2
-    .byte W03
+    .byte N03, Gn2
     .byte W09
     .byte W10
     .byte W09
@@ -1002,8 +962,7 @@ mus_tcg_groverworld_3_mainloop1:
     .byte W02
     .byte W17
     .byte N24, Gn2
-    .byte TIE, Gn2
-    .byte W03
+    .byte N03, Gn2
     .byte W09
     .byte W10
     .byte W09
@@ -1015,8 +974,7 @@ mus_tcg_groverworld_3_mainloop1:
     .byte W02
     .byte N18, Dn2
     .byte N24, Gn2
-    .byte TIE, Gn2
-    .byte W03
+    .byte N03, Gn2
     .byte W09
     .byte W10
     .byte W09
@@ -1028,8 +986,7 @@ mus_tcg_groverworld_3_mainloop1:
     .byte W02
     .byte W17
     .byte N24, Gn2
-    .byte TIE, Gn2
-    .byte W03
+    .byte N03, Gn2
     .byte W09
     .byte W10
     .byte W09
@@ -1041,8 +998,7 @@ mus_tcg_groverworld_3_mainloop1:
     .byte W02
     .byte W17
     .byte N24, Ds2
-    .byte TIE, Ds2
-    .byte W03
+    .byte N03, Ds2
     .byte W09
     .byte W10
     .byte W09
@@ -1054,8 +1010,7 @@ mus_tcg_groverworld_3_mainloop1:
     .byte W02
     .byte N18, Fn2
     .byte N24, Gn2
-    .byte TIE, Gn2
-    .byte W03
+    .byte N03, Gn2
     .byte W09
     .byte W10
     .byte W09
@@ -1067,8 +1022,7 @@ mus_tcg_groverworld_3_mainloop1:
     .byte W02
     .byte W17
     .byte N24, Gn2
-    .byte TIE, Gn2
-    .byte W03
+    .byte N03, Gn2
     .byte W09
     .byte W10
     .byte W09
@@ -1080,8 +1034,7 @@ mus_tcg_groverworld_3_mainloop1:
     .byte W02
     .byte N18, Dn2
     .byte N24, Gn2
-    .byte TIE, Gn2
-    .byte W03
+    .byte N03, Gn2
     .byte W09
     .byte W10
     .byte W09
@@ -1093,8 +1046,7 @@ mus_tcg_groverworld_3_mainloop1:
     .byte W02
     .byte W17
     .byte N24, Gn2
-    .byte TIE, Gn2
-    .byte W03
+    .byte N03, Gn2
     .byte W09
     .byte W10
     .byte W09
@@ -1106,8 +1058,7 @@ mus_tcg_groverworld_3_mainloop1:
     .byte W02
     .byte W17
     .byte N24, Gn2
-    .byte TIE, Gn2
-    .byte W03
+    .byte N03, Gn2
     .byte W09
     .byte W10
     .byte W09
@@ -1119,8 +1070,7 @@ mus_tcg_groverworld_3_mainloop1:
     .byte W02
     .byte W17
     .byte N24, Gn2
-    .byte TIE, Gn2
-    .byte W03
+    .byte N03, Gn2
     .byte W09
     .byte W10
     .byte W09
@@ -1132,8 +1082,7 @@ mus_tcg_groverworld_3_mainloop1:
     .byte W02
     .byte N18, Dn2
     .byte N24, Gn2
-    .byte TIE, Gn2
-    .byte W03
+    .byte N03, Gn2
     .byte W09
     .byte W10
     .byte W09
@@ -1145,8 +1094,7 @@ mus_tcg_groverworld_3_mainloop1:
     .byte W02
     .byte W17
     .byte N24, Gn2
-    .byte TIE, Gn2
-    .byte W03
+    .byte N03, Gn2
     .byte W09
     .byte W10
     .byte W09
@@ -1158,8 +1106,7 @@ mus_tcg_groverworld_3_mainloop1:
     .byte W02
     .byte W17
     .byte N24, As2
-    .byte TIE, As2
-    .byte W03
+    .byte N03, As2
     .byte W09
     .byte W10
     .byte W09
@@ -1171,16 +1118,13 @@ mus_tcg_groverworld_3_mainloop1:
     .byte W02
     .byte N18, Cn3
     .byte N52, Dn3
-    .byte TIE, Dn3
-    .byte W01
+    .byte N01, Dn3
     .byte N10, Dn3
     .byte N09, An2
     .byte N68, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N24, Ds2
-    .byte TIE, Ds2
-    .byte W03
+    .byte N03, Ds2
     .byte W09
     .byte W10
     .byte W09
@@ -1188,12 +1132,10 @@ mus_tcg_groverworld_3_mainloop1:
     .byte W17
     .byte W02
     .byte N36, Ds2
-    .byte TIE, Ds2
-    .byte W01
+    .byte N01, Ds2
     .byte N18, An2
     .byte N24, As2
-    .byte TIE, As2
-    .byte W03
+    .byte N03, As2
     .byte W09
     .byte W10
     .byte W09
@@ -1201,12 +1143,10 @@ mus_tcg_groverworld_3_mainloop1:
     .byte W17
     .byte W02
     .byte N36, As2
-    .byte TIE, As2
-    .byte W01
+    .byte N01, As2
     .byte N18, As2
     .byte N24, Cs2
-    .byte TIE, Cs2
-    .byte W03
+    .byte N03, Cs2
     .byte W09
     .byte W10
     .byte W09
@@ -1214,12 +1154,10 @@ mus_tcg_groverworld_3_mainloop1:
     .byte W17
     .byte W02
     .byte N36, Cs2
-    .byte TIE, Cs2
-    .byte W01
+    .byte N01, Cs2
     .byte N18, Cs2
     .byte N24, Cn2
-    .byte TIE, Cn2
-    .byte W03
+    .byte N03, Cn2
     .byte W09
     .byte W10
     .byte W09
@@ -1233,8 +1171,7 @@ mus_tcg_groverworld_3_mainloop1:
     .byte N09, As3
     .byte N09, Fn3
     .byte N24, Gs2
-    .byte TIE, Gs2
-    .byte W03
+    .byte N03, Gs2
     .byte W09
     .byte W10
     .byte W09
@@ -1242,12 +1179,10 @@ mus_tcg_groverworld_3_mainloop1:
     .byte W17
     .byte W02
     .byte N36, Gs2
-    .byte TIE, Gs2
-    .byte W01
+    .byte N01, Gs2
     .byte N18, Gs2
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte W09
     .byte W10
     .byte W09
@@ -1255,12 +1190,10 @@ mus_tcg_groverworld_3_mainloop1:
     .byte W17
     .byte W02
     .byte N36, Dn2
-    .byte TIE, Dn2
-    .byte W01
+    .byte N01, Dn2
     .byte N18, Dn2
     .byte N24, Ds2
-    .byte TIE, Ds2
-    .byte W03
+    .byte N03, Ds2
     .byte W09
     .byte W10
     .byte W09
@@ -1268,20 +1201,17 @@ mus_tcg_groverworld_3_mainloop1:
     .byte W17
     .byte W02
     .byte N36, Ds2
-    .byte TIE, Ds2
-    .byte W01
+    .byte N01, Ds2
     .byte N18, Ds2
     .byte N96, Fn2
-    .byte TIE, Fn2
-    .byte W52
-    .byte W01
+    .byte N52, Fn2
+    .byte N01, Fn2
     .byte N05, As2
     .byte N05, Bn2
     .byte N10, Cn3
     .byte N96, Fn3
-    .byte TIE, Fn3
-    .byte W52
-    .byte W01
+    .byte N52, Fn3
+    .byte N01, Fn3
     .byte W17
     .byte W02
     .byte GOTO
@@ -1289,7 +1219,6 @@ mus_tcg_groverworld_3_mainloop1:
 
 mus_tcg_groverworld_4:
 	.byte KEYSH, mus_tcg_groverworld_key+0
-	.byte TEMPO, 150
 	.byte VOL, 96
 	.byte PAN, c_v+0
 	.byte VOICE, 15
@@ -1665,9 +1594,8 @@ mus_tcg_groverworld_4_mainloop1:
     .byte N06, En2
     .byte N06, En2
     .byte N96, Bn2
-    .byte TIE, Bn2
-    .byte W44
-    .byte W03
+    .byte N44, Bn2
+    .byte N03, Bn2
     .byte W96
     .byte W44
     .byte W03

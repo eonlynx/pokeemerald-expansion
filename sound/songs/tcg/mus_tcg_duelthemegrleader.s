@@ -40,8 +40,7 @@ mus_tcg_duelthemegrleader_1:
     .byte N08, En4
     .byte N04, Bn4
     .byte N72, Gs4
-    .byte TIE, Gs4
-    .byte W01
+    .byte N01, Gs4
     .byte N14, Gs4
 mus_tcg_duelthemegrleader_1_mainloop1:
     .byte N08, En4
@@ -131,14 +130,12 @@ mus_tcg_duelthemegrleader_1_mainloop1:
     .byte N06, En4
     .byte N10, En4
     .byte N36, Dn4
-    .byte TIE, Dn4
-    .byte W01
+    .byte N01, Dn4
     .byte N07, Cn4
     .byte N15, Dn4
     .byte N14, Cn4
     .byte N28, Dn4
-    .byte TIE, Dn4
-    .byte W01
+    .byte N01, Dn4
     .byte N06, En4
     .byte N10, En4
     .byte N08, Cn4
@@ -154,13 +151,11 @@ mus_tcg_duelthemegrleader_1_mainloop1:
     .byte N06, En4
     .byte N10, En4
     .byte N42, Fs3
-    .byte TIE, Fs3
-    .byte W01
+    .byte N01, Fs3
     .byte N15, An3
     .byte N14, Gn3
     .byte N56, Fs3
-    .byte TIE, Fs3
-    .byte W02
+    .byte N02, Fs3
     .byte W08
     .byte N06, Gn3
     .byte N10, Cn4
@@ -172,14 +167,12 @@ mus_tcg_duelthemegrleader_1_mainloop1:
     .byte N06, En4
     .byte N10, En4
     .byte N36, Dn4
-    .byte TIE, Dn4
-    .byte W01
+    .byte N01, Dn4
     .byte N07, Cn4
     .byte N15, Dn4
     .byte N14, Cn4
     .byte N28, Dn4
-    .byte TIE, Dn4
-    .byte W01
+    .byte N01, Dn4
     .byte N06, En4
     .byte N10, En4
     .byte N08, Cn4
@@ -195,13 +188,11 @@ mus_tcg_duelthemegrleader_1_mainloop1:
     .byte N06, En4
     .byte N10, En4
     .byte N42, Fs4
-    .byte TIE, Fs4
-    .byte W01
+    .byte N01, Fs4
     .byte N15, An3
     .byte N14, Gn3
     .byte N56, Fs4
-    .byte TIE, Fs4
-    .byte W02
+    .byte N02, Fs4
     .byte W08
     .byte N06, Gn3
     .byte N10, Cn4
@@ -279,20 +270,16 @@ mus_tcg_duelthemegrleader_1_mainloop1:
     .byte N05, En4
     .byte N05, Fn4
     .byte N28, Cn4
-    .byte TIE, Cn4
-    .byte W01
+    .byte N01, Cn4
     .byte N15, Cn4
     .byte N28, Dn4
-    .byte TIE, Dn4
-    .byte W01
+    .byte N01, Dn4
     .byte N14, Dn4
     .byte N28, Fn4
-    .byte TIE, Fn4
-    .byte W01
+    .byte N01, Fn4
     .byte N15, Fn4
     .byte N28, En4
-    .byte TIE, En4
-    .byte W01
+    .byte N01, En4
     .byte N14, En4
     .byte N08, Cn4
     .byte N22, Cn4
@@ -304,14 +291,12 @@ mus_tcg_duelthemegrleader_1_mainloop1:
     .byte N06, En4
     .byte N10, En4
     .byte N36, Dn4
-    .byte TIE, Dn4
-    .byte W01
+    .byte N01, Dn4
     .byte N07, Cn4
     .byte N15, Dn4
     .byte N14, Cn4
     .byte N28, Dn4
-    .byte TIE, Dn4
-    .byte W01
+    .byte N01, Dn4
     .byte N06, En4
     .byte N10, En4
     .byte N08, Cn4
@@ -327,13 +312,11 @@ mus_tcg_duelthemegrleader_1_mainloop1:
     .byte N06, En4
     .byte N10, En4
     .byte N42, Fs3
-    .byte TIE, Fs3
-    .byte W01
+    .byte N01, Fs3
     .byte N15, An3
     .byte N14, Gn3
     .byte N56, Fs3
-    .byte TIE, Fs3
-    .byte W02
+    .byte N02, Fs3
     .byte W08
     .byte N06, Gn3
     .byte N10, Cn4
@@ -345,14 +328,12 @@ mus_tcg_duelthemegrleader_1_mainloop1:
     .byte N06, En4
     .byte N10, En4
     .byte N36, Dn4
-    .byte TIE, Dn4
-    .byte W01
+    .byte N01, Dn4
     .byte N07, Cn4
     .byte N15, Dn4
     .byte N14, Cn4
     .byte N28, Dn4
-    .byte TIE, Dn4
-    .byte W01
+    .byte N01, Dn4
     .byte N06, En4
     .byte N10, En4
     .byte N08, Cn4
@@ -368,13 +349,11 @@ mus_tcg_duelthemegrleader_1_mainloop1:
     .byte N06, En4
     .byte N10, En4
     .byte N42, Fs4
-    .byte TIE, Fs4
-    .byte W01
+    .byte N01, Fs4
     .byte N15, An3
     .byte N14, Gn3
     .byte N56, Fs4
-    .byte TIE, Fs4
-    .byte W02
+    .byte N02, Fs4
     .byte W08
     .byte N06, Gn3
     .byte N10, Cn4
@@ -386,14 +365,12 @@ mus_tcg_duelthemegrleader_1_mainloop1:
     .byte N06, En4
     .byte N10, En4
     .byte N36, Dn4
-    .byte TIE, Dn4
-    .byte W01
+    .byte N01, Dn4
     .byte N07, Cn4
     .byte N15, Dn4
     .byte N14, Cn4
     .byte N28, Dn4
-    .byte TIE, Dn4
-    .byte W01
+    .byte N01, Dn4
     .byte N06, En4
     .byte N10, En4
     .byte N08, An3
@@ -409,13 +386,11 @@ mus_tcg_duelthemegrleader_1_mainloop1:
     .byte N06, En4
     .byte N10, En4
     .byte N42, Fs3
-    .byte TIE, Fs3
-    .byte W01
+    .byte N01, Fs3
     .byte N15, An3
     .byte N14, Gn3
     .byte N56, Fs3
-    .byte TIE, Fs3
-    .byte W02
+    .byte N02, Fs3
     .byte N08, Fs3
     .byte N06, Gn3
     .byte N10, Cn4
@@ -427,14 +402,12 @@ mus_tcg_duelthemegrleader_1_mainloop1:
     .byte N06, En4
     .byte N10, En4
     .byte N36, Dn4
-    .byte TIE, Dn4
-    .byte W01
+    .byte N01, Dn4
     .byte N07, Cn4
     .byte N15, Dn4
     .byte N14, Cn4
     .byte N28, Dn4
-    .byte TIE, Dn4
-    .byte W01
+    .byte N01, Dn4
     .byte N06, En4
     .byte N10, En4
     .byte N08, An3
@@ -450,8 +423,7 @@ mus_tcg_duelthemegrleader_1_mainloop1:
     .byte N06, En4
     .byte N10, En4
     .byte N42, Fs3
-    .byte TIE, Fs3
-    .byte W01
+    .byte N01, Fs3
     .byte N15, An3
     .byte N14, Gn3
     .byte W08
@@ -468,8 +440,7 @@ mus_tcg_duelthemegrleader_1_mainloop1:
     .byte N15, Fn4
     .byte N07, En4
     .byte N28, Ds4
-    .byte TIE, Ds4
-    .byte W01
+    .byte N01, Ds4
     .byte N06, As3
     .byte N10, As3
     .byte W14
@@ -480,8 +451,7 @@ mus_tcg_duelthemegrleader_1_mainloop1:
     .byte N15, As3
     .byte N14, Gn3
     .byte N28, Ds4
-    .byte TIE, Ds4
-    .byte W01
+    .byte N01, Ds4
     .byte N06, As3
     .byte N10, As3
     .byte N08, Dn4
@@ -509,8 +479,7 @@ mus_tcg_duelthemegrleader_1_mainloop1:
     .byte W08
     .byte N14, Gn3
     .byte N28, Ds4
-    .byte TIE, Ds4
-    .byte W01
+    .byte N01, Ds4
     .byte N06, As3
     .byte N10, As3
     .byte W14
@@ -521,8 +490,7 @@ mus_tcg_duelthemegrleader_1_mainloop1:
     .byte N15, As3
     .byte N14, Gn3
     .byte N28, Ds4
-    .byte TIE, Ds4
-    .byte W01
+    .byte N01, Ds4
     .byte N06, As3
     .byte N10, As3
     .byte N14, Cn4
@@ -601,9 +569,8 @@ mus_tcg_duelthemegrleader_1_mainloop1:
     .byte N07, Fn4
     .byte N15, Fn4
     .byte N96, Gn4
-    .byte TIE, Gn4
-    .byte W56
-    .byte W01
+    .byte N56, Gn4
+    .byte N01, Gn4
     .byte N07, Gn4
     .byte N06, Dn4
     .byte N06, En4
@@ -621,8 +588,7 @@ mus_tcg_duelthemegrleader_1_mainloop1:
     .byte N23, Gs4
     .byte N22, Gs4
     .byte N28, An4
-    .byte TIE, An4
-    .byte W01
+    .byte N01, An4
     .byte N08, An4
     .byte N04, Dn4
     .byte N04, Ds4
@@ -726,7 +692,6 @@ mus_tcg_duelthemegrleader_1_mainloop1:
 
 mus_tcg_duelthemegrleader_2:
 	.byte KEYSH, mus_tcg_duelthemegrleader_key+0
-	.byte TEMPO, 150
 	.byte VOL, 96
 	.byte PAN, c_v+0
 	.byte VOICE, 4
@@ -753,8 +718,7 @@ mus_tcg_duelthemegrleader_2:
     .byte N07, Gn4
     .byte N05, Ds5
     .byte N68, En5
-    .byte TIE, En5
-    .byte W02
+    .byte N02, En5
     .byte N14, En5
 mus_tcg_duelthemegrleader_2_mainloop1:
     .byte N08, An4
@@ -876,8 +840,7 @@ mus_tcg_duelthemegrleader_2_mainloop1:
     .byte N06, Cn4
     .byte N10, Cn4
     .byte N96, Fs4
-    .byte TIE, Fs4
-    .byte W05
+    .byte N05, Fs4
     .byte N06, Cn4
     .byte N10, Cn4
     .byte N08, En4
@@ -893,9 +856,8 @@ mus_tcg_duelthemegrleader_2_mainloop1:
     .byte N06, Cn4
     .byte N10, Cn4
     .byte N96, Dn4
-    .byte TIE, Dn4
-    .byte W32
-    .byte W02
+    .byte N32, Dn4
+    .byte N02, Dn4
     .byte W08
     .byte N08, En4
     .byte N05, Gn3
@@ -908,8 +870,7 @@ mus_tcg_duelthemegrleader_2_mainloop1:
     .byte N06, Cn4
     .byte N10, Cn4
     .byte N96, Fs4
-    .byte TIE, Fs4
-    .byte W05
+    .byte N05, Fs4
     .byte N06, Cn4
     .byte N10, Cn4
     .byte N08, En4
@@ -925,9 +886,8 @@ mus_tcg_duelthemegrleader_2_mainloop1:
     .byte N06, Cn4
     .byte N10, Cn4
     .byte N96, An4
-    .byte TIE, An4
-    .byte W32
-    .byte W02
+    .byte N32, An4
+    .byte N02, An4
     .byte W08
     .byte N08, En4
     .byte N05, Gn3
@@ -958,8 +918,7 @@ mus_tcg_duelthemegrleader_2_mainloop1:
     .byte N04, Ds4
     .byte N19, En4
     .byte N84, Cn4
-    .byte TIE, Cn4
-    .byte W03
+    .byte N03, Cn4
     .byte N14, Cn4
     .byte N06, Dn4
     .byte N06, En4
@@ -983,26 +942,21 @@ mus_tcg_duelthemegrleader_2_mainloop1:
     .byte N10, Cn4
     .byte N14, Fn4
     .byte N28, Gs4
-    .byte TIE, Gs4
-    .byte W01
+    .byte N01, Gs4
     .byte N23, As4
     .byte N04, An4
     .byte N04, Gs4
     .byte N28, Gn4
-    .byte TIE, Gn4
-    .byte W01
+    .byte N01, Gn4
     .byte N15, Gn4
     .byte N28, An4
-    .byte TIE, An4
-    .byte W01
+    .byte N01, An4
     .byte N14, An4
     .byte N28, Cn5
-    .byte TIE, Cn5
-    .byte W01
+    .byte N01, Cn5
     .byte N15, Cn5
     .byte N28, Bn4
-    .byte TIE, Bn4
-    .byte W01
+    .byte N01, Bn4
     .byte N14, Bn4
     .byte N08, Gn4
     .byte N08, Gn4
@@ -1018,8 +972,7 @@ mus_tcg_duelthemegrleader_2_mainloop1:
     .byte N06, Cn4
     .byte N10, Cn4
     .byte N96, Fs4
-    .byte TIE, Fs4
-    .byte W05
+    .byte N05, Fs4
     .byte N06, Cn4
     .byte N10, Cn4
     .byte N08, En4
@@ -1035,9 +988,8 @@ mus_tcg_duelthemegrleader_2_mainloop1:
     .byte N06, Cn4
     .byte N10, Cn4
     .byte N96, Dn4
-    .byte TIE, Dn4
-    .byte W32
-    .byte W02
+    .byte N32, Dn4
+    .byte N02, Dn4
     .byte W08
     .byte N08, En4
     .byte N05, Gn3
@@ -1050,8 +1002,7 @@ mus_tcg_duelthemegrleader_2_mainloop1:
     .byte N06, Cn4
     .byte N10, Cn4
     .byte N96, Fs4
-    .byte TIE, Fs4
-    .byte W05
+    .byte N05, Fs4
     .byte N06, Cn4
     .byte N10, Cn4
     .byte N08, En4
@@ -1067,9 +1018,8 @@ mus_tcg_duelthemegrleader_2_mainloop1:
     .byte N06, Cn4
     .byte N10, Cn4
     .byte N96, An4
-    .byte TIE, An4
-    .byte W32
-    .byte W02
+    .byte N32, An4
+    .byte N02, An4
     .byte N08, An4
     .byte N08, En4
     .byte N05, Gn3
@@ -1086,8 +1036,7 @@ mus_tcg_duelthemegrleader_2_mainloop1:
     .byte N06, Cn4
     .byte N10, Cn4
     .byte N96, Fs4
-    .byte TIE, Fs4
-    .byte W05
+    .byte N05, Fs4
     .byte N06, Cn4
     .byte N10, Cn4
     .byte N08, En4
@@ -1103,9 +1052,8 @@ mus_tcg_duelthemegrleader_2_mainloop1:
     .byte N06, Cn4
     .byte N10, Cn4
     .byte N96, Dn4
-    .byte TIE, Dn4
-    .byte W32
-    .byte W02
+    .byte N32, Dn4
+    .byte N02, Dn4
     .byte W08
     .byte N08, En4
     .byte N05, Gn3
@@ -1118,8 +1066,7 @@ mus_tcg_duelthemegrleader_2_mainloop1:
     .byte N06, Cn4
     .byte N10, Cn4
     .byte N96, Fs4
-    .byte TIE, Fs4
-    .byte W05
+    .byte N05, Fs4
     .byte N06, Cn4
     .byte N10, Cn4
     .byte N08, En4
@@ -1135,9 +1082,8 @@ mus_tcg_duelthemegrleader_2_mainloop1:
     .byte N06, Cn4
     .byte N10, Cn4
     .byte N96, An4
-    .byte TIE, An4
-    .byte W32
-    .byte W02
+    .byte N32, An4
+    .byte N02, An4
     .byte N05, Gn3
     .byte N06, Cn4
     .byte N06, Fn4
@@ -1147,9 +1093,8 @@ mus_tcg_duelthemegrleader_2_mainloop1:
     .byte N07, An4
     .byte N05, An4
     .byte N96, As4
-    .byte TIE, As4
-    .byte W44
-    .byte W01
+    .byte N44, As4
+    .byte N01, As4
     .byte N15, As4
     .byte N08, Gn4
     .byte N07, As4
@@ -1170,16 +1115,14 @@ mus_tcg_duelthemegrleader_2_mainloop1:
     .byte N07, Fn4
     .byte N04, Gs4
     .byte N68, An4
-    .byte TIE, An4
-    .byte W02
+    .byte N02, An4
     .byte N14, As3
     .byte N05, Cs4
     .byte N11, Dn4
     .byte N14, As3
     .byte N96, Gn4
-    .byte TIE, Gn4
-    .byte W48
-    .byte W01
+    .byte N48, Gn4
+    .byte N01, Gn4
     .byte N15, Gn4
     .byte N14, Ds4
     .byte N08, Ds4
@@ -1201,8 +1144,7 @@ mus_tcg_duelthemegrleader_2_mainloop1:
     .byte N08, Dn4
     .byte N04, Gs4
     .byte N96, An4
-    .byte TIE, An4
-    .byte W02
+    .byte N02, An4
     .byte N15, Gn3
     .byte N14, An3
     .byte N23, Gn4
@@ -1237,39 +1179,31 @@ mus_tcg_duelthemegrleader_2_mainloop1:
     .byte N06, Cs4
     .byte N10, Cs4
     .byte N28, Gn4
-    .byte TIE, Gn4
-    .byte W01
+    .byte N01, Gn4
     .byte N14, An4
     .byte N08, An4
     .byte N15, As4
     .byte N07, As4
     .byte N28, Cn5
-    .byte TIE, Cn5
-    .byte W01
+    .byte N01, Cn5
     .byte N15, Cn5
     .byte N96, Dn5
-    .byte TIE, Dn5
-    .byte W60
-    .byte W03
+    .byte N60, Dn5
+    .byte N03, Dn5
     .byte N28, Dn5
-    .byte TIE, Dn5
-    .byte W01
+    .byte N01, Dn5
     .byte N28, Cn5
-    .byte TIE, Cn5
-    .byte W01
+    .byte N01, Cn5
     .byte N15, Cn5
     .byte N28, Dn5
-    .byte TIE, Dn5
-    .byte W01
+    .byte N01, Dn5
     .byte N14, Dn5
     .byte N28, Dn5
-    .byte TIE, Dn5
-    .byte W01
+    .byte N01, Dn5
     .byte N15, Dn5
     .byte N04, Ds5
     .byte N32, En5
-    .byte TIE, En5
-    .byte W03
+    .byte N03, En5
     .byte N06, En5
     .byte N05, En4
     .byte N04, En4
@@ -1399,7 +1333,6 @@ mus_tcg_duelthemegrleader_2_mainloop1:
 
 mus_tcg_duelthemegrleader_3:
 	.byte KEYSH, mus_tcg_duelthemegrleader_key+0
-	.byte TEMPO, 150
 	.byte VOL, 96
 	.byte PAN, c_v+0
 	.byte VOICE, 8
@@ -2568,7 +2501,6 @@ mus_tcg_duelthemegrleader_3_mainloop1:
 
 mus_tcg_duelthemegrleader_4:
 	.byte KEYSH, mus_tcg_duelthemegrleader_key+0
-	.byte TEMPO, 150
 	.byte VOL, 96
 	.byte PAN, c_v+0
 	.byte VOICE, 15
@@ -3318,8 +3250,7 @@ mus_tcg_duelthemegrleader_4_mainloop1:
     .byte N08, Fn2
     .byte N07, Dn2
     .byte N96, Bn2
-    .byte TIE, Bn2
-    .byte W06
+    .byte N06, Bn2
     .byte W13
     .byte W17
     .byte W17

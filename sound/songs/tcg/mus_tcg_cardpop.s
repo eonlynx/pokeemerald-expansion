@@ -87,7 +87,6 @@ mus_tcg_cardpop_1:
 
 mus_tcg_cardpop_2:
 	.byte KEYSH, mus_tcg_cardpop_key+0
-	.byte TEMPO, 150
 	.byte VOL, 96
 	.byte PAN, c_v+0
 	.byte VOICE, 4
@@ -280,7 +279,6 @@ mus_tcg_cardpop_2_mainloop1:
 
 mus_tcg_cardpop_3:
 	.byte KEYSH, mus_tcg_cardpop_key+0
-	.byte TEMPO, 150
 	.byte VOL, 96
 	.byte PAN, c_v+0
 	.byte VOICE, 8
@@ -350,7 +348,6 @@ mus_tcg_cardpop_3:
 
 mus_tcg_cardpop_4:
 	.byte KEYSH, mus_tcg_cardpop_key+0
-	.byte TEMPO, 150
 	.byte VOL, 96
 	.byte PAN, c_v+0
 	.byte VOICE, 15

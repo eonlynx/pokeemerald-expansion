@@ -30,7 +30,6 @@ mus_tcg_gamecenterpoweron_1:
 
 mus_tcg_gamecenterpoweron_2:
 	.byte KEYSH, mus_tcg_gamecenterpoweron_key+0
-	.byte TEMPO, 150
 	.byte VOL, 96
 	.byte PAN, c_v+0
 	.byte VOICE, 4
@@ -46,7 +45,6 @@ mus_tcg_gamecenterpoweron_2:
 
 mus_tcg_gamecenterpoweron_3:
 	.byte KEYSH, mus_tcg_gamecenterpoweron_key+0
-	.byte TEMPO, 150
 	.byte VOL, 96
 	.byte PAN, c_v+0
 	.byte VOICE, 8
@@ -64,7 +62,6 @@ mus_tcg_gamecenterpoweron_3:
 
 mus_tcg_gamecenterpoweron_4:
 	.byte KEYSH, mus_tcg_gamecenterpoweron_key+0
-	.byte TEMPO, 150
 	.byte VOL, 96
 	.byte PAN, c_v+0
 	.byte VOICE, 15

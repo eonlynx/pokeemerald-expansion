@@ -50,16 +50,14 @@ mus_tcg_medal_1:
     .byte N07, Dn5
     .byte VOL, 72
     .byte N96, Cs5
-    .byte TIE, Cs5
-    .byte W32
-    .byte W01
+    .byte N32, Cs5
+    .byte N01, Cs5
     .byte VOL, 16
     .byte N17, Cs5
     .byte FINE
 
 mus_tcg_medal_2:
 	.byte KEYSH, mus_tcg_medal_key+0
-	.byte TEMPO, 150
 	.byte VOL, 96
 	.byte PAN, c_v+0
 	.byte VOICE, 4
@@ -97,16 +95,14 @@ mus_tcg_medal_2:
     .byte N07, An5
     .byte VOL, 80
     .byte N96, An5
-    .byte TIE, An5
-    .byte W32
-    .byte W01
+    .byte N32, An5
+    .byte N01, An5
     .byte VOL, 24
     .byte N17, An5
     .byte FINE
 
 mus_tcg_medal_3:
 	.byte KEYSH, mus_tcg_medal_key+0
-	.byte TEMPO, 150
 	.byte VOL, 96
 	.byte PAN, c_v+0
 	.byte VOICE, 8
@@ -126,14 +122,12 @@ mus_tcg_medal_3:
     .byte N17, As2
     .byte W07
     .byte N96, An2
-    .byte TIE, An2
-    .byte W32
-    .byte W01
+    .byte N32, An2
+    .byte N01, An2
     .byte FINE
 
 mus_tcg_medal_4:
 	.byte KEYSH, mus_tcg_medal_key+0
-	.byte TEMPO, 150
 	.byte VOL, 96
 	.byte PAN, c_v+0
 	.byte VOICE, 15

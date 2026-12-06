@@ -77,7 +77,6 @@ mus_tcg_matchstartgrleader_1:
 
 mus_tcg_matchstartgrleader_2:
 	.byte KEYSH, mus_tcg_matchstartgrleader_key+0
-	.byte TEMPO, 150
 	.byte VOL, 96
 	.byte PAN, c_v+0
 	.byte VOICE, 4
@@ -140,7 +139,6 @@ mus_tcg_matchstartgrleader_2:
 
 mus_tcg_matchstartgrleader_3:
 	.byte KEYSH, mus_tcg_matchstartgrleader_key+0
-	.byte TEMPO, 150
 	.byte VOL, 96
 	.byte PAN, c_v+0
 	.byte VOICE, 8
@@ -202,7 +200,6 @@ mus_tcg_matchstartgrleader_3:
 
 mus_tcg_matchstartgrleader_4:
 	.byte KEYSH, mus_tcg_matchstartgrleader_key+0
-	.byte TEMPO, 150
 	.byte VOL, 96
 	.byte PAN, c_v+0
 	.byte VOICE, 15

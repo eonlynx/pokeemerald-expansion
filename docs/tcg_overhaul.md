@@ -6270,3 +6270,28 @@ entry. Sound effects and `MUS_DUMMY` are untouched.
   ROM 45.78% (15,360,452 B / 32 MiB). Only the standard linker RWX-segment
   warning remains.
 - ROM SHA-256: `8312C84BBC3F3D18BDA2A830E8D75065F0248AB52E246D85374242DFB99B0D18`.
+
+### 45.2 H3.35 mGBA audio hang fix (2026-12-06)
+
+The H3.34 build emitted `TIE` for notes longer than 96 ticks but did not emit
+the paired `EOT`. In `m4a`, `TIE`/`EOT` are note commands; an unterminated tie
+corrupts the channel command stream and can freeze the mixer on the first long
+note. Long notes now use consecutive `Nxx` retriggers with the correct total
+duration, `TEMPO` is written only on track 1, and the generator validates every
+song before writing it.
+
+`tools/port_tcg_music.py` now rejects `TIE`/`EOT`, zero-tick `GOTO` loops,
+cross-track or missing labels, unsupported `Nxx`/`Wxx` values, out-of-range
+`VOICE`/`VOL`/`PAN`, `TEMPO` outside track 1, wrong track counts/pointers and
+missing `.align 2`.
+
+- `py -3 tools/port_tcg_music.py`: **PASS** (51 tracks regenerated and validated).
+- `py -3 tools/audit_tcg_data.py`: **PASS**.
+- `py -3 tools/validate_all_decks.py`: **PASS** (871 decks, 0 name errors).
+- `git diff --check`: **PASS**.
+- Full `make firered -j12` build: **EXIT 0**.
+- `pokefirered.gba` timestamp: **2026-12-06 03:41:20**.
+- EWRAM 94.30% (247,192 B / 256 KiB), IWRAM 87.23% (28,584 B / 32 KiB),
+  ROM 45.77% (15,357,800 B / 32 MiB). Only the standard linker RWX-segment
+  warning remains.
+- ROM SHA-256: `363A4A8ACF47F5726CA21BBC922B741E0ED8CB818EC19466BE66243B0A427845`.

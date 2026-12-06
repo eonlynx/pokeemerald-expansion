@@ -24,7 +24,6 @@ mus_tcg_sting_1:
 
 mus_tcg_sting_2:
 	.byte KEYSH, mus_tcg_sting_key+0
-	.byte TEMPO, 150
 	.byte VOL, 96
 	.byte PAN, c_v+0
 	.byte VOICE, 4
@@ -35,7 +34,6 @@ mus_tcg_sting_2:
 
 mus_tcg_sting_3:
 	.byte KEYSH, mus_tcg_sting_key+0
-	.byte TEMPO, 150
 	.byte VOL, 96
 	.byte PAN, c_v+0
 	.byte VOICE, 8
@@ -46,7 +44,6 @@ mus_tcg_sting_3:
 
 mus_tcg_sting_4:
 	.byte KEYSH, mus_tcg_sting_key+0
-	.byte TEMPO, 150
 	.byte VOL, 96
 	.byte PAN, c_v+0
 	.byte VOICE, 15

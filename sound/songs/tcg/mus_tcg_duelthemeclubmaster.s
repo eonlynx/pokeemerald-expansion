@@ -20,133 +20,101 @@ mus_tcg_duelthemeclubmaster_1:
     .byte VOICE, 1
     .byte VOL, 56
     .byte N24, Dn3
-    .byte TIE, Dn3
-    .byte W03
+    .byte N03, Dn3
     .byte N18, Dn3
     .byte N24, Dn3
-    .byte TIE, Dn3
-    .byte W03
+    .byte N03, Dn3
     .byte N18, Dn3
     .byte N24, Dn3
-    .byte TIE, Dn3
-    .byte W03
+    .byte N03, Dn3
     .byte N18, Dn3
     .byte N24, Dn3
-    .byte TIE, Dn3
-    .byte W03
+    .byte N03, Dn3
     .byte N18, Dn3
     .byte N24, Dn3
-    .byte TIE, Dn3
-    .byte W03
+    .byte N03, Dn3
     .byte N18, Dn3
     .byte N24, Dn3
-    .byte TIE, Dn3
-    .byte W03
+    .byte N03, Dn3
     .byte N18, Dn3
     .byte N24, Dn3
-    .byte TIE, Dn3
-    .byte W03
+    .byte N03, Dn3
     .byte N18, Dn3
     .byte N24, Dn3
-    .byte TIE, Dn3
-    .byte W03
+    .byte N03, Dn3
     .byte N18, Dn3
 mus_tcg_duelthemeclubmaster_1_mainloop1:
     .byte N24, Dn3
-    .byte TIE, Dn3
-    .byte W03
+    .byte N03, Dn3
     .byte N18, Dn3
     .byte N24, Dn3
-    .byte TIE, Dn3
-    .byte W03
+    .byte N03, Dn3
     .byte N18, Dn3
     .byte N24, Dn3
-    .byte TIE, Dn3
-    .byte W03
+    .byte N03, Dn3
     .byte N18, Dn3
     .byte N24, Dn3
-    .byte TIE, Dn3
-    .byte W03
+    .byte N03, Dn3
     .byte N18, Dn3
     .byte N24, Dn3
-    .byte TIE, Dn3
-    .byte W03
+    .byte N03, Dn3
     .byte N18, Dn3
     .byte N24, Dn3
-    .byte TIE, Dn3
-    .byte W03
+    .byte N03, Dn3
     .byte N18, Dn3
     .byte N24, Dn3
-    .byte TIE, Dn3
-    .byte W03
+    .byte N03, Dn3
     .byte N18, Dn3
     .byte N24, Dn3
-    .byte TIE, Dn3
-    .byte W03
+    .byte N03, Dn3
     .byte N18, Dn3
     .byte N24, Dn3
-    .byte TIE, Dn3
-    .byte W03
+    .byte N03, Dn3
     .byte N18, Dn3
     .byte N24, Dn3
-    .byte TIE, Dn3
-    .byte W03
+    .byte N03, Dn3
     .byte N18, Dn3
     .byte N24, Dn3
-    .byte TIE, Dn3
-    .byte W03
+    .byte N03, Dn3
     .byte N18, Dn3
     .byte N24, Dn3
-    .byte TIE, Dn3
-    .byte W03
+    .byte N03, Dn3
     .byte N18, Dn3
     .byte N24, Dn3
-    .byte TIE, Dn3
-    .byte W03
+    .byte N03, Dn3
     .byte N18, Dn3
     .byte N24, Dn3
-    .byte TIE, Dn3
-    .byte W03
+    .byte N03, Dn3
     .byte N18, Dn3
     .byte N24, Dn3
-    .byte TIE, Dn3
-    .byte W03
+    .byte N03, Dn3
     .byte N18, Dn3
     .byte N24, Dn3
-    .byte TIE, Dn3
-    .byte W03
+    .byte N03, Dn3
     .byte N18, Dn3
     .byte N24, Dn3
-    .byte TIE, Dn3
-    .byte W03
+    .byte N03, Dn3
     .byte N18, Dn3
     .byte N24, Dn3
-    .byte TIE, Dn3
-    .byte W03
+    .byte N03, Dn3
     .byte N18, Dn3
     .byte N24, Dn3
-    .byte TIE, Dn3
-    .byte W03
+    .byte N03, Dn3
     .byte N18, Dn3
     .byte N24, Dn3
-    .byte TIE, Dn3
-    .byte W03
+    .byte N03, Dn3
     .byte N18, Dn3
     .byte N24, Dn3
-    .byte TIE, Dn3
-    .byte W03
+    .byte N03, Dn3
     .byte N18, Dn3
     .byte N24, Dn3
-    .byte TIE, Dn3
-    .byte W03
+    .byte N03, Dn3
     .byte N18, Dn3
     .byte N24, Dn3
-    .byte TIE, Dn3
-    .byte W03
+    .byte N03, Dn3
     .byte N18, Dn3
     .byte N24, Dn3
-    .byte TIE, Dn3
-    .byte W03
+    .byte N03, Dn3
     .byte N18, Dn3
     .byte VOICE, 2
     .byte VOL, 48
@@ -221,15 +189,13 @@ mus_tcg_duelthemeclubmaster_1_mainloop1:
     .byte VOICE, 2
     .byte VOL, 16
     .byte N44, Cn4
-    .byte TIE, Cn4
-    .byte W01
+    .byte N01, Cn4
     .byte VOL, 48
     .byte N72, Cn4
     .byte W18
     .byte VOL, 40
     .byte N44, En4
-    .byte TIE, En4
-    .byte W01
+    .byte N01, En4
     .byte VOL, 64
     .byte N13, En4
     .byte W07
@@ -321,8 +287,7 @@ mus_tcg_duelthemeclubmaster_1_mainloop1:
     .byte N05, As4
     .byte N06, Bn4
     .byte N96, Cn5
-    .byte TIE, Cn5
-    .byte W12
+    .byte N12, Cn5
     .byte W18
     .byte N54, En5
     .byte W18
@@ -340,110 +305,86 @@ mus_tcg_duelthemeclubmaster_1_mainloop1:
     .byte VOL, 56
     .byte N18, Dn3
     .byte N24, Dn3
-    .byte TIE, Dn3
-    .byte W03
+    .byte N03, Dn3
     .byte N18, Dn3
     .byte N24, Dn3
-    .byte TIE, Dn3
-    .byte W03
+    .byte N03, Dn3
     .byte N18, Dn3
     .byte N24, Dn3
-    .byte TIE, Dn3
-    .byte W03
+    .byte N03, Dn3
     .byte N18, Dn3
     .byte N24, Dn3
-    .byte TIE, Dn3
-    .byte W03
+    .byte N03, Dn3
     .byte N18, Dn3
     .byte N24, Dn3
-    .byte TIE, Dn3
-    .byte W03
+    .byte N03, Dn3
     .byte N18, Dn3
     .byte N24, Dn3
-    .byte TIE, Dn3
-    .byte W03
+    .byte N03, Dn3
     .byte VOL, 56
     .byte N44, Gn5
-    .byte TIE, Gn5
-    .byte W01
+    .byte N01, Gn5
     .byte N18, An5
     .byte W18
     .byte VOL, 56
     .byte N18, Dn3
     .byte N24, Dn3
-    .byte TIE, Dn3
-    .byte W03
+    .byte N03, Dn3
     .byte N18, Dn3
     .byte N24, Dn3
-    .byte TIE, Dn3
-    .byte W03
+    .byte N03, Dn3
     .byte N18, Dn3
     .byte N24, Dn3
-    .byte TIE, Dn3
-    .byte W03
+    .byte N03, Dn3
     .byte N18, Dn3
     .byte N24, Dn3
-    .byte TIE, Dn3
-    .byte W03
+    .byte N03, Dn3
     .byte N18, Dn3
     .byte N24, Dn3
-    .byte TIE, Dn3
-    .byte W03
+    .byte N03, Dn3
     .byte N18, Dn3
     .byte N24, Dn3
-    .byte TIE, Dn3
-    .byte W03
+    .byte N03, Dn3
     .byte VOL, 56
     .byte N44, Gn5
-    .byte TIE, Gn5
-    .byte W01
+    .byte N01, Gn5
     .byte N18, An5
     .byte W18
     .byte VOL, 56
     .byte N18, Dn3
     .byte N24, Dn3
-    .byte TIE, Dn3
-    .byte W03
+    .byte N03, Dn3
     .byte N18, Dn3
     .byte N24, Dn3
-    .byte TIE, Dn3
-    .byte W03
+    .byte N03, Dn3
     .byte N18, Dn3
     .byte N24, Dn3
-    .byte TIE, Dn3
-    .byte W03
+    .byte N03, Dn3
     .byte N18, Dn3
     .byte N24, Dn3
-    .byte TIE, Dn3
-    .byte W03
+    .byte N03, Dn3
     .byte N18, Dn3
     .byte N24, Dn3
-    .byte TIE, Dn3
-    .byte W03
+    .byte N03, Dn3
     .byte N18, Dn3
     .byte N24, Dn3
-    .byte TIE, Dn3
-    .byte W03
+    .byte N03, Dn3
     .byte VOL, 56
     .byte N44, Gn5
-    .byte TIE, Gn5
-    .byte W01
+    .byte N01, Gn5
     .byte N18, An5
     .byte W18
     .byte VOICE, 1
     .byte VOL, 56
     .byte N18, Dn3
     .byte N24, Dn3
-    .byte TIE, Dn3
-    .byte W03
+    .byte N03, Dn3
     .byte N18, Dn3
     .byte N24, Dn3
-    .byte TIE, Dn3
-    .byte W03
+    .byte N03, Dn3
     .byte N18, Dn3
     .byte N24, Dn3
-    .byte TIE, Dn3
-    .byte W03
+    .byte N03, Dn3
     .byte N18, Dn3
     .byte VOICE, 2
     .byte VOL, 48
@@ -549,16 +490,13 @@ mus_tcg_duelthemeclubmaster_1_mainloop1:
     .byte VOL, 72
     .byte W18
     .byte N24, Bn3
-    .byte TIE, Bn3
-    .byte W03
+    .byte N03, Bn3
     .byte N24, Bn3
-    .byte TIE, Bn3
-    .byte W03
+    .byte N03, Bn3
     .byte W24
     .byte W03
     .byte N24, An3
-    .byte TIE, An3
-    .byte W03
+    .byte N03, An3
     .byte N18, Cs4
     .byte N18, Dn4
     .byte N18, En4
@@ -696,119 +634,94 @@ mus_tcg_duelthemeclubmaster_1_mainloop1:
     .byte VOL, 56
     .byte N18, Dn3
     .byte N24, Dn3
-    .byte TIE, Dn3
-    .byte W03
+    .byte N03, Dn3
     .byte N18, Dn3
     .byte N24, Dn3
-    .byte TIE, Dn3
-    .byte W03
+    .byte N03, Dn3
     .byte N18, Dn3
     .byte N24, Dn3
-    .byte TIE, Dn3
-    .byte W03
+    .byte N03, Dn3
     .byte N18, Dn3
     .byte N24, Dn3
-    .byte TIE, Dn3
-    .byte W03
+    .byte N03, Dn3
     .byte N18, Dn3
     .byte N24, Dn3
-    .byte TIE, Dn3
-    .byte W03
+    .byte N03, Dn3
     .byte N18, Dn3
     .byte N24, Dn3
-    .byte TIE, Dn3
-    .byte W03
+    .byte N03, Dn3
     .byte VOL, 56
     .byte N44, Gn5
-    .byte TIE, Gn5
-    .byte W01
+    .byte N01, Gn5
     .byte N18, An5
     .byte W18
     .byte VOL, 56
     .byte N18, Dn3
     .byte N24, Dn3
-    .byte TIE, Dn3
-    .byte W03
+    .byte N03, Dn3
     .byte N18, Dn3
     .byte N24, Dn3
-    .byte TIE, Dn3
-    .byte W03
+    .byte N03, Dn3
     .byte N18, Dn3
     .byte N24, Dn3
-    .byte TIE, Dn3
-    .byte W03
+    .byte N03, Dn3
     .byte N18, Dn3
     .byte N24, Dn3
-    .byte TIE, Dn3
-    .byte W03
+    .byte N03, Dn3
     .byte N18, Dn3
     .byte N24, Dn3
-    .byte TIE, Dn3
-    .byte W03
+    .byte N03, Dn3
     .byte N18, Dn3
     .byte N24, Dn3
-    .byte TIE, Dn3
-    .byte W03
+    .byte N03, Dn3
     .byte VOL, 56
     .byte N44, Gn5
-    .byte TIE, Gn5
-    .byte W01
+    .byte N01, Gn5
     .byte N18, An5
     .byte W18
     .byte VOL, 56
     .byte N18, Dn3
     .byte N24, Dn3
-    .byte TIE, Dn3
-    .byte W03
+    .byte N03, Dn3
     .byte N18, Dn3
     .byte N24, Dn3
-    .byte TIE, Dn3
-    .byte W03
+    .byte N03, Dn3
     .byte N18, Dn3
     .byte N24, Dn3
-    .byte TIE, Dn3
-    .byte W03
+    .byte N03, Dn3
     .byte N18, Dn3
     .byte N24, Dn3
-    .byte TIE, Dn3
-    .byte W03
+    .byte N03, Dn3
     .byte N18, Dn3
     .byte N24, Dn3
-    .byte TIE, Dn3
-    .byte W03
+    .byte N03, Dn3
     .byte N18, Dn3
     .byte N24, Dn3
-    .byte TIE, Dn3
-    .byte W03
+    .byte N03, Dn3
     .byte VOL, 56
     .byte N44, Gn5
-    .byte TIE, Gn5
-    .byte W01
+    .byte N01, Gn5
     .byte N18, An5
     .byte W18
     .byte VOICE, 1
     .byte VOL, 56
     .byte N18, Dn3
     .byte N24, Dn3
-    .byte TIE, Dn3
-    .byte W03
+    .byte N03, Dn3
     .byte N18, Dn3
     .byte N24, Dn3
-    .byte TIE, Dn3
-    .byte W03
+    .byte N03, Dn3
     .byte N18, Dn3
     .byte N24, Dn3
-    .byte TIE, Dn3
-    .byte W03
+    .byte N03, Dn3
     .byte N18, Dn3
     .byte W96
     .byte W21
     .byte VOICE, 1
     .byte VOL, 56
     .byte N96, An4
-    .byte TIE, An4
-    .byte W96
-    .byte W42
+    .byte N96, An4
+    .byte N42, An4
     .byte VOICE, 1
     .byte VOL, 56
     .byte GOTO
@@ -816,136 +729,104 @@ mus_tcg_duelthemeclubmaster_1_mainloop1:
 
 mus_tcg_duelthemeclubmaster_2:
 	.byte KEYSH, mus_tcg_duelthemeclubmaster_key+0
-	.byte TEMPO, 150
 	.byte VOL, 96
 	.byte PAN, c_v+0
 	.byte VOICE, 4
     .byte VOICE, 5
     .byte VOL, 72
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
 mus_tcg_duelthemeclubmaster_2_mainloop1:
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte VOICE, 5
     .byte VOL, 80
@@ -958,22 +839,19 @@ mus_tcg_duelthemeclubmaster_2_mainloop1:
     .byte N04, Bn4
     .byte N04, Cn5
     .byte N96, Dn5
-    .byte TIE, Dn5
-    .byte W72
-    .byte W02
+    .byte N72, Dn5
+    .byte N02, Dn5
     .byte VOL, 32
     .byte N21, Dn5
     .byte VOL, 80
     .byte N52, An4
-    .byte TIE, An4
-    .byte W01
+    .byte N01, An4
     .byte VOL, 32
     .byte N21, An4
     .byte VOL, 80
     .byte N96, Cn5
-    .byte TIE, Cn5
-    .byte W96
-    .byte W01
+    .byte N96, Cn5
+    .byte N01, Cn5
     .byte VOL, 24
     .byte N07, Cn5
     .byte VOL, 80
@@ -991,23 +869,20 @@ mus_tcg_duelthemeclubmaster_2_mainloop1:
     .byte VOL, 80
     .byte N18, Dn4
     .byte N96, Dn4
-    .byte TIE, Dn4
-    .byte W84
+    .byte N84, Dn4
     .byte VOL, 32
     .byte N36, Dn4
     .byte VOICE, 6
     .byte VOL, 16
     .byte N44, En4
-    .byte TIE, En4
-    .byte W01
+    .byte N01, En4
     .byte VOL, 48
     .byte N72, En4
     .byte VOL, 16
     .byte N18, En4
     .byte VOL, 40
     .byte N44, Gn4
-    .byte TIE, Gn4
-    .byte W01
+    .byte N01, Gn4
     .byte VOL, 64
     .byte N13, Gn4
     .byte VOL, 16
@@ -1025,22 +900,19 @@ mus_tcg_duelthemeclubmaster_2_mainloop1:
     .byte N04, Bn4
     .byte N04, Cn5
     .byte N96, Dn5
-    .byte TIE, Dn5
-    .byte W72
-    .byte W02
+    .byte N72, Dn5
+    .byte N02, Dn5
     .byte VOL, 32
     .byte N21, Dn5
     .byte VOL, 80
     .byte N52, An4
-    .byte TIE, An4
-    .byte W01
+    .byte N01, An4
     .byte VOL, 32
     .byte N21, An4
     .byte VOL, 80
     .byte N96, Cn5
-    .byte TIE, Cn5
-    .byte W68
-    .byte W03
+    .byte N68, Cn5
+    .byte N03, Cn5
     .byte N06, En5
     .byte N05, Fn5
     .byte N06, Fs5
@@ -1062,17 +934,15 @@ mus_tcg_duelthemeclubmaster_2_mainloop1:
     .byte VOL, 80
     .byte N18, An4
     .byte N96, Dn5
-    .byte TIE, Dn5
-    .byte W92
-    .byte W01
+    .byte N92, Dn5
+    .byte N01, Dn5
     .byte VOL, 24
     .byte N18, Dn5
     .byte VOL, 80
     .byte N05, Dn5
     .byte N06, Ds5
     .byte N96, En5
-    .byte TIE, En5
-    .byte W12
+    .byte N12, En5
     .byte VOL, 24
     .byte N18, En5
     .byte VOL, 80
@@ -1096,33 +966,26 @@ mus_tcg_duelthemeclubmaster_2_mainloop1:
     .byte VOL, 72
     .byte N18, Dn2
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte VOICE, 5
     .byte VOL, 80
     .byte N44, Cn6
-    .byte TIE, Cn6
-    .byte W01
+    .byte N01, Cn6
     .byte N18, Dn6
     .byte VOL, 24
     .byte N18, Dn6
@@ -1130,33 +993,26 @@ mus_tcg_duelthemeclubmaster_2_mainloop1:
     .byte VOL, 72
     .byte N18, Dn2
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte VOICE, 5
     .byte VOL, 80
     .byte N44, Cn6
-    .byte TIE, Cn6
-    .byte W01
+    .byte N01, Cn6
     .byte N18, Dn6
     .byte VOL, 24
     .byte N18, Dn6
@@ -1164,33 +1020,26 @@ mus_tcg_duelthemeclubmaster_2_mainloop1:
     .byte VOL, 72
     .byte N18, Dn2
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte VOICE, 5
     .byte VOL, 80
     .byte N44, Cn6
-    .byte TIE, Cn6
-    .byte W01
+    .byte N01, Cn6
     .byte N18, Dn6
     .byte VOL, 24
     .byte N18, Dn6
@@ -1198,16 +1047,13 @@ mus_tcg_duelthemeclubmaster_2_mainloop1:
     .byte VOL, 72
     .byte N18, Dn2
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte VOICE, 6
     .byte VOL, 48
@@ -1231,36 +1077,27 @@ mus_tcg_duelthemeclubmaster_2_mainloop1:
     .byte N04, Bn4
     .byte N04, Cs5
     .byte N24, Dn5
-    .byte TIE, Dn5
-    .byte W03
+    .byte N03, Dn5
     .byte N24, Cs5
-    .byte TIE, Cs5
-    .byte W03
+    .byte N03, Cs5
     .byte N24, An4
-    .byte TIE, An4
-    .byte W03
+    .byte N03, An4
     .byte N54, Fs4
     .byte VOL, 32
     .byte N18, Fs4
     .byte VOL, 80
     .byte N24, Dn5
-    .byte TIE, Dn5
-    .byte W03
+    .byte N03, Dn5
     .byte N24, Cs5
-    .byte TIE, Cs5
-    .byte W03
+    .byte N03, Cs5
     .byte N24, An4
-    .byte TIE, An4
-    .byte W03
+    .byte N03, An4
     .byte N24, Fs4
-    .byte TIE, Fs4
-    .byte W03
+    .byte N03, Fs4
     .byte N24, Gn4
-    .byte TIE, Gn4
-    .byte W03
+    .byte N03, Gn4
     .byte N24, An4
-    .byte TIE, An4
-    .byte W03
+    .byte N03, An4
     .byte N18, Bn4
     .byte VOL, 32
     .byte N18, Bn4
@@ -1269,8 +1106,7 @@ mus_tcg_duelthemeclubmaster_2_mainloop1:
     .byte N90, Fs5
     .byte VOL, 32
     .byte N96, Fs5
-    .byte TIE, Fs5
-    .byte W21
+    .byte N21, Fs5
     .byte VOL, 80
     .byte N90, Cs5
     .byte VOL, 32
@@ -1283,31 +1119,26 @@ mus_tcg_duelthemeclubmaster_2_mainloop1:
     .byte N36, Cs5
     .byte N36, Bn4
     .byte N44, Bn4
-    .byte TIE, Bn4
-    .byte W01
+    .byte N01, Bn4
     .byte VOL, 32
     .byte N18, Bn4
     .byte VOL, 80
     .byte N05, Cs5
     .byte N06, Bn4
     .byte N60, An4
-    .byte TIE, An4
-    .byte W03
+    .byte N03, An4
     .byte VOL, 32
     .byte N18, An4
     .byte VOICE, 5
     .byte VOL, 72
     .byte N24, Dn4
-    .byte TIE, Dn4
-    .byte W03
+    .byte N03, Dn4
     .byte N24, Dn4
-    .byte TIE, Dn4
-    .byte W03
+    .byte N03, Dn4
     .byte W24
     .byte W03
     .byte N24, Cs4
-    .byte TIE, Cs4
-    .byte W03
+    .byte N03, Cs4
     .byte VOICE, 5
     .byte VOL, 80
     .byte N04, Cs4
@@ -1319,36 +1150,27 @@ mus_tcg_duelthemeclubmaster_2_mainloop1:
     .byte N04, Bn4
     .byte N04, Cs5
     .byte N24, Dn5
-    .byte TIE, Dn5
-    .byte W03
+    .byte N03, Dn5
     .byte N24, Cs5
-    .byte TIE, Cs5
-    .byte W03
+    .byte N03, Cs5
     .byte N24, An4
-    .byte TIE, An4
-    .byte W03
+    .byte N03, An4
     .byte N54, Fs4
     .byte VOL, 32
     .byte N18, Fs4
     .byte VOL, 80
     .byte N24, Dn5
-    .byte TIE, Dn5
-    .byte W03
+    .byte N03, Dn5
     .byte N24, Cs5
-    .byte TIE, Cs5
-    .byte W03
+    .byte N03, Cs5
     .byte N24, An4
-    .byte TIE, An4
-    .byte W03
+    .byte N03, An4
     .byte N24, Fs4
-    .byte TIE, Fs4
-    .byte W03
+    .byte N03, Fs4
     .byte N24, Gn4
-    .byte TIE, Gn4
-    .byte W03
+    .byte N03, Gn4
     .byte N24, An4
-    .byte TIE, An4
-    .byte W03
+    .byte N03, An4
     .byte N18, Bn4
     .byte VOL, 32
     .byte N18, Bn4
@@ -1357,15 +1179,12 @@ mus_tcg_duelthemeclubmaster_2_mainloop1:
     .byte N90, Fs5
     .byte VOL, 32
     .byte N60, Fs5
-    .byte TIE, Fs5
-    .byte W03
+    .byte N03, Fs5
     .byte VOL, 80
     .byte N24, Bn4
-    .byte TIE, Bn4
-    .byte W03
+    .byte N03, Bn4
     .byte N24, Cs5
-    .byte TIE, Cs5
-    .byte W03
+    .byte N03, Cs5
     .byte N18, Dn5
     .byte VOL, 32
     .byte N18, Dn5
@@ -1381,8 +1200,7 @@ mus_tcg_duelthemeclubmaster_2_mainloop1:
     .byte N36, Cs5
     .byte N36, An4
     .byte N96, Fn5
-    .byte TIE, Fn5
-    .byte W03
+    .byte N03, Fn5
     .byte N18, En5
     .byte N18, Fn5
     .byte N36, Gn5
@@ -1393,13 +1211,11 @@ mus_tcg_duelthemeclubmaster_2_mainloop1:
     .byte N10, Cn5
     .byte VOL, 80
     .byte N96, An5
-    .byte TIE, An5
-    .byte W03
+    .byte N03, An5
     .byte N18, Gn5
     .byte N18, Fn5
     .byte N60, Gn5
-    .byte TIE, Gn5
-    .byte W03
+    .byte N03, Gn5
     .byte N36, Cn6
     .byte N04, Cn5
     .byte N05, Dn5
@@ -1416,33 +1232,26 @@ mus_tcg_duelthemeclubmaster_2_mainloop1:
     .byte VOL, 72
     .byte N18, Dn2
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte VOICE, 5
     .byte VOL, 80
     .byte N44, Cn6
-    .byte TIE, Cn6
-    .byte W01
+    .byte N01, Cn6
     .byte N18, Dn6
     .byte VOL, 24
     .byte N18, Dn6
@@ -1450,33 +1259,26 @@ mus_tcg_duelthemeclubmaster_2_mainloop1:
     .byte VOL, 72
     .byte N18, Dn2
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte VOICE, 5
     .byte VOL, 80
     .byte N44, Cn6
-    .byte TIE, Cn6
-    .byte W01
+    .byte N01, Cn6
     .byte N18, Dn6
     .byte VOL, 24
     .byte N18, Dn6
@@ -1484,33 +1286,26 @@ mus_tcg_duelthemeclubmaster_2_mainloop1:
     .byte VOL, 72
     .byte N18, Dn2
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte VOICE, 5
     .byte VOL, 80
     .byte N44, Cn6
-    .byte TIE, Cn6
-    .byte W01
+    .byte N01, Cn6
     .byte N18, Dn6
     .byte VOL, 24
     .byte N18, Dn6
@@ -1518,16 +1313,13 @@ mus_tcg_duelthemeclubmaster_2_mainloop1:
     .byte VOL, 72
     .byte N18, Dn2
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte VOICE, 5
     .byte VOL, 80
@@ -1544,9 +1336,8 @@ mus_tcg_duelthemeclubmaster_2_mainloop1:
     .byte N18, Fn5
     .byte N18, Cn5
     .byte N96, Dn5
-    .byte TIE, Dn5
-    .byte W96
-    .byte W42
+    .byte N96, Dn5
+    .byte N42, Dn5
     .byte VOICE, 5
     .byte VOL, 72
     .byte GOTO
@@ -1554,437 +1345,374 @@ mus_tcg_duelthemeclubmaster_2_mainloop1:
 
 mus_tcg_duelthemeclubmaster_3:
 	.byte KEYSH, mus_tcg_duelthemeclubmaster_key+0
-	.byte TEMPO, 150
 	.byte VOL, 96
 	.byte PAN, c_v+0
 	.byte VOICE, 8
     .byte VOL, 16
     .byte VOICE, 9
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N18, Dn2
     .byte N18, Dn3
 mus_tcg_duelthemeclubmaster_3_mainloop1:
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N36, Cn2
     .byte N18, En2
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N36, Cn2
     .byte N18, En2
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N36, Cn2
     .byte N18, En2
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N18, Dn2
@@ -2002,99 +1730,85 @@ mus_tcg_duelthemeclubmaster_3_mainloop1:
     .byte N18, An3
     .byte N18, An2
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N24, En2
-    .byte TIE, En2
-    .byte W03
+    .byte N03, En2
     .byte N18, En2
     .byte N18, En3
     .byte N18, En2
     .byte N18, En3
     .byte N24, En2
-    .byte TIE, En2
-    .byte W03
+    .byte N03, En2
     .byte N18, En2
     .byte N18, En3
     .byte N18, En2
     .byte N18, En3
     .byte N24, En2
-    .byte TIE, En2
-    .byte W03
+    .byte N03, En2
     .byte N18, En2
     .byte N18, En3
     .byte N18, En2
     .byte N18, En3
     .byte N24, En2
-    .byte TIE, En2
-    .byte W03
+    .byte N03, En2
     .byte N18, En2
     .byte N18, En3
     .byte N18, En2
     .byte N18, En3
     .byte N24, An2
-    .byte TIE, An2
-    .byte W03
+    .byte N03, An2
     .byte N18, An2
     .byte N18, An3
     .byte N18, An2
     .byte N18, An3
     .byte N24, An2
-    .byte TIE, An2
-    .byte W03
+    .byte N03, An2
     .byte N18, An2
     .byte N18, An3
     .byte N18, An2
     .byte N18, An3
     .byte N24, An2
-    .byte TIE, An2
-    .byte W03
+    .byte N03, An2
     .byte N18, An2
     .byte N18, An3
     .byte N18, An2
     .byte N18, An3
     .byte N24, An2
-    .byte TIE, An2
-    .byte W03
+    .byte N03, An2
     .byte N18, An2
     .byte N18, An3
     .byte N18, An2
     .byte N18, An3
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N18, Dn2
@@ -2112,233 +1826,199 @@ mus_tcg_duelthemeclubmaster_3_mainloop1:
     .byte N18, An2
     .byte N18, An3
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N24, En2
-    .byte TIE, En2
-    .byte W03
+    .byte N03, En2
     .byte N18, En2
     .byte N18, En3
     .byte N18, En2
     .byte N18, En3
     .byte N24, En2
-    .byte TIE, En2
-    .byte W03
+    .byte N03, En2
     .byte N18, En2
     .byte N18, En3
     .byte N18, En2
     .byte N18, En3
     .byte N24, En2
-    .byte TIE, En2
-    .byte W03
+    .byte N03, En2
     .byte N18, En2
     .byte N18, En3
     .byte N18, En2
     .byte N18, En3
     .byte N24, En2
-    .byte TIE, En2
-    .byte W03
+    .byte N03, En2
     .byte N18, En2
     .byte N18, En3
     .byte N18, En2
     .byte N18, En3
     .byte N24, Gn2
-    .byte TIE, Gn2
-    .byte W03
+    .byte N03, Gn2
     .byte N18, Gn2
     .byte N18, Gn3
     .byte N18, Gn2
     .byte N18, Gn3
     .byte N24, Gn2
-    .byte TIE, Gn2
-    .byte W03
+    .byte N03, Gn2
     .byte N18, Gn2
     .byte N18, Gn3
     .byte N18, Gn2
     .byte N18, Gn3
     .byte N24, An2
-    .byte TIE, An2
-    .byte W03
+    .byte N03, An2
     .byte N18, An2
     .byte N18, An3
     .byte N18, An2
     .byte N18, An3
     .byte N24, An2
-    .byte TIE, An2
-    .byte W03
+    .byte N03, An2
     .byte N18, An2
     .byte N18, An3
     .byte N18, An2
     .byte N18, An3
     .byte N24, As2
-    .byte TIE, As2
-    .byte W03
+    .byte N03, As2
     .byte N18, As2
     .byte N18, As3
     .byte N18, As2
     .byte N18, As3
     .byte N24, As2
-    .byte TIE, As2
-    .byte W03
+    .byte N03, As2
     .byte N18, As2
     .byte N18, As3
     .byte N18, As2
     .byte N18, As3
     .byte N24, Cn3
-    .byte TIE, Cn3
-    .byte W03
+    .byte N03, Cn3
     .byte N18, Cn3
     .byte N18, Cn4
     .byte N18, Cn3
     .byte N18, Cn4
     .byte N24, Cn3
-    .byte TIE, Cn3
-    .byte W03
+    .byte N03, Cn3
     .byte N18, Cn3
     .byte N18, Cn4
     .byte N18, Cn3
     .byte N18, Cn4
     .byte N24, As2
-    .byte TIE, As2
-    .byte W03
+    .byte N03, As2
     .byte N18, As2
     .byte N18, As3
     .byte N18, As2
     .byte N18, As3
     .byte N24, As2
-    .byte TIE, As2
-    .byte W03
+    .byte N03, As2
     .byte N18, As2
     .byte N18, As3
     .byte N18, As2
     .byte N18, As3
     .byte N24, Cn3
-    .byte TIE, Cn3
-    .byte W03
+    .byte N03, Cn3
     .byte N18, Cn3
     .byte N18, Cn4
     .byte N18, Cn3
     .byte N18, Cn4
     .byte N24, Cn3
-    .byte TIE, Cn3
-    .byte W03
+    .byte N03, Cn3
     .byte N18, Cn3
     .byte N18, Cn4
     .byte N18, Cn3
     .byte N18, Cn4
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N36, Cn2
     .byte N18, En2
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N36, Cn2
     .byte N18, En2
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N36, Cn2
     .byte N18, En2
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N18, Dn2
@@ -2356,29 +2036,25 @@ mus_tcg_duelthemeclubmaster_3_mainloop1:
     .byte N18, Fn2
     .byte N18, Cn2
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N18, Dn2
     .byte N18, Dn3
     .byte N18, Dn2
@@ -2388,7 +2064,6 @@ mus_tcg_duelthemeclubmaster_3_mainloop1:
 
 mus_tcg_duelthemeclubmaster_4:
 	.byte KEYSH, mus_tcg_duelthemeclubmaster_key+0
-	.byte TEMPO, 150
 	.byte VOL, 96
 	.byte PAN, c_v+0
 	.byte VOICE, 15
@@ -2666,8 +2341,7 @@ mus_tcg_duelthemeclubmaster_4_mainloop1:
     .byte N18, Dn2
     .byte N18, Dn2
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N36, Bn2
     .byte N18, Dn2
     .byte N18, Cn2
@@ -2689,8 +2363,7 @@ mus_tcg_duelthemeclubmaster_4_mainloop1:
     .byte N18, Dn2
     .byte N18, Dn2
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N36, Bn2
     .byte N18, Dn2
     .byte N18, Cn2
@@ -2712,8 +2385,7 @@ mus_tcg_duelthemeclubmaster_4_mainloop1:
     .byte N18, Dn2
     .byte N18, Dn2
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N36, Bn2
     .byte N18, Dn2
     .byte N18, Cn2
@@ -2975,8 +2647,7 @@ mus_tcg_duelthemeclubmaster_4_mainloop1:
     .byte N18, Dn2
     .byte N18, Dn2
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N36, Bn2
     .byte N18, Dn2
     .byte N18, Cn2
@@ -2998,8 +2669,7 @@ mus_tcg_duelthemeclubmaster_4_mainloop1:
     .byte N18, Dn2
     .byte N18, Dn2
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N36, Bn2
     .byte N18, Dn2
     .byte N18, Cn2
@@ -3021,8 +2691,7 @@ mus_tcg_duelthemeclubmaster_4_mainloop1:
     .byte N18, Dn2
     .byte N18, Dn2
     .byte N24, Dn2
-    .byte TIE, Dn2
-    .byte W03
+    .byte N03, Dn2
     .byte N36, Bn2
     .byte N18, Dn2
     .byte N18, Cn2
@@ -3050,8 +2719,7 @@ mus_tcg_duelthemeclubmaster_4_mainloop1:
     .byte N18, Dn2
     .byte N18, Dn2
     .byte N96, Bn2
-    .byte TIE, Bn2
-    .byte W21
+    .byte N21, Bn2
     .byte W96
     .byte W21
     .byte GOTO

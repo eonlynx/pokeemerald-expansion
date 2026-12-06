@@ -25,17 +25,14 @@ mus_tcg_matchloss_1:
     .byte W60
     .byte W03
     .byte N96, Gn4
-    .byte TIE, Gn4
-    .byte W21
+    .byte N21, Gn4
     .byte VOL, 24
     .byte N24, Gn4
-    .byte TIE, Gn4
-    .byte W03
+    .byte N03, Gn4
     .byte FINE
 
 mus_tcg_matchloss_2:
 	.byte KEYSH, mus_tcg_matchloss_key+0
-	.byte TEMPO, 150
 	.byte VOL, 96
 	.byte PAN, c_v+0
 	.byte VOICE, 4
@@ -73,47 +70,38 @@ mus_tcg_matchloss_2:
     .byte VOL, 80
     .byte N06, Bn4
     .byte N96, Cn5
-    .byte TIE, Cn5
-    .byte W17
+    .byte N17, Cn5
     .byte VOL, 24
     .byte N24, Cn5
-    .byte TIE, Cn5
-    .byte W03
+    .byte N03, Cn5
     .byte FINE
 
 mus_tcg_matchloss_3:
 	.byte KEYSH, mus_tcg_matchloss_key+0
-	.byte TEMPO, 150
 	.byte VOL, 96
 	.byte PAN, c_v+0
 	.byte VOICE, 8
     .byte VOICE, 9
     .byte VOL, 16
     .byte N24, As2
-    .byte TIE, As2
-    .byte W01
+    .byte N01, As2
     .byte N24, Fn3
-    .byte TIE, Fn3
-    .byte W01
+    .byte N01, Fn3
     .byte N24, As3
-    .byte TIE, As3
-    .byte W01
+    .byte N01, As3
     .byte N28, Gs2
     .byte N24, Ds3
     .byte N24, Gs3
     .byte N24, Fs2
-    .byte TIE, Fs2
-    .byte W01
+    .byte N01, Fs2
     .byte N36, Cs3
     .byte N28, Fs3
     .byte N96, Fn2
-    .byte TIE, Fn2
-    .byte W21
+    .byte N21, Fn2
     .byte FINE
 
 mus_tcg_matchloss_4:
 	.byte KEYSH, mus_tcg_matchloss_key+0
-	.byte TEMPO, 150
 	.byte VOL, 96
 	.byte PAN, c_v+0
 	.byte VOICE, 15

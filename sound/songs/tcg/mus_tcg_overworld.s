@@ -111,8 +111,7 @@ mus_tcg_overworld_1_mainloop1:
     .byte W21
     .byte VOL, 72
     .byte N32, Cn4
-    .byte TIE, Cn4
-    .byte W03
+    .byte N03, Cn4
     .byte N28, Cn4
     .byte N28, Cn4
     .byte W28
@@ -123,8 +122,7 @@ mus_tcg_overworld_1_mainloop1:
     .byte W21
     .byte VOL, 72
     .byte N32, Dn4
-    .byte TIE, Dn4
-    .byte W03
+    .byte N03, Dn4
     .byte N28, Dn4
     .byte N28, Cn4
     .byte W28
@@ -135,8 +133,7 @@ mus_tcg_overworld_1_mainloop1:
     .byte W21
     .byte VOL, 72
     .byte N32, Cn4
-    .byte TIE, Cn4
-    .byte W03
+    .byte N03, Cn4
     .byte N28, Cn4
     .byte N28, As3
     .byte W28
@@ -147,8 +144,7 @@ mus_tcg_overworld_1_mainloop1:
     .byte W21
     .byte VOL, 72
     .byte N32, Cs4
-    .byte TIE, Cs4
-    .byte W03
+    .byte N03, Cs4
     .byte N28, Fn3
     .byte N28, As3
     .byte W28
@@ -162,8 +158,7 @@ mus_tcg_overworld_1_mainloop1:
     .byte N28, Fn4
     .byte N28, Gn4
     .byte N48, As4
-    .byte TIE, As4
-    .byte W01
+    .byte N01, As4
     .byte VOL, 72
     .byte N28, Dn4
     .byte VOL, 48
@@ -175,8 +170,7 @@ mus_tcg_overworld_1_mainloop1:
     .byte W21
     .byte VOL, 72
     .byte N32, Dn4
-    .byte TIE, Dn4
-    .byte W03
+    .byte N03, Dn4
     .byte N28, Dn4
     .byte N28, An3
     .byte W28
@@ -188,8 +182,7 @@ mus_tcg_overworld_1_mainloop1:
     .byte W21
     .byte VOL, 72
     .byte N32, As3
-    .byte TIE, As3
-    .byte W03
+    .byte N03, As3
     .byte N28, As3
     .byte N28, As3
     .byte W28
@@ -201,8 +194,7 @@ mus_tcg_overworld_1_mainloop1:
     .byte W21
     .byte VOL, 72
     .byte N48, As3
-    .byte TIE, As3
-    .byte W01
+    .byte N01, As3
     .byte N14, Dn4
     .byte N28, As3
     .byte W28
@@ -213,8 +205,7 @@ mus_tcg_overworld_1_mainloop1:
     .byte W21
     .byte VOL, 72
     .byte N32, Cn4
-    .byte TIE, Cn4
-    .byte W03
+    .byte N03, Cn4
     .byte N28, Cn4
     .byte N28, Cn4
     .byte W28
@@ -225,8 +216,7 @@ mus_tcg_overworld_1_mainloop1:
     .byte W21
     .byte VOL, 72
     .byte N32, Dn4
-    .byte TIE, Dn4
-    .byte W03
+    .byte N03, Dn4
     .byte VOICE, 2
     .byte VOL, 40
     .byte N14, Cn5
@@ -244,8 +234,7 @@ mus_tcg_overworld_1_mainloop1:
     .byte W21
     .byte VOL, 72
     .byte N32, Cn4
-    .byte TIE, Cn4
-    .byte W03
+    .byte N03, Cn4
     .byte N28, Cn4
     .byte N28, As3
     .byte W28
@@ -256,8 +245,7 @@ mus_tcg_overworld_1_mainloop1:
     .byte W21
     .byte VOL, 72
     .byte N32, Cs4
-    .byte TIE, Cs4
-    .byte W03
+    .byte N03, Cs4
     .byte N28, Cs4
     .byte N28, Cs4
     .byte W28
@@ -269,22 +257,19 @@ mus_tcg_overworld_1_mainloop1:
     .byte W21
     .byte VOL, 72
     .byte N32, Cn4
-    .byte TIE, Cn4
-    .byte W03
+    .byte N03, Cn4
     .byte N28, En4
     .byte N28, Cn4
     .byte W28
     .byte N48, Dn4
-    .byte TIE, Dn4
-    .byte W01
+    .byte N01, Dn4
     .byte N21, Bn3
     .byte VOL, 72
     .byte N14, Fn5
     .byte W21
     .byte VOL, 72
     .byte N32, Dn4
-    .byte TIE, Dn4
-    .byte W03
+    .byte N03, Dn4
     .byte VOL, 48
     .byte N21, Dn5
     .byte N14, En5
@@ -303,8 +288,7 @@ mus_tcg_overworld_1_mainloop1:
     .byte N28, As4
     .byte N28, Fn5
     .byte N68, Gn5
-    .byte TIE, Gn5
-    .byte W02
+    .byte N02, Gn5
     .byte VOL, 72
     .byte N21, Dn4
     .byte N28, As3
@@ -361,7 +345,6 @@ mus_tcg_overworld_1_mainloop1:
 
 mus_tcg_overworld_2:
 	.byte KEYSH, mus_tcg_overworld_key+0
-	.byte TEMPO, 150
 	.byte VOL, 96
 	.byte PAN, c_v+0
 	.byte VOICE, 4
@@ -452,14 +435,12 @@ mus_tcg_overworld_2_mainloop1:
     .byte N11, Fn5
     .byte VOL, 80
     .byte N90, Cn5
-    .byte TIE, Cn5
-    .byte W01
+    .byte N01, Cn5
     .byte VOL, 24
     .byte N21, Cn5
     .byte VOL, 72
     .byte N32, En4
-    .byte TIE, En4
-    .byte W03
+    .byte N03, En4
     .byte N28, En4
     .byte N28, En4
     .byte VOICE, 5
@@ -484,12 +465,10 @@ mus_tcg_overworld_2_mainloop1:
     .byte N11, As5
     .byte VOL, 80
     .byte N90, Cs5
-    .byte TIE, Cs5
-    .byte W01
+    .byte N01, Cs5
     .byte VOL, 24
     .byte N48, Cs5
-    .byte TIE, Cs5
-    .byte W01
+    .byte N01, Cs5
     .byte VOL, 80
     .byte N28, Ds5
     .byte N12, Cs5
@@ -497,39 +476,32 @@ mus_tcg_overworld_2_mainloop1:
     .byte N11, Cs5
     .byte VOL, 80
     .byte N48, Cn5
-    .byte TIE, Cn5
-    .byte W01
+    .byte N01, Cn5
     .byte VOL, 24
     .byte N48, Cn5
-    .byte TIE, Cn5
-    .byte W01
+    .byte N01, Cn5
     .byte VOL, 80
     .byte N28, Cn5
     .byte N28, Dn5
     .byte N28, En5
     .byte N48, Gn5
-    .byte TIE, Gn5
-    .byte W01
+    .byte N01, Gn5
     .byte VOL, 24
     .byte N28, Gn5
     .byte VOL, 80
     .byte N32, Fn5
-    .byte TIE, Fn5
-    .byte W03
+    .byte N03, Fn5
     .byte VOL, 24
     .byte N21, Fn5
     .byte VOL, 80
     .byte N28, Cn5
     .byte N48, An4
-    .byte TIE, An4
-    .byte W01
+    .byte N01, An4
     .byte N68, As4
-    .byte TIE, As4
-    .byte W02
+    .byte N02, As4
     .byte VOL, 24
     .byte N48, As4
-    .byte TIE, As4
-    .byte W01
+    .byte N01, As4
     .byte VOL, 80
     .byte N28, As4
     .byte N28, Dn5
@@ -537,8 +509,7 @@ mus_tcg_overworld_2_mainloop1:
     .byte N28, An5
     .byte VOL, 24
     .byte N48, An5
-    .byte TIE, An5
-    .byte W01
+    .byte N01, An5
     .byte VOL, 80
     .byte N28, Gn5
     .byte VOL, 24
@@ -554,8 +525,7 @@ mus_tcg_overworld_2_mainloop1:
     .byte N14, En5
     .byte VOL, 80
     .byte N68, Cn5
-    .byte TIE, Cn5
-    .byte W02
+    .byte N02, Cn5
     .byte VOL, 24
     .byte N28, Cn5
     .byte VOL, 80
@@ -570,12 +540,10 @@ mus_tcg_overworld_2_mainloop1:
     .byte N11, Fn5
     .byte VOL, 80
     .byte N90, Cn5
-    .byte TIE, Cn5
-    .byte W01
+    .byte N01, Cn5
     .byte VOL, 24
     .byte N48, Cn5
-    .byte TIE, Cn5
-    .byte W01
+    .byte N01, Cn5
     .byte VOICE, 6
     .byte VOL, 40
     .byte N14, Gn5
@@ -606,12 +574,10 @@ mus_tcg_overworld_2_mainloop1:
     .byte N11, As5
     .byte VOL, 80
     .byte N90, Cs5
-    .byte TIE, Cs5
-    .byte W01
+    .byte N01, Cs5
     .byte VOL, 24
     .byte N48, Cs5
-    .byte TIE, Cs5
-    .byte W01
+    .byte N01, Cs5
     .byte VOL, 80
     .byte N28, Ds5
     .byte N12, Cs5
@@ -619,23 +585,19 @@ mus_tcg_overworld_2_mainloop1:
     .byte N11, Cs5
     .byte VOL, 80
     .byte N48, Cn5
-    .byte TIE, Cn5
-    .byte W01
+    .byte N01, Cn5
     .byte VOL, 24
     .byte N48, Cn5
-    .byte TIE, Cn5
-    .byte W01
+    .byte N01, Cn5
     .byte VOL, 80
     .byte N28, Cn5
     .byte N28, Dn5
     .byte N28, En5
     .byte N68, Fn5
-    .byte TIE, Fn5
-    .byte W02
+    .byte N02, Fn5
     .byte VOL, 24
     .byte N90, Fn5
-    .byte TIE, Fn5
-    .byte W01
+    .byte N01, Fn5
     .byte VOL, 80
     .byte N21, Fn5
     .byte N14, Gn5
@@ -644,20 +606,17 @@ mus_tcg_overworld_2_mainloop1:
     .byte N21, An5
     .byte VOL, 80
     .byte N90, An5
-    .byte TIE, An5
-    .byte W01
+    .byte N01, An5
     .byte VOL, 24
     .byte N28, An5
     .byte VOL, 80
     .byte N28, Dn5
     .byte N28, An5
     .byte N68, As5
-    .byte TIE, As5
-    .byte W02
+    .byte N02, As5
     .byte VOL, 24
     .byte N48, As5
-    .byte TIE, As5
-    .byte W01
+    .byte N01, As5
     .byte VOL, 80
     .byte N42, An5
     .byte VOL, 24
@@ -668,11 +627,10 @@ mus_tcg_overworld_2_mainloop1:
     .byte N14, Gn5
     .byte VOL, 72
     .byte N96, Fn5
-    .byte TIE, Fn5
-    .byte W96
-    .byte W96
-    .byte W68
-    .byte W01
+    .byte N96, Fn5
+    .byte N96, Fn5
+    .byte N68, Fn5
+    .byte N01, Fn5
     .byte VOL, 24
     .byte N28, Fn5
     .byte VOL, 80
@@ -681,7 +639,6 @@ mus_tcg_overworld_2_mainloop1:
 
 mus_tcg_overworld_3:
 	.byte KEYSH, mus_tcg_overworld_key+0
-	.byte TEMPO, 150
 	.byte VOL, 96
 	.byte PAN, c_v+0
 	.byte VOICE, 8
@@ -1082,7 +1039,6 @@ mus_tcg_overworld_3_mainloop1:
 
 mus_tcg_overworld_4:
 	.byte KEYSH, mus_tcg_overworld_key+0
-	.byte TEMPO, 150
 	.byte VOL, 96
 	.byte PAN, c_v+0
 	.byte VOICE, 15
