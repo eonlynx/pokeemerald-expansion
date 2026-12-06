@@ -942,7 +942,7 @@ static u16 TcgBenchIconPaletteTag(enum Species species, u32 personality)
     return POKE_ICON_BASE_PAL_TAG + palIndex;
 }
 
-static void UpdateTcgBenchIcon(u8 side, u8 slot, struct Pokemon *mon, u8 healthboxId)
+static void UpdateTcgBenchIcon(u8 side, u8 slot, struct Pokemon *mon, u8 healthboxId, bool32 visible)
 {
     u16 species = GetMonData(mon, MON_DATA_SPECIES);
     u16 hp = GetMonData(mon, MON_DATA_HP);
@@ -979,7 +979,7 @@ static void UpdateTcgBenchIcon(u8 side, u8 slot, struct Pokemon *mon, u8 healthb
         // The slot anchor is fixed, so a species change can never move the
         // icon or the independent HP label.
         TcgBenchUi_PlaceIcon(&gSprites[iconId], layout.iconX, layout.iconY);
-        gSprites[iconId].invisible = gSprites[healthboxId].invisible;
+        gSprites[iconId].invisible = !visible;
         return;
     }
 
@@ -994,7 +994,7 @@ static void UpdateTcgBenchIcon(u8 side, u8 slot, struct Pokemon *mon, u8 healthb
     if (iconId < MAX_SPRITES)
     {
         TcgBenchUi_PlaceIcon(&gSprites[iconId], layout.iconX, layout.iconY);
-        gSprites[iconId].invisible = gSprites[healthboxId].invisible;
+        gSprites[iconId].invisible = !visible;
     }
 }
 
@@ -1102,7 +1102,7 @@ void UpdateTcgBenchHealthboxes(void)
 
                 for (u8 slot = 1; slot <= 3; slot++)
                 {
-                    UpdateTcgBenchIcon(side, slot, &gParties[trainer][slot], leftId);
+                    UpdateTcgBenchIcon(side, slot, &gParties[trainer][slot], leftId, FALSE);
                     HideTcgBenchHp(side, slot);
                 }
             }
@@ -1147,7 +1147,7 @@ void UpdateTcgBenchHealthboxes(void)
             UpdateTcgWildShortcutIcons(TRUE, gSprites[leftId].x, gSprites[leftId].y);
             for (u8 slot = 1; slot <= 3; slot++)
             {
-                UpdateTcgBenchIcon(side, slot, &gParties[trainer][slot], leftId);
+                UpdateTcgBenchIcon(side, slot, &gParties[trainer][slot], leftId, TRUE);
                 HideTcgBenchHp(side, slot);
             }
             continue;
@@ -1164,11 +1164,11 @@ void UpdateTcgBenchHealthboxes(void)
                 u16 maxHp = GetMonData(mon, MON_DATA_MAX_HP);
                 if (species == SPECIES_NONE || hp == 0)
                 {
-                    UpdateTcgBenchIcon(side, slot, mon, leftId);
+                    UpdateTcgBenchIcon(side, slot, mon, leftId, TRUE);
                     HideTcgBenchHp(side, slot);
                     continue;
                 }
-                UpdateTcgBenchIcon(side, slot, mon, leftId);
+                UpdateTcgBenchIcon(side, slot, mon, leftId, TRUE);
                 if (gTcgBattleState.fieldTargetBlinkState
                  && gTcgBattleState.selectedFieldSide == side
                  && gTcgBattleState.selectedFieldSlot == slot)
@@ -1386,7 +1386,8 @@ void SetHealthboxSpriteInvisible(u8 healthboxSpriteId)
     gSprites[gSprites[healthboxSpriteId].oam.affineParam].invisible = TRUE;
     UpdateIndicatorVisibilityAndType(healthboxSpriteId, TRUE);
 
-    if (!IsDoubleBattle() && !(gBattleTypeFlags & BATTLE_TYPE_SAFARI))
+    if (!IsDoubleBattle() && !(gBattleTypeFlags & BATTLE_TYPE_SAFARI)
+     && !(gBattleTypeFlags & BATTLE_TYPE_TCG))
     {
         u8 battler = gSprites[healthboxSpriteId].hMain_Battler;
         if (battler < 2)
@@ -1497,7 +1498,8 @@ void UpdateOamPriorityInAllHealthboxes(u8 priority, bool32 hideHPBoxes)
                 gSprites[bLeft].oam.priority = priority;
                 if (bRight < MAX_SPRITES && gSprites[bRight].inUse)
                     gSprites[bRight].oam.priority = priority;
-                if (B_HIDE_HEALTHBOX_IN_ANIMS == TRUE && hideHPBoxes)
+                if (B_HIDE_HEALTHBOX_IN_ANIMS == TRUE && hideHPBoxes
+                 && !(gBattleTypeFlags & BATTLE_TYPE_TCG))
                 {
                     bool32 inv = (priority == 0);
                     gSprites[bLeft].invisible = inv;

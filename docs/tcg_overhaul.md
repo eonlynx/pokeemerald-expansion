@@ -7844,7 +7844,11 @@ KO send-outs still use the untouched vanilla
 - EWRAM 94.30% (247,200 B / 256 KiB), IWRAM 87.83% (28,780 B / 32 KiB),
   ROM 46.46%.
 
-## 60. H3.55: Yes/No OAM priority and bench-icon reconstruction
+## 60. H3.55: Yes/No OAM priority and bench-icon reconstruction (visibility superseded by H3.56)
+
+> H3.56 decouples the 32x32 bench icons from the transient healthbox
+> visibility used by battle animations. The icons now stay visible for the
+> whole effect instead of following a hidden lower-healthbox frame.
 
 ### 60.1 Yes/No window behind the lower healthbox
 
@@ -7910,5 +7914,64 @@ destroyed or recycled icon is recreated on the next post-effect refresh.
 - Clean `make firered -j12` with `TCG_DEBUG_LOGS=0`: **EXIT 0**, ROM
   15,588,824 B, SHA-256
   `1016CD93EA2C04D8903DBCC9D64DE7BBA4C42DB24E8B90786BB286751784BDD4`.
+- EWRAM 94.30% (247,204 B / 256 KiB), IWRAM 87.83% (28,780 B / 32 KiB),
+  ROM 46.46%.
+
+## 61. H3.56: keep the 32x32 bench icons visible during animations
+
+### 61.1 Exact hiding path
+
+`UpdateTcgBenchIcon()` finished every in-place or newly created icon with:
+
+```c
+gSprites[iconId].invisible = gSprites[healthboxId].invisible;
+```
+
+That made the icon a child of the lower healthbox visibility. Battle
+animations use two vanilla paths that hide that healthbox:
+
+- `UpdateOamPriorityInAllHealthboxes(0, TRUE)` calls `TryToggleHealboxVisibility`
+  / the bench-pair branch with priority 0, setting the lower healthbox and its
+  right half invisible for the duration of the animation.
+- `SetHealthboxSpriteInvisible()` on the active battler also hid the bench
+  pair for the corresponding side and then called
+  `UpdateTcgBenchHealthboxes()`.
+
+`UpdateTcgBenchIcon()` then copied that `invisible` value to the 32x32 icons,
+so the HP text stayed while the icon disappeared. The HP label was drawn from
+the same update pass, which is why only the icon vanished.
+
+### 61.2 Permanent visibility
+
+H3.56 removes the coupling:
+
+- `UpdateTcgBenchIcon()` takes an explicit `visible` parameter. It no longer
+  reads `gSprites[healthboxId].invisible`.
+- `UpdateTcgBenchHealthboxes()` passes `TRUE` for every occupied bench slot
+  while the bench group exists (`CHOOSE_ACTIVE` / `BATTLE`) and `FALSE` only
+  when the group is intentionally hidden (menu/teardown).
+- The TCG branch of `UpdateOamPriorityInAllHealthboxes()` changes only the OAM
+  priority of the lower pair; it no longer sets the lower healthbox/right half
+  invisible for `B_HIDE_HEALTHBOX_IN_ANIMS`.
+- `SetHealthboxSpriteInvisible()` no longer hides the lower pair when an
+  active battler healthbox is hidden in a TCG battle. The bench group belongs
+  to the lower healthbox layer, not to the active battler.
+- `UpdateTcgBenchHealthboxes()` still forces the lower pair and every live
+  bench icon visible after those paths, and the H3.55 identity check
+  (`images == GetMonIconPtr`, callback dummy, palette rebind) recreates any
+  icon whose sprite/palette was recycled.
+
+The result is continuous visibility through attacks, background-changing
+moves, Pokemon Powers, Trainer cards, coin flips, Retreat and send-out
+animations; the HP text and the 32x32 icon now share the same lifetime.
+
+### 61.3 H3.56 validation
+
+- `py -3 tools/audit_tcg_data.py`: **PASS**.
+- `py -3 tools/validate_all_decks.py`: **PASS** (871 decks, 0 errors).
+- `git diff --check`: **PASS**.
+- Clean `make firered -j12` with `TCG_DEBUG_LOGS=0`: **EXIT 0**, ROM
+  15,588,856 B, SHA-256
+  `50C82F6508A5A2BDD0CC7A0DD730074A7758BFF2E45A8D5EA5D0FAC1DEE4C7BA`.
 - EWRAM 94.30% (247,204 B / 256 KiB), IWRAM 87.83% (28,780 B / 32 KiB),
   ROM 46.46%.
