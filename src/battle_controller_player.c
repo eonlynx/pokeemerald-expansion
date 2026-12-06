@@ -2314,6 +2314,11 @@ static void TcgPlayer_ShowEndTurnConfirm(enum BattlerId battler)
     ActionSelectionDestroyCursorAt(gActionSelectionCursor[battler]);
     TcgBenchUi_HideSelection();
 
+    // The lower healthbox/bench group is normally in front of the background.
+    // While the Yes/No window is open, push it behind BG0 so the window and
+    // cursor are never covered by the player's lower healthbox.
+    TcgBench_SetGroupPriority(2);
+
     gBattle_BG0_X = 0;
     gBattle_BG0_Y = 0;
     TcgMessage_PrepareWindow(B_WIN_YESNO);
@@ -2351,6 +2356,7 @@ static void TcgPlayer_EndTurnConfirmInput(enum BattlerId battler)
     {
         u8 choice = gMultiUsePlayerCursor;
 
+        TcgBench_RestoreGroupPriority();
         HandleBattleWindow(YESNOBOX_X_Y, WINDOW_CLEAR);
         PlaySE(SE_SELECT);
         TcgMessage_Reset();
@@ -2368,6 +2374,7 @@ static void TcgPlayer_EndTurnConfirmInput(enum BattlerId battler)
     }
     if (JOY_NEW(B_BUTTON))
     {
+        TcgBench_RestoreGroupPriority();
         HandleBattleWindow(YESNOBOX_X_Y, WINDOW_CLEAR);
         PlaySE(SE_SELECT);
         TcgMessage_Reset();
@@ -4011,6 +4018,7 @@ static void PlayerHandleYesNoInput(enum BattlerId battler)
     }
     if (JOY_NEW(A_BUTTON))
     {
+        TcgBench_RestoreGroupPriority();
         HandleBattleWindow(YESNOBOX_X_Y, WINDOW_CLEAR);
         PlaySE(SE_SELECT);
 
@@ -4023,6 +4031,7 @@ static void PlayerHandleYesNoInput(enum BattlerId battler)
     }
     if (JOY_NEW(B_BUTTON))
     {
+        TcgBench_RestoreGroupPriority();
         HandleBattleWindow(YESNOBOX_X_Y, WINDOW_CLEAR);
         PlaySE(SE_SELECT);
         BtlController_Complete(battler);
@@ -5253,6 +5262,8 @@ static void PlayerHandleYesNoBox(enum BattlerId battler)
 {
     if (IsOnPlayerSide(battler))
     {
+        // Keep the bench group behind the Yes/No window and its cursor.
+        TcgBench_SetGroupPriority(2);
         HandleBattleWindow(YESNOBOX_X_Y, 0);
         BattlePutTextOnWindow(gText_BattleYesNoChoice, B_WIN_YESNO);
         gMultiUsePlayerCursor = 1;

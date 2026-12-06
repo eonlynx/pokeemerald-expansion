@@ -745,25 +745,6 @@ static u8 OpponentCountBenchPokemon(void)
     return count;
 }
 
-static u8 FoeCountBenchPokemon(void)
-{
-    struct Pokemon *party = gParties[B_TRAINER_PLAYER];
-    u8 count = 0;
-
-    for (u8 slot = 1; slot < MAX_FIELD_POKEMON; slot++)
-    {
-        if (GetMonData(&party[slot], MON_DATA_SPECIES) != SPECIES_NONE
-         && GetMonData(&party[slot], MON_DATA_HP) > 0)
-            count++;
-    }
-    return count;
-}
-
-static u8 FoeCountFieldPokemon(void)
-{
-    return FoeCountBenchPokemon() + 1;
-}
-
 static bool8 OpponentHandHasEvolutionFor(u16 species)
 {
     for (u8 i = 0; i < gTcgBattleState.opponentHandCount; i++)

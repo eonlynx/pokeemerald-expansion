@@ -433,6 +433,8 @@ bool8 CanBuildCustomDeck(const struct TcgDeck *deck);
 bool8 TryAddCardToCustomDeckBox(u8 boxId, u16 cardId);
 void RestorePlayerPartyAfterBattle(void);
 void UpdateTcgBenchHealthboxes(void);
+void TcgBench_SetGroupPriority(u8 priority);
+void TcgBench_RestoreGroupPriority(void);
 void ResetTcgBenchIcons(void);
 
 #endif // GUARD_TCG_H

@@ -685,6 +685,8 @@ static EWRAM_DATA u8 sTcgBenchIconSpriteIds[NUM_BATTLE_SIDES][3];
 static EWRAM_DATA u16 sTcgBenchIconSpecies[NUM_BATTLE_SIDES][3] = {0};
 static EWRAM_DATA u32 sTcgBenchIconPersonality[NUM_BATTLE_SIDES][3] = {0};
 static EWRAM_DATA bool8 sTcgBenchIconsInitialized = FALSE;
+static EWRAM_DATA bool8 sTcgBenchPriorityOverrideActive = FALSE;
+static EWRAM_DATA u8 sTcgBenchPriorityOverrideValue;
 
 #define TAG_TCG_WILD_BERRY_ICON   55250
 #define TAG_TCG_WILD_ESCAPE_ICON  55251
@@ -871,6 +873,11 @@ static void DestroyTcgBenchHpSprite(u8 side, u8 slot)
 
 void ResetTcgBenchIcons(void)
 {
+    // Restore the normal OAM priority before tearing the group down. A Yes/No
+    // prompt may have pushed it behind BG0 and the battle may end without the
+    // normal close path.
+    TcgBench_RestoreGroupPriority();
+
     // Also initializes the shared action-menu arrow sprite ID and releases the
     // temporary TcgBenchUi resources from the previous battle. Do not clear
     // sTcgBenchRightSpriteIds here: CloseMainBattleScreen() calls this while
@@ -904,6 +911,7 @@ void ResetTcgBenchIcons(void)
     // icons from running out of OBJ palette slots.
     FreeMonIconPalettes();
     sTcgBenchIconsInitialized = TRUE;
+    sTcgBenchPriorityOverrideActive = FALSE;
 }
 
 // Every bench icon uses the same 32x32 OAM cell and the exact slot anchor.
@@ -956,11 +964,14 @@ static void UpdateTcgBenchIcon(u8 side, u8 slot, struct Pokemon *mon, u8 healthb
 
     if (iconId < MAX_SPRITES && gSprites[iconId].inUse
      && sTcgBenchIconSpecies[side][slot - 1] == species
-     && sTcgBenchIconPersonality[side][slot - 1] == personality)
+     && sTcgBenchIconPersonality[side][slot - 1] == personality
+     && gSprites[iconId].images == (const struct SpriteFrameImage *)GetMonIconPtr(species, personality)
+     && gSprites[iconId].callback == SpriteCallbackDummy)
     {
-        // Full-screen animations can free every OBJ palette without destroying
-        // the icon sprite. Reload the species icon palette and rebind the OAM
-        // bank so the icon cannot become an invisible/stale-palette sprite.
+        // Full-screen animations can free every OBJ palette or recycle the
+        // sprite slot without clearing our cached species/personality. Reload
+        // the species icon palette and rebind the OAM bank so the icon cannot
+        // remain invisible over the HP text.
         LoadMonIconPalettePersonality(species, personality);
         gSprites[iconId].oam.paletteNum =
             IndexOfSpritePaletteTag(TcgBenchIconPaletteTag(species, personality));
@@ -987,13 +998,73 @@ static void UpdateTcgBenchIcon(u8 side, u8 slot, struct Pokemon *mon, u8 healthb
     }
 }
 
+void TcgBench_SetGroupPriority(u8 priority)
+{
+    if (!(gBattleTypeFlags & BATTLE_TYPE_TCG) || !sTcgBenchIconsInitialized)
+        return;
+
+    sTcgBenchPriorityOverrideActive = TRUE;
+    sTcgBenchPriorityOverrideValue = priority;
+
+    for (u8 side = 0; side < 2; side++)
+    {
+        u8 leftId = gHealthboxSpriteIds[2 + side];
+        u8 rightId = sTcgBenchRightSpriteIds[side];
+
+        if (leftId < MAX_SPRITES && gSprites[leftId].inUse)
+            gSprites[leftId].oam.priority = priority;
+        if (rightId < MAX_SPRITES && gSprites[rightId].inUse)
+            gSprites[rightId].oam.priority = priority;
+
+        for (u8 slot = 0; slot < 3; slot++)
+        {
+            u8 hpId = sTcgBenchHpSpriteIds[side][slot];
+            u8 iconId = sTcgBenchIconSpriteIds[side][slot];
+
+            if (hpId < MAX_SPRITES && gSprites[hpId].inUse)
+                gSprites[hpId].oam.priority = priority;
+            if (iconId < MAX_SPRITES && gSprites[iconId].inUse)
+                gSprites[iconId].oam.priority = priority;
+        }
+    }
+}
+
+void TcgBench_RestoreGroupPriority(void)
+{
+    if (!(gBattleTypeFlags & BATTLE_TYPE_TCG) || !sTcgBenchIconsInitialized)
+        return;
+
+    sTcgBenchPriorityOverrideActive = FALSE;
+
+    for (u8 side = 0; side < 2; side++)
+    {
+        u8 leftId = gHealthboxSpriteIds[2 + side];
+        u8 rightId = sTcgBenchRightSpriteIds[side];
+
+        if (leftId < MAX_SPRITES && gSprites[leftId].inUse)
+            gSprites[leftId].oam.priority = 1;
+        if (rightId < MAX_SPRITES && gSprites[rightId].inUse)
+            gSprites[rightId].oam.priority = 1;
+
+        for (u8 slot = 0; slot < 3; slot++)
+        {
+            u8 hpId = sTcgBenchHpSpriteIds[side][slot];
+            u8 iconId = sTcgBenchIconSpriteIds[side][slot];
+
+            if (hpId < MAX_SPRITES && gSprites[hpId].inUse)
+                gSprites[hpId].oam.priority = 0;
+            if (iconId < MAX_SPRITES && gSprites[iconId].inUse)
+                gSprites[iconId].oam.priority = 0;
+        }
+    }
+}
+
 void UpdateTcgBenchHealthboxes(void)
 {
     // ResetTcgBenchIcons() runs before the battle screen/sprite pool is ready.
     // Never interpret the zeroed EWRAM sprite ids as live sprites in between.
     if (!sTcgBenchIconsInitialized)
         return;
-
     if (IsDoubleBattle() || (gBattleTypeFlags & BATTLE_TYPE_SAFARI))
         return;
 
@@ -1123,6 +1194,11 @@ void UpdateTcgBenchHealthboxes(void)
                 DrawTcgBenchHp(side, slot, lineBuf, layout.hpX, layout.hpY, !gSprites[leftId].invisible);
             }
     }
+
+    // A newly created icon/HP sprite starts at its default priority. While a
+    // Yes/No window is open, keep the whole bench group behind BG0.
+    if (sTcgBenchPriorityOverrideActive)
+        TcgBench_SetGroupPriority(sTcgBenchPriorityOverrideValue);
 }
 
 u8 CreateBattlerHealthboxSprites(enum BattlerId battler)

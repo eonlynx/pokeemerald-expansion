@@ -2186,3 +2186,72 @@ KO send-outs still use the untouched vanilla
   `A03D1DE9DBA86F85AD79D22F79D3566214D01ACD5FAF743269FCF32EA0853CA7`.
 - EWRAM 94.30% (247,200 B / 256 KiB), IWRAM 87.83% (28,780 B / 32 KiB),
   ROM 46.46%.
+
+## 60. H3.55: Yes/No OAM priority and bench-icon reconstruction
+
+### 60.1 Yes/No window behind the lower healthbox
+
+The TCG end-turn prompt uses `B_WIN_MSG` for the text and `B_WIN_YESNO` on
+BG0 for the `YES / NO` choices. The lower healthbox pair and the 32x32 bench
+icons are OBJ sprites. Battle animations call
+`UpdateOamPriorityInAllHealthboxes(0, ...)`, which can leave those OBJ
+sprites at priority 0. BG0 is also priority 0, and the sprite can win the
+composition at the `B_WIN_YESNO` location, covering the prompt.
+
+H3.55 adds `TcgBench_SetGroupPriority()` / `TcgBench_RestoreGroupPriority()`:
+
+- while any combat Yes/No is open, the lower healthbox pair, its right half,
+  the bench HP labels and the 32x32 icons are pushed to OAM priority 2, behind
+  BG0;
+- on A/B close, the healthbox/HP group returns to priority 1 and the icons to
+  priority 0;
+- the override is re-applied after `UpdateTcgBenchHealthboxes()` recreates a
+  sprite, so a newly created icon cannot jump in front of the open prompt;
+- `ResetTcgBenchIcons()` restores the normal priority before teardown, so a
+  battle ending during the prompt cannot leave the group behind BG0.
+
+Both the end-turn confirmation and the generic `CONTROLLER_YESNOBOX` use the
+same priority pair.
+
+### 60.2 Bench icons disappearing after effects
+
+`UpdateTcgBenchIcon()` used only the cached
+`sTcgBenchIconSpriteIds` + species/personality + `inUse` to decide that an
+icon still existed. A battle animation can free the icon palette or recycle
+the sprite slot for a particle; the cached ID remains `inUse`, so the
+in-place branch repositioned a foreign/invisible sprite and the HP text stayed
+without an icon.
+
+H3.55 validates the real sprite identity before the in-place path:
+
+```c
+gSprites[iconId].images == GetMonIconPtr(species, personality)
+&& gSprites[iconId].callback == SpriteCallbackDummy
+```
+
+If either check fails, the stale sprite is destroyed and `CreateMonIcon()`
+rebuilds the 32x32 icon, reloads the species icon palette and rebinds
+`oam.paletteNum`. The existing H3.50 restore hooks
+(`TcgAnim_Reset`, `TcgAnim_RestoreBattleVisuals`, `TcgTurn_Begin`, opening
+field selection) continue to call `UpdateTcgBenchHealthboxes()`, so a
+destroyed or recycled icon is recreated on the next post-effect refresh.
+
+### 60.3 Retrospective cleanup
+
+- H3.55 removed the unused `FoeCountFieldPokemon()` and
+  `FoeCountBenchPokemon()` helpers, which produced an unused-function warning.
+- H3.54 had already removed the unused `TCG_SWITCH_SMOKE_FRAMES` constant and
+  the `B_ANIM_BALL_THROW` send-out path.
+- The special/general animation split, the atomic bench group and the
+  progress-aware rival monitor remain unchanged.
+
+### 60.4 H3.55 validation
+
+- `py -3 tools/audit_tcg_data.py`: **PASS**.
+- `py -3 tools/validate_all_decks.py`: **PASS** (871 decks, 0 errors).
+- `git diff --check`: **PASS**.
+- Clean `make firered -j12` with `TCG_DEBUG_LOGS=0`: **EXIT 0**, ROM
+  15,588,824 B, SHA-256
+  `1016CD93EA2C04D8903DBCC9D64DE7BBA4C42DB24E8B90786BB286751784BDD4`.
+- EWRAM 94.30% (247,204 B / 256 KiB), IWRAM 87.83% (28,780 B / 32 KiB),
+  ROM 46.46%.
