@@ -1228,6 +1228,6 @@ documented in `docs/tcg_overhaul.md` section 15.11 (G2.7).
     name, retreat and card formatters live in `src/tcg_message.c`;
     `include/tcg_battle_text.h` was removed. H3.39b final build:
     `make firered -j12` **EXIT 0**, EWRAM 94.30% (247,192 B / 256 KiB), IWRAM
-    87.24% (28,588 B / 32 KiB), used ROM 46.44% (15,582,104 B / 32 MiB),
+    87.24% (28,588 B / 32 KiB), used ROM 46.44% (15,581,944 B / 32 MiB),
     SHA-256
-    `64217CA5E2502258677FFD4F6422F9A9A6438690942AD7E33D40CE1C38A0B279`.
+    `60E4C59DBE614BFD753ECC738553F9E866B1754EFA6554BD3F45CDE2210679B9`.

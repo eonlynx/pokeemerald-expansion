@@ -6527,18 +6527,20 @@ No player-facing TCG string uses `The opposing`, `the opposing`,
 macro names are kept only for source compatibility; their values use `Foe ` /
 `Wild `.
 
-Verified FireRed examples used as the reference:
+Verified `pret/pokefirered/master:src/battle_message.c` lines:
 
-- `<BATTLER> fainted!` → `Foe CLOYSTER fainted!`
-- Wild encounter → `Wild PIDGEY appeared!`
-- Trainer switch-in → `RIVAL BLUE sent out PIDGEOT!`
-- Trainer about to use → `ELITE FOUR LORELEI is about to use SLOWBRO.`
-- Rival Pokémon move → `Foe SLOWBRO used YAWN!`
+- `sText_WildPkmnPrefix[] = _("Wild ")`
+- `sText_FoePkmnPrefix[] = _("Foe ")`
+- `sText_FoePkmnPrefix2[] = _("Foe")`
+- `sText_WildPkmnAppeared[] = _("Wild {B_OPPONENT_MON1_NAME} appeared!\p")`
+- `sText_Trainer1SentOutPkmn[] = _("{B_TRAINER1_CLASS} {B_TRAINER1_NAME} sent\nout {B_OPPONENT_MON1_NAME}!")`
+- `sText_Trainer1WithdrewPkmn[] = _("{B_TRAINER1_CLASS} {B_TRAINER1_NAME}\nwithdrew {B_BUFF1}!")`
+- `sText_PkmnThatsEnough[] = _("{B_BUFF1}, that's enough!\nCome back!")`
+- `sText_AttackerUsedX[] = _("{B_ATK_NAME_WITH_PREFIX} used\n{B_BUFF2}")`
 
-The local expansion `master` branch is the unified Emerald-style table and
-still contains `sText_FoePkmnPrefix = "The opposing "`, which is why it cannot
-be used as the FireRed prefix reference. The FireRed strings above are the
-authoritative target for every TCG message.
+These replace the previous incorrect assumption that FireRed used
+`"The opposing"`. The expansion `master` branch is Emerald-style; the real
+FireRed source is the one above.
 
 ### 47.2 `POKéMON` vs `{PKMN}`
 
@@ -6555,7 +6557,8 @@ Manual Retreat is now treated as a standard FireRed switch, not as a generic
 card effect:
 
 - Player: `<POKEMON>, that's enough!\nCome back!` then `Go! <NEW_POKEMON>!`.
-- Rival: `<TRAINER> withdrew\n<POKEMON>!` then `<TRAINER> sent out\n<NEW_POKEMON>!`.
+- Rival: `<TRAINER CLASS> <TRAINER NAME>\nwithdrew <POKEMON>!` then
+  `<TRAINER CLASS> <TRAINER NAME> sent\nout <NEW_POKEMON>!`.
 - Wild: `Wild <POKEMON>\nwas switched out!` then
   `Wild <NEW_POKEMON>\nstepped in!`.
 
@@ -6635,6 +6638,6 @@ Wild encounters never use a trainer name or a trainer-only phrase.
 - `git diff --check`: **PASS**.
 - Full `make firered -j12` build: **EXIT 0**.
 - EWRAM 94.30% (247,192 B / 256 KiB), IWRAM 87.24% (28,588 B / 32 KiB),
-  ROM 46.44% (15,582,104 B / 32 MiB).
+  ROM 46.44% (15,581,944 B / 32 MiB).
 - ROM SHA-256:
-  `64217CA5E2502258677FFD4F6422F9A9A6438690942AD7E33D40CE1C38A0B279`.
+  `60E4C59DBE614BFD753ECC738553F9E866B1754EFA6554BD3F45CDE2210679B9`.

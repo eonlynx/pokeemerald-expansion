@@ -434,8 +434,15 @@ void TcgMessage_GetSideName(u8 side, u8 *out)
     }
 
     {
+        const u8 *className = GetTrainerClassNameFromId(TRAINER_BATTLE_PARAM.opponentA);
         const u8 *name = GetTrainerNameFromId(TRAINER_BATTLE_PARAM.opponentA);
-        StringCopy(out, (name != NULL && name[0] != EOS) ? name : COMPOUND_STRING("Rival"));
+
+        if (className != NULL && className[0] != EOS)
+        {
+            StringCopy(out, className);
+            StringCopy(out + StringLength(out), COMPOUND_STRING(" "));
+        }
+        StringCopy(out + StringLength(out), (name != NULL && name[0] != EOS) ? name : COMPOUND_STRING("Rival"));
     }
 }
 
@@ -530,18 +537,17 @@ void TcgMessage_BuildOpponentRetreat(u8 benchSlot, u8 *withdrew, u8 *sentOut)
     }
 
     {
-        const u8 *trainer = GetTrainerNameFromId(TRAINER_BATTLE_PARAM.opponentA);
-        if (trainer == NULL || trainer[0] == EOS)
-            trainer = COMPOUND_STRING("Rival");
+        u8 trainer[POKEMON_NAME_LENGTH + 24];
+        TcgMessage_GetSideName(B_SIDE_OPPONENT, trainer);
 
         ptr = StringCopy(withdrew, trainer);
-        ptr = StringCopy(ptr, COMPOUND_STRING(" withdrew\n"));
+        ptr = StringCopy(ptr, COMPOUND_STRING("\nwithdrew "));
         ptr = StringCopy(ptr, oldName);
         *ptr++ = CHAR_EXCL_MARK;
         *ptr = EOS;
 
         ptr = StringCopy(sentOut, trainer);
-        ptr = StringCopy(ptr, COMPOUND_STRING(" sent out\n"));
+        ptr = StringCopy(ptr, COMPOUND_STRING(" sent\nout "));
         ptr = StringCopy(ptr, newName);
         *ptr++ = CHAR_EXCL_MARK;
         *ptr = EOS;
@@ -923,26 +929,12 @@ void TcgMessage_BuildOpponentTrainerResult(u16 cardId, u8 *line)
 void TcgMessage_BuildOpponentPlay(u16 cardId, u8 *line)
 {
     const struct TcgCardInfo *info = GetTcgCardInfo(cardId);
-    const u8 *trainerName = NULL;
+    u8 sideName[POKEMON_NAME_LENGTH + 24];
     u8 *ptr = line;
 
-    if ((gBattleTypeFlags & BATTLE_TYPE_TRAINER)
-     && TRAINER_BATTLE_PARAM.opponentA != TRAINER_NONE)
-        trainerName = GetTrainerNameFromId(TRAINER_BATTLE_PARAM.opponentA);
-
-    if (trainerName != NULL && trainerName[0] != EOS)
-    {
-        ptr = StringCopy(ptr, trainerName);
-        ptr = StringCopy(ptr, TCG_TEXT_PLAYED_SUFFIX);
-    }
-    else
-    {
-        u8 sideName[POKEMON_NAME_LENGTH + 1];
-        TcgMessage_GetSideName(B_SIDE_OPPONENT, sideName);
-        ptr = StringCopy(ptr, sideName);
-        ptr = StringCopy(ptr, COMPOUND_STRING(" used\n"));
-    }
-
+    TcgMessage_GetSideName(B_SIDE_OPPONENT, sideName);
+    ptr = StringCopy(ptr, sideName);
+    ptr = StringCopy(ptr, COMPOUND_STRING(" used\n"));
     ptr = StringCopy(ptr, (info != NULL && info->name != NULL) ? info->name : TCG_TEXT_A_CARD);
     *ptr++ = CHAR_EXCL_MARK;
     *ptr = EOS;
@@ -953,9 +945,8 @@ void TcgMessage_BuildOpponentPlay(u16 cardId, u8 *line)
 void TcgMessage_BuildPlayerPlay(u16 cardId, u8 *line)
 {
     const struct TcgCardInfo *info = GetTcgCardInfo(cardId);
-    u8 *ptr = StringCopy(line, gSaveBlock2Ptr->playerName);
+    u8 *ptr = StringCopy(line, COMPOUND_STRING("You used\n"));
 
-    ptr = StringCopy(ptr, TCG_TEXT_PLAYED_PREFIX);
     ptr = StringCopy(ptr, (info != NULL && info->name != NULL) ? info->name : TCG_TEXT_A_CARD);
     *ptr++ = CHAR_EXCL_MARK;
     *ptr = EOS;

@@ -20,7 +20,6 @@
 //   B_WIN_ACTION_MENU    4-way action menu (2 lines, 2 columns)
 
 // --- Trainer card / Pokémon Power activation ---------------------------------
-#define TCG_TEXT_PLAYED_PREFIX              COMPOUND_STRING(" used\n")
 #define TCG_TEXT_POWER_POSSESSIVE           COMPOUND_STRING("'s\n")
 #define TCG_TEXT_POWER_SUFFIX               COMPOUND_STRING("!")
 #define TCG_TEXT_EFFECT_RESOLVED            COMPOUND_STRING("'s\neffect resolved!")
@@ -87,7 +86,6 @@
 #define TCG_TEXT_CANNOT_EVOLVE_INTO_SUFFIX  COMPOUND_STRING(" can't evolve\ninto ")
 #define TCG_TEXT_GOT_BASIC                  COMPOUND_STRING(" got a Basic\nPOKéMON!")
 #define TCG_TEXT_TRAINER_NO_SWITCH_BENCH    COMPOUND_STRING("No benched POKéMON\navailable to switch!")
-#define TCG_TEXT_PLAYED_SUFFIX              COMPOUND_STRING(" used\n")
 #define TCG_TEXT_CHOOSE_NEW_ACTIVE          COMPOUND_STRING("Choose your new\nActive POKéMON!")
 #define TCG_TEXT_MUST_CHOOSE_ACTIVE         COMPOUND_STRING("You must choose a\nnew Active POKéMON!")
 #define TCG_TEXT_PLACED_GENERIC             COMPOUND_STRING("A POKéMON was placed\non the Bench!")
