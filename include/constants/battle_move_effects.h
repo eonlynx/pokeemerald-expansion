@@ -284,6 +284,37 @@ enum  BattleMoveEffects
     EFFECT_SPECIES_POWER_OVERRIDE, // Uses argument field to for the species, power and (number of hits, used only for multi hit moves)
     EFFECT_SCALE_SHOT,
     EFFECT_SECRET_POWER,
+
+    // TCG-only move effects. These must be unique enum values, never aliases
+    // of vanilla effects: aliases inherited vanilla multi-hit/status/trap
+    // branches (for example Leech Seed -> EFFECT_POPULATION_BOMB), which could
+    // stall the move-end handshake after the card animation.
+    EFFECT_TCG_COIN_DAMAGE_BONUS,
+    EFFECT_TCG_SELF_DAMAGE_COIN,
+    EFFECT_TCG_DISCARD_USER_ENERGY,
+    EFFECT_TCG_DISCARD_TARGET_ENERGY,
+    EFFECT_TCG_BENCH_SNIPER,
+    EFFECT_TCG_SHIELD_NEXT_TURN,
+    EFFECT_TCG_HEAL_USER,
+    EFFECT_TCG_DISABLE_MOVE,
+    EFFECT_TCG_BLIND_TARGET,
+    EFFECT_TCG_DAMAGE_MULTI_COIN,
+    EFFECT_TCG_SELF_DAMAGE_FIXED,
+    EFFECT_TCG_DRAW_CARD,
+    EFFECT_TCG_SCALING_ENERGY,
+    EFFECT_TCG_SCALING_BENCH,
+    EFFECT_TCG_SCALING_DAMAGE_SELF,
+    EFFECT_TCG_SCALING_DAMAGE_TARGET,
+    EFFECT_TCG_PLUS_20_NEXT_TURN,
+    EFFECT_TCG_COIN_OR_NOTHING,
+    EFFECT_TCG_DISCARD_ALL_ENERGY,
+    EFFECT_TCG_SWITCH_OPPONENT,
+    EFFECT_TCG_INFLICT_POISON,
+    EFFECT_TCG_INFLICT_SLEEP,
+    EFFECT_TCG_INFLICT_PARALYSIS,
+    EFFECT_TCG_INFLICT_CONFUSION,
+    EFFECT_TCG_INFLICT_BURN,
+
     NUM_BATTLE_MOVE_EFFECTS,
 };
 

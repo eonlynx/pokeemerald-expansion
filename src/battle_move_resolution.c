@@ -26,6 +26,20 @@ static bool32 TcgMoveBypassesStatusPath(enum BattlerId battler, enum Move move)
 {
     return TcgMove_UsesCardEffect(battler, move);
 }
+
+// TCG card attacks carry their printed damage and effect in card data, so the
+// shared move row's category is not authoritative. Treat such a move as a
+// status move only when the card itself has neither damage nor a TCG effect.
+// Otherwise vanilla status branches (Taunt, Z-Move, Parental Bond, Rage,
+// Emergency Exit, Stellar boost, stall bookkeeping) divert a card attack that
+// has already resolved through the TCG pipeline.
+static inline bool32 IsStatusMoveOnResolutionPath(const struct BattleCalcValues *cv)
+{
+    if (!(gBattleTypeFlags & BATTLE_TYPE_TCG))
+        return IsBattleMoveStatus(cv->move);
+    return IsBattleMoveStatus(cv->move)
+        && !TcgMoveBypassesStatusPath(cv->battlerAtk, cv->move);
+}
 static void SetSameMoveTurnValues(enum BattleMoveEffects moveEffect);
 static void TryClearChargeVolatile(enum Type moveType);
 static inline bool32 IsBattlerUsingBeakBlast(enum BattlerId battler);
@@ -393,7 +407,7 @@ static enum CancelerResult CancelerTaunted(struct BattleCalcValues *cv)
 {
     if (GetActiveGimmick(cv->battlerAtk) != GIMMICK_Z_MOVE
      && gBattleMons[cv->battlerAtk].volatiles.tauntTimer
-     && IsBattleMoveStatus(cv->move)
+     && IsStatusMoveOnResolutionPath(cv)
      && (GetConfig(B_TAUNT_ME_FIRST) < GEN_5 || cv->moveEffect != EFFECT_ME_FIRST))
     {
         CancelMultiTurnMoves(cv->battlerAtk);
@@ -493,7 +507,7 @@ static enum CancelerResult CancelerZMoves(struct BattleCalcValues *cv)
         SetGimmickAsActivated(cv->battlerAtk, GIMMICK_Z_MOVE);
 
         gBattleScripting.battler = cv->battlerAtk;
-        if (IsBattleMoveStatus(cv->move))
+        if (IsStatusMoveOnResolutionPath(cv))
             BattleScriptCall(BattleScript_ZMoveActivateStatus);
         else
             BattleScriptCall(BattleScript_ZMoveActivateDamaging);
@@ -2293,7 +2307,7 @@ static bool32 IsMoveParentalBondAffected(struct BattleCalcValues *cv)
     if (cv->abilities[cv->battlerAtk] != ABILITY_PARENTAL_BOND
      || gBattleStruct->numSpreadTargets > 1
      || IsMoveParentalBondBanned(cv->move)
-     || IsBattleMoveStatus(cv->move)
+     || IsStatusMoveOnResolutionPath(cv)
      || gBattleMoveEffects[cv->moveEffect].twoTurnEffect
      || cv->moveEffect == EFFECT_OHKO
      || GetActiveGimmick(cv->battlerAtk) == GIMMICK_Z_MOVE
@@ -3464,7 +3478,7 @@ static enum MoveEndResult MoveEndRage(struct BattleCalcValues *cv)
      && cv->battlerAtk != cv->battlerDef
      && !IsBattlerAlly(cv->battlerAtk, cv->battlerDef)
      && IsBattlerTurnDamaged(cv->battlerDef, EXCLUDING_SUBSTITUTES)
-     && !IsBattleMoveStatus(cv->move)
+     && !IsStatusMoveOnResolutionPath(cv)
      && CompareStat(cv->battlerDef, STAT_ATK, MAX_STAT_STAGE, CMP_LESS_THAN, cv->abilities[cv->battlerDef]))
     {
         // Does rage show any anim or does it just increase by one and print the rage message?
@@ -4801,7 +4815,7 @@ static enum MoveEndResult MoveEndEmergencyExit(struct BattleCalcValues *cv)
     // we check if EE can be activated and count how many.
     for (enum BattlerId i = 0; i < gBattlersCount; i++)
     {
-        if (!IsBattleMoveStatus(cv->move)
+        if (!IsStatusMoveOnResolutionPath(cv)
          && !gBattleStruct->unableToUseMove
          && EmergencyExitCanBeTriggered(i, cv->abilities[i]))
         {
@@ -5311,7 +5325,7 @@ static enum MoveEndResult MoveEndClearBits(struct BattleCalcValues *cv)
     // check if Stellar type boost should be used up
     if (GetActiveGimmick(cv->battlerAtk) == GIMMICK_TERA
      && GetBattlerTeraType(cv->battlerAtk) == TYPE_STELLAR
-     && !IsBattleMoveStatus(cv->move)
+     && !IsStatusMoveOnResolutionPath(cv)
      && IsTypeStellarBoosted(cv->battlerAtk, moveType))
         ExpendTypeStellarBoost(cv->battlerAtk, moveType);
     memset(gQueuedStatBoosts, 0, sizeof(gQueuedStatBoosts));
@@ -6272,7 +6286,7 @@ static void CalculateMagnitudeDamage(void)
 
 static void UpdateStallMons(struct BattleCalcValues *cv)
 {
-    if (IsBattlerTurnDamaged(cv->battlerDef, INCLUDING_SUBSTITUTES) || IsBattleMoveStatus(cv->move))
+    if (IsBattlerTurnDamaged(cv->battlerDef, INCLUDING_SUBSTITUTES) || IsStatusMoveOnResolutionPath(cv))
         return;
 
     if (IsBattlerProtected(cv))

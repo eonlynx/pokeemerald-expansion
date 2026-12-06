@@ -34,10 +34,12 @@ MAP = ROOT / "src/data/trainer_tcg_decks.h"
 # The TCG layer deliberately reuses vanilla move IDs for animations. These are
 # the current card/slot counts whose printed TCG damage lives on a vanilla
 # STATUS or zero-power move, so the resolution pipeline must use card data
-# instead of the moves_info category.
-EXPECTED_TCG_DAMAGE_SLOTS = 122
-EXPECTED_TCG_DAMAGE_CARDS = 115
-EXPECTED_TCG_DAMAGE_MOVES = 72
+# instead of the moves_info category. Leech Seed is no longer part of this
+# class: its card prints 20 damage, so its shared row is DAMAGE_CATEGORY_SPECIAL
+# (H3.58). The remaining slots are still guarded by the TCG status-path bypass.
+EXPECTED_TCG_DAMAGE_SLOTS = 119
+EXPECTED_TCG_DAMAGE_CARDS = 112
+EXPECTED_TCG_DAMAGE_MOVES = 71
 
 ERRORS = []
 

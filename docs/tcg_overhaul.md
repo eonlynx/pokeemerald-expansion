@@ -8036,3 +8036,143 @@ still allowing BG0 windows and their cursors to render in front.
   `FAC0701DB5E1FEC33120E8B7D6E224484041EC6032D55218C205CB1A87F62268`.
 - EWRAM 94.30% (247,204 B / 256 KiB), IWRAM 87.83% (28,780 B / 32 KiB),
   ROM 46.46%.
+
+## 63. H3.58: bench-icon subpriority, the Leech Seed stall and the 394-move audit
+
+### 63.1 Bench icons behind the lower healthbox frame
+
+The visible bench is the 32x32 Pokémon icon layer (`sTcgBenchIconSpriteIds`),
+not the dormant `TcgBenchUi` card panel. The lower healthbox is a pair of
+sprites (`gHealthboxSpriteIds[2 + side]`). H3.57 had already separated their
+visibility lifetimes, but both layers still shared the same OAM subpriority
+bucket. OAM draws sprites by priority, then subpriority, then creation order,
+so the lower healthbox pair (created after the bench icons) won the tie and
+drew its frame over the icons. The icons were "visible" in the sprite table
+but covered on screen during and after animations.
+
+H3.58 assigns an explicit subpriority split inside the group:
+
+| Sprite | OAM priority | Subpriority |
+|:--|--:|--:|
+| Bench 32x32 icon | 0 (1 during Yes/No) | 0 |
+| Bench HP label | 0 (1 during Yes/No) | 0 |
+| Lower healthbox frame (left/right) | 1 | 1 |
+
+The same split is reasserted by `TcgBench_SetGroupPriority()`,
+`TcgBench_RestoreGroupPriority()`, `UpdateTcgBenchHealthboxes()` and the
+per-slot refresh, so no animation or prompt path can collapse the two layers
+back into one bucket. `UpdateOamPriorityInAllHealthboxes()` still ends with
+`UpdateTcgBenchHealthboxes()` for TCG singles. The Yes/No group remains at
+priority 1: behind BG0 windows, in front of BG2/BG3.
+
+### 63.2 The Leech Seed stall: a category/effect mismatch, not a bad animation
+
+The Leech Seed animation itself is finite (`waitforvisualfinish; end`). The
+stall came from the move being classified twice, in two different ways:
+
+1. the shared `MOVE_LEECH_SEED` row in `src/data/moves_info.h` still had
+   `category = DAMAGE_CATEGORY_STATUS`, while the card data printed 20 damage;
+2. `EFFECT_TCG_HEAL_USER` was a preprocessor alias of a vanilla effect,
+   `EFFECT_POPULATION_BOMB`.
+
+Every TCG effect had the same problem: all 25 `EFFECT_TCG_*` names were
+`#define` aliases of vanilla effects. `GetMoveEffect()` therefore returned a
+vanilla ID, and vanilla `switch (moveEffect)` branches, AI tables and move
+scripts treated the card attack as the vanilla move. For Leech Seed the
+shared row said "status move" while card data said "20 damage", so the
+resolution pipeline and the post-animation effect disagreed about whether the
+move had already resolved. The heal feedback was emitted for a move the
+engine still treated as a zero-damage status move, and the battle stopped
+waiting after the animation.
+
+The exact combination was `DAMAGE_CATEGORY_STATUS` +
+`EFFECT_TCG_HEAL_USER` (alias `EFFECT_POPULATION_BOMB`) + printed damage 20.
+Three card slots used it: the Leech Seed cards (card ids 2, 5 and 64), all on
+`MOVE_LEECH_SEED`.
+
+### 63.3 The generic engine fix
+
+The fix is not a Leech Seed special case:
+
+- Leech Seed's shared row is now `DAMAGE_CATEGORY_SPECIAL`, matching its
+  printed 20 damage and its Grass special animation. The category was wrong
+  on its own, so it was corrected as well as the engine.
+- All 25 TCG effects now have unique enum values in
+  `include/constants/battle_move_effects.h`. `include/tcg.h` keeps only five
+  TCG-to-TCG synonym aliases (`EFFECT_TCG_MULTI_COIN_HIT`,
+  `EFFECT_TCG_FORCE_SWITCH`, `EFFECT_TCG_SELFDESTRUCT`,
+  `EFFECT_TCG_ENERGY_BOOST`, `EFFECT_TCG_RAGE_DAMAGE_BOOST`). No TCG effect
+  aliases a vanilla effect any more.
+- Every `EFFECT_TCG_*` entry in `src/data/battle_move_effects.h` maps to
+  `BattleScript_EffectHit`, an inert script: damage, coin flips, conditions,
+  healing and energy riders are resolved only by
+  `TcgMove_ApplyPostAnimationEffect()`.
+- `TcgMove_ApplyPostAnimationEffect()` flushes the deferred TCG effect
+  messages before returning, so no queued feedback can outlive the move and
+  hold the move-end handshake open.
+- `IsStatusMoveOnResolutionPath()` in `src/battle_move_resolution.c` makes
+  the vanilla status branches (Taunt, Z-Move, Parental Bond, Rage, Emergency
+  Exit, Stellar boost, stall bookkeeping) consult card data: a TCG card move
+  with printed damage or a TCG effect is never treated as a vanilla status
+  move, even if the shared row's category is STATUS.
+
+### 63.4 The 394-move sweep
+
+`tools/audit_tcg_move_flow.py` is the regression gate. It cross-references
+all 394 distinct moves used by card attacks, the 697 card attack slots, the
+`moves_info.h` category/effect and the effective enum/table entry.
+
+Result after H3.58:
+
+| Check | Result |
+|:--|--:|
+| Distinct moves used by cards | 394 |
+| Card attack slots | 697 |
+| Slots with a TCG effect | 532 |
+| TCG effect enum ids | 25 |
+| TCG effect ids aliasing vanilla effects | 0 |
+| STATUS-category slots with printed damage | 119 |
+| ... of those, distinct moves | 71 |
+| Pre-fix Leech Seed-pattern slots | 3 |
+| Unresolved effect / vanilla dispatch | 0 |
+
+Before the fix the same sweep classified 122 slots / 115 cards / 72 distinct
+moves as "printed damage on a vanilla STATUS row" (the extra three slots and
+one move are Leech Seed). The other 71 moves remain STATUS-category by
+design: Poison Powder, Stun Spore, String Shot, Thunder Wave, Toxic,
+Whirlwind, Sand Attack, Growl, Leer, Glare, Confuse Ray, Supersonic, Sing,
+Lovely Kiss, Grass Whistle, Spore-style sleep/status cards, screen/guard
+cards, terrain cards and the zero-power effect cards. They are now safe for
+two independent reasons: their card slot has damage > 0 or a TCG effect, so
+`TcgMove_UsesCardEffect()` bypasses the vanilla status path, and their shared
+move row, where it uses a TCG effect, can no longer dispatch a vanilla
+effect.
+
+The same protection covers the whole effect set, not just the drain family:
+`EFFECT_TCG_SHIELD_NEXT_TURN` (93 slots), `EFFECT_TCG_COIN_DAMAGE_BONUS`
+(62), `EFFECT_TCG_BENCH_SNIPER` (58), `EFFECT_TCG_INFLICT_PARALYSIS` (58),
+`EFFECT_TCG_MULTI_COIN_HIT` (48), `EFFECT_TCG_INFLICT_POISON` (36),
+`EFFECT_TCG_INFLICT_SLEEP` (25), `EFFECT_TCG_INFLICT_CONFUSION` (24),
+`EFFECT_TCG_ENERGY_BOOST` (23), `EFFECT_TCG_HEAL_USER` (22),
+`EFFECT_TCG_DISCARD_USER_ENERGY` (22), `EFFECT_TCG_DRAW_CARD` (20),
+`EFFECT_TCG_SELF_DAMAGE_COIN` (15), `EFFECT_TCG_RAGE_DAMAGE_BOOST` (9),
+`EFFECT_TCG_DISCARD_TARGET_ENERGY` (8), `EFFECT_TCG_SELFDESTRUCT` (6),
+`EFFECT_TCG_DISABLE_MOVE` (2) and `EFFECT_TCG_BLIND_TARGET` (1).
+
+The drain/heal family that shared Leech Seed's old path is
+`EFFECT_TCG_HEAL_USER`: Absorb, Mega Drain, Leech Life, Leech Seed, Charge
+Beam, Snore, Synchronoise, Vise Grip, Rest, Psych Up and Strength Sap. All of
+them now leave the animation through the same flushed post-animation path,
+and any card slot using them is covered by the sweep above.
+
+### 63.5 H3.58 validation
+
+- `py -3 tools/audit_tcg_data.py`: **PASS**.
+- `py -3 tools/audit_tcg_move_flow.py`: **PASS**.
+- `py -3 tools/validate_all_decks.py`: **PASS** (871 decks, 0 errors).
+- `git diff --check`: **PASS**.
+- Clean `make firered -j12` with `TCG_DEBUG_LOGS=0`: **EXIT 0**, ROM
+  15,589,208 B, SHA-256
+  `5FD5D9FB7DDE908AC0D043CBD27978A3C83D430C2C2467DC7CCC0F39295A1F0F`.
+- EWRAM 94.30% (247,204 B / 256 KiB), IWRAM 87.83% (28,780 B / 32 KiB),
+  ROM 46.46%.

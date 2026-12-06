@@ -924,7 +924,7 @@ static void TcgBenchUi_PlaceIcon(struct Sprite *sprite, s16 x, s16 y)
     sprite->x2 = 0;
     sprite->y2 = 0;
     sprite->oam.priority = 0;
-    sprite->subpriority = 1;
+    sprite->subpriority = 0;
     CalcCenterToCornerVec(sprite, sprite->oam.shape, sprite->oam.size, sprite->oam.affineMode);
 }
 
@@ -1012,9 +1012,15 @@ void TcgBench_SetGroupPriority(u8 priority)
         u8 rightId = sTcgBenchRightSpriteIds[side];
 
         if (leftId < MAX_SPRITES && gSprites[leftId].inUse)
+        {
             gSprites[leftId].oam.priority = priority;
+            gSprites[leftId].subpriority = 1;
+        }
         if (rightId < MAX_SPRITES && gSprites[rightId].inUse)
+        {
             gSprites[rightId].oam.priority = priority;
+            gSprites[rightId].subpriority = 1;
+        }
 
         for (u8 slot = 0; slot < 3; slot++)
         {
@@ -1022,9 +1028,15 @@ void TcgBench_SetGroupPriority(u8 priority)
             u8 iconId = sTcgBenchIconSpriteIds[side][slot];
 
             if (hpId < MAX_SPRITES && gSprites[hpId].inUse)
+            {
                 gSprites[hpId].oam.priority = priority;
+                gSprites[hpId].subpriority = 0;
+            }
             if (iconId < MAX_SPRITES && gSprites[iconId].inUse)
+            {
                 gSprites[iconId].oam.priority = priority;
+                gSprites[iconId].subpriority = 0;
+            }
         }
     }
 }
@@ -1042,9 +1054,15 @@ void TcgBench_RestoreGroupPriority(void)
         u8 rightId = sTcgBenchRightSpriteIds[side];
 
         if (leftId < MAX_SPRITES && gSprites[leftId].inUse)
+        {
             gSprites[leftId].oam.priority = 1;
+            gSprites[leftId].subpriority = 1;
+        }
         if (rightId < MAX_SPRITES && gSprites[rightId].inUse)
+        {
             gSprites[rightId].oam.priority = 1;
+            gSprites[rightId].subpriority = 1;
+        }
 
         for (u8 slot = 0; slot < 3; slot++)
         {
@@ -1052,9 +1070,15 @@ void TcgBench_RestoreGroupPriority(void)
             u8 iconId = sTcgBenchIconSpriteIds[side][slot];
 
             if (hpId < MAX_SPRITES && gSprites[hpId].inUse)
+            {
                 gSprites[hpId].oam.priority = 0;
+                gSprites[hpId].subpriority = 0;
+            }
             if (iconId < MAX_SPRITES && gSprites[iconId].inUse)
+            {
                 gSprites[iconId].oam.priority = 0;
+                gSprites[iconId].subpriority = 0;
+            }
         }
     }
 }
@@ -1139,6 +1163,8 @@ void UpdateTcgBenchHealthboxes(void)
 
         gSprites[leftId].invisible = FALSE;
         gSprites[rightId].invisible = FALSE;
+        gSprites[leftId].subpriority = 1;
+        gSprites[rightId].subpriority = 1;
 
         if (side == B_SIDE_OPPONENT && Tcg_IsWildBattle())
         {
@@ -1496,8 +1522,12 @@ void UpdateOamPriorityInAllHealthboxes(u8 priority, bool32 hideHPBoxes)
             {
                 u8 bRight = gSprites[bLeft].oam.affineParam;
                 gSprites[bLeft].oam.priority = priority;
+                gSprites[bLeft].subpriority = 1;
                 if (bRight < MAX_SPRITES && gSprites[bRight].inUse)
+                {
                     gSprites[bRight].oam.priority = priority;
+                    gSprites[bRight].subpriority = 1;
+                }
                 if (B_HIDE_HEALTHBOX_IN_ANIMS == TRUE && hideHPBoxes
                  && !(gBattleTypeFlags & BATTLE_TYPE_TCG))
                 {

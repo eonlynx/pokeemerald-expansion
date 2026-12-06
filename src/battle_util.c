@@ -7960,6 +7960,11 @@ void TcgMove_ApplyPostAnimationEffect(enum BattlerId battlerAtk, enum BattlerId 
     default:
         break;
     }
+
+    // Post-animation feedback must not remain in the deferred effect queue
+    // when the move-end canceler takes over. Flush it here as well; the normal
+    // CANCELER_TCG_EFFECT_MESSAGES pass becomes a no-op.
+    TcgEffect_FlushMessages();
 }
 
 s32 ApplyModifiersAfterDmgRoll(struct DamageContext *ctx, s32 dmg)
