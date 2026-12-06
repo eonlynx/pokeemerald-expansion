@@ -717,13 +717,13 @@ static void Tcg_BuildTrainerResultMessage(u16 cardId, u8 target, const u8 *targe
         ptr = StringCopy(ptr, TCG_TEXT_GOT_BASIC);
         break;
     case CARD_MASTER_BALL:
-        ptr = StringCopy(ptr, COMPOUND_STRING("Looked at the top 7 cards\nand took a Pokemon!"));
+        ptr = StringCopy(ptr, COMPOUND_STRING("Looked at the top 7 cards\nand took a {PKMN}!"));
         break;
     case CARD_BILLS_PC:
-        ptr = StringCopy(ptr, COMPOUND_STRING("Moved a Pokemon card\ninto the deck!"));
+        ptr = StringCopy(ptr, COMPOUND_STRING("Moved a {PKMN} card\ninto the deck!"));
         break;
     case CARD_MOON_STONE:
-        ptr = StringCopy(ptr, COMPOUND_STRING("Evolved a Pokemon!"));
+        ptr = StringCopy(ptr, COMPOUND_STRING("Evolved a {PKMN}!"));
         break;
     case CARD_THE_BOSSS_WAY:
         ptr = StringCopy(ptr, COMPOUND_STRING("Searched the deck for\nan Evolution!"));
@@ -735,10 +735,10 @@ static void Tcg_BuildTrainerResultMessage(u16 cardId, u8 target, const u8 *targe
         ptr = StringCopy(ptr, COMPOUND_STRING("Recovered a Fossil\nfrom the discard!"));
         break;
     case CARD_NIGHTLY_GARBAGE_RUN:
-        ptr = StringCopy(ptr, COMPOUND_STRING("Recovered Pokemon\nfrom the discard!"));
+        ptr = StringCopy(ptr, COMPOUND_STRING("Recovered a {PKMN}\nfrom the discard!"));
         break;
     case CARD_POKEMON_TRADER:
-        ptr = StringCopy(ptr, COMPOUND_STRING("Traded a Pokemon card\nwith the deck!"));
+        ptr = StringCopy(ptr, COMPOUND_STRING("Traded a {PKMN} card\nwith the deck!"));
         break;
     case CARD_MAINTENANCE:
         ptr = StringCopy(ptr, COMPOUND_STRING("Shuffled 2 cards\ninto the deck!"));

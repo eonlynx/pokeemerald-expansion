@@ -662,7 +662,7 @@ void HandleAction_Switch(void)
                      && GetMonData(&foe[s], MON_DATA_HP) > 0)
                     {
                         if (TcgForceSwitchSide(B_SIDE_OPPONENT, s))
-                            TcgUi_ShowMessageEx(B_WIN_MSG, COMPOUND_STRING("Vine Pull dragged out\na foe Pokemon!"), 60);
+                            TcgUi_ShowMessageEx(B_WIN_MSG, COMPOUND_STRING("Vine Pull dragged out\na foe {PKMN}!"), 60);
                         break;
                     }
                 }

@@ -252,6 +252,7 @@ bool8 TcgField_Evolve(u8 side, u8 slot, u16 cardId)
     const struct TcgCardInfo *info = GetTcgCardInfo(cardId);
     u16 oldHp, oldMaxHp, damage, newMaxHp, newHp;
     u32 zeroStatus = 0;
+    u8 oldName[POKEMON_NAME_LENGTH + 1];
 
     if (fieldSlot == NULL || mon == NULL || info == NULL)
         return FALSE;
@@ -261,6 +262,8 @@ bool8 TcgField_Evolve(u8 side, u8 slot, u16 cardId)
     oldHp = GetMonData(mon, MON_DATA_HP);
     oldMaxHp = GetMonData(mon, MON_DATA_MAX_HP);
     damage = (oldMaxHp > oldHp) ? (oldMaxHp - oldHp) : 0;
+    GetMonData(mon, MON_DATA_NICKNAME, oldName);
+    StringGet_Nickname(oldName);
 
     CreateTempMonFromCardId(mon, cardId);
     TcgPushFieldCard(side, slot, cardId);
@@ -295,8 +298,9 @@ bool8 TcgField_Evolve(u8 side, u8 slot, u16 cardId)
 
     if (side == B_SIDE_PLAYER)
     {
-        u8 line[40];
-        u8 *ptr = StringCopy(line, TCG_TEXT_EVOLVED_INTO_PREFIX);
+        u8 line[64];
+        u8 *ptr = StringCopy(line, oldName[0] != EOS ? oldName : info->name);
+        ptr = StringCopy(ptr, TCG_TEXT_EVOLVED_INTO);
         ptr = StringCopy(ptr, info->name);
         *ptr++ = CHAR_EXCL_MARK;
         *ptr = EOS;

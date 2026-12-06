@@ -6404,3 +6404,101 @@ H3.38 validation:
   ROM 46.44% (15,582,072 B / 32 MiB).
 - ROM SHA-256:
   `4814296A4488880B8A89D5DAA6E7512ED65408AB768A3FD44FCDD5D55F2723F9`.
+
+## 46. TCG battle message style audit (H3.39)
+
+H3.39 compares every player-visible TCG battle string against the vanilla
+FireRed strings in `src/battle_message.c`. The audit covers the central
+`tcg_battle_text.h` table and the inline strings in
+`battle_controller_player.c`, `battle_controller_opponent.c`, `tcg.c`,
+`tcg_field.c` and `battle_util.c`. All placeholders (`{B_PLAYER_NAME}`,
+`{B_TRAINER1_NAME}`, `{B_OPPONENT_MON1_NAME}`, `{PKMN}`, card names and battle
+control codes) are preserved, and no message path was removed, so every action
+still prints text.
+
+### 46.1 Style rules adopted
+
+- Maximum two visible lines per battle message, matching FireRed's battle
+  textbox; long sentences are split with `\n` at natural phrase boundaries.
+- Sentence case inside sentences: `paralyzed`, `confused`, `burned`,
+  `asleep`, `Heads`, `Tails`. Keywords such as `Prize`, `Knocked Out`,
+  `Energy`, `Supporter` and `Bench` keep their TCG capitalisation.
+- FireRed contractions and cadence: `can't`, `It's`, `There's`, `You already`.
+- Entry/switch/retreat use FireRed's trainer language: `used`, `sent out`,
+  `Go!`, `Come back!`, `withdrew`.
+- Status application and checkup reuse FireRed's exact verbs: `fell asleep`,
+  `woke up`, `is fast asleep`, `became confused`, `was poisoned`,
+  `was burned`, `was cured of paralysis`, `was healed of its burn`.
+- Card and Power announcements use `used`, not `played`, for Trainer Cards,
+  matching FireRed's `"<TRAINER> used <ITEM>!"`.
+- In-battle evolution uses the old card name as the subject, following
+  FireRed's `"<POKEMON> evolved into <EVOLVED>!"` structure.
+
+### 46.2 Comparative table
+
+| Situation | Before (H3.38) | FireRed reference | Applied (H3.39) |
+|:--|:--|:--|:--|
+| Sleep application | ` is now\nAsleep!` | ` fell asleep!` | ` fell\nasleep!` |
+| Sleep checkup (wake) | ` is cured\nof Sleep.` | ` woke up!` | ` woke up!` |
+| Sleep checkup (stay) | ` is still\nAsleep.` | ` is fast asleep.` | ` is fast\nasleep.` |
+| Paralysis application | ` is now\nParalyzed!` | ` is paralyzed, so it may be unable to move!` | ` is now\nparalyzed!` |
+| Paralysis cure | ` is cured\nof Paralysis.` | ` was cured of paralysis!` | ` was cured of\nparalysis!` |
+| Paralysis action block | `This {PKMN} is\nparalyzed!` | ` couldn't move because it's paralyzed!` | `It can't move because\nit's paralyzed!` |
+| Confusion application | ` is now\nConfused!` | ` became confused!` | ` became\nconfused!` |
+| Confusion (foe) | `The foe's {PKMN}\nis Confused!` | ` became confused!` | `The foe's {PKMN}\nbecame confused!` |
+| Sleep action block | `This {PKMN} is\nasleep!` | ` is fast asleep.` | `It can't move because\nit's fast asleep!` |
+| Poison application | ` is now\nPoisoned!` | ` was poisoned!` | ` was\npoisoned!` |
+| Burn application | ` is now\nBurned!` | ` was burned!` | ` was\nburned!` |
+| Burn cure | ` is cured\nof Burn.` | ` was healed of its burn!` | ` was healed of\nits burn!` |
+| Player sleep | `Your {PKMN} is\nnow Asleep!` | ` fell asleep!` | `Your {PKMN}\nfell asleep!` |
+| Powers blocked | `{PKMN} Powers\nare blocked!` | `Pokémon` / ability text | `Pokémon Powers\nare blocked!` |
+| Trainer card use | `<Trainer> played\n<Card>!` | `<TRAINER> used <ITEM>!` | `<Trainer> used\n<Card>!` |
+| Opponent card use | `The foe played\n<Card>!` / `Foe <Trainer> played` | `<TRAINER> used <ITEM>!` | `The foe used\n<Card>!` / `<Trainer> used` |
+| Switch to Active | `<name> switched to\nthe Active spot!` | `Go! <POKEMON>!` | `<name>, go!` |
+| Retreat | `<name> retreated to\nthe Bench!` | `<POKEMON>, that's enough! Come back!` | `<name>, come back!` |
+| Opponent switch | `The foe switched\nPokemon!` | ` sent out <POKEMON>!` | `The foe sent out\na {PKMN}!` |
+| Opponent evolution | `A foe Pokemon\nevolved!` | ` evolved into <EVOLVED>!` | `The foe's {PKMN}\nevolved!` |
+| Player evolution | `Evolved into\n<New>!` | `<POKEMON> evolved into <EVOLVED>!` | `<Old> evolved into\n<New>!` |
+| Evolution (foe) | `A foe {PKMN}\nevolved!` | ` evolved into <EVOLVED>!` | `The foe's {PKMN}\nevolved!` |
+| Stat rose (player) | `'s attack\nrose!` | `'s Attack rose!` | `'s Attack\nrose!` |
+| Stat rose (foe) | `The foe's attack\nrose!` | `'s Attack rose!` | `The foe's Attack\nrose!` |
+| Cannot retreat | `Unable to Retreat.` | `can't escape!` / `can't move!` | `It can't retreat\nright now!` |
+| No Bench | `No {PKMN} on\nthe Bench.` | `There's no one on the Bench!` | `There's no one\non the Bench.` |
+| Already retreated | `Already retreated\nthis turn!` | `It already moved!` | `It already\nretreated!` |
+| Bench cannot retreat | `Bench PKMN cannot\nretreat!` | `can't move!` | `A Benched {PKMN}\ncan't retreat!` |
+| Choose new Active | `Choose a Benched\nPKMN to become Active!` | `Choose a POKéMON.` | `Choose your new\nActive {PKMN}!` |
+| Must choose Active | `You must choose a\nnew Active PKMN!` | `You must choose a POKéMON!` | `You must choose a\nnew Active {PKMN}!` |
+| Energy already attached | `Energy was already\nattached this turn!` | `can't use that now!` | `You already attached\nEnergy this turn!` |
+| First-turn attack | `Turn 1: Cannot attack!` | `can't move!` | `You can't attack\non the first turn!` |
+| Supporter limit | `You can only play one\nSupporter per turn!` | `can't use that now!` | `You can only use one\nSupporter per turn!` |
+| Card cannot be used | `This card cannot be used\nright now!` | `can't use that now!` | `This card can't be used\nright now!` |
+| Coin flip | `Coin flip: HEADS!` / `TAILS!` | sentence-case battle text | `Coin flip: Heads!` / `Tails!` |
+| Intro coin flip | `Coin flip: HEADS!` | sentence-case battle text | `Coin flip: Heads!` |
+| Prize draw | ` drew a Prize!` | TCG-specific | unchanged |
+| Knocked Out | ` was Knocked\nOut!` | `<POKEMON> fainted!` | unchanged (TCG term) |
+| Generic effect fallback | `<Card>'s\neffect resolved!` | `<TRAINER> used <ITEM>!` | unchanged (fallback only) |
+| Inline "Pokemon" | `...a foe Pokemon!` | `POKéMON` / `{PKMN}` | `...a foe {PKMN}!` |
+| Inline effect line lengths | `Healing Wind healed 20 HP from each Pokemon!` | two-line battle text | `Healing Wind healed\n20 HP from each {PKMN}!` |
+
+### 46.3 Scope notes
+
+- `battle_message.c` only contains the seven TCG intro mappings
+  (`STRINGID_TCG_*`). All other battle text lives in `tcg_battle_text.h` and
+  the TCG battle controllers, so those files were audited too.
+- No new message was added to a path that previously printed nothing; the
+  H3.24 "never silent" rule is preserved.
+- TCG-specific terms (`Prize`, `Knocked Out`, `Bench`, `Energy`, `Supporter`,
+  `Active`) are kept because they are the game's rules vocabulary. FireRed
+  grammar and sentence case are applied around them.
+
+### 46.4 H3.39 validation
+
+- `py -3 tools/audit_tcg_data.py`: **PASS** (463 cards, 394 moves, 624
+  trainers/decks).
+- `py -3 tools/validate_all_decks.py`: **PASS** (871 decks, 0 errors).
+- `git diff --check`: **PASS**.
+- Full `make firered -j12` build: **EXIT 0**.
+- EWRAM 94.30% (247,192 B / 256 KiB), IWRAM 87.24% (28,588 B / 32 KiB),
+  ROM 46.44% (15,582,040 B / 32 MiB).
+- ROM SHA-256:
+  `F9996132B14FB5F3462DB223A01D5C6A6D46A11374D81040100837609B8953A5`.

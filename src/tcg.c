@@ -2685,7 +2685,7 @@ void TcgHandleManualRetreatTriggers(u8 side, u8 retreatedSlot)
          && GetMonData(&foeParty[s], MON_DATA_HP) > 0)
         {
             if (TcgForceSwitchSide(foeSide, s))
-                TcgUi_ShowMessageEx(B_WIN_MSG, COMPOUND_STRING("Vine Pull dragged out\na foe Pokemon!"), 60);
+                TcgUi_ShowMessageEx(B_WIN_MSG, COMPOUND_STRING("Vine Pull dragged out\na foe {PKMN}!"), 60);
             break;
         }
     }
@@ -3024,7 +3024,7 @@ void TcgTriggerOnPlayPower(u8 side, u8 slot, u16 cardId)
         for (u8 s = 0; s < MAX_FIELD_POKEMON; s++)
             TcgPowerHealSlot(side, s, 20);
         SyncBattlerStructFromPartyMon(battler);
-        TcgEffect_ShowText(COMPOUND_STRING("Healing Wind healed 20 HP from each Pokemon!"), FALSE);
+        TcgEffect_ShowText(COMPOUND_STRING("Healing Wind healed\n20 HP from each {PKMN}!"), FALSE);
         return;
     case 6:  // Dark Golbat: Sneak Attack
     case 16: // Moltres: Firegiver
@@ -3704,7 +3704,7 @@ bool8 ExecutePokemonPower(u16 cardId, u8 slot, u8 battler)
         break;
     case 6:
     case 27:
-        TcgEffect_ShowText(COMPOUND_STRING("Damage was dealt to a foe Pokemon!"), FALSE);
+        TcgEffect_ShowText(COMPOUND_STRING("Damage was dealt to\na foe {PKMN}!"), FALSE);
         break;
     case 7:
     case 13:
@@ -3713,7 +3713,7 @@ bool8 ExecutePokemonPower(u16 cardId, u8 slot, u8 battler)
         TcgEffect_ShowText(COMPOUND_STRING("A Special Condition was applied!"), FALSE);
         break;
     case 18:
-        TcgEffect_ShowText(COMPOUND_STRING("The Active Pokemon returned to hand!"), FALSE);
+        TcgEffect_ShowText(COMPOUND_STRING("The Active {PKMN}\nreturned to hand!"), FALSE);
         break;
     case 19:
         TcgEffect_ShowText(COMPOUND_STRING("Rebirth healed all damage!"), FALSE);
@@ -3739,7 +3739,7 @@ bool8 ExecutePokemonPower(u16 cardId, u8 slot, u8 battler)
         TcgEffect_ShowText(COMPOUND_STRING("Moved 10 damage!"), FALSE);
         break;
     case 39:
-        TcgEffect_ShowText(COMPOUND_STRING("Recovered Pokemon from the discard!"), FALSE);
+        TcgEffect_ShowText(COMPOUND_STRING("Recovered a {PKMN}\nfrom the discard!"), FALSE);
         break;
     case 43:
         TcgEffect_ShowText(COMPOUND_STRING("Redistributed damage!"), FALSE);
@@ -3754,10 +3754,10 @@ bool8 ExecutePokemonPower(u16 cardId, u8 slot, u8 battler)
         TcgEffect_ShowText(COMPOUND_STRING("Drew 1 card and returned 1 to the deck!"), FALSE);
         break;
     case 59:
-        TcgEffect_ShowText(COMPOUND_STRING("The Benched Pokemon stepped in!"), FALSE);
+        TcgEffect_ShowText(COMPOUND_STRING("The Benched {PKMN}\nstepped in!"), FALSE);
         break;
     case 60:
-        TcgEffect_ShowText(COMPOUND_STRING("Placed Pokemon on the Bench!"), FALSE);
+        TcgEffect_ShowText(COMPOUND_STRING("Placed a {PKMN}\non the Bench!"), FALSE);
         break;
     default:
         TcgEffect_ShowText(COMPOUND_STRING("The Power took effect!"), FALSE);

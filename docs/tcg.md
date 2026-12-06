@@ -1195,3 +1195,21 @@ documented in `docs/tcg_overhaul.md` section 15.11 (G2.7).
     **EXIT 0**, EWRAM 94.30% (247,192 B / 256 KiB), IWRAM 87.24% (28,588 B /
     32 KiB), used ROM 46.44% (15,582,072 B / 32 MiB), SHA-256
     `4814296A4488880B8A89D5DAA6E7512ED65408AB768A3FD44FCDD5D55F2723F9`.
+63. **Battle message style audit (H3.39):** every player-visible TCG battle
+    string was compared with the vanilla FireRed strings in
+    `src/battle_message.c`, including the inline text in the battle
+    controllers, `tcg.c`, `tcg_field.c` and `battle_util.c`. Status lines now
+    use FireRed verbs (`fell asleep`, `woke up`, `is fast asleep`,
+    `became confused`, `was poisoned`, `was burned`, `was cured of
+    paralysis`, `was healed of its burn`); Trainer Cards use `used` instead of
+    `played`; switches say `, go!` and `, come back!`; coin flips use
+    `Heads`/`Tails`; and in-battle evolution now prints
+    `<Old> evolved into\n<New>!` using the pre-evolution name. All
+    placeholders and card names are preserved, every previous message path
+    still prints, and FireRed's two-line battle-textbox limits were respected.
+    The detailed before/reference/after table and style rules are in
+    [`docs/tcg_overhaul.md`](tcg_overhaul.md) section 46. H3.39 final build:
+    `make firered -j12` **EXIT 0**, EWRAM 94.30% (247,192 B / 256 KiB), IWRAM
+    87.24% (28,588 B / 32 KiB), used ROM 46.44% (15,582,040 B / 32 MiB),
+    SHA-256
+    `F9996132B14FB5F3462DB223A01D5C6A6D46A11374D81040100837609B8953A5`.
