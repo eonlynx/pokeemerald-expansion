@@ -1477,3 +1477,56 @@ Only the icon slots were affected.
   ROM 46.45% (15,585,496 B / 32 MiB).
 - ROM SHA-256:
   `7C45B9C6709D8A033B44CDEBD61DC67F3CFA590ED13D9C7E771E8F275B1CDA98`.
+
+## 51. H3.45: promotion-sentinel guard for AI Trainer cards
+
+### 51.1 Root cause of `invalid species: 32768`
+
+The TCG faint/promotion path temporarily stores `PARTY_SIZE` in
+`gBattlerPartyIndexes[battler]` to mean "this battler does not occupy a party
+slot yet". `GetBattlerMon()` indexed the party array directly with that value:
+
+```c
+return &GetBattlerParty(battler)[gBattlerPartyIndexes[battler]];
+```
+
+`PARTY_SIZE` is one past the end of the six-slot party array. The read landed in
+the adjacent trainer party / unrelated EWRAM, whose first 16-bit value could be
+`0x8000` (32768). The AI Trainer-card flow calls `TcgOpponent_RefreshField()`
+after every card, which iterated that battler and passed the out-of-bounds
+species to `SyncBattlerStructFromPartyMon()` / `GetSpeciesType()`, triggering
+the `invalid species: 32768` assert.
+
+### 51.2 Root cause of the `drew cards` softlock
+
+The assert interrupted `Task_OpponentTrainerCard` after the Bill result message
+was queued but before case 3 could set `sTcgOpponentActionFinished = TRUE`. The
+linear AI turn driver therefore waited forever for an action that had already
+crashed, leaving `"<RIVAL> drew cards!"` on screen.
+
+### 51.3 Structural fix
+
+- `GetBattlerMon()` now returns a zeroed static Pokémon when
+  `gBattlerPartyIndexes[battler] >= PARTY_SIZE`; no party array is indexed out
+  of bounds.
+- `TcgOpponent_RefreshField()` skips any battler using the promotion sentinel
+  before calling `GetMonData()` or `SyncBattlerStructFromPartyMon()`.
+- `SyncBattlerStructFromPartyMon()` treats the sentinel as an absent battler:
+  `species = SPECIES_NONE`, `hp = 0`, `gAbsentBattlerFlags` set, then returns.
+
+This covers all 48 AI Trainer cards because every opponent Trainer-card effect
+uses the same `Task_OpponentTrainerCard → TcgOpponent_RefreshField` pipeline.
+Draw/search cards such as Bill, Professor Oak, Poké Receiver, Master Receiver,
+Computer Search and Item Finder never pass a card ID into a species function;
+the card ID remains a card ID at every layer.
+
+### 51.4 H3.45 validation
+
+- `py -3 tools/audit_tcg_data.py`: **PASS**.
+- `py -3 tools/validate_all_decks.py`: **PASS** (871 decks, 0 errors).
+- `git diff --check`: **PASS**.
+- Full `make firered -j12` build: **EXIT 0**.
+- EWRAM 94.30% (247,192 B / 256 KiB), IWRAM 87.51% (28,676 B / 32 KiB),
+  ROM 46.45% (15,585,592 B / 32 MiB).
+- ROM SHA-256:
+  `BB845AA6C7E75F6D4BEDFFB298610E736D6BDC2ADD6826A44B839B75A9E93991`.

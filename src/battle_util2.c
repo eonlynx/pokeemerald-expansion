@@ -283,7 +283,14 @@ struct Pokemon *GetTrainerParty(enum BattleTrainer trainer)
 
 struct Pokemon* GetBattlerMon(enum BattlerId battler)
 {
+    static struct Pokemon sEmptyBattlerMon;
     u32 index = gBattlerPartyIndexes[battler];
+
+    // PARTY_SIZE is the TCG promotion sentinel ("this battler does not occupy
+    // a party slot yet"). Returning &party[PARTY_SIZE] read the adjacent
+    // trainer party / unrelated EWRAM and surfaced as invalid species 32768.
+    if (index >= PARTY_SIZE)
+        return &sEmptyBattlerMon;
 
     return &GetBattlerParty(battler)[index];
 }

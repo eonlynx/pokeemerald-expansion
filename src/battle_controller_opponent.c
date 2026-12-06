@@ -1067,9 +1067,16 @@ static void TcgOpponent_RefreshField(void)
 {
     for (u8 b = 0; b < gBattlersCount; b++)
     {
-        struct Pokemon *mon = GetBattlerMon(b);
-        u16 species = GetMonData(mon, MON_DATA_SPECIES);
-        u16 hp = GetMonData(mon, MON_DATA_HP);
+        struct Pokemon *mon;
+        u16 species, hp;
+
+        // Never dereference a battler that is between promotion slots.
+        if (gBattlerPartyIndexes[b] >= PARTY_SIZE)
+            continue;
+
+        mon = GetBattlerMon(b);
+        species = GetMonData(mon, MON_DATA_SPECIES);
+        hp = GetMonData(mon, MON_DATA_HP);
 
         SyncBattlerStructFromPartyMon(b);
 

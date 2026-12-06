@@ -4920,6 +4920,16 @@ void SyncBattlerStructFromPartyMon(u8 battler)
     if (battler >= MAX_BATTLERS_COUNT)
         return;
 
+    // A promotion sentinel means this battler has no party slot yet. Never
+    // read/index a party array through it.
+    if (gBattlerPartyIndexes[battler] >= PARTY_SIZE)
+    {
+        gBattleMons[battler].species = SPECIES_NONE;
+        gBattleMons[battler].hp = 0;
+        gAbsentBattlerFlags |= (1u << battler);
+        return;
+    }
+
     struct Pokemon *mon = GetBattlerMon(battler);
     if (mon == NULL)
         return;
