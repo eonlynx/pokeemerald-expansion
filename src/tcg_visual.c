@@ -48,6 +48,7 @@ static EWRAM_DATA u16 sTcgEnergySettleFrames;
 static EWRAM_DATA u8 sTcgSwitchSmokeMask;
 static EWRAM_DATA u8 sTcgSwitchSmokeTaskId;
 static EWRAM_DATA u16 sTcgSwitchSmokeFrames;
+static EWRAM_DATA u8 sTcgSwitchSmokePhase;
 
 static void Task_TcgAnimQueue(u8 taskId);
 static void Task_TcgVisualSettle(u8 taskId);
@@ -109,6 +110,7 @@ void TcgAnim_Reset(void)
     sTcgSwitchSmokeTaskId = TASK_NONE;
     sTcgSwitchSmokeMask = 0;
     sTcgSwitchSmokeFrames = 0;
+    sTcgSwitchSmokePhase = 0;
     sTcgAnimTaskId = TASK_NONE;
     sTcgAnimHead = 0;
     sTcgAnimTail = 0;
@@ -171,6 +173,19 @@ bool32 TcgAnim_IsBusy(void)
      && gTasks[sTcgAnimTaskId].isActive
      && gTasks[sTcgAnimTaskId].func == Task_TcgAnimQueue)
         return TRUE;
+    return FALSE;
+}
+
+static bool32 TcgSpecialAnimationActive(void)
+{
+    if (gBattleSpritesDataPtr == NULL)
+        return FALSE;
+
+    for (u8 b = 0; b < gBattlersCount; b++)
+    {
+        if (gBattleSpritesDataPtr->healthBoxesData[b].specialAnimActive)
+            return TRUE;
+    }
     return FALSE;
 }
 
@@ -380,7 +395,7 @@ u8 TcgEnergy_GetAnimation(u8 energyType)
         [ENERGY_FIRE]      = B_ANIM_BEAK_BLAST_SETUP,
         [ENERGY_WATER]     = B_ANIM_AQUA_RING_HEAL,
         [ENERGY_LIGHTNING] = B_ANIM_TOTEM_FLARE,
-        [ENERGY_PSYCHIC]   = B_ANIM_HELD_ITEM_EFFECT,
+        [ENERGY_PSYCHIC]   = B_ANIM_MAGIC_ROOM,
         [ENERGY_FIGHTING]  = B_ANIM_FOCUS_PUNCH_SETUP,
         [ENERGY_DARKNESS]  = B_ANIM_SMOKEBALL_ESCAPE,
         [ENERGY_METAL]     = B_ANIM_PROTECTED_ITSELF,
@@ -684,6 +699,7 @@ void TcgBattlerVisual_PlaySwitchTransition(u8 side)
         return;
 
     sTcgSwitchSmokeFrames = 0;
+    sTcgSwitchSmokePhase = 0;
     taskId = CreateTask(Task_TcgSwitchSmoke, 1);
     if (taskId >= NUM_TASKS
      || !gTasks[taskId].isActive
@@ -702,6 +718,7 @@ void TcgBattlerVisual_PlaySwitchTransition(u8 side)
         sTcgSwitchSmokeTaskId = TASK_NONE;
         sTcgSwitchSmokeMask = 0;
         sTcgSwitchSmokeFrames = 0;
+        sTcgSwitchSmokePhase = 0;
         return;
     }
 
@@ -725,12 +742,32 @@ static void Task_TcgSwitchSmoke(u8 taskId)
         sTcgSwitchSmokeTaskId = TASK_NONE;
         sTcgSwitchSmokeMask = 0;
         sTcgSwitchSmokeFrames = 0;
+        sTcgSwitchSmokePhase = 0;
         DestroyTask(taskId);
         return;
     }
 
-    if (sTcgSwitchSmokeFrames == 0)
+    sTcgSwitchSmokeFrames++;
+
+    switch (sTcgSwitchSmokePhase)
     {
+    case 0:
+        // Never launch a special animation on top of another owner. Wait for
+        // the general/special animation layer to become idle first.
+        if ((TcgAnim_IsBusy() || TcgSpecialAnimationActive() || gAnimScriptActive
+          || !IsBattleAnimScriptIdle())
+         && sTcgSwitchSmokeFrames < TCG_SWITCH_SMOKE_MAX_FRAMES)
+            return;
+        if (TcgAnim_IsBusy() || TcgSpecialAnimationActive() || gAnimScriptActive
+         || !IsBattleAnimScriptIdle())
+        {
+            TcgAnim_Reset();
+            return;
+        }
+
+        // Vanilla return-to-ball animation. This is a SPECIAL animation, so it
+        // must be launched through InitAndLaunchSpecialAnimation(); the general
+        // TCG queue would index the general table and play SubstituteFade.
         for (side = 0; side < NUM_BATTLE_SIDES; side++)
         {
             enum BattlerId battler;
@@ -741,54 +778,81 @@ static void Task_TcgSwitchSmoke(u8 taskId)
             battler = GetBattlerAtPosition(side == B_SIDE_PLAYER
                 ? B_POSITION_PLAYER_LEFT : B_POSITION_OPPONENT_LEFT);
             if (battler < gBattlersCount)
-                TcgAnim_RequestPair(battler, battler,
-                    side == B_SIDE_PLAYER ? B_ANIM_SWITCH_OUT_PLAYER_MON : B_ANIM_SWITCH_OUT_OPPONENT_MON);
+            {
+                InitAndLaunchSpecialAnimation(battler, battler, battler,
+                    side == B_SIDE_PLAYER
+                        ? B_ANIM_SWITCH_OUT_PLAYER_MON
+                        : B_ANIM_SWITCH_OUT_OPPONENT_MON);
+            }
         }
-        sTcgSwitchSmokeFrames = 1;
+        sTcgSwitchSmokePhase = 1;
+        sTcgSwitchSmokeFrames = 0;
         return;
-    }
 
-    sTcgSwitchSmokeFrames++;
-    if (sTcgSwitchSmokeFrames < TCG_SWITCH_SMOKE_FRAMES)
-        return;
-    if ((TcgAnim_IsBusy() || !IsBattleAnimScriptIdle())
-     && sTcgSwitchSmokeFrames < TCG_SWITCH_SMOKE_MAX_FRAMES)
-        return;
-    if (TcgAnim_IsBusy() || !IsBattleAnimScriptIdle())
-    {
-        // The smoke script outlived its budget. Cancel it through the common
-        // reset path, which also commits the pending switch and forces the
-        // incoming sprite visible.
-        TcgAnim_Reset();
-        return;
-    }
-
-    for (side = 0; side < NUM_BATTLE_SIDES; side++)
-    {
-        enum BattlerId battler;
-
-        if (!(sTcgSwitchSmokeMask & (1u << side)))
-            continue;
-
-        // The smoke script has finished (or timed out). Now commit the new
-        // species/tiles/palette, force the sprite visible after the script's
-        // trailing `invisible ANIM_ATTACKER`, and only then bounce.
-        TcgBattlerVisual_SwitchChange(side);
-        TcgBattlerVisual_ForceVisible(side);
-
-        battler = GetBattlerAtPosition(side == B_SIDE_PLAYER
-            ? B_POSITION_PLAYER_LEFT : B_POSITION_OPPONENT_LEFT);
-        if (battler < gBattlersCount)
+    case 1:
+        // Wait for the return animation, then commit the incoming species and
+        // launch the vanilla Poké Ball send-out (also a SPECIAL animation).
+        if ((TcgSpecialAnimationActive() || TcgAnim_IsBusy() || !IsBattleAnimScriptIdle())
+         && sTcgSwitchSmokeFrames < TCG_SWITCH_SMOKE_MAX_FRAMES)
+            return;
+        if (TcgSpecialAnimationActive() || TcgAnim_IsBusy() || !IsBattleAnimScriptIdle())
         {
-            TcgAnim_RequestPair(battler, battler, B_ANIM_BALL_THROW);
-            DoBounceEffect(battler, BOUNCE_MON, 7, 1);
+            // The special animation outlived its budget. TcgAnim_Reset()
+            // clears specialAnimActive, commits every pending side and forces
+            // the incoming sprite visible.
+            TcgAnim_Reset();
+            return;
         }
-    }
 
-    sTcgSwitchSmokeTaskId = TASK_NONE;
-    sTcgSwitchSmokeMask = 0;
-    sTcgSwitchSmokeFrames = 0;
-    DestroyTask(taskId);
+        for (side = 0; side < NUM_BATTLE_SIDES; side++)
+        {
+            enum BattlerId battler;
+
+            if (!(sTcgSwitchSmokeMask & (1u << side)))
+                continue;
+
+            TcgBattlerVisual_SwitchChange(side);
+            TcgBattlerVisual_ForceVisible(side);
+
+            battler = GetBattlerAtPosition(side == B_SIDE_PLAYER
+                ? B_POSITION_PLAYER_LEFT : B_POSITION_OPPONENT_LEFT);
+            if (battler < gBattlersCount)
+                InitAndLaunchSpecialAnimation(battler, battler, battler, B_ANIM_BALL_THROW);
+        }
+        sTcgSwitchSmokePhase = 2;
+        sTcgSwitchSmokeFrames = 0;
+        return;
+
+    case 2:
+        if ((TcgSpecialAnimationActive() || TcgAnim_IsBusy() || !IsBattleAnimScriptIdle())
+         && sTcgSwitchSmokeFrames < TCG_SWITCH_SMOKE_MAX_FRAMES)
+            return;
+        if (TcgSpecialAnimationActive() || TcgAnim_IsBusy() || !IsBattleAnimScriptIdle())
+        {
+            TcgAnim_Reset();
+            return;
+        }
+
+        for (side = 0; side < NUM_BATTLE_SIDES; side++)
+        {
+            enum BattlerId battler;
+
+            if (!(sTcgSwitchSmokeMask & (1u << side)))
+                continue;
+
+            battler = GetBattlerAtPosition(side == B_SIDE_PLAYER
+                ? B_POSITION_PLAYER_LEFT : B_POSITION_OPPONENT_LEFT);
+            if (battler < gBattlersCount)
+                DoBounceEffect(battler, BOUNCE_MON, 7, 1);
+        }
+
+        sTcgSwitchSmokeTaskId = TASK_NONE;
+        sTcgSwitchSmokeMask = 0;
+        sTcgSwitchSmokeFrames = 0;
+        sTcgSwitchSmokePhase = 0;
+        DestroyTask(taskId);
+        return;
+    }
 }
 
 void TcgBattlerVisual_Refresh(u8 side, u8 mode)

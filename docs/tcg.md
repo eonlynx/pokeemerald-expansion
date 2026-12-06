@@ -1923,3 +1923,145 @@ all other effects are left on their normal pipeline.
   `8164F439E959B1D35F7A3196ED37B9EC9D2F759CFADDB05A3D57332CBA76D4C9`.
 - EWRAM 94.30% (247,200 B / 256 KiB), IWRAM 87.83% (28,780 B / 32 KiB),
   ROM 46.45%.
+
+## 57. H3.52: Trainer/Power animation distribution
+
+### 57.1 Before and after
+
+The TCG trainer and Power tables used `B_ANIM_HELD_ITEM_EFFECT` as a fallback.
+H3.52 redistributes those cases while preserving coherent shared families.
+
+Trainer cards (48 total), most frequent before:
+
+| Animation | Before | After |
+|:--|--:|--:|
+| `B_ANIM_HELD_ITEM_EFFECT` | 4 | 0 |
+| `B_ANIM_SIMPLE_HEAL` | 2 | 2 |
+| `B_ANIM_RESTORE_BG` | 1 | 4 |
+| `B_ANIM_STATS_CHANGE` | 1 | 3 |
+| `B_ANIM_ITEM_STEAL` | 1 | 3 |
+| `B_ANIM_SNATCH_MOVE` | 0 | 3 |
+| `B_ANIM_SILPH_SCOPED` | 1 | 2 |
+| `B_ANIM_TURN_TRAP` | 1 | 2 |
+| `B_ANIM_SUBSTITUTE_APPEAR` | 1 | 0 |
+
+Pokemon Powers (60 total), most frequent before:
+
+| Animation | Before | After |
+|:--|--:|--:|
+| `B_ANIM_PROTECTED_ITSELF` | 6 | 6 |
+| `B_ANIM_HELD_ITEM_EFFECT` | 2 | 0 |
+| `B_ANIM_SUBSTITUTE_APPEAR` | 2 | 0 |
+| `B_ANIM_SWAP_TO_SUBSTITUTE` | 1 | 0 |
+| `B_ANIM_FOG_CONTINUES` | 2 | 3 |
+| `B_ANIM_LEECH_SEED_DRAIN` | 1 | 2 |
+| `B_ANIM_WISH_HEAL` | 1 | 2 |
+| `B_ANIM_TOTEM_FLARE` | 1 | 2 |
+| `B_ANIM_GHOST_GET_OUT` | 1 | 2 |
+
+Energy themes: Psychic moved from `B_ANIM_HELD_ITEM_EFFECT` to
+`B_ANIM_MAGIC_ROOM`. `B_ANIM_HELD_ITEM_EFFECT` now has zero TCG users.
+
+### 57.2 Trainer changes
+
+| Card | Before | After | Reason |
+|:--|:--|:--|:--|
+| Mr. Fuji | Held Item | Restore BG | Returns a Benched Pokemon to the deck |
+| Bill | Held Item | Stats Change | Card-draw sparkle family |
+| Bill's Computer | Held Item | Item Steal | Evolution search/take |
+| Poke Receiver | Held Item | Snatch Move | Basic search/grab |
+| Pokemon Flute | Substitute Appear | Snatch Move | Places a Basic from discard; Substitute is prohibited |
+| Master Ball | Mon Hit | Item Steal | Takes a Pokemon from the top seven |
+| Computer Search | Focus Punch Setup | Snatch Move | Deck search |
+| Pokedex | Ghost Get Out | Silph Scoped | Top-five scan |
+| Recycle | Syrup Bomb | Restore BG | Returns a card to the deck |
+| Nightly Garbage Run | Salt Cure | Restore BG | Recovers a Pokemon from discard |
+| Here Comes Team Rocket | Shell Trap | Stats Change | Draw family |
+| The Rocket's Trap | Ultra Burst | Turn Trap | Trap/shuffle theme |
+
+### 57.3 Power changes
+
+| Power | Before | After | Reason |
+|:--|:--|:--|:--|
+| 16 Firegiver | Held Item | Totem Flare | Fire Energy theme |
+| 28 Go Underground | Substitute Appear | Fog Continues | Hidden/obscured, no sprite replacement |
+| 38 Strange Behavior | Swap To Substitute | Leech Seed Drain | Transfers damage between Pokemon |
+| 45 Puppet Master | Form Change Disguise | Trick Room | Control/illusion without a disguise script |
+| 50 Trickery | Held Item | Wish Heal | Heals 10 HP and cycles the deck |
+| 60 Summon Minions | Substitute Appear | Ghost Get Out | Summons hidden helpers |
+
+### 57.4 Shared families kept
+
+- `B_ANIM_PROTECTED_ITSELF` (six Powers plus Defender) remains the shield
+  family: Green Shield, Dampening Shield, Neutralizing Shield, Darkness Veil,
+  Thick Skinned, Guard.
+- `B_ANIM_RESTORE_BG` covers the recover/return-to-deck family: Pokemon
+  Recall, Mr. Fuji, Recycle and Nightly Garbage Run.
+- `B_ANIM_SIMPLE_HEAL` / `B_ANIM_WISH_HEAL` / `B_ANIM_AQUA_RING_HEAL` /
+  `B_ANIM_INGRAIN_HEAL` / `B_ANIM_HELD_ITEM_BERRY` remain the heal and revive
+  families.
+- `B_ANIM_STATS_CHANGE`, `B_ANIM_ITEM_STEAL` and `B_ANIM_SNATCH_MOVE` are
+  shared by the draw/search/take families rather than forced into unrelated
+  effects.
+
+## 58. H3.53: vanilla Retreat return and send-out animations
+
+### 58.1 Exact root cause
+
+`TcgBattlerVisual_PlaySwitchTransition()` called `TcgAnim_RequestPair()` for
+`B_ANIM_SWITCH_OUT_PLAYER_MON`, `B_ANIM_SWITCH_OUT_OPPONENT_MON` and
+`B_ANIM_BALL_THROW`. `TcgAnim_RequestPair()` reaches
+`TryHandleLaunchBattleTableAnimation()`, which always launches with
+`ANIM_TYPE_GENERAL`:
+
+```c
+LaunchBattleAnimation(ANIM_TYPE_GENERAL, tableId);
+```
+
+Those three IDs are **SPECIAL** animations. Their numeric values collide with
+general-table entries:
+
+| Special ID used for Retreat | Value | General table entry actually played |
+|:--|--:|:--|
+| `B_ANIM_SWITCH_OUT_PLAYER_MON` | 1 | `B_ANIM_SUBSTITUTE_FADE` |
+| `B_ANIM_SWITCH_OUT_OPPONENT_MON` | 2 | `B_ANIM_SUBSTITUTE_APPEAR` |
+| `B_ANIM_BALL_THROW` | 3 | `B_ANIM_POKEBLOCK_THROW` |
+
+That is why a rival retreat showed a Substitute on the rival and a Pokeblock
+on the player: the TCG queue was indexing the general table with special IDs.
+The card-level remaps in H3.51 could not remove this because the switch
+transition itself requested the wrong table.
+
+### 58.2 Fix
+
+`Task_TcgSwitchSmoke()` is now a three-phase special-animation sequence:
+
+1. `InitAndLaunchSpecialAnimation(..., B_ANIM_SWITCH_OUT_*_MON)` plays the
+   vanilla return-to-ball animation on the outgoing Active.
+2. Wait for `specialAnimActive`, commit the incoming species with
+   `TcgBattlerVisual_SwitchChange()` and force the sprite visible.
+3. `InitAndLaunchSpecialAnimation(..., B_ANIM_BALL_THROW)` plays the vanilla
+   Poke Ball send-out; after it finishes, the bench/healthbox group is updated
+   and the Active bounces.
+
+`TcgAnim_Reset()` and `TcgBattlerVisual_PlaySwitchTransition()` reset the new
+phase counter. The special-animation path is never queued through the general
+table, so ids 1/2/3 can no longer resolve to Substitute or Pokeblock.
+
+The existing retreat texts remain: `<Player>, that's enough! Come back!` /
+`Go! <Pokemon>!` and `<Trainer> withdrew <Pokemon>!` /
+`<Trainer> sent out <Pokemon>!`.
+
+KO send-outs already use the vanilla battle script
+`BattleScript_FaintedMonSendOutNew` with `returnatktoball`, `switchinanim` and
+`waitstate`; that path is unchanged.
+
+### 58.3 H3.52/H3.53 validation
+
+- `py -3 tools/audit_tcg_data.py`: **PASS**.
+- `py -3 tools/validate_all_decks.py`: **PASS** (871 decks, 0 errors).
+- `git diff --check`: **PASS**.
+- Clean `make firered -j12` with `TCG_DEBUG_LOGS=0`: **EXIT 0**, ROM
+  15,587,736 B, SHA-256 `581D1B408501CB9D7C5274288704E2478CFC38525FB627F45B3E1A5DA39750C5`.
+- EWRAM 94.30% (247,200 B / 256 KiB), IWRAM 87.83% (28,780 B / 32 KiB),
+  ROM 46.46%.
