@@ -1280,3 +1280,15 @@ contracts are:
 
 `tools/audit_tcg_flow_invariants.py` gates these source contracts; it is part
 of `tools/run_tcg_audits.py`.
+
+### 12.1 Refactor phases D-F
+
+- **D:** `gTcgField` field-slot projection/assert, `TcgCard_SetHp/Heal/Damage`,
+  removal of `activeEnergyCount`, and the unified move-slot resolver.
+- **E:** `TcgTurn_StartSide/EndSide/AssertOwnership/Supervise`, `busyOwner`,
+  owner-tagged message records and `TcgMessage_Cancel(owner)`.
+- **F:** single `TcgBench_IsVisible()` predicate, `TcgAnim_Acquire/Release`,
+  and the `test/tcg/` contract tests.
+
+`tools/run_tcg_audits.py` now runs the single-source, turn/message and render
+lifecycle gates in addition to the earlier audits.

@@ -43,6 +43,8 @@ void TcgField_RefreshVisuals(void);
 // One-at-a-time animation queue. It never launches an animation while another
 // script is active or while the battle animation call depth is non-zero.
 bool32 TcgAnim_IsBusy(void);
+bool32 TcgAnim_Acquire(void);
+void TcgAnim_Release(void);
 bool32 TcgAnim_Request(enum BattlerId battler, u16 animId);
 bool32 TcgAnim_RequestPairWithArg(enum BattlerId attacker, enum BattlerId target, u16 animId, u16 argument);
 void TcgAnim_StartTablePair(enum BattlerId attacker, enum BattlerId target, u16 animationId);

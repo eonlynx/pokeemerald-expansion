@@ -175,6 +175,19 @@ bool32 TcgAnim_IsBusy(void)
     return FALSE;
 }
 
+bool32 TcgAnim_Acquire(void)
+{
+    if (sTcgAnimCount != 0 || gAnimScriptActive)
+        return FALSE;
+    sTcgAnimCount = 1;
+    return TRUE;
+}
+
+void TcgAnim_Release(void)
+{
+    sTcgAnimCount = 0;
+}
+
 static bool32 TcgSpecialAnimationActive(void)
 {
     if (gBattleSpritesDataPtr == NULL)

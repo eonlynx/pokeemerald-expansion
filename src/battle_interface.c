@@ -1083,6 +1083,16 @@ void TcgBench_RestoreGroupPriority(void)
     }
 }
 
+bool32 TcgBench_IsVisible(u8 side)
+{
+    (void)side;
+    return gTcgBattleState.phase == TCG_PHASE_CHOOSE_ACTIVE
+        || gTcgBattleState.phase == TCG_PHASE_BATTLE
+        || (gTcgBattleState.phase == TCG_PHASE_INTRO
+         && (gTcgBattleState.opponentOpeningTurnActive
+          || gTcgBattleState.opponentActiveRevealed));
+}
+
 void UpdateTcgBenchHealthboxes(void)
 {
     // ResetTcgBenchIcons() runs before the battle screen/sprite pool is ready.
@@ -1105,11 +1115,7 @@ void UpdateTcgBenchHealthboxes(void)
         // visible during the opening Active choice too, not only after the
         // Active healthbox appears. The active healthbox visibility belongs to
         // the move/animation layer and must never destroy or hide the bench.
-        bool32 showBench = gTcgBattleState.phase == TCG_PHASE_CHOOSE_ACTIVE
-                        || gTcgBattleState.phase == TCG_PHASE_BATTLE
-                        || (gTcgBattleState.phase == TCG_PHASE_INTRO
-                         && (gTcgBattleState.opponentOpeningTurnActive
-                          || gTcgBattleState.opponentActiveRevealed));
+        bool32 showBench = TcgBench_IsVisible(side);
         u8 leftId = gHealthboxSpriteIds[benchIdx];
 
         (void)activeHealthboxId;
@@ -1458,7 +1464,8 @@ void SetHealthboxSpriteVisible(u8 healthboxSpriteId)
             // indicator is hidden. Never let an Active healthbox refresh hide
             // the player's empty Bench frame during the rival opening.
             bool32 showBench = (gBattleTypeFlags & BATTLE_TYPE_TCG)
-                             ? TRUE : (gTcgBattleState.phase == TCG_PHASE_BATTLE);
+                             ? TcgBench_IsVisible(side)
+                             : (gTcgBattleState.phase == TCG_PHASE_BATTLE);
 
             if (benchId < MAX_SPRITES && gSprites[benchId].inUse)
             {

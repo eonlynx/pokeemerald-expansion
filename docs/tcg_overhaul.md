@@ -8740,3 +8740,46 @@ opening the move menu; No/B opens the move menu directly.
   `F16BD68C07BEC1EB85B6435AD305C72D8090E7ACFF098C256AB8A94F52CD9407`.
 - EWRAM 93.86% (246,052 B / 256 KiB), IWRAM 87.83% (28,780 B / 32 KiB),
   ROM 46.46%.
+
+## 72. Refactor Phase F: render lifecycle, regression tests and final audits
+
+### 72.1 Single bench visibility predicate
+
+`TcgBench_IsVisible(side)` is now the only bench visibility predicate. It is
+used by `UpdateTcgBenchHealthboxes()` and
+`SetHealthboxSpriteVisible()`. Both TCG bench containers and both prize
+displays remain visible from the rival's opening turn through the end of the
+duel; only the vanilla party-ball indicator is hidden.
+
+### 72.2 Animation acquire/release contract
+
+`TcgAnim_Acquire()` and `TcgAnim_Release()` document the exclusive animation
+owner. Acquire fails if an animation is already active; release clears the
+owner. The existing queue remains the single launcher and already refuses a
+second animation while `gAnimScriptActive` is set.
+
+### 72.3 Regression tests and audits
+
+`test/tcg/tcg_invariants.c` contains the first TCG unit checks for distinct
+message owners and the permanent bench predicate. The full battle harness
+remains a separate investment: the inherited runner still rejects recorded
+battle types, so the TCG integration tests are documented as the next harness
+step rather than silently skipped.
+
+New static gates:
+
+- `audit_tcg_single_source.py` (Phase D field/HP/energy contracts),
+- `audit_tcg_turn_messages.py` (Phase E turn owner + message owner),
+- `audit_tcg_render_lifecycle.py` (Phase F bench/animation contracts).
+
+`tools/run_tcg_audits.py` now runs 13 scripts.
+
+### 72.4 Phase F validation
+
+- `py -3 tools/run_tcg_audits.py`: **PASS** (13 scripts).
+- `git diff --check`: **PASS**.
+- Clean `make firered -j12` with `TCG_DEBUG_LOGS=0`: **EXIT 0**, ROM
+  15,589,528 B, SHA-256
+  `FC45E66587C925F96672D64AAF3EB48C774932C0641688A239D032354EABC27D`.
+- EWRAM 93.86% (246,052 B / 256 KiB), IWRAM 87.83% (28,780 B / 32 KiB),
+  ROM 46.46%.
