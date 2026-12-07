@@ -48,7 +48,7 @@ static void ApplyCardToSlotPreservingDamage(struct Pokemon *mon, u16 cardId, boo
 
     u16 newMaxHp = GetMonData(mon, MON_DATA_MAX_HP);
     u16 newHp = (newMaxHp > damage) ? (newMaxHp - damage) : 0;
-    SetMonData(mon, MON_DATA_HP, &newHp);
+    TcgCard_SetHp(mon, newHp);
 
     if (cureStatus)
     {
@@ -274,7 +274,7 @@ static void TcgDealTenToActive(enum BattlerId battler)
     u16 hp = GetMonData(mon, MON_DATA_HP);
 
     hp = (hp > 10) ? hp - 10 : 0;
-    SetMonData(mon, MON_DATA_HP, &hp);
+    TcgCard_SetHp(mon, hp);
     gBattleMons[battler].hp = hp;
 }
 
@@ -914,7 +914,7 @@ bool8 ExecuteOpponentTrainerCardEffect(u16 cardId)
             hp += (cardId == CARD_POTION) ? 20 : 40;
             if (hp > maxHp)
                 hp = maxHp;
-            SetMonData(&oppParty[slot], MON_DATA_HP, &hp);
+            TcgCard_SetHp(&oppParty[slot], hp);
             if (slot == 0)
                 gBattleMons[oppBattler].hp = hp;
             if (cardId == CARD_SUPER_POTION)
@@ -944,7 +944,7 @@ bool8 ExecuteOpponentTrainerCardEffect(u16 cardId)
             if (species == SPECIES_NONE || GetMonData(&oppParty[slot], MON_DATA_HP) == 0)
                 continue;
             u16 maxHp = GetMonData(&oppParty[slot], MON_DATA_MAX_HP);
-            SetMonData(&oppParty[slot], MON_DATA_HP, &maxHp);
+            TcgCard_SetHp(&oppParty[slot], maxHp);
             DiscardEnergyFromSlot(B_SIDE_OPPONENT, slot, 99);
             if (slot == 0)
                 gBattleMons[oppBattler].hp = maxHp;
@@ -977,7 +977,7 @@ bool8 ExecuteOpponentTrainerCardEffect(u16 cardId)
                         u16 halfHp = GetMonData(&oppParty[slot], MON_DATA_MAX_HP) / 2;
                         if (halfHp < 10)
                             halfHp = 10;
-                        SetMonData(&oppParty[slot], MON_DATA_HP, &halfHp);
+                        TcgCard_SetHp(&oppParty[slot], halfHp);
                     }
                     if (slot >= gPartiesCount[B_TRAINER_OPPONENT_A])
                         gPartiesCount[B_TRAINER_OPPONENT_A] = slot + 1;
@@ -1390,7 +1390,7 @@ bool8 ExecuteTrainerCardEffect(u16 cardId, u8 battler, u8 targetSlot)
                 hp += 20;
                 if (hp > maxHp)
                     hp = maxHp;
-                SetMonData(&sPlayerParty[targetSlot], MON_DATA_HP, &hp);
+                TcgCard_SetHp(&sPlayerParty[targetSlot], hp);
                 if (targetSlot == 0)
                     gBattleMons[battler].hp = hp;
                 PlaySE(SE_USE_ITEM);
@@ -1410,7 +1410,7 @@ bool8 ExecuteTrainerCardEffect(u16 cardId, u8 battler, u8 targetSlot)
                 hp += 40;
                 if (hp > maxHp)
                     hp = maxHp;
-                SetMonData(&sPlayerParty[targetSlot], MON_DATA_HP, &hp);
+                TcgCard_SetHp(&sPlayerParty[targetSlot], hp);
                 if (targetSlot == 0)
                     gBattleMons[battler].hp = hp;
                 DiscardEnergyFromSlot(B_SIDE_PLAYER, targetSlot, 1);
@@ -1541,7 +1541,7 @@ bool8 ExecuteTrainerCardEffect(u16 cardId, u8 battler, u8 targetSlot)
                         {
                             u16 halfHp = GetMonData(&sPlayerParty[slot], MON_DATA_MAX_HP) / 2;
                             if (halfHp < 10) halfHp = 10;
-                            SetMonData(&sPlayerParty[slot], MON_DATA_HP, &halfHp);
+                            TcgCard_SetHp(&sPlayerParty[slot], halfHp);
                         }
                         if (slot >= sPlayerCount)
                             gPartiesCount[B_TRAINER_PLAYER] = slot + 1;
@@ -1669,14 +1669,14 @@ bool8 ExecuteTrainerCardEffect(u16 cardId, u8 battler, u8 targetSlot)
 
     case CARD_POKEMON_CENTER:
         gBattleMons[battler].hp = gBattleMons[battler].maxHP;
-        SetMonData(&sPlayerParty[0], MON_DATA_HP, &gBattleMons[battler].maxHP);
+        TcgCard_SetHp(&sPlayerParty[0], gBattleMons[battler].maxHP);
         DiscardEnergyFromSlot(B_SIDE_PLAYER, 0, 99);
         for (u32 i = 1; i < MAX_FIELD_POKEMON; i++)
         {
             u16 maxHp = GetMonData(&sPlayerParty[i], MON_DATA_MAX_HP);
             if (GetMonData(&sPlayerParty[i], MON_DATA_SPECIES) != SPECIES_NONE && GetMonData(&sPlayerParty[i], MON_DATA_HP) > 0)
             {
-                SetMonData(&sPlayerParty[i], MON_DATA_HP, &maxHp);
+                TcgCard_SetHp(&sPlayerParty[i], maxHp);
                 DiscardEnergyFromSlot(B_SIDE_PLAYER, i, 99);
             }
         }

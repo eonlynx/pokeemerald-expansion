@@ -159,7 +159,6 @@ struct TcgBattleState {
     u8 numOpponentDeckEnergyTypes;
     u8 lastGeneratedEnergyType[NUM_BATTLE_SIDES];
     u8 nextGeneratedEnergyType[NUM_BATTLE_SIDES];
-    u8 activeEnergyCount[MAX_BATTLERS_COUNT];
     u8 slotEnergyCount[NUM_BATTLE_SIDES][PARTY_SIZE];
     u8 slotEnergyByType[NUM_BATTLE_SIDES][PARTY_SIZE][NUM_ENERGY_TYPES];
     u8 retreatedThisTurn:1;
@@ -241,6 +240,12 @@ bool8 Tcg_IsWildBattle(void);
 void CreateTempMonFromCardId(struct Pokemon *mon, u16 cardId);
 u16 GetMonCardId(const struct Pokemon *mon);
 void SetMonCardId(struct Pokemon *mon, u16 cardId);
+// Single HP mutation contract for TCG card state. All direct MON_DATA_HP
+// writes in TCG paths go through these helpers so a future change can add
+// presentation/outcome handling in one place.
+void TcgCard_SetHp(struct Pokemon *mon, u16 hp);
+void TcgCard_Heal(struct Pokemon *mon, u16 amount);
+void TcgCard_Damage(struct Pokemon *mon, u16 amount);
 u16 GetCardIdFromSpecies(u16 species);
 u16 GetRandomCardIdFromSpecies(u16 species);
 u16 GetCardIdFromItemId(u16 itemId);

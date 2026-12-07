@@ -74,8 +74,7 @@ bool8 TcgMon_IsCardMon(const struct Pokemon *mon)
 // Setting max HP before current HP makes SetMonData write hpLost = 0 into the
 // embedded BoxPokemon.
 void CreateTempMonFromCardId(struct Pokemon *mon, u16 cardId)
-{
-    const struct TcgCardInfo *info = GetTcgCardInfo(cardId);
+{    const struct TcgCardInfo *info = GetTcgCardInfo(cardId);
     u16 species;
     u16 hp;
     u32 zeroStatus = 0;
@@ -98,7 +97,7 @@ void CreateTempMonFromCardId(struct Pokemon *mon, u16 cardId)
 
     hp = TcgMon_GetCardMaxHp(cardId);
     SetMonData(mon, MON_DATA_MAX_HP, &hp);
-    SetMonData(mon, MON_DATA_HP, &hp);
+    TcgCard_SetHp(mon, hp);
     SetMonData(mon, MON_DATA_STATUS, &zeroStatus);
 
     SetMonCardId(mon, cardId);

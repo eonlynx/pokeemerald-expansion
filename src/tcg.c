@@ -111,6 +111,36 @@ void SetMonCardId(struct Pokemon *mon, u16 cardId)
     SetMonData(mon, MON_DATA_EXP, &val);
 }
 
+void TcgCard_SetHp(struct Pokemon *mon, u16 hp)
+{
+    if (mon == NULL)
+        return;
+    SetMonData(mon, MON_DATA_HP, &hp);
+}
+
+void TcgCard_Heal(struct Pokemon *mon, u16 amount)
+{
+    u16 maxHp, hp;
+
+    if (mon == NULL)
+        return;
+    maxHp = GetMonData(mon, MON_DATA_MAX_HP);
+    hp = GetMonData(mon, MON_DATA_HP);
+    hp = (hp + amount > maxHp) ? maxHp : hp + amount;
+    TcgCard_SetHp(mon, hp);
+}
+
+void TcgCard_Damage(struct Pokemon *mon, u16 amount)
+{
+    u16 hp;
+
+    if (mon == NULL)
+        return;
+    hp = GetMonData(mon, MON_DATA_HP);
+    hp = (hp > amount) ? hp - amount : 0;
+    TcgCard_SetHp(mon, hp);
+}
+
 u16 GetCardIdFromItemId(u16 itemId)
 {
     if (itemId == ITEM_NONE)
@@ -590,7 +620,7 @@ bool8 GetTcgFollowerMon(struct Pokemon *mon)
 
     CreateMonWithIVs(mon, species, 1, 0, (struct OriginalTrainerId){0}, 15);
     hp = mon->maxHP;
-    SetMonData(mon, MON_DATA_HP, &hp);
+    TcgCard_SetHp(mon, hp);
     mon->box.isBadEgg = FALSE;
     mon->box.isEgg = FALSE;
     return TRUE;
@@ -1422,7 +1452,6 @@ void BeginTcgTurn(u8 side)
                     gTcgBattleState.slotEnergyByType[B_SIDE_OPPONENT][0][dominantType]++;
                     gTcgBattleState.slotEnergyCount[B_SIDE_OPPONENT][0]++;
                 }
-                gTcgBattleState.activeEnergyCount[opp] = gTcgBattleState.slotEnergyCount[B_SIDE_OPPONENT][0];
             }
         }
     }
@@ -1491,12 +1520,6 @@ void AttachTurnEnergyToSlot(u8 side, u8 slot)
     gTcgBattleState.slotEnergyCount[side][slot]++;
     gTcgBattleState.slotEnergyByType[side][slot][energyType]++;
 
-    if (slot == 0)
-    {
-        u8 battler = GetBattlerAtPosition(side == B_SIDE_PLAYER ? B_POSITION_PLAYER_LEFT : B_POSITION_OPPONENT_LEFT);
-        if (battler < gBattlersCount)
-            gTcgBattleState.activeEnergyCount[battler] = gTcgBattleState.slotEnergyCount[side][0];
-    }
 }
 
 void DiscardEnergyFromSlot(u8 side, u8 slot, u8 count)
@@ -1520,12 +1543,6 @@ void DiscardEnergyFromSlot(u8 side, u8 slot, u8 count)
         }
     }
 
-    if (slot == 0)
-    {
-        u8 battler = GetBattlerAtPosition(side == B_SIDE_PLAYER ? B_POSITION_PLAYER_LEFT : B_POSITION_OPPONENT_LEFT);
-        if (battler < gBattlersCount)
-            gTcgBattleState.activeEnergyCount[battler] = gTcgBattleState.slotEnergyCount[side][0];
-    }
 }
 
 u8 TcgSlotEnergyCountOfType(u8 side, u8 slot, u8 energyType)
@@ -1560,12 +1577,6 @@ bool8 DiscardEnergyTypeFromSlot(u8 side, u8 slot, u8 energyType, u8 count)
         discarded++;
     }
 
-    if (slot == 0)
-    {
-        u8 battler = GetBattlerAtPosition(side == B_SIDE_PLAYER ? B_POSITION_PLAYER_LEFT : B_POSITION_OPPONENT_LEFT);
-        if (battler < gBattlersCount)
-            gTcgBattleState.activeEnergyCount[battler] = gTcgBattleState.slotEnergyCount[side][0];
-    }
 
     return TRUE;
 }
@@ -1680,9 +1691,6 @@ void SwapSlotEnergies(u8 side, u8 slotA, u8 slotB)
     gTcgBattleState.powerUsedThisTurn[indexA] = gTcgBattleState.powerUsedThisTurn[indexB];
     gTcgBattleState.powerUsedThisTurn[indexB] = tmpPowerUsed;
 
-    u8 battler = GetBattlerAtPosition(side == B_SIDE_PLAYER ? B_POSITION_PLAYER_LEFT : B_POSITION_OPPONENT_LEFT);
-    if (battler < gBattlersCount)
-        gTcgBattleState.activeEnergyCount[battler] = gTcgBattleState.slotEnergyCount[side][0];
 }
 
 // Single visual completion for every direct Active change (Switch, Gust,
@@ -1835,7 +1843,6 @@ bool8 TcgReturnSlotToHand(u8 side, u8 slot)
     {
         enum BattlerId battler = GetBattlerAtPosition(side == B_SIDE_PLAYER
             ? B_POSITION_PLAYER_LEFT : B_POSITION_OPPONENT_LEFT);
-        gTcgBattleState.activeEnergyCount[battler] = gTcgBattleState.slotEnergyCount[side][0];
         if (slot == 0)
             TcgField_CompleteSwitch(side);
         else
@@ -2403,7 +2410,7 @@ bool8 Tcg_ResolveFaints(bool8 queueAnimation)
             return resolved;
 
         hp = (hp > amount) ? (hp - amount) : 0;
-        SetMonData(&party[slot], MON_DATA_HP, &hp);
+        TcgCard_SetHp(&party[slot], hp);
         if (slot == 0)
         {
             enum BattlerId battler = GetBattlerAtPosition(side == B_SIDE_PLAYER
@@ -2515,7 +2522,7 @@ void TcgApplyPendingSwitchDamage(void)
         return;
 
     hp = (hp > amount) ? (hp - amount) : 0;
-    SetMonData(&party[slot], MON_DATA_HP, &hp);
+    TcgCard_SetHp(&party[slot], hp);
     if (slot == 0)
     {
         enum BattlerId battler = GetBattlerAtPosition(side == B_SIDE_PLAYER
@@ -2635,7 +2642,7 @@ static void TcgPowerHealSlot(u8 side, u8 slot, u16 amount)
     hp += amount;
     if (hp > maxHp)
         hp = maxHp;
-    SetMonData(&party[slot], MON_DATA_HP, &hp);
+    TcgCard_SetHp(&party[slot], hp);
     if (slot == 0)
     {
         enum BattlerId b = (side == B_SIDE_PLAYER) ? GetBattlerAtPosition(B_POSITION_PLAYER_LEFT) : GetBattlerAtPosition(B_POSITION_OPPONENT_LEFT);
@@ -2663,7 +2670,7 @@ static void TcgPowerDamageSlot(u8 side, u8 slot, u16 amount)
     if (hp == 0)
         return;
     hp = (hp > amount) ? (hp - amount) : 0;
-    SetMonData(&party[slot], MON_DATA_HP, &hp);
+    TcgCard_SetHp(&party[slot], hp);
     if (slot == 0)
     {
         enum BattlerId b = (side == B_SIDE_PLAYER) ? GetBattlerAtPosition(B_POSITION_PLAYER_LEFT) : GetBattlerAtPosition(B_POSITION_OPPONENT_LEFT);
@@ -2937,7 +2944,7 @@ void TcgHandleManualRetreatTriggers(u8 side, u8 retreatedSlot)
         if (hp > 0)
         {
             hp = (hp > 20) ? hp - 20 : 0;
-            SetMonData(&ownParty[retreatedSlot], MON_DATA_HP, &hp);
+            TcgCard_SetHp(&ownParty[retreatedSlot], hp);
             TcgUi_ShowMessage(B_WIN_MSG, TCG_TEXT_SINKHOLE);
             Tcg_ResolveFaints(FALSE);
         }
@@ -3155,7 +3162,7 @@ static void TcgApplyCardPreservingDamage(struct Pokemon *mon, u16 cardId)
 
     u16 newMaxHp = GetMonData(mon, MON_DATA_MAX_HP);
     u16 newHp = (newMaxHp > damage) ? (newMaxHp - damage) : 0;
-    SetMonData(mon, MON_DATA_HP, &newHp);
+    TcgCard_SetHp(mon, newHp);
     u32 zeroStatus = 0;
     SetMonData(mon, MON_DATA_STATUS, &zeroStatus);
 }
@@ -3782,7 +3789,6 @@ static bool8 ExecutePokemonPowerInternal(u16 cardId, u8 slot, u8 battler)
                 gTcgBattleState.slotEnergyByType[side][0][ENERGY_GRASS]++;
                 gTcgBattleState.slotEnergyCount[side][0]++;
                 if (slot == 0)
-                    gTcgBattleState.activeEnergyCount[battler] = gTcgBattleState.slotEnergyCount[side][0];
                 TcgEnergy_PlayAttachAnimation(side, 0, ENERGY_GRASS);
                 return TRUE;
             }
@@ -3830,7 +3836,6 @@ static bool8 ExecutePokemonPowerInternal(u16 cardId, u8 slot, u8 battler)
                 gTcgBattleState.slotEnergyByType[side][0][ENERGY_FIRE]++;
                 gTcgBattleState.slotEnergyCount[side][0]++;
                 if (slot == 0)
-                    gTcgBattleState.activeEnergyCount[battler] = gTcgBattleState.slotEnergyCount[side][0];
                 TcgEnergy_PlayAttachAnimation(side, 0, ENERGY_FIRE);
                 return TRUE;
             }
@@ -3848,7 +3853,6 @@ static bool8 ExecutePokemonPowerInternal(u16 cardId, u8 slot, u8 battler)
         gTcgBattleState.slotEnergyByType[side][slot][ENERGY_FIRE]++;
         gTcgBattleState.slotEnergyCount[side][slot]++;
         if (slot == 0)
-            gTcgBattleState.activeEnergyCount[battler] = gTcgBattleState.slotEnergyCount[side][slot];
         TcgEnergy_PlayAttachAnimation(side, slot, ENERGY_FIRE);
         return TRUE;
     case 17: // Rain Dance: attach 1 Water Energy to a Water Pokémon
@@ -3872,7 +3876,6 @@ static bool8 ExecutePokemonPowerInternal(u16 cardId, u8 slot, u8 battler)
             gTcgBattleState.slotEnergyByType[side][target][ENERGY_WATER]++;
             gTcgBattleState.slotEnergyCount[side][target]++;
             if (target == 0)
-                gTcgBattleState.activeEnergyCount[battler] = gTcgBattleState.slotEnergyCount[side][target];
             TcgEnergy_PlayAttachAnimation(side, target, ENERGY_WATER);
         }
         return TRUE;
@@ -4170,7 +4173,7 @@ static bool8 ExecutePokemonPowerInternal(u16 cardId, u8 slot, u8 battler)
                 for (u8 i = 0; i < count; i++)
                 {
                     u16 maxHp = GetMonData(&foeParty[slots[i]], MON_DATA_MAX_HP);
-                    SetMonData(&foeParty[slots[i]], MON_DATA_HP, &maxHp);
+                    TcgCard_SetHp(&foeParty[slots[i]], maxHp);
                 }
 
                 for (u8 i = 0; i < count && totalDamage > 0; i++)
@@ -4184,7 +4187,7 @@ static bool8 ExecutePokemonPowerInternal(u16 cardId, u8 slot, u8 battler)
                         assign = (i == count - 1) ? room : (Random() % (room + 1));
                     }
                     u16 newHp = maxHp - assign;
-                    SetMonData(&foeParty[slots[i]], MON_DATA_HP, &newHp);
+                    TcgCard_SetHp(&foeParty[slots[i]], newHp);
                     totalDamage -= assign;
                 }
 
@@ -4920,7 +4923,7 @@ void RunPokemonCheckup(void)
             }
         }
 
-        SetMonData(GetBattlerMon(battler), MON_DATA_HP, &gBattleMons[battler].hp);
+        TcgCard_SetHp(GetBattlerMon(battler), gBattleMons[battler].hp);
         SetMonData(GetBattlerMon(battler), MON_DATA_STATUS, &gBattleMons[battler].status1);
 
         // Disable Move lasts through the affected side's next turn.

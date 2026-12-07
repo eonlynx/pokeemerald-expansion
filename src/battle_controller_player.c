@@ -3892,7 +3892,7 @@ static void DynamaxModifyHPLevelUp(struct Pokemon *mon, enum BattlerId battler, 
     ApplyDynamaxHPMultiplier(mon);
     gBattleScripting.levelUpHP = GetMonData(mon, MON_DATA_MAX_HP) - oldMaxHP; // overwrite levelUpHP since it overflows
     gBattleMons[battler].hp += gBattleScripting.levelUpHP;
-    SetMonData(mon, MON_DATA_HP, &gBattleMons[battler].hp);
+    TcgCard_SetHp(mon, gBattleMons[battler].hp);
 }
 
 static s32 GetTaskExpValue(u8 taskId)

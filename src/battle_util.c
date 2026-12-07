@@ -7981,7 +7981,7 @@ void TcgMove_ApplyPostAnimationEffect(enum BattlerId battlerAtk, enum BattlerId 
                 u16 oldHp = gBattleMons[battlerAtk].hp;
 
                 gBattleMons[battlerAtk].hp = maxHp;
-                SetMonData(GetBattlerMon(battlerAtk), MON_DATA_HP, &gBattleMons[battlerAtk].hp);
+                TcgCard_SetHp(GetBattlerMon(battlerAtk), gBattleMons[battlerAtk].hp);
                 if (maxHp > oldHp)
                 {
                     BtlController_EmitHealthBarUpdate(battlerAtk, B_COMM_TO_CONTROLLER,
@@ -8150,7 +8150,7 @@ s32 ApplyModifiersAfterDmgRoll(struct DamageContext *ctx, s32 dmg)
                 u16 counterHp = gBattleMons[ctx->battlerAtk].hp;
                 counterHp = (counterHp > 10) ? counterHp - 10 : 0;
                 gBattleMons[ctx->battlerAtk].hp = counterHp;
-                SetMonData(GetBattlerMon(ctx->battlerAtk), MON_DATA_HP, &counterHp);
+                TcgCard_SetHp(GetBattlerMon(ctx->battlerAtk), counterHp);
                 TcgEffect_ShowStatus(defSide, 0, COMPOUND_STRING("'s Strikes Back dealt 10 damage!"), TRUE);
             }
         }
@@ -8212,7 +8212,7 @@ s32 ApplyModifiersAfterDmgRoll(struct DamageContext *ctx, s32 dmg)
                     gBattleMons[ctx->battlerAtk].hp -= 20;
                 else
                     gBattleMons[ctx->battlerAtk].hp = 0;
-                SetMonData(GetBattlerMon(ctx->battlerAtk), MON_DATA_HP, &gBattleMons[ctx->battlerAtk].hp);
+                TcgCard_SetHp(GetBattlerMon(ctx->battlerAtk), gBattleMons[ctx->battlerAtk].hp);
                 TcgEffect_ShowSelfDamage(GetBattlerSide(ctx->battlerAtk), 0, 20, TRUE);
             }
             else
@@ -8259,7 +8259,7 @@ s32 ApplyModifiersAfterDmgRoll(struct DamageContext *ctx, s32 dmg)
                     }
 
                     u16 newHp = (bHp > 10) ? bHp - 10 : 0;
-                    SetMonData(&targetParty[b], MON_DATA_HP, &newHp);
+                    TcgCard_SetHp(&targetParty[b], newHp);
                     hitSlot = b;
                     // Queue the result before faint resolution can clear the
                     // Bench slot and its nickname.
@@ -8335,7 +8335,7 @@ s32 ApplyModifiersAfterDmgRoll(struct DamageContext *ctx, s32 dmg)
                 gBattleMons[ctx->battlerAtk].hp -= selfDamage;
             else
                 gBattleMons[ctx->battlerAtk].hp = 0;
-            SetMonData(GetBattlerMon(ctx->battlerAtk), MON_DATA_HP, &gBattleMons[ctx->battlerAtk].hp);
+            TcgCard_SetHp(GetBattlerMon(ctx->battlerAtk), gBattleMons[ctx->battlerAtk].hp);
             TcgEffect_ShowBenchDamage(GetBattlerSide(ctx->battlerAtk), 0, selfDamage, TRUE);
         }
         break;
@@ -8347,7 +8347,7 @@ s32 ApplyModifiersAfterDmgRoll(struct DamageContext *ctx, s32 dmg)
                 gBattleMons[ctx->battlerAtk].hp += 20;
             else
                 gBattleMons[ctx->battlerAtk].hp = maxHp;
-            SetMonData(GetBattlerMon(ctx->battlerAtk), MON_DATA_HP, &gBattleMons[ctx->battlerAtk].hp);
+            TcgCard_SetHp(GetBattlerMon(ctx->battlerAtk), gBattleMons[ctx->battlerAtk].hp);
             if (gBattleMons[ctx->battlerAtk].hp > oldHp)
                 TcgEffect_ShowHeal(GetBattlerSide(ctx->battlerAtk), 0, gBattleMons[ctx->battlerAtk].hp - oldHp, TRUE);
             else
@@ -8386,7 +8386,7 @@ s32 ApplyModifiersAfterDmgRoll(struct DamageContext *ctx, s32 dmg)
     case EFFECT_TCG_ENERGY_BOOST:
         {
             u8 atkSide = GetBattlerSide(ctx->battlerAtk);
-            u8 extraEnergies = gTcgBattleState.activeEnergyCount[atkSide];
+            u8 extraEnergies = gTcgBattleState.slotEnergyCount[atkSide][0];
             if (extraEnergies > 0)
             {
                 dmg += extraEnergies * 10;
@@ -10276,11 +10276,11 @@ void RecalcBattlerStats(enum BattlerId battler, struct Pokemon *mon, bool32 isDy
             if (newMaxHp > oldMaxHp) // restore hp gained from changing form, without this, dynamaxed form changes are calculated incorrectly
             {
                 hp += (newMaxHp - oldMaxHp);
-                SetMonData(mon, MON_DATA_HP, &hp);
+                TcgCard_SetHp(mon, hp);
             }
             else
             {
-                SetMonData(mon, MON_DATA_HP, &hp);
+                TcgCard_SetHp(mon, hp);
             }
         }
     }

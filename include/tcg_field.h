@@ -31,6 +31,11 @@ struct TcgFieldSlot *TcgField_GetSlot(u8 side, u8 slot);
 struct Pokemon *TcgField_GetMon(u8 side, u8 slot);
 void TcgField_SyncSlotFromMon(u8 side, u8 slot);
 void TcgField_SyncAllFromParty(void);
+// Projection/authority contract: the field slot is authoritative and the
+// gParties entry is its synchronized projection. The assert is enabled with
+// TCG_DEBUG_ASSERTS for local/CI invariant builds.
+void TcgField_Project(u8 side, u8 slot);
+void TcgField_AssertSlot(u8 side, u8 slot);
 u8 TcgField_GetCount(u8 side);
 bool8 TcgField_CanPlayBasic(u8 side, u8 slot);
 u8 TcgField_FindBenchSlot(u8 side);

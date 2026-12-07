@@ -66,6 +66,31 @@ void TcgField_SyncAllFromParty(void)
             TcgField_SyncSlotFromMon(side, slot);
 }
 
+void TcgField_AssertSlot(u8 side, u8 slot)
+{
+#if defined(TCG_DEBUG_ASSERTS)
+    struct TcgFieldSlot *fieldSlot = TcgField_GetSlot(side, slot);
+    struct Pokemon *mon = TcgField_GetMon(side, slot);
+    u16 species;
+
+    if (fieldSlot == NULL || mon == NULL)
+        return;
+    species = GetMonData(mon, MON_DATA_SPECIES);
+    if (species != SPECIES_NONE)
+    {
+        assertf(fieldSlot->depth >= 1, "TCG slot %d/%d has species but depth 0", side, slot);
+        assertf(fieldSlot->stack[fieldSlot->depth - 1] == GetMonCardId(mon),
+                "TCG slot %d/%d stack top does not match card", side, slot);
+    }
+#endif
+}
+
+void TcgField_Project(u8 side, u8 slot)
+{
+    TcgField_SyncSlotFromMon(side, slot);
+    TcgField_AssertSlot(side, slot);
+}
+
 u8 TcgField_GetCount(u8 side)
 {
     u8 slot, count = 0;
@@ -108,8 +133,6 @@ static void TcgField_SeedEnergyForSlot(u8 side, u8 slot)
     gTcgBattleState.slotEnergyCount[side][slot] = 0;
     memset(gTcgBattleState.slotEnergyByType[side][slot], 0,
            sizeof(gTcgBattleState.slotEnergyByType[side][slot]));
-    if (side == B_SIDE_PLAYER && slot == 0)
-        gTcgBattleState.activeEnergyCount[GetBattlerAtPosition(B_POSITION_PLAYER_LEFT)] = 0;
 }
 
 bool8 TcgField_PlayBasic(u8 side, u16 cardId, u8 slot)
@@ -273,7 +296,7 @@ bool8 TcgField_Evolve(u8 side, u8 slot, u16 cardId)
     TcgPushFieldCard(side, slot, cardId);
     newMaxHp = GetMonData(mon, MON_DATA_MAX_HP);
     newHp = (newMaxHp > damage) ? (newMaxHp - damage) : 0;
-    SetMonData(mon, MON_DATA_HP, &newHp);
+    TcgCard_SetHp(mon, newHp);
     SetMonData(mon, MON_DATA_STATUS, &zeroStatus);
     // Evolution changes the card and therefore resets the once-per-turn
     // Pokémon Power flag, exactly like the decomp's ARENA_CARD_FLAGS reset.

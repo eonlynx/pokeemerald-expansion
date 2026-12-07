@@ -8653,3 +8653,46 @@ invariants and is executed by `tools/run_tcg_audits.py`.
   `FCB4E3EE2BBA99983C082231EC00A4362795FC1BD6EFCC3BD90A1F135D9C5527`.
 - EWRAM 93.86% (246,056 B / 256 KiB), IWRAM 87.83% (28,780 B / 32 KiB),
   ROM 46.46%.
+
+## 70. Refactor Phase D: single-source field, HP, energy and move-slot contracts
+
+### 70.1 Field identity and evolution stack
+
+`gTcgField.slots[]` is now treated as the authoritative field metadata and is
+synchronized with the `gParties` projection through
+`TcgField_Project(side, slot)`. `TcgField_AssertSlot()` provides a debug
+invariant: a populated slot must have `depth >= 1` and
+`stack[depth - 1] == GetMonCardId(mon)`. `TcgField_CanEvolve()` continues to
+read the field-slot depth, not the party mirror.
+
+### 70.2 HP mutation contract
+
+New `TcgCard_SetHp()`, `TcgCard_Heal()` and `TcgCard_Damage()` are the only
+TCG HP writers. All direct `SetMonData(MON_DATA_HP)` calls in `src/tcg.c`,
+`src/tcg_field.c`, `src/tcg_trainer_cards.c` and the TCG effect paths of
+`src/battle_util.c` were migrated. The contract is enforced by
+`tools/audit_tcg_single_source.py`.
+
+### 70.3 Energy authority
+
+`activeEnergyCount` is removed. Its only read (`EFFECT_TCG_ENERGY_BOOST`) now
+derives the value directly from `slotEnergyCount[side][0]`; all attach,
+discard, swap and transfer paths use that same authority. This eliminates the
+battler-index/side-index crossover behind H6.
+
+### 70.4 Move/slot resolution
+
+The existing `TcgMove_GetCardMoveSlot()` / `TcgMove_GetCardEffect()` pair remains
+the single resolver used by damage, effects, self-damage and precondition
+checks. `TcgMove_IsCardMove()` now delegates to the resolver instead of
+duplicating `move1/move2` comparisons.
+
+### 70.5 Phase D validation
+
+- `py -3 tools/run_tcg_audits.py`: **PASS** (11 scripts).
+- `git diff --check`: **PASS**.
+- Clean `make firered -j12` with `TCG_DEBUG_LOGS=0`: **EXIT 0**, ROM
+  15,589,080 B, SHA-256
+  `A8F4555BE486CAAECFA6853BBC8CCFD52EF5E60287556D20787E9782D4FC1A93`.
+- EWRAM 93.86% (246,052 B / 256 KiB), IWRAM 87.83% (28,780 B / 32 KiB),
+  ROM 46.46%.
