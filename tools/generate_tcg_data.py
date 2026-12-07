@@ -767,7 +767,7 @@ def main():
                 disp_name, equiv_item, ctype, desc_str = meta
             else:
                 disp_name = raw_name[:22]
-                equiv_item = 'ITEM_TCG_BILL'
+                equiv_item = 'ITEM_NONE'
                 ctype = 'CARD_TYPE_TRAINER_ITEM'
                 desc_str = 'Play this Trainer card\\nduring your turn.'
             cards_out.append({

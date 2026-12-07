@@ -14,7 +14,6 @@
 #define TCG_HAND_ITEM_ICON_EXTRA_Y 2
 
 void TcgCardIcon_Reset(void);
-void TcgCardIcon_Free(void);
 void TcgCardIcon_FreeSharedItemPalette(void);
 u8 TcgCardIcon_GetSharedItemPalette(void);
 void TcgCardIcon_RemapItemIconToSharedPalette(enum Item itemId, u8 *tiles);

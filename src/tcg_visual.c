@@ -193,11 +193,6 @@ bool32 TcgAnim_Request(enum BattlerId battler, u16 animId)
     return TcgAnim_RequestPairWithArg(battler, battler, animId, 0);
 }
 
-bool32 TcgAnim_RequestPair(enum BattlerId attacker, enum BattlerId target, u16 animId)
-{
-    return TcgAnim_RequestPairWithArg(attacker, target, animId, 0);
-}
-
 bool32 TcgAnim_RequestPairWithArg(enum BattlerId attacker, enum BattlerId target, u16 animId, u16 argument)
 {
     struct TcgAnimRequest *request;

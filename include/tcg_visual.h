@@ -40,7 +40,6 @@ void TcgEnergy_PlayGenerateAnimation(u8 side, u8 energyType);
 // script is active or while the battle animation call depth is non-zero.
 bool32 TcgAnim_IsBusy(void);
 bool32 TcgAnim_Request(enum BattlerId battler, u16 animId);
-bool32 TcgAnim_RequestPair(enum BattlerId attacker, enum BattlerId target, u16 animId);
 bool32 TcgAnim_RequestPairWithArg(enum BattlerId attacker, enum BattlerId target, u16 animId, u16 argument);
 bool32 TcgAnim_ChangesBackground(u16 animId);
 void TcgAnim_Reset(void);

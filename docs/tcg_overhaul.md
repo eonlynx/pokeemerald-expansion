@@ -6653,32 +6653,19 @@ Every `TCG_TEXT_*` constant in the central catalog and every inline literal in `
 | `TCG_TEXT_EFFECT_RESOLVED` | `'s\neffect resolved!` | `sText_AttackerUsedX` (efecto resuelto) | `'s\neffect resolved!` |
 | `TCG_TEXT_NO_EFFECT` | `It had no effect!` | `sText_ButNoEffect` (`But it had no effect!`) | `It had no effect!` |
 | `TCG_TEXT_DREW_CARDS` | ` drew\ncards!` | — (TCG; robo de cartas) | ` drew\ncards!` |
-| `TCG_TEXT_SHUFFLES_DECK` | ` shuffles the\ndeck.` | — (TCG; barajado) | ` shuffles the\ndeck.` |
-| `TCG_TEXT_RECYCLE_RESULT` | `Put a card on top\nof the deck!` | — (TCG; sin equivalente directo) | `Put a card on top\nof the deck!` |
-| `TCG_TEXT_RECALL_RESULT` | `Put an Evolution\ncard on top of deck!` | — (TCG; sin equivalente directo) | `Put an Evolution\ncard on top of deck!` |
-| `TCG_TEXT_POKEDEX_RESULT` | `Top 5 cards\nreordered!` | — (TCG; sin equivalente directo) | `Top 5 cards\nreordered!` |
 | `TCG_TEXT_COMPUTER_ERROR_RESULT` | `Both players drew\n5 cards; turn ends!` | — (TCG; sin equivalente directo) | `Both players drew\n5 cards; turn ends!` |
-| `TCG_TEXT_OPPONENT_IMPOSTER_OAK_RESULT` | `Your hand was\nshuffled; draw 5!` | — (TCG; sin equivalente directo) | `Your hand was\nshuffled; draw 5!` |
-| `TCG_TEXT_OPPONENT_IMPOSTER_REVENGE_RESULT` | `Your hand was\nshuffled; draw 4!` | — (TCG; sin equivalente directo) | `Your hand was\nshuffled; draw 4!` |
 | `TCG_TEXT_LASS_RESULT` | `Both players shuffled\nTrainer cards!` | — (TCG; sin equivalente directo) | `Both players shuffled\nTrainer cards!` |
-| `TCG_TEXT_ROCKET_SNEAK_RESULT` | `A Trainer card was\nshuffled into deck!` | — (TCG; sin equivalente directo) | `A Trainer card was\nshuffled into deck!` |
-| `TCG_TEXT_OPPONENT_ROCKET_SNEAK_RESULT` | `Your Trainer card\nwas shuffled away!` | — (TCG; sin equivalente directo) | `Your Trainer card\nwas shuffled away!` |
-| `TCG_TEXT_ROCKETS_TRAP_RESULT` | `Up to 3 hand cards\nwere shuffled away!` | — (TCG; sin equivalente directo) | `Up to 3 hand cards\nwere shuffled away!` |
 | `TCG_TEXT_RECOVERED_CARD` | ` recovered\na card!` | — (TCG; sin equivalente directo) | ` recovered\na card!` |
 | `TCG_TEXT_SHUFFLED_HAND` | ` shuffled their\nhand into the deck!` | — (TCG; sin equivalente directo) | ` shuffled their\nhand into the deck!` |
 | `TCG_TEXT_RESTORED` | ` restored\n` | `sText_PkmnRestoredHPUsing` | ` restored\n` |
-| `TCG_TEXT_RESTORED_HP` | ` restored\nHP!` | `sText_PkmnRestoredHPUsing` | ` restored\nHP!` |
 | `TCG_TEXT_HP_SUFFIX` | `'s HP!` | `sText_PkmnRestoredHPUsing` | `'s HP!` |
 | `TCG_TEXT_CURED` | ` cured\n` | `sText_PkmnsItemRestoredStatus` | ` cured\n` |
-| `TCG_TEXT_CURED_STATUS` | ` cured\nstatus!` | `sText_PkmnsItemRestoredStatus` | ` cured\nstatus!` |
 | `TCG_TEXT_CURED_SUFFIX` | `!` | `sText_PkmnsItemRestoredStatus` | `!` |
 | `TCG_TEXT_CURED_SLEEP` | ` woke up!` | `sText_PkmnWokeUp` | ` woke up!` |
 | `TCG_TEXT_STILL_ASLEEP` | ` is fast\nasleep.` | `sText_PkmnFastAsleep` | ` is fast\nasleep.` |
 | `TCG_TEXT_CURED_PARALYSIS` | ` was cured of\nparalysis!` | `sText_PkmnHealedParalysis` | ` was cured of\nparalysis!` |
 | `TCG_TEXT_BETWEEN_TURNS` | `Between Turns.` | `sText_PkmnFellAsleep`, `sText_PkmnWokeUp`, `sText_PkmnFastAsleep`, `sText_PkmnHurtByBurn`, `sText_PkmnHurtByPoison`, `sText_PkmnIsParalyzed`, `sText_PkmnBecameConfused`, `sText_TargetFainted` | `Between Turns.` |
 | `TCG_TEXT_KNOCKED_OUT` | ` was Knocked\nOut!` | `sText_TargetFainted` | ` was Knocked\nOut!` |
-| `TCG_TEXT_YOUR_MON_SUFFIX` | `your POKéMON!` | `sText_PkmnFellAsleep`, `sText_PkmnWokeUp`, `sText_PkmnFastAsleep`, `sText_PkmnHurtByBurn`, `sText_PkmnHurtByPoison`, `sText_PkmnIsParalyzed`, `sText_PkmnBecameConfused`, `sText_TargetFainted` | `your POKéMON!` |
-| `TCG_TEXT_HEALED_ALL` | `Healed all\nof your POKéMON!` | `sText_PkmnsItemRestoredHealth` | `Healed all\nof your POKéMON!` |
 | `TCG_TEXT_CONFUSED` | ` became\nconfused!` | `sText_PkmnBecameConfused` | ` became\nconfused!` |
 | `TCG_TEXT_ASLEEP` | ` fell\nasleep!` | `sText_PkmnFellAsleep` | ` fell\nasleep!` |
 | `TCG_TEXT_PARALYZED` | ` is now\nparalyzed!` | `sText_PkmnIsParalyzed` | ` is now\nparalyzed!` |
@@ -6710,9 +6697,6 @@ Every `TCG_TEXT_*` constant in the central catalog and every inline literal in `
 | `TCG_TEXT_TRAINER_NO_SWITCH_BENCH` | `No benched POKéMON\navailable to switch!` | `sText_PkmnThatsEnough`, `sText_Trainer1WithdrewPkmn`, `sText_Trainer1SentOutPkmn`, `sText_WildPkmnAppeared`, `sText_GoPkmn`, `sText_PkmnWasDraggedOut` | `No benched POKéMON\navailable to switch!` |
 | `TCG_TEXT_CHOOSE_NEW_ACTIVE` | `Choose your new\nActive POKéMON!` | `sText_PkmnThatsEnough`, `sText_Trainer1WithdrewPkmn`, `sText_Trainer1SentOutPkmn`, `sText_WildPkmnAppeared`, `sText_GoPkmn`, `sText_PkmnWasDraggedOut` | `Choose your new\nActive POKéMON!` |
 | `TCG_TEXT_MUST_CHOOSE_ACTIVE` | `You must choose a\nnew Active POKéMON!` | `sText_PkmnThatsEnough`, `sText_Trainer1WithdrewPkmn`, `sText_Trainer1SentOutPkmn`, `sText_WildPkmnAppeared`, `sText_GoPkmn`, `sText_PkmnWasDraggedOut` | `You must choose a\nnew Active POKéMON!` |
-| `TCG_TEXT_PLACED_GENERIC` | `Placed a POKéMON\non the Bench!` | `sText_PkmnThatsEnough`, `sText_Trainer1WithdrewPkmn`, `sText_Trainer1SentOutPkmn`, `sText_WildPkmnAppeared`, `sText_GoPkmn`, `sText_PkmnWasDraggedOut` | `Placed a POKéMON\non the Bench!` |
-| `TCG_TEXT_SWITCHED_ACTIVE` | `, go!` | `sText_GoPkmn` | `, go!` |
-| `TCG_TEXT_RETREATED` | `, come back!` | `sText_PkmnThatsEnough`, `sText_Trainer1WithdrewPkmn`, `sText_Trainer1SentOutPkmn`, `sText_WildPkmnAppeared`, `sText_GoPkmn`, `sText_PkmnWasDraggedOut` | `, come back!` |
 | `TCG_TEXT_DRAGGED_OUT` | ` was dragged\nout!` | `sText_PkmnWasDraggedOut` | ` was dragged\nout!` |
 | `TCG_TEXT_DEVOLVED` | ` devolved!` | — (TCG; evolución inversa) | ` devolved!` |
 | `TCG_TEXT_EVOLVED` | ` evolved!` | `gText_CongratsPkmnEvolved` | ` evolved!` |
@@ -6722,8 +6706,6 @@ Every `TCG_TEXT_*` constant in the central catalog and every inline literal in `
 | `TCG_TEXT_EXCLAMATION` | `!` | `sText_PkmnThatsEnough`, `sText_Trainer1WithdrewPkmn`, `sText_Trainer1SentOutPkmn`, `sText_WildPkmnAppeared`, `sText_GoPkmn`, `sText_PkmnWasDraggedOut` | `!` |
 | `TCG_TEXT_THE_CARD` | `The card` | `sText_PkmnThatsEnough`, `sText_Trainer1WithdrewPkmn`, `sText_Trainer1SentOutPkmn`, `sText_WildPkmnAppeared`, `sText_GoPkmn`, `sText_PkmnWasDraggedOut` | `The card` |
 | `TCG_TEXT_A_CARD` | `a card` | `sText_PkmnThatsEnough`, `sText_Trainer1WithdrewPkmn`, `sText_Trainer1SentOutPkmn`, `sText_WildPkmnAppeared`, `sText_GoPkmn`, `sText_PkmnWasDraggedOut` | `a card` |
-| `TCG_TEXT_YOUR_MON_ASLEEP` | `Your POKéMON\nfell asleep!` | `sText_PkmnThatsEnough`, `sText_Trainer1WithdrewPkmn`, `sText_Trainer1SentOutPkmn`, `sText_WildPkmnAppeared`, `sText_GoPkmn`, `sText_PkmnWasDraggedOut` | `Your POKéMON\nfell asleep!` |
-| `TCG_TEXT_DIGGER_RESULT` | `10 HP damage was\ndealt by Digger!` | `sText_PkmnThatsEnough`, `sText_Trainer1WithdrewPkmn`, `sText_Trainer1SentOutPkmn`, `sText_WildPkmnAppeared`, `sText_GoPkmn`, `sText_PkmnWasDraggedOut` | `10 HP damage was\ndealt by Digger!` |
 | `TCG_TEXT_ATTACHED` | `Attached ` | `sText_PlayerUsedItem` / `sText_Trainer1UsedItem` | `Attached ` |
 | `TCG_TEXT_ENERGY_ALREADY` | `You already attached\nEnergy this turn!` | `sText_PlayerUsedItem` / `sText_Trainer1UsedItem` (efecto TCG) | `You already attached\nEnergy this turn!` |
 | `TCG_TEXT_TURN1_NO_ATTACK` | `You can't attack\non the first turn!` | `sText_PlayerUsedItem` / `sText_Trainer1UsedItem` (efecto TCG) | `You can't attack\non the first turn!` |
@@ -6747,8 +6729,6 @@ Every `TCG_TEXT_*` constant in the central catalog and every inline literal in `
 | `TCG_TEXT_POWER_BLOCKED_STATUS` | `This POKéMON can't\nuse its Power!` | `sText_PlayerUsedItem` / `sText_Trainer1UsedItem` (efecto TCG) | `This POKéMON can't\nuse its Power!` |
 | `TCG_TEXT_POWER_ALREADY` | `This Power was already\nused this turn!` | `sText_PlayerUsedItem` / `sText_Trainer1UsedItem` (efecto TCG) | `This Power was already\nused this turn!` |
 | `TCG_TEXT_POWER_BLOCKED_GLOBAL` | `POKéMON Powers are\nblocked this turn!` | `sText_PlayerUsedItem` / `sText_Trainer1UsedItem` (efecto TCG) | `POKéMON Powers are\nblocked this turn!` |
-| `TCG_TEXT_POWER_NO_EFFECT` | `The Power had no\neffect!` | `sText_PlayerUsedItem` / `sText_Trainer1UsedItem` (efecto TCG) | `The Power had no\neffect!` |
-| `TCG_TEXT_NO_USABLE_POWER` | `This POKéMON has no\nusable Power!` | `sText_PlayerUsedItem` / `sText_Trainer1UsedItem` (efecto TCG) | `This POKéMON has no\nusable Power!` |
 | `TCG_TEXT_CARD_PLAY_FAILED` | `That card can't be\nplayed here!` | `sText_PlayerUsedItem` / `sText_Trainer1UsedItem` (efecto TCG) | `That card can't be\nplayed here!` |
 | `TCG_TEXT_FOE_FIELD` | `You can't use\nthe foe's field!` | `sText_PlayerUsedItem` / `sText_Trainer1UsedItem` (efecto TCG) | `You can't use\nthe foe's field!` |
 | `TCG_TEXT_DISABLED_PREFIX` | `{COLOR 8}{SHADOW 0}` | `sText_PlayerUsedItem` / `sText_Trainer1UsedItem` (efecto TCG) | `{COLOR 8}{SHADOW 0}` |
@@ -8403,5 +8383,56 @@ New invariants:
 - Clean `make firered -j12` with `TCG_DEBUG_LOGS=0`: **EXIT 0**, ROM
   15,590,936 B, SHA-256
   `BF55A570BC5409274865D5DE066553E168C406BA73F978B1A5D82E0F4A50E8BF`.
+- EWRAM 94.30% (247,204 B / 256 KiB), IWRAM 87.83% (28,780 B / 32 KiB),
+  ROM 46.46%.
+
+## 66. Refactor Phase A: verified dead code, unused macros and duplicate docs
+
+Phase A removes only symbols, scripts and documentation blocks with zero
+active references. The engine, card data and animation pipelines are unchanged.
+
+### 66.1 Removed code and data
+
+- `TcgCardIcon_Free()` (`src/tcg_card_icons.c` / `include/tcg_card_icons.h`):
+  unused wrapper; `TcgCardIcon_FreeSharedItemPalette()` remains.
+- `TcgAnim_RequestPair()` (`src/tcg_visual.c` / `include/tcg_visual.h`):
+  unused wrapper; `TcgAnim_RequestPairWithArg()` remains.
+- The 43 `ITEM_TCG_*` item aliases in `include/tcg.h`: the card table already
+  stores real `equivItemId` values. The two remaining fallbacks now use
+  `ITEM_NONE` (generator) and `ITEM_POKE_BALL` (Summary icon), so regenerated
+  data cannot reference a removed macro.
+- `TCG_HAND_VISIBLE` (`include/tcg_hand.h`): definition-only macro.
+- 20 `TCG_TEXT_*` constants in `include/tcg_message.h` that were referenced
+  only by the historical text-audit table: `TCG_TEXT_SHUFFLES_DECK`,
+  `RECYCLE_RESULT`, `RECALL_RESULT`, `POKEDEX_RESULT`,
+  `OPPONENT_IMPOSTER_OAK_RESULT`, `OPPONENT_IMPOSTER_REVENGE_RESULT`,
+  `ROCKET_SNEAK_RESULT`, `OPPONENT_ROCKET_SNEAK_RESULT`,
+  `ROCKETS_TRAP_RESULT`, `RESTORED_HP`, `CURED_STATUS`,
+  `YOUR_MON_SUFFIX`, `HEALED_ALL`, `PLACED_GENERIC`, `SWITCHED_ACTIVE`,
+  `RETREATED`, `YOUR_MON_ASLEEP`, `DIGGER_RESULT`, `POWER_NO_EFFECT`,
+  `NO_USABLE_POWER`. Their historical rows were removed from §47.9.
+
+### 66.2 Documentation and tools
+
+- `docs/tcg.md` no longer duplicates the H3.48-H3.60 changelog. It keeps the
+  architecture, contracts, stability notes and smoke checklist, and links to
+  `docs/tcg_overhaul.md` for the full history.
+- Removed 67 one-shot prototypes, inspection scripts, migration helpers and
+  the stale `tools/tcg_compliance_audit.md`. The active pipeline keeps only
+  `audit_*.py`, `validate_all_decks.py`, the generators, `tcg_asm_parser.py`,
+  `tcg_species_fallback.py`, `port_tcg_music.py`, `update_moves_and_items.py`
+  and `update_retreat_move.py`.
+
+### 66.3 Phase A validation
+
+- `py -3 tools/audit_tcg_data.py`: **PASS**.
+- `py -3 tools/audit_tcg_move_flow.py`: **PASS**.
+- `py -3 tools/audit_tcg_trainer_animations.py`: **PASS**.
+- `py -3 tools/audit_tcg_hand_anim.py`: **PASS**.
+- `py -3 tools/validate_all_decks.py`: **PASS** (871 decks, 0 errors).
+- `git diff --check`: **PASS**.
+- Clean `make firered -j12` with `TCG_DEBUG_LOGS=0`: **EXIT 0**, ROM
+  15,590,904 B, SHA-256
+  `F07F872060574CF1488D9A82C515D9B021A6B6D724B909115EF789D2D8D7B454`.
 - EWRAM 94.30% (247,204 B / 256 KiB), IWRAM 87.83% (28,780 B / 32 KiB),
   ROM 46.46%.

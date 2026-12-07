@@ -337,12 +337,6 @@ void TcgCardIcon_FreeSharedItemPalette(void)
     sSharedPaletteLoaded = FALSE;
 }
 
-void TcgCardIcon_Free(void)
-{
-    TcgCardIcon_FreeSharedItemPalette();
-    FreeMonIconPalettes();
-}
-
 u8 TcgCardIcon_CreateSprite(u16 cardId, s16 x, s16 y, u8 priority)
 {
     const struct TcgCardInfo *info = GetTcgCardInfo(cardId);
