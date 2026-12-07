@@ -1089,6 +1089,35 @@ void TcgMessage_BuildOpponentPlay(u16 cardId, u8 *line)
     *ptr = EOS;
 }
 
+void TcgMessage_BuildOpponentSentOut(u8 *line)
+{
+    u8 sideName[POKEMON_NAME_LENGTH + 24];
+    u8 nick[POKEMON_NAME_LENGTH + 1];
+    u8 *ptr = line;
+
+    TcgMessage_GetSideName(B_SIDE_OPPONENT, sideName);
+    TcgMessage_GetSlotName(B_SIDE_OPPONENT, 0, nick);
+    ptr = StringCopy(ptr, sideName);
+    ptr = StringCopy(ptr, COMPOUND_STRING(" sent out\n"));
+    ptr = StringCopy(ptr, nick);
+    *ptr++ = CHAR_EXCL_MARK;
+    *ptr = EOS;
+}
+
+void TcgMessage_BuildOpponentPlace(u16 cardId, u8 *line)
+{
+    const struct TcgCardInfo *info = GetTcgCardInfo(cardId);
+    u8 sideName[POKEMON_NAME_LENGTH + 24];
+    u8 *ptr = line;
+
+    TcgMessage_GetSideName(B_SIDE_OPPONENT, sideName);
+    ptr = StringCopy(ptr, sideName);
+    ptr = StringCopy(ptr, COMPOUND_STRING(" placed\n"));
+    ptr = StringCopy(ptr, (info != NULL && info->name != NULL) ? info->name : TCG_TEXT_A_CARD);
+    ptr = StringCopy(ptr, COMPOUND_STRING(" on the bench!"));
+    *ptr = EOS;
+}
+
 
 
 void TcgMessage_BuildPlayerPlay(u16 cardId, u8 *line)
@@ -1110,6 +1139,6 @@ void TcgMessage_BuildPlayerPlace(u16 cardId, u8 slot, u8 *line)
     (void)slot;
     ptr = StringCopy(ptr, COMPOUND_STRING(" placed\n"));
     ptr = StringCopy(ptr, (info != NULL && info->name != NULL) ? info->name : TCG_TEXT_A_CARD);
-    *ptr++ = CHAR_EXCL_MARK;
+    ptr = StringCopy(ptr, COMPOUND_STRING(" on the bench!"));
     *ptr = EOS;
 }

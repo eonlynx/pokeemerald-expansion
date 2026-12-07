@@ -649,7 +649,6 @@ void TcgOpponent_StartOpeningTurn(enum BattlerId battler)
     sTcgOpponentActionFinished = FALSE;
     sTcgOpponentActionSubmitted = FALSE;
     sTcgOpponentForcePass = FALSE;
-    TcgTurn_ShowBanner(B_SIDE_OPPONENT);
     gBattlerControllerFuncs[battler] = BattleControllerDummy;
 
     task = CreateTask(Task_TcgOpponentTurn, 1);
@@ -675,6 +674,7 @@ void TcgOpponent_StartOpeningTurn(enum BattlerId battler)
     gTasks[task].data[8] = 0xFF;
     gTasks[task].data[9] = 0xFF;
     gTasks[task].data[10] = 0;
+    gTasks[task].data[11] = 0;
     // Arm after the driver exists so the monitor can never take the last task
     // slot and prevent the turn from starting.
     TcgOpponent_ArmMonitor(battler);
@@ -1598,7 +1598,10 @@ static void Task_TcgOpponentFieldAction(u8 taskId)
                 switch (action)
                 {
                 case OPP_FIELD_PLAY_BASIC:
-                    TcgMessage_BuildOpponentPlay(cardId, line);
+                    if (slot > 0)
+                        TcgMessage_BuildOpponentPlace(cardId, line);
+                    else
+                        TcgMessage_BuildOpponentPlay(cardId, line);
                     break;
                 case OPP_FIELD_EVOLVE:
                     {
@@ -1898,6 +1901,26 @@ static void Task_TcgOpponentTurn(u8 taskId)
             TcgOpponent_BeginActiveReveal(battler);
             data[6] = 0;
             data[1] = 4;
+            return;
+        }
+        // H3.72: announce the Active send-out once, then the turn banner, then
+        // the draw. The intro's vanilla send-out text is suppressed for TCG so
+        // this is the only copy of the line.
+        if (!gTcgBattleState.opponentSentOutAnnounced)
+        {
+            gTcgBattleState.opponentSentOutAnnounced = TRUE;
+            if (gBattleTypeFlags & BATTLE_TYPE_TRAINER)
+            {
+                u8 line[64];
+                TcgMessage_BuildOpponentSentOut(line);
+                TcgUi_ShowMessageEx(B_WIN_MSG, line, 70);
+                return;
+            }
+        }
+        if (data[11] == 0)
+        {
+            TcgTurn_ShowBanner(B_SIDE_OPPONENT);
+            data[11] = 1;
             return;
         }
         TcgTurn_Begin(B_SIDE_OPPONENT);
@@ -2238,7 +2261,6 @@ static void OpponentHandleChooseAction(enum BattlerId battler)
     sTcgOpponentActionFinished = FALSE;
     sTcgOpponentActionSubmitted = FALSE;
     sTcgOpponentForcePass = FALSE;
-    TcgTurn_ShowBanner(B_SIDE_OPPONENT);
     gBattlerControllerFuncs[battler] = BattleControllerDummy;
     task = CreateTask(Task_TcgOpponentTurn, 1);
     if (task >= NUM_TASKS || !gTasks[task].isActive || gTasks[task].func != Task_TcgOpponentTurn)
@@ -2257,6 +2279,7 @@ static void OpponentHandleChooseAction(enum BattlerId battler)
     gTasks[task].data[8] = 0xFF;
     gTasks[task].data[9] = 0xFF;
     gTasks[task].data[10] = 0;
+    gTasks[task].data[11] = 0;
     // Arm after the driver exists so the monitor can never take the last task
     // slot and prevent the turn from starting.
     TcgOpponent_ArmMonitor(battler);

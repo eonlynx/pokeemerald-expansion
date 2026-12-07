@@ -8933,3 +8933,83 @@ and the victory check are unchanged.
   `3104E7197033B6FADF59711055EA1B53731531D4EE251CFE2C03ECA4552C7E28`.
 - EWRAM 93.89% (246,128 B / 256 KiB), IWRAM 87.83% (28,780 B / 32 KiB),
   ROM 46.46%.
+
+## 75. H3.72: send-out wording, field-cursor gating, bench placement and silent victory
+
+### 75.1 Rival Active send-out announcement
+
+The rival's Active could appear with no `<rival> sent out <Pok�mon>!` line:
+the intro's vanilla opponent send-out text could be skipped or overwritten by
+the turn banner/draw, and the TCG promotion path relied on the same shared
+string.
+
+The TCG now owns the announcement:
+
+- `TcgMessage_BuildOpponentSentOut()` prints
+  `"<class + name> sent out\n<Pok�mon>!"`.
+- `Task_TcgOpponentTurn()` prints it once per duel
+  (`opponentSentOutAnnounced`), then the turn banner, then `TcgTurn_Begin()`
+  and the draw.
+- The vanilla `BATTLE_INTRO_STATE_TRAINER_SEND_OUT_TEXT` send-out text is
+  skipped for TCG so the line cannot duplicate or be overwritten.
+- The shared `sText_Trainer1SentOutPkmn` no longer says "to the Active Spot!",
+  so vanilla promotion/switch-in scripts print `"<rival> sent out <Pok�mon>!"`
+  as well.
+
+Order for the rival: sent-out -> `"<rival>'s turn!"` -> `"<rival> drew 1 card!"`.
+
+### 75.2 Player send-out wording
+
+The player's initial send-out uses the vanilla `sText_GoPkmn`, which now reads
+`"Go! <Pok�mon>!"` instead of `"Go! <Pok�mon> to the Active Spot!"`. Player
+promotions already used the shorter vanilla `sText_GoPkmn2`.
+
+### 75.3 Rival field cursor gating
+
+Before the rival's Active is placed and revealed, the Play field selection must
+stay on the player's own side. `TcgOpponentFieldIsSelectable()` requires both
+`opponentActiveRevealed` and a living rival Active. `Task_HandleFieldSelection()`
+clamps a stale opponent-side cursor back to the player's Active, and the normal
+navigation path no longer moves from the player's Active to the rival's Active
+or Bench while that predicate is false.
+
+### 75.4 Unified Bench placement message
+
+The rival's Basic Pok�mon placed on the Bench used
+`TcgMessage_BuildOpponentPlay()` (`"<rival> used <card>!"`). Both sides now use
+the same placement wording:
+
+- Player: `"<player> placed\n<Pok�mon> on the bench!"`
+- Rival: `"<rival> placed\n<Pok�mon> on the bench!"`
+
+`TcgMessage_BuildOpponentPlace()` is selected only for
+`OPP_FIELD_PLAY_BASIC` with a Bench slot; the Active placement path is
+unchanged.
+
+### 75.5 Silent Prize victory and vanilla battle close
+
+All TCG Prize text was removed: `Tcg_FormatPrizeMessage()` is gone,
+`TCG_TEXT_ALL_PRIZES` and the remaining Prize-draw macros were deleted, and
+`Task_TcgTurnStartMessage()` only clears the pending counters before the
+generated-Energy step. The prize race, prize targets and outcome checks are
+unchanged.
+
+The battle close is the vanilla `BattleScript_LocalTrainerBattleWon` path. For
+TCG it now expands `STRINGID_PLAYERDEFEATEDTRAINER1` as
+`"Player defeated <rival class + name>!"`, so a win by prizes or by leaving the
+rival with no Pok�mon shows the standard defeat line before leaving the battle.
+
+H3.70 (shared OBJ palette ownership for the Move Info window and animations)
+remains open and is tracked separately.
+
+### 75.6 H3.72 validation
+
+- `py -3 tools/run_tcg_audits.py`: **PASS** (13 scripts; the turn/message and
+  flow audits now cover send-out order, field-cursor gating, shared Bench
+  placement wording, Prize-text absence and the TCG defeat line).
+- `git diff --check`: **PASS**.
+- Clean `make firered -j12` with `TCG_DEBUG_LOGS=0`: **EXIT 0**, ROM
+  15,590,648 B, SHA-256
+  `9CE847DB21841EC1C9747E95A1C7D6A1E969AF94025A0B9E5D996681F4E7FEBA`.
+- EWRAM 93.89% (246,128 B / 256 KiB), IWRAM 87.83% (28,780 B / 32 KiB),
+  ROM 46.46%.

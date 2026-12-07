@@ -1326,3 +1326,19 @@ lifecycle gates in addition to the earlier audits.
 
 `tools/audit_tcg_turn_messages.py` and `tools/audit_tcg_flow_invariants.py`
 gate these contracts.
+
+### 12.4 H3.72 send-out and battle-close presentation
+
+- **Rival send-out:** `TcgMessage_BuildOpponentSentOut()` prints
+  `"<class + name> sent out <Pok�mon>!"` once per duel before the rival's turn
+  banner and draw. The intro's vanilla opponent send-out text is skipped for
+  TCG, and the shared promotion string uses the same wording.
+- **Player send-out:** the vanilla `sText_GoPkmn` now reads
+  `"Go! <Pok�mon>!"`.
+- **Rival field gating:** `TcgOpponentFieldIsSelectable()` requires a revealed,
+  living rival Active; the Play cursor cannot enter the rival side before that.
+- **Bench placement:** both sides use
+  `"<trainer> placed <Pok�mon> on the bench!"`.
+- **Battle close:** no TCG Prize text is emitted. The vanilla trainer-win script
+  expands `STRINGID_PLAYERDEFEATEDTRAINER1` as
+  `"Player defeated <rival class + name>!"`.

@@ -16,9 +16,11 @@ turn = read(ROOT / "src/tcg_turn.c")
 header = read(ROOT / "include/tcg_turn.h")
 msg = read(ROOT / "src/tcg_message.c")
 msg_h = read(ROOT / "include/tcg_message.h")
+tcg_h = read(ROOT / "include/tcg.h")
 player = read(ROOT / "src/battle_controller_player.c")
 opp = read(ROOT / "src/battle_controller_opponent.c")
 main = read(ROOT / "src/battle_main.c")
+battle_message = read(ROOT / "src/battle_message.c")
 
 for name in ("TcgTurn_StartSide", "TcgTurn_EndSide", "TcgTurn_AssertOwnership",
              "TcgTurn_SetBusyOwner", "TcgTurn_Supervise"):
@@ -70,7 +72,34 @@ attach_wait = ("if (TcgMessage_IsBusy())\n"
 if attach_wait not in opp:
     errors.append("H3.71: opponent attach message can be cleared mid-print")
 
-print("TCG turn/message ownership audit (Phase E + H3.71)")
+# H3.72: Active send-out wording and ordering.
+for marker in ("to the Active Spot!",):
+    if marker in battle_message:
+        errors.append(f"H3.72: vanilla send-out wording still present ({marker})")
+if "TcgMessage_BuildOpponentSentOut" not in msg_h or "TcgMessage_BuildOpponentSentOut" not in opp:
+    errors.append("H3.72: rival Active send-out message is not owned by the TCG flow")
+if "opponentSentOutAnnounced" not in opp or "opponentSentOutAnnounced" not in tcg_h:
+    errors.append("H3.72: rival send-out announcement is not once-per-duel")
+# sent-out -> banner -> BeginTcgTurn inside the opponent task.
+sent = opp.find("TcgMessage_BuildOpponentSentOut")
+banner = opp.find("TcgTurn_ShowBanner(B_SIDE_OPPONENT);")
+begin = opp.find("TcgTurn_Begin(B_SIDE_OPPONENT);")
+if not (0 <= sent < banner < begin):
+    errors.append("H3.72: opponent order is not sent-out -> banner -> draw")
+# Bench placement wording is shared.
+if "on the bench!" not in msg or "TcgMessage_BuildOpponentPlace" not in opp:
+    errors.append("H3.72: bench placement wording is not shared")
+# Cursor must not enter an unrevealed rival field.
+if "TcgOpponentFieldIsSelectable" not in player or "TcgOpponentFieldIsSelectable()" not in player:
+    errors.append("H3.72: field cursor is not blocked from an empty rival side")
+# No Prize text at all, and the TCG defeat line exists.
+for marker in ("took all", "ALL_PRIZES", "drew a Prize", "Prizes!"):
+    if marker in msg or marker in msg_h or marker in player:
+        errors.append(f"H3.72: Prize/victory TCG text still present ({marker})")
+if "Player defeated {B_TRAINER1_NAME_WITH_CLASS}" not in battle_message:
+    errors.append("H3.72: TCG battle-close text is missing")
+
+print("TCG turn/message ownership audit (Phase E + H3.71/H3.72)")
 if errors:
     for error in errors:
         print(f"  ERROR {error}")

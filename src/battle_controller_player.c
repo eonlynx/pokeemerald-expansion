@@ -1462,6 +1462,19 @@ static u8 TcgPlayer_FindFirstLivingBench(void)
     return 0xFF;
 }
 
+// H3.72: the rival side is selectable only after its Active was placed and
+// revealed. During the player's opening turn the rival field is intentionally
+// empty, so cursor navigation must stay on the player's own slots.
+static bool32 TcgOpponentFieldIsSelectable(void)
+{
+    struct Pokemon *active = &gParties[B_TRAINER_OPPONENT_A][0];
+
+    if (!gTcgBattleState.opponentActiveRevealed)
+        return FALSE;
+    return GetMonData(active, MON_DATA_SPECIES) != SPECIES_NONE
+        && GetMonData(active, MON_DATA_HP) > 0;
+}
+
 static u8 TcgPlayer_FindLivingBenchAway(u8 current, s8 direction)
 {
     u8 slot = current;
@@ -1672,6 +1685,20 @@ static void Task_HandleFieldSelection(enum BattlerId battler)
 
     if (TcgMessage_IsBusy())
         return;
+
+    // H3.72: before the rival's Active exists/is revealed, no rival slot may
+    // be selected. Clamp a stale opponent-side Play cursor back to the
+    // player's Active so field browsing never enters an empty rival field.
+    if (sTcgFieldSelectAction == TCG_FIELD_ACTION_NONE
+     && side == B_SIDE_OPPONENT
+     && !TcgOpponentFieldIsSelectable())
+    {
+        side = B_SIDE_PLAYER;
+        slot = 0;
+        gTcgBattleState.selectedFieldSide = side;
+        gTcgBattleState.selectedFieldSlot = slot;
+        TcgFieldSelection_RefreshCursor(side, slot);
+    }
 
     if (sTcgFieldPromptNeedsRefresh)
         TcgFieldSelection_ShowStaticPrompt();
@@ -1901,9 +1928,14 @@ static void Task_HandleFieldSelection(enum BattlerId battler)
                 }
                 else if (JOY_NEW(DPAD_LEFT | DPAD_UP | DPAD_DOWN))
                 {
-                    newSide = B_SIDE_OPPONENT;
-                    newSlot = 0;
-                    moved = TRUE;
+                    // H3.72: do not enter the rival field until its Active is
+                    // placed and revealed.
+                    if (TcgOpponentFieldIsSelectable())
+                    {
+                        newSide = B_SIDE_OPPONENT;
+                        newSlot = 0;
+                        moved = TRUE;
+                    }
                 }
             }
             else
@@ -5129,30 +5161,10 @@ static void HandleChooseActionAfterDma3(enum BattlerId battler)
     }
 }
 
-static void Tcg_FormatPrizeMessage(u8 *line)
+// H3.72: no Prize text is shown. The counters still reset so the internal
+// prize race and the vanilla victory handler remain authoritative.
+static void Tcg_ClearPrizeCounters(void)
 {
-    u8 *ptr = line;
-
-    // H3.71: individual Prize draws are silent. Only the "took all the Prizes"
-    // outcome line remains; the counters still reset here so the internal
-    // prize race and victory check are untouched.
-    if (gTcgBattleState.pendingPlayerAllPrizes)
-    {
-        ptr = StringCopy(ptr, gSaveBlock2Ptr->playerName);
-        ptr = StringCopy(ptr, TCG_TEXT_ALL_PRIZES);
-    }
-    else if (gTcgBattleState.pendingOpponentAllPrizes)
-    {
-        TcgMessage_GetSideName(B_SIDE_OPPONENT, line);
-        ptr = line + StringLength(line);
-        ptr = StringCopy(ptr, COMPOUND_STRING(" took all\nthe Prizes!"));
-    }
-    else
-    {
-        *ptr = EOS;
-    }
-
-    *ptr = EOS;
     gTcgBattleState.pendingPlayerPrizes = 0;
     gTcgBattleState.pendingOpponentPrizes = 0;
     gTcgBattleState.pendingPlayerAllPrizes = FALSE;
@@ -5174,14 +5186,7 @@ static void Task_TcgTurnStartMessage(u8 taskId)
         if (TcgMessage_IsBusy())
             return;
 
-        Tcg_FormatPrizeMessage(line);
-        if (line[0] != EOS)
-        {
-            TcgUi_ShowMessageEx(B_WIN_MSG, line, 70);
-            data[6] = 1;
-            data[0] = 1;
-            break;
-        }
+        Tcg_ClearPrizeCounters();
         if (gBattleTurnCounter == 0 && gTcgBattleState.firstTurnFirstPlayer)
         {
             StringCopy(line, TCG_TEXT_TURN1_NO_ENERGY_MSG);
@@ -5236,18 +5241,9 @@ static void Task_TcgTurnStartMessage(u8 taskId)
                 FillAroundBattleWindows();
             }
         }
-        if (data[6])
-        {
-            data[6] = 0;
-            data[0] = 0;
-        }
-        else
-        {
-            // H3.71: the opponent's Energy attachment is announced during the
-            // opponent's own turn. Replaying it at the start of the player's
-            // turn was the "Rival attached ... Energy!" leak.
-            data[0] = 4;
-        }
+        // H3.71: the opponent's Energy attachment is announced during the
+        // opponent's own turn. H3.72: no Prize text is emitted here either.
+        data[0] = 4;
         break;
     case 4:
         TcgFlow_ReturnToMainMenu(battler);

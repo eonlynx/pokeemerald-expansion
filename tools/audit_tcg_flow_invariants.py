@@ -20,6 +20,8 @@ iface = read(ROOT / "src/battle_interface.c")
 player = read(ROOT / "src/battle_controller_player.c")
 main = read(ROOT / "src/battle_main.c")
 msg_h = read(ROOT / "include/tcg_message.h")
+msg = read(ROOT / "src/tcg_message.c")
+battle_message = read(ROOT / "src/battle_message.c")
 
 # H3.61 turn ownership.
 if "TcgOpponent_CancelPendingTasks()" not in turn:
@@ -82,10 +84,25 @@ if draw < 0 or choose < 0 or draw > choose:
 if "if (TcgMessage_IsBusy())\n                return;\n            if (++data[8] < 60)" not in opp:
     errors.append("H3.71: opponent attach message is not printer-gated")
 
-print("TCG flow/rule/UX invariant audit (H3.61-H3.71)")
+# H3.72 presentation and field-selection contracts.
+if "TcgMessage_BuildOpponentSentOut" not in opp:
+    errors.append("H3.72: rival send-out message is missing")
+if "TcgOpponentFieldIsSelectable" not in player:
+    errors.append("H3.72: unrevealed rival field is still selectable")
+if "on the bench!" not in msg:
+    errors.append("H3.72: bench placement message is not unified")
+for marker in ("took all", "ALL_PRIZES"):
+    if marker in msg or marker in msg_h or marker in player:
+        errors.append(f"H3.72: Prize victory text still present ({marker})")
+if "Player defeated {B_TRAINER1_NAME_WITH_CLASS}" not in battle_message:
+    errors.append("H3.72: TCG defeat message is missing")
+if "to the Active Spot!" in battle_message:
+    errors.append("H3.72: vanilla Active Spot wording still present")
+
+print("TCG flow/rule/UX invariant audit (H3.61-H3.72)")
 if errors:
     for error in errors:
         print(f"  ERROR {error}")
     sys.exit(1)
 
-print("OK: H3.61-H3.71 invariants are present")
+print("OK: H3.61-H3.72 invariants are present")

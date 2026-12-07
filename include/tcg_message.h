@@ -152,7 +152,6 @@
 #define TCG_TEXT_COIN_MULTI_SUFFIX          COMPOUND_STRING("/3 heads!")
 
 // --- Prizes / Bench Out ------------------------------------------------------
-#define TCG_TEXT_ALL_PRIZES                 COMPOUND_STRING(" took all\nthe Prizes!")
 #define TCG_TEXT_SINKHOLE                   COMPOUND_STRING("Sinkhole: 20 damage!")
 #define TCG_TEXT_PLAYER_BENCH_OUT           COMPOUND_STRING("No Benched POKéMON!\nYou lose!")
 #define TCG_TEXT_BATTLE_DRAW                COMPOUND_STRING("The battle ended\nin a draw!")
@@ -187,6 +186,8 @@ void TcgMessage_BuildOpponentRetreat(u8 benchSlot, u8 *withdrew, u8 *sentOut);
 void TcgMessage_BuildPlayerTrainerResult(u16 cardId, u8 target, const u8 *targetNick, u8 *line);
 void TcgMessage_BuildOpponentTrainerResult(u16 cardId, u8 *line);
 void TcgMessage_BuildOpponentPlay(u16 cardId, u8 *line);
+void TcgMessage_BuildOpponentSentOut(u8 *line);
+void TcgMessage_BuildOpponentPlace(u16 cardId, u8 *line);
 void TcgMessage_BuildPlayerPlay(u16 cardId, u8 *line);
 void TcgMessage_BuildPlayerPlace(u16 cardId, u8 slot, u8 *line);
 

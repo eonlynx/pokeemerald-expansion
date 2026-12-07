@@ -174,6 +174,7 @@ struct TcgBattleState {
     u8 firstTurnFirstPlayer:1;
     u8 activeMonPlaced:1;
     u8 opponentActiveRevealed:1;     // Rival Active sprite/healthbox already sent out
+    u8 opponentSentOutAnnounced:1;   // "sent out <Pokemon>!" already printed for the duel
     u8 opponentOpeningTurnActive:1;  // Opponent is running the pre-setup Turn 1
     u8 opponentOpeningTurnDone:1;    // Opponent pre-setup Turn 1 finished
     u8 openingTurnDrawDone:1;        // Opening Turn 1 draw already taken
