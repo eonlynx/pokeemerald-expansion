@@ -137,6 +137,11 @@ u8 GetBattlerYDelta(enum BattlerId battler, enum Species species)
     u32 personality;
     struct BattleSpriteInfo *spriteInfo;
     u8 ret;
+
+    // Defensive boundary: an absent/recycled battler must never feed an
+    // arbitrary 16-bit value into gSpeciesInfo through SanitizeSpeciesId.
+    if (species >= NUM_SPECIES)
+        species = SPECIES_NONE;
     species = SanitizeSpeciesId(species);
 
     if (IsContest())
@@ -177,6 +182,8 @@ u8 GetBattlerElevation(enum BattlerId battler, enum Species species)
     {
         if (!IsContest())
         {
+            if (species >= NUM_SPECIES)
+                species = SPECIES_NONE;
             species = SanitizeSpeciesId(species);
             ret = gSpeciesInfo[species].enemyMonElevation;
         }
@@ -188,6 +195,7 @@ u8 GetBattlerSpriteFinal_Y(enum BattlerId battler, enum Species species, bool32 
 {
     u16 offset;
     u8 y;
+    enum BattlerPosition position;
 
     if (IsOnPlayerSide(battler) || IsContest())
     {
@@ -198,7 +206,10 @@ u8 GetBattlerSpriteFinal_Y(enum BattlerId battler, enum Species species, bool32 
         offset = GetBattlerYDelta(battler, species);
         offset -= GetBattlerElevation(battler, species);
     }
-    y = offset + sBattlerCoords[IsDoubleBattle() ? BATTLE_COORDS_DOUBLES : BATTLE_COORDS_SINGLES][GetBattlerPosition(battler)].y;
+    position = GetBattlerPosition(battler);
+    if ((u32)position >= MAX_BATTLERS_COUNT)
+        position = IsOnPlayerSide(battler) ? B_POSITION_PLAYER_LEFT : B_POSITION_OPPONENT_LEFT;
+    y = offset + sBattlerCoords[IsDoubleBattle() ? BATTLE_COORDS_DOUBLES : BATTLE_COORDS_SINGLES][position].y;
     if (a3)
     {
         if (IsOnPlayerSide(battler))
@@ -226,10 +237,14 @@ u8 GetBattlerSpriteCoord2(enum BattlerId battler, u8 coordType)
         else
         {
             spriteInfo = gBattleSpritesDataPtr->battlerData;
-            if (!spriteInfo[battler].transformSpecies)
+            if (battler >= gBattlersCount || gBattlerPositions[battler] == B_POSITION_ABSENT)
+                species = SPECIES_NONE;
+            else if (!spriteInfo[battler].transformSpecies)
                 species = gAnimBattlerSpecies[battler];
             else
                 species = spriteInfo[battler].transformSpecies;
+            if (species >= NUM_SPECIES)
+                species = SPECIES_NONE;
         }
         if (coordType == BATTLER_COORD_Y_PIC_OFFSET)
             return GetBattlerSpriteFinal_Y(battler, species, TRUE);

@@ -416,8 +416,20 @@ void LaunchBattleAnimation(u32 animType, u32 animId)
     {
         InitPrioritiesForVisibleBattlers();
         UpdateOamPriorityInAllHealthboxes(0, sAnimHideHpBoxes);
+        // TCG uses only two battlers. The vanilla loop still visits the two
+        // absent partner slots, and a stale party index there can resolve to a
+        // recycled struct whose species is arbitrary (mGBA reported 9539).
+        // Only present battlers may contribute a species to an animation.
         for (i = 0; i < MAX_BATTLERS_COUNT; i++)
-            gAnimBattlerSpecies[i] = GetMonData(GetBattlerMon(i), MON_DATA_SPECIES);
+        {
+            u16 species = SPECIES_NONE;
+
+            if (i < gBattlersCount && gBattlerPositions[i] != B_POSITION_ABSENT)
+                species = GetMonData(GetBattlerMon(i), MON_DATA_SPECIES);
+            if (species >= NUM_SPECIES)
+                species = SPECIES_NONE;
+            gAnimBattlerSpecies[i] = species;
+        }
     }
     else
     {

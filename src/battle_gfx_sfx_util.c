@@ -941,7 +941,12 @@ void HandleSpeciesGfxDataChange(enum BattlerId battlerAtk, enum BattlerId battle
         {
             targetSpecies = GetMonData(monAtk, MON_DATA_SPECIES);
         }
-        gBattleSpritesDataPtr->battlerData[battlerAtk].transformSpecies = targetSpecies;
+        if (targetSpecies >= NUM_SPECIES)
+            targetSpecies = SPECIES_NONE;
+        // A one-shot form/ghost change must not leave a stale species in the
+        // animation cache; only a real Transform keeps transformSpecies.
+        gBattleSpritesDataPtr->battlerData[battlerAtk].transformSpecies =
+            (changeType == SPECIES_GFX_CHANGE_TRANSFORM) ? targetSpecies : 0;
 
         if (changeType == SPECIES_GFX_CHANGE_TRANSFORM)
         {
@@ -967,8 +972,25 @@ void HandleSpeciesGfxDataChange(enum BattlerId battlerAtk, enum BattlerId battle
 
     if (changeType == SPECIES_GFX_CHANGE_GHOST_UNVEIL)
     {
-        SetMonData(&gParties[B_TRAINER_OPPONENT_A][gBattlerPartyIndexes[battlerAtk]], MON_DATA_NICKNAME, gSpeciesInfo[targetSpecies].speciesName);
-        UpdateNickInHealthbox(gHealthboxSpriteIds[battlerAtk], &gParties[B_TRAINER_OPPONENT_A][gBattlerPartyIndexes[battlerAtk]]);
+        // This animation originally assumed a vanilla opponent Active. In TCG
+        // the animation can target either side and gBattlerPartyIndexes may be
+        // the PARTY_SIZE promotion sentinel; writing gParties through that raw
+        // index is an out-of-bounds write. Use the resolved mon and only touch
+        // the opponent party when the index is valid.
+        u8 partyIndex = gBattlerPartyIndexes[battlerAtk];
+
+        if (GetBattlerSide(battlerAtk) == B_SIDE_OPPONENT
+         && partyIndex < PARTY_SIZE)
+        {
+            struct Pokemon *partyMon = &gParties[B_TRAINER_OPPONENT_A][partyIndex];
+
+            SetMonData(partyMon, MON_DATA_NICKNAME, gSpeciesInfo[targetSpecies].speciesName);
+            UpdateNickInHealthbox(gHealthboxSpriteIds[battlerAtk], partyMon);
+        }
+        else
+        {
+            UpdateNickInHealthbox(gHealthboxSpriteIds[battlerAtk], monAtk);
+        }
         TryAddPokeballIconToHealthbox(gHealthboxSpriteIds[battlerAtk], TRUE);
     }
     else if (changeType == SPECIES_GFX_CHANGE_TRANSFORM)

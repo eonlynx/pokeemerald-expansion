@@ -155,7 +155,7 @@ static bool8 TradePokemonCardWithDeckForOpponent(void)
 
         if (!DrawSpecificCardFromTopToOpponentHand(DECK_SIZE, FALSE, TRUE, FALSE))
         {
-            gTcgBattleState.opponentHand[gTcgBattleState.opponentHandCount++] = handCard;
+            TcgOpponentHandAdd(handCard);
             return FALSE;
         }
 
@@ -587,7 +587,7 @@ static bool8 DrawSpecificCardFromTopToOpponentHand(u8 topCount, bool8 basicOnly,
                 gTcgBattleState.opponentDeckRemaining[j] = gTcgBattleState.opponentDeckRemaining[j + 1];
             gTcgBattleState.opponentDeckRemaining[gTcgBattleState.opponentDeckRemainingCount - 1] = 0;
             gTcgBattleState.opponentDeckRemainingCount--;
-            gTcgBattleState.opponentHand[gTcgBattleState.opponentHandCount++] = cid;
+            TcgOpponentHandAdd(cid);
             return TRUE;
         }
     }
@@ -618,7 +618,7 @@ static bool8 DrawSpecificCardToOpponentHand(bool8 basicOnly, bool8 pokemonOnly, 
                 gTcgBattleState.opponentDeckRemaining[j] = gTcgBattleState.opponentDeckRemaining[j + 1];
             gTcgBattleState.opponentDeckRemaining[gTcgBattleState.opponentDeckRemainingCount - 1] = 0;
             gTcgBattleState.opponentDeckRemainingCount--;
-            gTcgBattleState.opponentHand[gTcgBattleState.opponentHandCount++] = cid;
+            TcgOpponentHandAdd(cid);
             return TRUE;
         }
     }
@@ -648,7 +648,7 @@ static bool8 DrawEvolutionCardToOpponentHand(bool8 colorlessOnly, bool8 pokemonO
             gTcgBattleState.opponentDeckRemaining[j] = gTcgBattleState.opponentDeckRemaining[j + 1];
         gTcgBattleState.opponentDeckRemaining[gTcgBattleState.opponentDeckRemainingCount - 1] = 0;
         gTcgBattleState.opponentDeckRemainingCount--;
-        gTcgBattleState.opponentHand[gTcgBattleState.opponentHandCount++] = cid;
+        TcgOpponentHandAdd(cid);
         return TRUE;
     }
     return FALSE;
@@ -801,7 +801,7 @@ bool8 ExecuteOpponentTrainerCardEffect(u16 cardId)
                 for (u32 j = i - 1; j + 1 < gTcgBattleState.opponentDiscardCount; j++)
                     gTcgBattleState.opponentDiscardPile[j] = gTcgBattleState.opponentDiscardPile[j + 1];
                 gTcgBattleState.opponentDiscardCount--;
-                gTcgBattleState.opponentHand[gTcgBattleState.opponentHandCount++] = rec;
+                TcgOpponentHandAdd(rec);
                 recovered = TRUE;
                 break;
             }
@@ -823,7 +823,7 @@ bool8 ExecuteOpponentTrainerCardEffect(u16 cardId)
                     gTcgBattleState.opponentDeckRemaining[j] = gTcgBattleState.opponentDeckRemaining[j + 1];
                 gTcgBattleState.opponentDeckRemaining[gTcgBattleState.opponentDeckRemainingCount - 1] = 0;
                 gTcgBattleState.opponentDeckRemainingCount--;
-                gTcgBattleState.opponentHand[gTcgBattleState.opponentHandCount++] = CARD_MYSTERIOUS_FOSSIL;
+                TcgOpponentHandAdd(CARD_MYSTERIOUS_FOSSIL);
                 recovered = TRUE;
                 break;
             }
@@ -837,7 +837,7 @@ bool8 ExecuteOpponentTrainerCardEffect(u16 cardId)
                         for (u32 j = i - 1; j + 1 < gTcgBattleState.opponentDiscardCount; j++)
                             gTcgBattleState.opponentDiscardPile[j] = gTcgBattleState.opponentDiscardPile[j + 1];
                         gTcgBattleState.opponentDiscardCount--;
-                        gTcgBattleState.opponentHand[gTcgBattleState.opponentHandCount++] = rec;
+                        TcgOpponentHandAdd(rec);
                         recovered = TRUE;
                         break;
                     }
@@ -1040,7 +1040,7 @@ bool8 ExecuteOpponentTrainerCardEffect(u16 cardId)
                 return FALSE;
             u16 benchCid = GetMonCardId(&oppParty[slot]);
             if (benchCid != 0 && gTcgBattleState.opponentHandCount < 10)
-                gTcgBattleState.opponentHand[gTcgBattleState.opponentHandCount++] = benchCid;
+                TcgOpponentHandAdd(benchCid);
             ZeroMonData(&oppParty[slot]);
             DiscardEnergyFromSlot(B_SIDE_OPPONENT, slot, 99);
             TcgClearFieldCardStack(B_SIDE_OPPONENT, slot);
@@ -1099,7 +1099,7 @@ bool8 ExecuteOpponentTrainerCardEffect(u16 cardId)
             TcgPopFieldCard(B_SIDE_OPPONENT, slot);
             TcgField_SyncSlotFromMon(B_SIDE_OPPONENT, slot);
             if (gTcgBattleState.opponentHandCount < 10)
-                gTcgBattleState.opponentHand[gTcgBattleState.opponentHandCount++] = curCard;
+                TcgOpponentHandAdd(curCard);
             if (slot == 0)
                 TcgBattlerVisual_Refresh(B_SIDE_OPPONENT, TCG_VISUAL_DEVOLVE);
         }

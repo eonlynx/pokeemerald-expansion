@@ -652,6 +652,8 @@ static void Task_TcgTrainerActivate(u8 taskId)
             u8 targetNick[POKEMON_NAME_LENGTH + 8];
             TcgMessage_GetSlotName(targetSide, target, targetNick);
             bool8 success = TcgTrainerRules_ExecutePlayer(cardId, battler, target);
+            TcgClampHandState();
+            TcgSanitizeBattleSpecies();
             TcgHandleDirectFaints();
             TcgPlayer_RefreshFieldGraphics();
             CalculatePlayerPartyCount();
@@ -829,6 +831,7 @@ static EWRAM_DATA bool8 sTcgPowerAnimationRunning = FALSE;
 
 static void TcgPlayer_RefreshFieldGraphics(void)
 {
+    TcgSanitizeBattleSpecies();
     for (u8 b = 0; b < gBattlersCount; b++)
     {
         SyncBattlerStructFromPartyMon(b);

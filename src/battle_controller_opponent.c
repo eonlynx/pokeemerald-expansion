@@ -1054,6 +1054,8 @@ static void Task_OpponentTrainerCard(u8 taskId)
     case 2:
         {
             bool8 success = TcgTrainerRules_ExecuteOpponent(cardId);
+            TcgClampHandState();
+            TcgSanitizeBattleSpecies();
             TcgHandleDirectFaints();
             TcgOpponent_RefreshField();
 
@@ -1137,6 +1139,8 @@ enum OpponentFieldAction
 
 static void TcgOpponent_RefreshField(void)
 {
+    TcgSanitizeBattleSpecies();
+
     for (u8 b = 0; b < gBattlersCount; b++)
     {
         struct Pokemon *mon;
@@ -1848,7 +1852,7 @@ static bool8 TcgOpponent_StartTrainerTask(enum BattlerId battler)
     if (task >= NUM_TASKS || !gTasks[task].isActive || gTasks[task].func != Task_OpponentTrainerCard)
     {
         if (gTcgBattleState.opponentHandCount < 10)
-            gTcgBattleState.opponentHand[gTcgBattleState.opponentHandCount++] = cardId;
+            TcgOpponentHandAdd(cardId);
         return FALSE;
     }
 

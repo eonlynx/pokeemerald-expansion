@@ -1780,7 +1780,7 @@ bool8 TcgReturnSlotToHand(u8 side, u8 slot)
     if (side == B_SIDE_PLAYER)
         TcgHand_AddCard(cardId);
     else
-        gTcgBattleState.opponentHand[gTcgBattleState.opponentHandCount++] = cardId;
+        TcgOpponentHandAdd(cardId);
 
     // Energy attached to a Pokémon returned to hand is discarded.
     DiscardEnergyFromSlot(side, slot, 99);
@@ -2530,8 +2530,70 @@ bool8 DrawCardForOpponent(void)
     gTcgBattleState.opponentDeckRemaining[gTcgBattleState.opponentDeckRemainingCount - 1] = 0;
     gTcgBattleState.opponentDeckRemainingCount--;
 
-    gTcgBattleState.opponentHand[gTcgBattleState.opponentHandCount++] = drawn;
+    TcgOpponentHandAdd(drawn);
     return TRUE;
+}
+
+bool8 TcgOpponentHandAdd(u16 cardId)
+{
+    if (cardId == 0 || gTcgBattleState.opponentHandCount >= 10)
+        return FALSE;
+
+    gTcgBattleState.opponentHand[gTcgBattleState.opponentHandCount] = cardId;
+    gTcgBattleState.opponentHandCount++;
+    return TRUE;
+}
+
+// One fail-safe boundary for every hand/deck mutation. Trainer cards and
+// Powers can add cards through several paths; a stale count must never turn
+// into an out-of-bounds write that poisons gParties or the animation cache.
+void TcgClampHandState(void)
+{
+    if (gTcgBattleState.opponentHandCount > 10)
+        gTcgBattleState.opponentHandCount = 10;
+    if (TcgHand_GetCount() > TCG_HAND_MAX)
+        gTcgHand.count = TCG_HAND_MAX;
+    if (gTcgBattleState.playerDeckRemainingCount > DECK_SIZE)
+        gTcgBattleState.playerDeckRemainingCount = DECK_SIZE;
+    if (gTcgBattleState.opponentDeckRemainingCount > DECK_SIZE)
+        gTcgBattleState.opponentDeckRemainingCount = DECK_SIZE;
+    if (gTcgBattleState.playerDiscardCount > DECK_SIZE)
+        gTcgBattleState.playerDiscardCount = DECK_SIZE;
+    if (gTcgBattleState.opponentDiscardCount > DECK_SIZE)
+        gTcgBattleState.opponentDiscardCount = DECK_SIZE;
+
+    for (u8 i = gTcgBattleState.opponentHandCount; i < 10; i++)
+        gTcgBattleState.opponentHand[i] = 0;
+}
+
+// A corrupt/absent party slot must never reach the animation or species
+// tables. This is a last line of defence; the writers are fixed at source.
+void TcgSanitizeBattleSpecies(void)
+{
+    for (u8 b = 0; b < gBattlersCount; b++)
+    {
+        u32 index = gBattlerPartyIndexes[b];
+        struct Pokemon *mon;
+        u16 species;
+
+        if (index >= PARTY_SIZE)
+            continue;
+        mon = &GetBattlerParty(b)[index];
+        species = GetMonData(mon, MON_DATA_SPECIES);
+        if (species >= NUM_SPECIES)
+        {
+            ZeroMonData(mon);
+            gBattleMons[b].species = SPECIES_NONE;
+            gBattleMons[b].hp = 0;
+            gAbsentBattlerFlags |= (1u << b);
+        }
+        else if (gBattleMons[b].species >= NUM_SPECIES)
+        {
+            gBattleMons[b].species = SPECIES_NONE;
+            gBattleMons[b].hp = 0;
+            gAbsentBattlerFlags |= (1u << b);
+        }
+    }
 }
 
 static void TcgPowerHealSlot(u8 side, u8 slot, u16 amount)
@@ -2713,7 +2775,7 @@ static bool8 TcgPowerDrawMatching(u8 side, u8 cardType, u16 species)
         if (side == B_SIDE_PLAYER)
             TcgHand_AddCard(cid);
         else
-            gTcgBattleState.opponentHand[gTcgBattleState.opponentHandCount++] = cid;
+            TcgOpponentHandAdd(cid);
         return TRUE;
     }
     return FALSE;
@@ -3825,7 +3887,7 @@ static bool8 ExecutePokemonPowerInternal(u16 cardId, u8 slot, u8 battler)
                     }
                     else if (gTcgBattleState.opponentHandCount < 10)
                     {
-                        gTcgBattleState.opponentHand[gTcgBattleState.opponentHandCount++] = CARD_MYSTERIOUS_FOSSIL;
+                        TcgOpponentHandAdd(CARD_MYSTERIOUS_FOSSIL);
                     }
                     break;
                 }
@@ -3910,7 +3972,7 @@ static bool8 ExecutePokemonPowerInternal(u16 cardId, u8 slot, u8 battler)
                     if (side == B_SIDE_PLAYER)
                         TcgHand_AddCard(curCard);
                     else
-                        gTcgBattleState.opponentHand[gTcgBattleState.opponentHandCount++] = curCard;
+                        TcgOpponentHandAdd(curCard);
                 }
                 if (s == 0)
                     SyncBattlerStructFromPartyMon(GetBattlerAtPosition(side == B_SIDE_PLAYER
@@ -4020,7 +4082,7 @@ static bool8 ExecutePokemonPowerInternal(u16 cardId, u8 slot, u8 battler)
                 if (side == B_SIDE_PLAYER)
                     TcgHand_AddCard(cid);
                 else
-                    gTcgBattleState.opponentHand[gTcgBattleState.opponentHandCount++] = cid;
+                    TcgOpponentHandAdd(cid);
                 recovered++;
                 i = *discardCount;
             }

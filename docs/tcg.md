@@ -2629,3 +2629,122 @@ five-card hand invariant used by the opening repair is preserved.
   `E94C773BD0FFE17483D851B7F1A8718CD01C2A4D5763867CA68BE0AC29CE3DDB`.
 - EWRAM 94.30% (247,204 B / 256 KiB), IWRAM 87.83% (28,780 B / 32 KiB),
   ROM 46.46%.
+
+## 65. H3.60: rival Professor Oak/Bill invalid species and the animation boundary
+
+### 65.1 Crash address resolution
+
+The mGBA report `invalid species: 9539` (`0x2543`) at `src/pokemon.c:6411`
+resolves as follows in the built ELF:
+
+| Address | Symbol | Meaning |
+|:--|:--|:--|
+| `0x080440d3` | `GetBattlerYDelta + 0x0B` | `src/battle_anim_mons.c` species lookup |
+| `0x081c179d` | `SanitizeSpeciesId + 0x49` | the assert at `src/pokemon.c:6411` |
+
+`GetBattlerYDelta()` is reached from `GetBattlerSpriteFinal_Y()` when an
+animation positions a Pok�mon sprite. Its species argument comes from
+`gAnimBattlerSpecies[battler]` (or a stale `transformSpecies`), so `9539` was a
+bad value already stored in that cache, not a valid card or move id.
+
+### 65.2 Why the rival's Professor Oak/Bill poisoned the cache
+
+`battle_anim.c` initialised `gAnimBattlerSpecies` for all four battler slots,
+even though TCG normalizes the duel to two battlers and marks positions 2 and 3
+as absent. Those absent slots can still resolve a stale party index.
+
+`HandleSpeciesGfxDataChange()` had two unsafe behaviours:
+
+- for `SPECIES_GFX_CHANGE_GHOST_UNVEIL` (the script used by Professor Oak's
+  `B_ANIM_SILPH_SCOPED`) it wrote
+  `gParties[B_TRAINER_OPPONENT_A][gBattlerPartyIndexes[battlerAtk]]` without
+  checking the `PARTY_SIZE` promotion sentinel or the acting side;
+- it stored every change in `transformSpecies`, including one-shot ghost/form
+  changes, so the animation cache kept using a species after the effect ended.
+
+A stale/recycled party slot therefore supplied `9539` as
+`MON_DATA_SPECIES`. Oak's ghost-unveil was the first animation to exercise the
+bad slot; Bill's `B_ANIM_STATS_CHANGE` then read the same poisoned cache and
+crashed the same way. This is the same family as P8/P15, now explicit as
+**P17: animation/party identity poisoning**.
+
+### 65.3 Why Scratch softlocked afterwards
+
+The bad species survived in the party/animation state. The next attack
+(`Scratch`) used the same `GetBattlerYDelta()` path, and the opponent Trainer
+task had already set `gBattlerControllerFuncs[0] = BattleControllerDummy`
+before the failing animation. When the task aborted, its completion path did
+not run, so the player controller and the message/animation owner stayed
+unresolved. That is why a move that normally works stopped at the next input.
+
+H3.60 adds two independent recoveries: the animation never receives an invalid
+species, and `TcgSanitizeBattleSpecies()` repairs a corrupt party/battle species
+at the next turn or field refresh instead of letting it reach the animation.
+
+### 65.4 Structural fixes
+
+- `battle_anim.c` only reads species for present battlers
+  (`gBattlerPositions[i] != B_POSITION_ABSENT`) and clamps
+  `species >= NUM_SPECIES` to `SPECIES_NONE`.
+- `GetBattlerYDelta()` and `GetBattlerElevation()` range-check the species;
+  `GetBattlerSpriteCoord2()` rejects absent battlers and stale transform
+  species.
+- `HandleSpeciesGfxDataChange()` sanitizes `targetSpecies`, stores
+  `transformSpecies` only for a real Transform, guards the GHOST_UNVEIL party
+  write behind `partyIndex < PARTY_SIZE`, and falls back to the resolved
+  `monAtk` for the healthbox.
+- Trainer rules no longer use `B_ANIM_SILPH_SCOPED`: Professor Oak uses the
+  visible `B_ANIM_STATS_CHANGE`, Pok�dex uses `B_ANIM_ITEM_STEAL`.
+- All opponent hand additions go through `TcgOpponentHandAdd()`;
+  `TcgClampHandState()` clamps hand/deck/discard counts at every turn boundary
+  and after a Trainer effect.
+- `TcgSanitizeBattleSpecies()` zeroes a corrupt party/battle species at turn
+  start and before field refreshes.
+- `tools/audit_tcg_hand_anim.py` is the regression gate for direct hand pushes,
+  raw `gParties[gBattlerPartyIndexes]` writes, absent-battler animation reads,
+  GHOST_UNVEIL use by Trainer cards, and the turn-boundary sanitizers.
+
+### 65.5 Taxonomy and roadmap update
+
+The audit's P8/P15 family gains **P17: animation/party identity poisoning**:
+
+| Pattern | Symptoms | Architectural cause | Hotspots |
+|:--|:--|:--|:--|
+| **P17** | `invalid species`, assert in `GetBattlerYDelta`, a later unrelated move softlocks | four-slot animation cache in a two-battler format; raw party index writes; one-shot changes stored as persistent transform; trainer task aborted before controller/message cleanup | `battle_anim.c`, `battle_anim_mons.c`, `battle_gfx_sfx_util.c`, `tcg_trainer_rules.c`, `battle_controller_opponent.c` |
+
+Roadmap impact:
+
+- **Fase C (audits):** add `audit_tcg_hand_anim.py` and run it before the build.
+- **Fase D (single source of truth):** party/card identity must be resolved
+  through `TcgField`/`GetBattlerMon` and never through a raw
+  `gParties[...][gBattlerPartyIndexes]` expression.
+- **Fase E (turn/messages):** any Trainer/Power animation that aborts must
+  restore `gBattlerControllerFuncs[0]`, the message owner and the animation
+  owner; the player turn may not start with `BattleControllerDummy`.
+
+New invariants:
+
+- **I16:** only present battlers may populate `gAnimBattlerSpecies`, and every
+  species must be `< NUM_SPECIES`.
+- **I17:** no `gParties[side][index]` write is allowed without
+  `index < PARTY_SIZE`; `transformSpecies` is nonzero only for a real
+  Transform.
+- **I18:** opponent hand writes use `TcgOpponentHandAdd()` and every
+  hand/deck/discard count is clamped at the turn boundary.
+- **I19:** after any Trainer/Power, the player controller is a valid runner
+  (not `BattleControllerDummy`) unless a menu owns it, and
+  `TcgTurn_IsBusy()` is observable by the supervisor.
+
+### 65.6 H3.60 validation
+
+- `py -3 tools/audit_tcg_data.py`: **PASS**.
+- `py -3 tools/audit_tcg_move_flow.py`: **PASS**.
+- `py -3 tools/audit_tcg_trainer_animations.py`: **PASS**.
+- `py -3 tools/audit_tcg_hand_anim.py`: **PASS**.
+- `py -3 tools/validate_all_decks.py`: **PASS** (871 decks, 0 errors).
+- `git diff --check`: **PASS**.
+- Clean `make firered -j12` with `TCG_DEBUG_LOGS=0`: **EXIT 0**, ROM
+  15,590,936 B, SHA-256
+  `BF55A570BC5409274865D5DE066553E168C406BA73F978B1A5D82E0F4A50E8BF`.
+- EWRAM 94.30% (247,204 B / 256 KiB), IWRAM 87.83% (28,780 B / 32 KiB),
+  ROM 46.46%.
