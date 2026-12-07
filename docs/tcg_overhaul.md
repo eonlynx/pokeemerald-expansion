@@ -9320,11 +9320,13 @@ battle-boundary reset. It invalidates:
 - the Bench icon species/personality, HP-sheet flags and the Bench OAM-priority
   override.
 
-It is called from `InitTcgBattleState()` before `ResetTcgBenchIcons()` and from
-the battle-exit paths (`FreeResetData_ReturnToOvOrDoEvolutions()` and
-`FreeRestoreBattleData()`). The menu-close path keeps using
-`ResetTcgBenchIcons()`, so the Bench is not destroyed when the battle screen is
-temporarily hidden.
+It is called from `CB2_InitBattle()` before `CB2_InitBattleInternal()` (and
+therefore before `BattleInitAllSprites()` creates the Active healthboxes) and
+from the battle-exit paths (`FreeResetData_ReturnToOvOrDoEvolutions()` before
+`ResetSpriteData()`, and `FreeRestoreBattleData()`). H3.80 corrects the original
+placement inside `InitTcgBattleState()`, which ran after the intro sprites
+existed. The menu-close path keeps using `ResetTcgBenchIcons()`, so the Bench is
+not destroyed when the battle screen is temporarily hidden.
 
 Stale-id guards back up the reset at the use sites:
 
@@ -9365,3 +9367,71 @@ without hitting the OS argument limit. `tools/preproc/c_file.cpp` also uses
 - Runtime confirmation pending mGBA: two consecutive wild encounters (both
   healthboxes intact, no orphan Bench half-healthbox) and declined wild ->
   rival-first trainer (reaches rival send-out without reset).
+
+## 81. H3.80: Active healthbox regression and rival-first intro softlock
+
+### 81.1 Symptom
+
+After H3.78b the battle no longer reset, but the rival Active healthbox (name,
+card number and HP bar at the top-left) never appeared. In a wild encounter an
+empty half healthbox was drawn over the enemy sprite; in a trainer battle the
+`Weedle` box appeared over the enemy sprite with mismatched tiles. A rival-first
+trainer battle then softlocked right after the send-out text.
+
+### 81.2 Root cause
+
+`CB2_InitBattleInternal()` runs `BattleInitAllSprites()` before it switches to
+`BattleMainCB1`/`BattleMainCB2`. `BeginBattleIntro()` then calls
+`BattleStartClearSetData()`, which calls `InitTcgBattleState()`. H3.78b invoked
+`TcgBattle_ResetAllRuntimeState()` from `InitTcgBattleState()`, so it invalidated
+`gHealthboxSpriteIds[0..1]` and `gBattlerSpriteIds[0..1]` *after* the intro had
+already created those sprites.
+
+The left half of each healthbox stayed alive but untracked, so
+`SetHealthboxSpriteVisible()` and the positioning guards ignored it: the rival
+box was left at its creation coordinates with its two OAM halves unlinked from
+the bookkeeping, producing the displaced/corrupted box over the enemy sprite.
+The rival intro then waited on a healthbox id that was `MAX_SPRITES`, so
+`StartHealthboxSlideIn()` and `Intro_WaitForShinyAnimAndHealthbox()` could not
+complete and `gBattleControllerExecFlags` stayed pending: the softlock after the
+send-out text.
+
+### 81.3 Fix
+
+- `TcgBattle_ResetAllRuntimeState()` is no longer called from
+  `InitTcgBattleState()`. It runs from `CB2_InitBattle()`, before
+  `CB2_InitBattleInternal()` and `BattleInitAllSprites()` create the Active
+  healthboxes.
+- The exit path calls it from `FreeResetData_ReturnToOvOrDoEvolutions()` before
+  `ResetSpriteData()` (and from `FreeRestoreBattleData()`), so the sprites are
+  still alive when they are torn down.
+- `DestroyTcgHealthboxPair()` destroys both linked halves
+  (`gHealthboxSpriteIds[]` and `oam.affineParam`) before the id is set to
+  `MAX_SPRITES`, so no half box can survive a battle boundary.
+- `SetHealthboxSpriteInvisible()` / `SetHealthboxSpriteVisible()` reject an
+  invalid or inactive id at entry.
+- `StartHealthboxSlideIn()` refuses an invalid healthbox id and
+  `Intro_WaitForShinyAnimAndHealthbox()` treats a missing box as already
+  finished, so the rival intro always reaches its handshake even if a sprite is
+  unavailable.
+
+### 81.4 New invariant
+
+| Id | Invariant |
+|:--|:--|
+| **I26** | `TcgBattle_ResetAllRuntimeState()` may run only before `BattleInitAllSprites()` creates the Active healthboxes (from `CB2_InitBattle()`) or at battle exit, and it destroys both OAM halves of every healthbox/bench pair before invalidating the ids. It must never run from `InitTcgBattleState()`. |
+
+### 81.5 H3.80 validation
+
+- `py -3 tools/run_tcg_audits.py`: **PASS** (13 scripts; the flow audit now
+  requires the pre-sprite reset location, no reset in `InitTcgBattleState()`,
+  both-half teardown and the invalid-id guards).
+- `git diff --check`: **PASS**.
+- `make firered -j12 TCG_DEBUG_LOGS=1`: **EXIT 0**, ROM 15,598,040 B, SHA-256
+  `C3CB7645C0660FC96D2BFBA1F34B780B1D5D5C54965B011E6D66BF8F496CA9AA`.
+- EWRAM 93.89% (246,128 B / 256 KiB), IWRAM 87.83% (28,780 B / 32 KiB),
+  ROM 46.49%.
+- Runtime confirmation pending mGBA: wild and trainer battles show the rival
+  Active healthbox at the top-left with no orphan half box; a declined wild
+  encounter followed by a rival-first trainer reaches the turn banner, draw and
+  rival Turn 1 without a softlock.

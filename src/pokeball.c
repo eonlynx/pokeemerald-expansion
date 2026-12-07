@@ -1337,8 +1337,15 @@ static void SpriteCB_TradePokeballEnd(struct Sprite *sprite)
 
 void StartHealthboxSlideIn(enum BattlerId battler)
 {
-    struct Sprite *healthboxSprite = &gSprites[gHealthboxSpriteIds[battler]];
+    struct Sprite *healthboxSprite;
 
+    if (battler >= MAX_BATTLERS_COUNT)
+        return;
+    if (gHealthboxSpriteIds[battler] >= MAX_SPRITES
+     || !gSprites[gHealthboxSpriteIds[battler]].inUse)
+        return;
+
+    healthboxSprite = &gSprites[gHealthboxSpriteIds[battler]];
     healthboxSprite->sSpeedX = 5;
     healthboxSprite->sSpeedY = 0;
     healthboxSprite->x2 = 0x73;

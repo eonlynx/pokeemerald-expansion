@@ -515,6 +515,12 @@ void CB2_InitBattle(void)
     }
     RecordedBattle_ClearFrontierPassFlag();
 
+    // H3.80: invalidate every TCG-owned healthbox/bench sprite id here, at the
+    // start of the battle, before BattleInitAllSprites() creates the Active
+    // healthboxes. Doing this from InitTcgBattleState() ran after the intro
+    // sprites existed and orphaned the rival's main healthbox.
+    TcgBattle_ResetAllRuntimeState();
+
 #if TESTING
     gLoadFail = FALSE;
 #endif // TESTING
@@ -5636,6 +5642,10 @@ static void FreeResetData_ReturnToOvOrDoEvolutions(void)
 
         ClearCurrentTrainerWantRematchVsSeeker();
         gDexNavSpecies = SPECIES_NONE;
+        // H3.78b/H3.80: destroy both halves of every TCG healthbox/bench pair
+        // while the sprites are still alive, then ResetSpriteData() clears the
+        // rest.
+        TcgBattle_ResetAllRuntimeState();
         ResetSpriteData();
         if (!(gBattleTypeFlags & (BATTLE_TYPE_LINK
                                   | BATTLE_TYPE_RECORDED_LINK
@@ -5671,9 +5681,6 @@ static void FreeResetData_ReturnToOvOrDoEvolutions(void)
         FreeBattleResources();
         FreeBattleSpritesData();
     }
-    // H3.78b: invalidate every TCG-owned healthbox/bench sprite id before the
-    // overworld (or the next encounter) can observe stale slots.
-    TcgBattle_ResetAllRuntimeState();
 }
 
 static void TryEvolvePokemon(void)

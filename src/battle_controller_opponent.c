@@ -253,18 +253,26 @@ static void Intro_WaitForShinyAnimAndHealthbox(enum BattlerId battler)
 {
     bool8 healthboxAnimDone = FALSE;
     bool8 twoMons;
+    u8 healthboxId = gHealthboxSpriteIds[battler];
 
     twoMons = TwoOpponentIntroMons(battler);
     if (!twoMons || ((twoMons && (gBattleTypeFlags & BATTLE_TYPE_MULTI) && !BATTLE_TWO_VS_ONE_OPPONENT) || (gBattleTypeFlags & BATTLE_TYPE_TWO_OPPONENTS)))
     {
-        if (gSprites[gHealthboxSpriteIds[battler]].callback == SpriteCallbackDummy)
+        // H3.80: a missing/invalid healthbox must not leave the intro waiting
+        // forever; treat it as an animation that already finished.
+        if (healthboxId >= MAX_SPRITES || !gSprites[healthboxId].inUse
+         || gSprites[healthboxId].callback == SpriteCallbackDummy)
             healthboxAnimDone = TRUE;
         twoMons = FALSE;
     }
     else
     {
-        if (gSprites[gHealthboxSpriteIds[battler]].callback == SpriteCallbackDummy
-         && gSprites[gHealthboxSpriteIds[GetPartnerBattler(battler)]].callback == SpriteCallbackDummy)
+        u8 partnerBox = gHealthboxSpriteIds[GetPartnerBattler(battler)];
+
+        if ((healthboxId >= MAX_SPRITES || !gSprites[healthboxId].inUse
+          || gSprites[healthboxId].callback == SpriteCallbackDummy)
+         && (partnerBox >= MAX_SPRITES || !gSprites[partnerBox].inUse
+          || gSprites[partnerBox].callback == SpriteCallbackDummy))
             healthboxAnimDone = TRUE;
         twoMons = TRUE;
     }

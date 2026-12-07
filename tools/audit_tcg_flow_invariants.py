@@ -152,10 +152,39 @@ if "if (gBattleTypeFlags & BATTLE_TYPE_TCG)\n        return;" not in gimmick:
 iface_h = read(ROOT / "include/battle_interface.h")
 if "void TcgBattle_ResetAllRuntimeState(void);" not in iface_h:
     errors.append("H3.78b: TcgBattle_ResetAllRuntimeState is not declared")
-if "TcgBattle_ResetAllRuntimeState();" not in tcg:
-    errors.append("H3.78b: battle start does not reset TCG runtime state")
-if main.count("TcgBattle_ResetAllRuntimeState();") < 2:
-    errors.append("H3.78b: battle exit paths do not reset TCG runtime state")
+if main.count("TcgBattle_ResetAllRuntimeState();") < 3:
+    errors.append("H3.78b: battle start/exit paths do not reset TCG runtime state")
+
+# H3.80: the sprite-id reset must run before BattleInitAllSprites() creates the
+# Active healthboxes. InitTcgBattleState() runs after the intro sprites exist,
+# so it must never invalidate gHealthboxSpriteIds/gBattlerSpriteIds.
+init_tcg = tcg[tcg.find("void InitTcgBattleState(void)"):]
+init_tcg = init_tcg[:init_tcg.find("\n}")]
+if "TcgBattle_ResetAllRuntimeState();" in init_tcg:
+    errors.append("H3.80: InitTcgBattleState resets sprite ids after the intro created them")
+cb2_init = main[main.find("void CB2_InitBattle(void)"):]
+cb2_init = cb2_init[:cb2_init.find("\n}")]
+reset_at = cb2_init.find("TcgBattle_ResetAllRuntimeState();")
+init_at = cb2_init.find("CB2_InitBattleInternal();")
+if reset_at < 0 or init_at < 0 or reset_at > init_at:
+    errors.append("H3.80: CB2_InitBattle does not reset TCG sprite ids before sprite init")
+if "StartHealthboxSlideIn" in read(ROOT / "src/pokeball.c"):
+    slide = read(ROOT / "src/pokeball.c")
+    slide = slide[slide.find("void StartHealthboxSlideIn(enum BattlerId battler)"):]
+    slide = slide[:slide.find("\n}")]
+    if "gHealthboxSpriteIds[battler] >= MAX_SPRITES" not in slide:
+        errors.append("H3.80: StartHealthboxSlideIn can index an invalid healthbox id")
+if "healthboxId >= MAX_SPRITES" not in opp:
+    errors.append("H3.80: rival intro can wait forever on a missing healthbox")
+
+# H3.80c: a healthbox is two linked OAM halves. Both must be destroyed before
+# the id is invalidated, otherwise half a box can stay on screen.
+if "static void DestroyTcgHealthboxPair(u8 *spriteIdPtr)" not in iface:
+    errors.append("H3.80c: healthbox pair teardown helper is missing")
+reset_fn_c = iface[iface.find("void TcgBattle_ResetAllRuntimeState(void)"):]
+reset_fn_c = reset_fn_c[:reset_fn_c.find("\n}")]
+if "DestroyTcgHealthboxPair(&gHealthboxSpriteIds[b])" not in reset_fn_c:
+    errors.append("H3.80c: runtime reset does not destroy each healthbox pair")
 reset_fn = iface[iface.find("void TcgBattle_ResetAllRuntimeState(void)"):]
 reset_fn = reset_fn[:reset_fn.find("\n}")]
 for marker in ("gHealthboxSpriteIds[b] = MAX_SPRITES;",

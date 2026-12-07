@@ -1391,11 +1391,19 @@ TCG/global healthbox and Bench sprite id. It sets `gHealthboxSpriteIds[]`,
 clears the icon species/personality and sheet/initialization flags, and resets
 the Bench OAM-priority override. It runs:
 
-- from `InitTcgBattleState()` before `ResetTcgBenchIcons()` on every battle
-  start, so a new battle cannot inherit ids from the previous one;
-- from `FreeResetData_ReturnToOvOrDoEvolutions()` and
-  `FreeRestoreBattleData()` on battle exit/escape, so the overworld and the next
-  encounter never observe stale slots.
+- from `CB2_InitBattle()`, before `CB2_InitBattleInternal()` and therefore
+  before `BattleInitAllSprites()` creates the Active healthboxes, so a new
+  battle cannot inherit ids from the previous one;
+- from `FreeResetData_ReturnToOvOrDoEvolutions()` (before `ResetSpriteData()`)
+  and `FreeRestoreBattleData()` on battle exit/escape, so the overworld and the
+  next encounter never observe stale slots.
+
+It must never run from `InitTcgBattleState()`: that function executes after
+`BattleInitAllSprites()` has already created the Active healthboxes, so
+invalidating the ids there orphans the rival's name/HP box and can stall the
+rival intro. `TcgBattle_ResetAllRuntimeState()` also destroys both linked OAM
+halves of each healthbox (`gHealthboxSpriteIds[]` plus `oam.affineParam`) before
+invalidating the ids.
 
 `ResetTcgBenchIcons()` still preserves the Bench pair while a menu temporarily
 closes the battle screen; the new function is the battle-boundary reset.
@@ -1407,6 +1415,24 @@ Stale ids are also guarded at their use sites: `SetHealthboxSpriteInvisible()`
 task/sprite creation plus `CreateInvisibleSpriteWithCallback()` refuse
 out-of-range ids. The `[TCG-INTRO] sendout-*` traces remain under
 `TCG_DEBUG_LOGS=1`.
+
+### 12.9 H3.80 Active-healthbox placement and rival intro handshake
+
+`InitTcgBattleState()` runs from `BeginBattleIntro()`, after
+`BattleInitAllSprites()` has already created the Active healthboxes. The
+H3.78b reset must therefore not live there: invalidating `gHealthboxSpriteIds[]`
+at that point orphans the rival name/HP box and leaves the intro waiting on an
+id that is `MAX_SPRITES`, which softlocks a rival-first trainer battle after the
+send-out text.
+
+The reset now runs from `CB2_InitBattle()` before sprite init, and at battle exit
+before `ResetSpriteData()`. `DestroyTcgHealthboxPair()` tears down both linked
+OAM halves (`gHealthboxSpriteIds[]` and `oam.affineParam`) before setting the id
+to `MAX_SPRITES`. Entry guards in `SetHealthboxSpriteInvisible()` /
+`SetHealthboxSpriteVisible()`, `StartHealthboxSlideIn()` and
+`Intro_WaitForShinyAnimAndHealthbox()` keep an invalid id from being indexed and
+treat a missing box as finished so the rival intro always hands back to
+`OpponentBufferExecCompleted()`.
 
 ## 13. Post-hotfix invariants and regression checklist
 
@@ -1429,6 +1455,11 @@ out-of-range ids. The `[TCG-INTRO] sendout-*` traces remain under
   every TCG/global healthbox, battler, Bench icon, Bench HP and wild-shortcut
   sprite id to `MAX_SPRITES` on battle start and on battle exit; no path may
   index `gSprites[]` with an unvalidated id.
+- **I26 reset ordering:** the reset runs from `CB2_InitBattle()` before
+  `BattleInitAllSprites()` creates the Active healthboxes, or at battle exit
+  before `ResetSpriteData()`, and destroys both OAM halves of every
+  healthbox/bench pair before invalidating the ids. It never runs from
+  `InitTcgBattleState()`.
 
 ### 13.2 Mandatory regression matrix
 
@@ -1438,6 +1469,8 @@ out-of-range ids. The `[TCG-INTRO] sendout-*` traces remain under
 | Rival starts, trainer battle | sent-out text, banner, draw, rival Turn 1 actions, Bench visible, player hand opens |
 | Wild encounter declined | no stale gfx/resources; next trainer battle reaches rival send-out without reset |
 | Two consecutive wild encounters | both healthboxes intact; no orphan half-healthbox over the player Bench |
+| Active healthbox layout | rival name/HP box at top-left in wild and trainer battles; no box over the enemy sprite |
+| Rival-first after declined wild | send-out text, slide-in and `OpponentBufferExecCompleted()`, then banner/draw/Turn 1 without softlock |
 | Wild encounter accepted | intro, hand, draw, Bench/trays, first menu |
 | Energy prompt YES | attach animation completes, message completes, move names visible, cursor/Move Info/COST panel correct |
 | Energy prompt NO | move menu opens without animation residue |

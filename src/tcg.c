@@ -996,7 +996,9 @@ void InitTcgBattleState(void)
     ResetTcgPartyMenuState();
     TcgHand_Reset();
     TcgField_Reset();
-    TcgBattle_ResetAllRuntimeState();
+    // H3.80: this runs after BattleInitAllSprites() created the Active
+    // healthboxes, so it must not touch gHealthboxSpriteIds/gBattlerSpriteIds.
+    // The full runtime reset happens in CB2_InitBattle() before sprite init.
     ResetTcgBenchIcons();
 
     // Zeroed energy types would look like valid Grass energy. Use an explicit

@@ -792,20 +792,48 @@ static EWRAM_DATA u8 sTcgBenchHpSpriteIds[NUM_BATTLE_SIDES][3];
 static EWRAM_DATA bool8 sTcgBenchHpSheetLoaded[NUM_BATTLE_SIDES][3];
 static EWRAM_DATA bool8 sTcgBenchHpInitialized = FALSE;
 
-// H3.78b/H3.79: battle-start-only cleanup for every TCG-owned healthbox/bench
+// Every healthbox is two linked OAM sprites: the left half in
+// gHealthboxSpriteIds[] and the right half in its oam.affineParam. Destroy both
+// before invalidating the id so a battle boundary can never leave half a box
+// alive over the Bench or the enemy sprite.
+static void DestroyTcgHealthboxPair(u8 *spriteIdPtr)
+{
+    u8 leftId = *spriteIdPtr;
+
+    if (leftId < MAX_SPRITES && gSprites[leftId].inUse)
+    {
+        u8 rightId = gSprites[leftId].oam.affineParam;
+
+        if (rightId < MAX_SPRITES && gSprites[rightId].inUse)
+            DestroySprite(&gSprites[rightId]);
+        DestroySprite(&gSprites[leftId]);
+    }
+    *spriteIdPtr = MAX_SPRITES;
+}
+
+// H3.78b/H3.80: battle-boundary cleanup for every TCG-owned healthbox/bench
 // sprite id. ResetTcgBenchIcons() intentionally preserves the bench pair while
 // a menu temporarily closes the battle screen; this function is the one that
-// runs for a brand-new battle after ResetSpriteData().
+// runs at battle start (CB2_InitBattle, before BattleInitAllSprites creates the
+// Active healthboxes) and at battle exit.
 void TcgBattle_ResetAllRuntimeState(void)
 {
+    bool32 tcg = (gBattleTypeFlags & BATTLE_TYPE_TCG) != 0;
+
     for (u8 b = 0; b < MAX_BATTLERS_COUNT; b++)
     {
-        gHealthboxSpriteIds[b] = MAX_SPRITES;
+        if (tcg)
+            DestroyTcgHealthboxPair(&gHealthboxSpriteIds[b]);
+        else
+            gHealthboxSpriteIds[b] = MAX_SPRITES;
         gBattlerSpriteIds[b] = MAX_SPRITES;
     }
 
     for (u8 side = 0; side < NUM_BATTLE_SIDES; side++)
     {
+        if (tcg && sTcgBenchRightSpriteIds[side] < MAX_SPRITES
+         && gSprites[sTcgBenchRightSpriteIds[side]].inUse)
+            DestroySprite(&gSprites[sTcgBenchRightSpriteIds[side]]);
         sTcgBenchRightSpriteIds[side] = MAX_SPRITES;
         sTcgWildShortcutSpriteIds[side] = MAX_SPRITES;
         for (u8 slot = 0; slot < 3; slot++)
@@ -1469,6 +1497,9 @@ void SetBattleBarStruct(enum BattlerId battler, u8 healthboxSpriteId, s32 maxVal
 
 void SetHealthboxSpriteInvisible(u8 healthboxSpriteId)
 {
+    if (healthboxSpriteId >= MAX_SPRITES || !gSprites[healthboxSpriteId].inUse)
+        return;
+
     gSprites[healthboxSpriteId].invisible = TRUE;
     if (gSprites[healthboxSpriteId].hMain_HealthBarSpriteId != SPRITE_NONE
      && gSprites[healthboxSpriteId].hMain_HealthBarSpriteId < MAX_SPRITES)
@@ -1503,6 +1534,9 @@ void SetHealthboxSpriteInvisible(u8 healthboxSpriteId)
 
 void SetHealthboxSpriteVisible(u8 healthboxSpriteId)
 {
+    if (healthboxSpriteId >= MAX_SPRITES || !gSprites[healthboxSpriteId].inUse)
+        return;
+
     gSprites[healthboxSpriteId].invisible = FALSE;
     if (gSprites[healthboxSpriteId].hMain_HealthBarSpriteId != SPRITE_NONE
      && gSprites[healthboxSpriteId].hMain_HealthBarSpriteId < MAX_SPRITES)
