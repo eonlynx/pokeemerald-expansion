@@ -2514,11 +2514,27 @@ static void Task_TcgPlayerAttachEnergyThenFight(u8 taskId)
         data[0] = 1;
         break;
     case 1:
-        if (!TcgMessage_IsBusy())
+        if (TcgMessage_IsBusy())
+            return;
+        // H3.75: the Energy-attach animation can change the battle background
+        // and BG palettes. Let it finish before the engine builds the move
+        // windows, otherwise its late background restore paints the freshly
+        // printed B_WIN_MOVE_NAME_* windows black.
+        if (TcgAnim_IsBusy() || !IsBattleAnimScriptIdle())
         {
-            TcgPlayer_OpenFightMenu(data[1]);
-            DestroyTask(taskId);
+            if (++data[2] < 180)
+                return;
+            data[2] = 0;
+            TcgAnim_Reset();
         }
+        TcgAnim_RestoreBattleVisuals();
+        // Rebuild the BG0 textbox/window layer after the attach animation. The
+        // move-name windows are filled by the engine immediately after
+        // TcgPlayer_OpenFightMenu(), so their palette/tilemap must be pristine.
+        LoadBattleTextboxAndBackground();
+        FillAroundBattleWindows();
+        TcgPlayer_OpenFightMenu(data[1]);
+        DestroyTask(taskId);
         break;
     }
 }
@@ -2593,10 +2609,17 @@ static void TcgPlayer_EnergyFightPromptInput(enum BattlerId battler)
                 gBattlerControllerFuncs[battler] = BattleControllerDummy;
                 gTasks[task].data[0] = 0;
                 gTasks[task].data[1] = battler;
+                gTasks[task].data[2] = 0;
             }
             else
             {
                 TcgPlayer_AttachEnergyToActive(battler);
+                // No task slot: finish the animation now and restore the BG
+                // layer before the move menu is built.
+                TcgAnim_Reset();
+                TcgAnim_RestoreBattleVisuals();
+                LoadBattleTextboxAndBackground();
+                FillAroundBattleWindows();
                 TcgPlayer_OpenFightMenu(battler);
             }
         }

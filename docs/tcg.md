@@ -1350,9 +1350,24 @@ gate these contracts.
   index and `AdvanceMonIndex()` skips empty slots. The Summary action refuses
   an empty hand slot.
 - **Rival-first turn start:** `TcgTurn_Begin()` skips status/icon sync for
-  battlers without an Active. The opening turn queues sent-out + banner before
-  creating the task, and the opening asserts are debug-only.
+  battlers without an Active. The opening asserts are debug-only.
 - **Bench ordering:** `TcgBench_IsVisible()` stays false while
   `PartyStatusSummary_IsActive()` reports a live party-ball tray. The hide-task
   completion calls `UpdateTcgBenchHealthboxes()` after the last tray clears, so
   the Bench never overlaps a tray fragment.
+
+### 12.6 H3.75/H3.76/H3.77 message and tray fixes
+
+- **Attach-then-FIGHT:** the YES path waits for the Energy animation and
+  `IsBattleAnimScriptIdle()`, restores the BG layer, reloads the textbox and
+  calls `FillAroundBattleWindows()` before opening the move menu. The engine's
+  normal `PlayerHandleChooseMove()` then prints `B_WIN_MOVE_NAME_1..4` on a
+  clean BG0 layer.
+- **Rival-first trays:** `TcgOpponent_StartOpeningTurn()` calls
+  `BtlController_HideAllPartyStatusSummaries()` so the player's tray retires
+  even though the player has not sent out an Active. The Bench appears when the
+  last tray clears.
+- **Intro order:** `BATTLE_INTRO_STATE_TRAINER_SEND_OUT_TEXT` always prints the
+  shared `STRINGID_INTROSENDOUT`; the opening AI task reuses that announcement
+  and prints only its banner. `TcgTurn_Begin()` tolerates a player side with no
+  Active.

@@ -63,7 +63,17 @@ if "PartyStatusSummary_IsActive())" not in iface:
 if "!PartyStatusSummary_IsActive()" not in iface:
     errors.append("H3.74: hide-task completion does not re-evaluate bench visibility")
 
-print("TCG render lifecycle audit (Phase F + H3.69/H3.74)")
+# H3.75/H3.76: attach-then-FIGHT restores the BG layer after the animation, and
+# the rival-first opening retires both trays.
+controllers = read(ROOT / "src/battle_controllers.c")
+if "if (TcgAnim_IsBusy() || !IsBattleAnimScriptIdle())" not in player:
+    errors.append("H3.75: attach-then-FIGHT does not wait for the animation")
+if "TcgAnim_RestoreBattleVisuals();" not in player:
+    errors.append("H3.75: attach-then-FIGHT does not restore the battle layer")
+if "BtlController_HideAllPartyStatusSummaries" not in controllers:
+    errors.append("H3.76: missing both-sides party-tray hide helper")
+
+print("TCG render lifecycle audit (Phase F + H3.69/H3.74/H3.75/H3.76)")
 if errors:
     for error in errors:
         print(f"  ERROR {error}")

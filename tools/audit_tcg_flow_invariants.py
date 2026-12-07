@@ -112,10 +112,25 @@ if "PartyStatusSummary_IsActive" not in iface:
 if "PartyStatusSummary_IsActive())" not in iface or "UpdateTcgBenchHealthboxes();" not in iface:
     errors.append("H3.74: Bench is not refreshed when the trays finish")
 
-print("TCG flow/rule/UX invariant audit (H3.61-H3.72)")
+# H3.75: the Energy-attach YES path must wait for the animation and restore the
+# BG layer before the move menu is built.
+if "if (TcgAnim_IsBusy() || !IsBattleAnimScriptIdle())" not in player:
+    errors.append("H3.75: attach-then-FIGHT does not wait for the animation")
+if "TcgAnim_RestoreBattleVisuals();" not in player or "TcgPlayer_OpenFightMenu(data[1]);" not in player:
+    errors.append("H3.75: attach-then-FIGHT does not restore before opening the menu")
+
+# H3.76/H3.77: the rival-first opening retires both vanilla trays and relies on
+# the shared intro send-out wording.
+controllers = read(ROOT / "src/battle_controllers.c")
+if "BtlController_HideAllPartyStatusSummaries" not in controllers or "BtlController_HideAllPartyStatusSummaries" not in opp:
+    errors.append("H3.76: rival-first opening does not hide both party trays")
+if "opponentSentOutAnnounced = TRUE" not in opp:
+    errors.append("H3.77: opening turn does not reuse the intro send-out text")
+
+print("TCG flow/rule/UX invariant audit (H3.61-H3.77)")
 if errors:
     for error in errors:
         print(f"  ERROR {error}")
     sys.exit(1)
 
-print("OK: H3.61-H3.72 invariants are present")
+print("OK: H3.61-H3.77 invariants are present")

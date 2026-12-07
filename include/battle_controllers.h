@@ -405,6 +405,8 @@ bool32 TwoOpponentIntroMons(enum BattlerId battlerId); // Double battle with bot
 void BtlController_HandleIntroTrainerBallThrow(enum BattlerId battler, u16 tagTrainerPal, const u16 *trainerPal, s16 framesToWait, void (*controllerCallback)(enum BattlerId battler));
 void BtlController_HandleDrawPartyStatusSummary(enum BattlerId battler, enum BattleSide side, bool32 considerDelay);
 void BtlController_HandleHidePartyStatusSummary(enum BattlerId battler);
+void BtlController_HidePartyStatusSummarySprite(enum BattlerId battler);
+void BtlController_HideAllPartyStatusSummaries(void);
 void BtlController_HandleBattleAnimation(enum BattlerId battler);
 
 // player controller

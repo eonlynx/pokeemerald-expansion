@@ -649,14 +649,13 @@ void TcgOpponent_StartOpeningTurn(enum BattlerId battler)
     sTcgOpponentActionFinished = FALSE;
     sTcgOpponentActionSubmitted = FALSE;
     sTcgOpponentForcePass = FALSE;
-    if (gBattleTypeFlags & BATTLE_TYPE_TRAINER)
-    {
-        u8 line[64];
-        TcgMessage_BuildOpponentSentOut(line);
-        TcgUi_ShowMessageEx(B_WIN_MSG, line, 70);
-        gTcgBattleState.opponentSentOutAnnounced = TRUE;
-    }
-    TcgTurn_ShowBanner(B_SIDE_OPPONENT);
+    // The vanilla intro send-out text already announced the rival Active for
+    // this opening turn (the shared string carries the H3.72 wording).
+    gTcgBattleState.opponentSentOutAnnounced = TRUE;
+    // H3.76/H3.77: the rival's opening send-out must also retire the player's
+    // vanilla party-ball tray, because the player has not sent out an Active
+    // yet. Both hide tasks then let TcgBench_IsVisible expose the Bench.
+    BtlController_HideAllPartyStatusSummaries();
     gBattlerControllerFuncs[battler] = BattleControllerDummy;
 
     task = CreateTask(Task_TcgOpponentTurn, 1);
@@ -682,7 +681,9 @@ void TcgOpponent_StartOpeningTurn(enum BattlerId battler)
     gTasks[task].data[8] = 0xFF;
     gTasks[task].data[9] = 0xFF;
     gTasks[task].data[10] = 0;
-    gTasks[task].data[11] = gTcgBattleState.opponentActiveRevealed ? 1 : 0;
+    // The opening turn defers its sent-out line and banner to the task so the
+    // intro frame never queues TCG messages itself.
+    gTasks[task].data[11] = 0;
     // Arm after the driver exists so the monitor can never take the last task
     // slot and prevent the turn from starting.
     TcgOpponent_ArmMonitor(battler);

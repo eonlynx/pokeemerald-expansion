@@ -3101,11 +3101,24 @@ void BtlController_HandleDrawPartyStatusSummary(enum BattlerId battler, enum Bat
     }
 }
 
-void BtlController_HandleHidePartyStatusSummary(enum BattlerId battler)
+void BtlController_HidePartyStatusSummarySprite(enum BattlerId battler)
 {
-    if (gBattleSpritesDataPtr->healthBoxesData[battler].partyStatusSummaryShown
+    if (gBattleSpritesDataPtr != NULL
+     && battler < gBattlersCount
+     && gBattleSpritesDataPtr->healthBoxesData[battler].partyStatusSummaryShown
      && gBattlerStatusSummaryTaskId[battler] < NUM_TASKS)
         gTasks[gBattlerStatusSummaryTaskId[battler]].func = Task_HidePartyStatusSummary;
+}
+
+void BtlController_HideAllPartyStatusSummaries(void)
+{
+    for (u8 battler = 0; battler < gBattlersCount; battler++)
+        BtlController_HidePartyStatusSummarySprite(battler);
+}
+
+void BtlController_HandleHidePartyStatusSummary(enum BattlerId battler)
+{
+    BtlController_HidePartyStatusSummarySprite(battler);
     BtlController_Complete(battler);
 }
 

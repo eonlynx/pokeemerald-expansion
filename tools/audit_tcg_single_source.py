@@ -35,7 +35,13 @@ for name in ("TcgField_Project", "TcgField_AssertSlot"):
 if "fieldSlot->depth" not in field:
     errors.append("TcgField_CanEvolve does not read the field-slot depth")
 
-print("TCG single-source audit (Phase D)")
+# H3.77: turn start must tolerate a side without an Active during the rival's
+# opening turn.
+turn = read(ROOT / "src/tcg_turn.c")
+if "GetMonData(GetBattlerMon(battler), MON_DATA_SPECIES) != SPECIES_NONE" not in turn:
+    errors.append("H3.77: TcgTurn_Begin does not skip battlers without an Active")
+
+print("TCG single-source audit (Phase D + H3.77)")
 if errors:
     for error in errors:
         print(f"  ERROR {error}")

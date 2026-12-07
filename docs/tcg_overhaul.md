@@ -9081,3 +9081,75 @@ appears on the next frame with no ball-tray fragment behind it.
   `0491A5C242ED3FC9E0159EC6440E575E1BA970686D130F0579B391820148399D`.
 - EWRAM 93.89% (246,128 B / 256 KiB), IWRAM 87.83% (28,780 B / 32 KiB),
   ROM 46.46%.
+
+## 77. H3.75/H3.76/H3.77: attach-menu restore, rival-first trays and opening-order reset
+
+### 77.1 Black move-name windows after YES on the unused-Energy prompt
+
+`Task_TcgPlayerAttachEnergyThenFight()` opened the move menu as soon as
+`TcgMessage_IsBusy()` cleared. The Energy-attach animation was still running:
+its late `LoadBattleTextboxAndBackground()` / palette restore rewrote the BG0
+tilemap and window palette after `PlayerHandleChooseMove()` had already filled
+`B_WIN_MOVE_NAME_1..4`, leaving two black rectangles with no visible names.
+
+The YES path now:
+
+1. waits for `TcgMessage_IsBusy()` to clear,
+2. waits for `TcgAnim_IsBusy()` and `IsBattleAnimScriptIdle()` with a bounded
+   fallback,
+3. calls `TcgAnim_RestoreBattleVisuals()`,
+4. reloads the textbox/background and calls `FillAroundBattleWindows()`,
+5. only then calls `TcgPlayer_OpenFightMenu()`, so the engine's normal
+   `PlayerHandleChooseMove()` / `InitMoveSelectionsVarsAndStrings()` path builds
+   the move windows on a clean BG0 layer.
+
+The no-task fallback performs the same restore before opening the menu.
+
+### 77.2 Rival-first opening left the player's tray visible
+
+`Task_HidePartyStatusSummary` for the player is normally started from
+`BtlController_HandleIntroTrainerBallThrow()` when that side sends out a
+Pok�mon. In a rival-first opening the player has not sent anything out, so the
+player's tray stayed on screen; `PartyStatusSummary_IsActive()` therefore kept
+`TcgBench_IsVisible()` false and the rival Bench never appeared during Turn 1.
+
+`TcgOpponent_StartOpeningTurn()` now calls
+`BtlController_HideAllPartyStatusSummaries()`, which starts the hide task for
+both sides. The two hide-task completions clear `partyStatusSummaryShown` and
+call `UpdateTcgBenchHealthboxes()` when the last tray is gone, so both Bench
+containers appear on the next frame and the rival's Turn 1 Bench plays are
+visible.
+
+### 77.3 Reset after "<rival> takes the first turn!"
+
+H3.72 skipped the vanilla `BATTLE_INTRO_STATE_TRAINER_SEND_OUT_TEXT` print for
+TCG. In the rival-first path that made `DoBattleIntro()` fall through into
+`TcgOpponent_StartOpeningTurn()` without the vanilla send-out message/controller
+handshake, and the TCG sent-out/banner messages were queued from the intro frame
+itself. That was the deterministic reset immediately after the first-turn text.
+
+The fix restores the vanilla intro order:
+
+- `BATTLE_INTRO_STATE_TRAINER_SEND_OUT_TEXT` always prepares
+  `STRINGID_INTROSENDOUT` (the shared string already carries the H3.72
+  `"sent out <Pok�mon>!"` wording).
+- `TcgOpponent_StartOpeningTurn()` marks the send-out as already announced, so
+  the AI task prints only the turn banner and then starts the turn.
+- The H3.73 guard in `TcgTurn_Begin()` still skips status/icon sync for battlers
+  whose Active is not placed yet.
+
+The rival-first sequence is again the vanilla intro send-out followed by
+`"<rival>'s turn!"` and the AI turn, with the player side in a valid
+"Active pending" state until the opening hand opens.
+
+### 77.4 H3.75/H3.76/H3.77 validation
+
+- `py -3 tools/run_tcg_audits.py`: **PASS** (13 scripts; the flow, hand/animation,
+  render and single-source audits cover the animation restore, both-tray hide,
+  shared intro send-out and absent-Active guard).
+- `git diff --check`: **PASS**.
+- Clean `make firered -j12` with `TCG_DEBUG_LOGS=0`: **EXIT 0**, ROM
+  15,591,032 B, SHA-256
+  `80B8D9F79A1D9D988E0A3A41D60B1AF19ACD8D8C32484E326AF305A09E13ADBD`.
+- EWRAM 93.89% (246,128 B / 256 KiB), IWRAM 87.83% (28,780 B / 32 KiB),
+  ROM 46.46%.
