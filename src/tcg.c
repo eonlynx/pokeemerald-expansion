@@ -3067,11 +3067,7 @@ bool8 TcgMove_HasTcgEffect(enum BattlerId battler, enum Move move)
 
 bool8 TcgMove_IsCardMove(enum BattlerId battler, enum Move move)
 {
-    const struct TcgCardInfo *info = GetTcgEffectiveBattleCard(battler);
-
-    if (info == NULL)
-        return FALSE;
-    return move == info->move1 || move == info->move2;
+    return TcgMove_GetCardMoveSlot(battler, move) != 0xFF;
 }
 
 bool8 TcgMove_UsesCardEffect(enum BattlerId battler, enum Move move)

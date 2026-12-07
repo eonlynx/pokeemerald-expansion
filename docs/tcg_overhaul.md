@@ -8436,3 +8436,52 @@ active references. The engine, card data and animation pipelines are unchanged.
   `F07F872060574CF1488D9A82C515D9B021A6B6D724B909115EF789D2D8D7B454`.
 - EWRAM 94.30% (247,204 B / 256 KiB), IWRAM 87.83% (28,780 B / 32 KiB),
   ROM 46.46%.
+
+## 67. Refactor Phase C: phase, slot and rules parity audits
+
+Phase C turns the lessons from P1/P2/P9/P15/P17 into static gates. It does not
+change battle behaviour; it changes what the build is allowed to accept.
+
+### 67.1 `audit_tcg_effect_phase.py`
+
+Parses the two effect switches and the move preconditions, then requires every
+`EFFECT_TCG_*` used by a card to be in exactly one phase:
+
+- damage roll (`ApplyModifiersAfterDmgRoll`),
+- post-animation (`TcgMove_ApplyPostAnimationEffect`),
+- or an explicit precondition-only set used by `TcgMove_CanUse` but by no card.
+
+It also checks that the post-animation function flushes deferred messages and
+that the health-bar canceler skips zero-damage updates. A future Recover-style
+effect cannot be added to the pre-animation switch without failing the gate.
+
+### 67.2 `audit_tcg_slots.py`
+
+Requires damage, effects and self-damage to resolve through
+`TcgMove_GetCardMoveSlot()` / `TcgMove_GetCardEffect()`. It rejects new
+`move == info->move1/2` comparisons in the resolution files; only display/name
+helpers may use them. The last description-only exception,
+`TcgMoveCoinRequirement`, is removed in Phase B.
+
+### 67.3 `audit_tcg_rules_parity.py`
+
+Resolves `CARD_*` aliases and requires the 48 Trainer rules to match exactly the
+48 player execution cases and the 48 opponent execution cases. A card added to
+the rules table without both dispatch cases fails immediately.
+
+### 67.4 Master runner
+
+`tools/run_tcg_audits.py` executes every `tools/audit_*.py` plus
+`tools/validate_all_decks.py`, prints a PASS/FAIL table and exits non-zero on
+the first failing gate. This is the single command used before every clean
+build.
+
+### 67.5 Phase C validation
+
+- `py -3 tools/run_tcg_audits.py`: **PASS** (9 scripts).
+- `git diff --check`: **PASS**.
+- Clean `make firered -j12` with `TCG_DEBUG_LOGS=0`: **EXIT 0**, ROM
+  15,590,872 B, SHA-256
+  `FFA61BF87D21EBD0124B5F423D3D9BBFA7062A0DC4B5E22BDE39A2B77BE15118`.
+- EWRAM 94.30% (247,204 B / 256 KiB), IWRAM 87.83% (28,780 B / 32 KiB),
+  ROM 46.46%.
