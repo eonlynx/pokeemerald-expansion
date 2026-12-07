@@ -149,6 +149,44 @@ void TcgAnim_Reset(void)
     }
 
     UpdateTcgBenchHealthboxes();
+    TcgBattle_EnsureHealthboxPriority();
+}
+
+// H3.84: universal idle-state restore for one Active sprite. Vanilla move
+// animations such as Whirlwind can leave x2/y2 displaced, the OAM hidden or a
+// rotated/scaled affine matrix behind. Every animation exit runs this.
+static void TcgRestoreActiveSprite(enum BattlerId battler)
+{
+    u8 spriteId;
+    u8 healthboxId;
+
+    if (battler >= gBattlersCount)
+        return;
+    if (!IsBattlerAlive(battler))
+        return;
+    if (TcgBattlerVisual_IsSwitchHeld(GetBattlerSide(battler)))
+        return; // the retreat hold owns the two switch halves
+
+    spriteId = gBattlerSpriteIds[battler];
+    if (spriteId == gBattleStruct->trainerSlideSpriteIds[battler])
+        return; // never reshape the Trainer portrait during the intro
+    if (spriteId < MAX_SPRITES && gSprites[spriteId].inUse)
+    {
+        if (gSprites[spriteId].invisible
+         || gSprites[spriteId].x2 != 0
+         || gSprites[spriteId].y2 != 0
+         || gSprites[spriteId].oam.affineMode != ST_OAM_AFFINE_NORMAL)
+            ResetSpriteRotScale(spriteId);
+
+        gSprites[spriteId].invisible = FALSE;
+        gSprites[spriteId].x2 = 0;
+        gSprites[spriteId].y2 = 0;
+        gSprites[spriteId].oam.priority = 1;
+    }
+
+    healthboxId = gHealthboxSpriteIds[battler];
+    if (healthboxId < MAX_SPRITES && gSprites[healthboxId].inUse)
+        SetHealthboxSpriteVisible(healthboxId);
 }
 
 void TcgAnim_RestoreBattleVisuals(void)
@@ -167,10 +205,14 @@ void TcgAnim_RestoreBattleVisuals(void)
     SetGpuReg(REG_OFFSET_BLDALPHA, 0);
     SetGpuReg(REG_OFFSET_BLDY, 0);
 
+    for (u8 b = 0; b < gBattlersCount; b++)
+        TcgRestoreActiveSprite(b);
+
     // The bench group lives on its own lower-healthbox layer. A full-screen
     // move animation may have hidden or freed its icons/palettes; rebuild the
     // complete group as soon as the animation layer is idle.
     UpdateTcgBenchHealthboxes();
+    TcgBattle_EnsureHealthboxPriority();
 }
 
 // H3.79: the single owner for restoring the interactive battle layer after an

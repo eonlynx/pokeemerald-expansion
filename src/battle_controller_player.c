@@ -101,6 +101,11 @@ static void TcgPlayer_FullScreenMessageWait(enum BattlerId battler);
 static void TcgPlayer_ShowMainPrompt(enum BattlerId battler);
 static void TcgFieldSelection_ShowStaticPrompt(void);
 static bool8 TcgPlayer_PowerUsableAtSlot(u8 slot);
+static void Tcg_SetBattlerSpriteInvisible(enum BattlerId battler, bool8 invisible);
+static void Tcg_SetTrainerSpriteInvisible(enum BattlerId battler, bool8 invisible);
+static bool8 TcgPlayer_StartPowerResolution(enum BattlerId battler, u8 slot);
+static bool8 TcgPlayer_ResolvePower(enum BattlerId battler, u8 slot);
+static bool8 TcgPlayer_StartPowerTargetSelection(enum BattlerId battler, u8 slot, u16 powerId);
 static bool8 TcgPlayer_CanAttachEnergyNow(void);
 static void TcgPlayer_ShowEnergyFightPrompt(enum BattlerId battler);
 static void TcgPlayer_EnergyFightPromptInput(enum BattlerId battler);
@@ -875,7 +880,7 @@ static void Task_TcgPlayerPowerAnimation(u8 taskId)
         break;
     case 2:
         sTcgPowerAnimationRunning = TRUE;
-        TcgPlayer_TryUsePower(battler, slot);
+        TcgPlayer_ResolvePower(battler, slot);
         sTcgPowerAnimationRunning = FALSE;
         if (gBattleOutcome == 0)
             TcgFlow_ReturnToMainMenu(battler);
@@ -937,6 +942,23 @@ static bool8 TcgPlayer_TryUsePower(enum BattlerId battler, u8 slot)
         return FALSE;
     }
 
+    // H3.85: a Power whose card text lets the player choose the field target
+    // opens the selector before its animation/resolution. The selector stores
+    // the slot and calls TcgPlayer_StartPowerResolution().
+    if (TcgPower_NeedsFieldTarget(info->pokemonPowerId)
+     && gTcgBattleState.pendingPowerTargetSlot == 0xFF)
+        return TcgPlayer_StartPowerTargetSelection(battler, slot, info->pokemonPowerId);
+
+    return TcgPlayer_StartPowerResolution(battler, slot);
+}
+
+static bool8 TcgPlayer_StartPowerResolution(enum BattlerId battler, u8 slot)
+{
+    const struct TcgCardInfo *info = GetTcgCardInfo(GetMonCardId(&gParties[B_TRAINER_PLAYER][slot]));
+
+    if (info == NULL)
+        return FALSE;
+
     if (!sTcgPowerAnimationRunning)
     {
         u8 task = CreateTask(Task_TcgPlayerPowerAnimation, 1);
@@ -946,11 +968,22 @@ static bool8 TcgPlayer_TryUsePower(enum BattlerId battler, u8 slot)
             gTasks[task].data[0] = 0;
             gTasks[task].data[1] = battler;
             gTasks[task].data[2] = slot;
-            gTasks[task].data[3] = cardId;
+            gTasks[task].data[3] = info->cardId;
             gTasks[task].data[4] = TcgPowerAnimation(info->pokemonPowerId);
             return TRUE;
         }
     }
+
+    return TcgPlayer_ResolvePower(battler, slot);
+}
+
+static bool8 TcgPlayer_ResolvePower(enum BattlerId battler, u8 slot)
+{
+    u16 cardId = GetMonCardId(&gParties[B_TRAINER_PLAYER][slot]);
+    const struct TcgCardInfo *info = GetTcgCardInfo(cardId);
+
+    if (info == NULL)
+        return FALSE;
 
     // Queue the Power announcement before resolving the effect. Coin flips and
     // the result message are appended after it, so the player reads
@@ -985,6 +1018,54 @@ static bool8 TcgPlayer_TryUsePower(enum BattlerId battler, u8 slot)
     }
 
     TcgField_RefreshVisuals();
+    return TRUE;
+}
+
+static bool8 TcgPlayer_StartPowerTargetSelection(enum BattlerId battler, u8 slot, u16 powerId)
+{
+    u8 target = 0xFF;
+
+    for (u8 s = 0; s < MAX_FIELD_POKEMON; s++)
+    {
+        if (TcgPower_IsValidTarget(B_SIDE_PLAYER, s, powerId))
+        {
+            target = s;
+            break;
+        }
+    }
+
+    if (target == 0xFF)
+    {
+        PlaySE(SE_FAILURE);
+        TcgUi_ShowMessage(B_WIN_MSG, TCG_TEXT_POWER_TARGET_INVALID);
+        return FALSE;
+    }
+
+    gTcgBattleState.pendingPowerId = powerId;
+    gTcgBattleState.pendingPowerSourceSlot = slot;
+    gTcgBattleState.pendingPowerTargetSlot = 0xFF;
+
+    TryToHideMoveInfoWindow();
+    PlaySE(SE_SELECT);
+    sTcgFieldSelectAction = TCG_FIELD_ACTION_POWER_TARGET;
+    sTcgFieldSelectCard = GetMonCardId(&gParties[B_TRAINER_PLAYER][slot]);
+    sTcgMainActionMenu = FALSE;
+    sTcgFieldBlinkTimer = 0;
+    gTcgBattleState.selectedFieldSide = B_SIDE_PLAYER;
+    gTcgBattleState.selectedFieldSlot = target;
+    gTcgBattleState.fieldTargetBlinkState = 0;
+    Tcg_SetTrainerSpriteInvisible(B_BATTLER_0, FALSE);
+    Tcg_SetBattlerSpriteInvisible(B_BATTLER_0, FALSE);
+    Tcg_SetBattlerSpriteInvisible(B_BATTLER_1, FALSE);
+    TcgBenchUi_HideActionCursor();
+    TcgBenchUi_HideSelection();
+    for (u32 i = 0; i < 4; i++)
+        ActionSelectionDestroyCursorAt(i);
+
+    StringCopy(sTcgFieldPrompt, TCG_TEXT_POWER_TARGET_PROMPT);
+    TcgFieldSelection_ShowStaticPrompt();
+    TcgFieldSelection_RefreshCursor(B_SIDE_PLAYER, target);
+    gBattlerControllerFuncs[battler] = Task_HandleFieldSelection;
     return TRUE;
 }
 
@@ -1480,6 +1561,24 @@ static bool32 TcgOpponentFieldIsSelectable(void)
         && GetMonData(active, MON_DATA_HP) > 0;
 }
 
+static u8 TcgPlayer_FindPowerTargetAway(u8 current, s8 direction, u16 powerId)
+{
+    u8 slot = current;
+
+    for (u8 i = 0; i < MAX_FIELD_POKEMON; i++)
+    {
+        if (direction > 0)
+            slot = (slot + 1 >= MAX_FIELD_POKEMON) ? 0 : slot + 1;
+        else
+            slot = (slot == 0) ? MAX_FIELD_POKEMON - 1 : slot - 1;
+
+        if (TcgPower_IsValidTarget(B_SIDE_PLAYER, slot, powerId))
+            return slot;
+    }
+
+    return current;
+}
+
 static u8 TcgPlayer_FindLivingBenchAway(u8 current, s8 direction)
 {
     u8 slot = current;
@@ -1781,14 +1880,22 @@ static void Task_HandleFieldSelection(enum BattlerId battler)
       || sTcgFieldSelectAction == TCG_FIELD_ACTION_EVOLVE
       || sTcgFieldSelectAction == TCG_FIELD_ACTION_SETUP_ACTIVE
       || sTcgFieldSelectAction == TCG_FIELD_ACTION_PROMOTE_ACTIVE
-      || sTcgFieldSelectAction == TCG_FIELD_ACTION_RETREAT)
+      || sTcgFieldSelectAction == TCG_FIELD_ACTION_RETREAT
+      || sTcgFieldSelectAction == TCG_FIELD_ACTION_POWER_TARGET)
      && JOY_NEW(DPAD_LEFT | DPAD_RIGHT | DPAD_UP | DPAD_DOWN))
     {
         // Own-side placement/evolution/setup/retreat never leaves the
         // player's field. Left/Right walks the player's Bench.
         u8 newSlot = slot;
 
-        if (sTcgFieldSelectAction == TCG_FIELD_ACTION_PROMOTE_ACTIVE
+        if (sTcgFieldSelectAction == TCG_FIELD_ACTION_POWER_TARGET)
+        {
+            s8 direction = JOY_NEW(DPAD_LEFT) ? -1 : 1;
+
+            newSlot = TcgPlayer_FindPowerTargetAway(slot, direction,
+                gTcgBattleState.pendingPowerId);
+        }
+        else if (sTcgFieldSelectAction == TCG_FIELD_ACTION_PROMOTE_ACTIVE
          || sTcgFieldSelectAction == TCG_FIELD_ACTION_RETREAT)
         {
             // Promotion is restricted to living Bench slots 1..3.
@@ -2014,6 +2121,34 @@ static void Task_HandleFieldSelection(enum BattlerId battler)
          && (slot == 1 || slot == 2))
         {
             TcgPlayer_UseWildShortcut(battler, slot);
+            return;
+        }
+
+        if (sTcgFieldSelectAction == TCG_FIELD_ACTION_POWER_TARGET)
+        {
+            u8 sourceSlot = gTcgBattleState.pendingPowerSourceSlot;
+
+            if (side != B_SIDE_PLAYER
+             || !TcgPower_IsValidTarget(B_SIDE_PLAYER, slot, gTcgBattleState.pendingPowerId))
+            {
+                PlaySE(SE_FAILURE);
+                TcgFieldSelection_ShowErrorAndPrompt(TCG_TEXT_POWER_TARGET_INVALID);
+                return;
+            }
+
+            PlaySE(SE_SELECT);
+            gTcgBattleState.pendingPowerTargetSlot = slot;
+            sTcgFieldSelectAction = TCG_FIELD_ACTION_NONE;
+            sTcgFieldSelectCard = 0;
+            sTcgMainActionMenu = FALSE;
+            gTcgBattleState.fieldTargetBlinkState = 0;
+            Tcg_SetBattlerSpriteInvisible(B_BATTLER_0, FALSE);
+            Tcg_SetBattlerSpriteInvisible(B_BATTLER_1, FALSE);
+            Tcg_SetTrainerSpriteInvisible(B_BATTLER_0, FALSE);
+            TcgBenchUi_HideSelection();
+            TcgBenchUi_HideActionCursor();
+            UpdateTcgBenchHealthboxes();
+            TcgPlayer_StartPowerResolution(battler, sourceSlot);
             return;
         }
 
@@ -5329,11 +5464,33 @@ static void TcgPlayer_ShowMainPrompt(enum BattlerId battler)
     TcgMessage_Print(B_WIN_ACTION_PROMPT, gStringVar4);
 }
 
+// H3.85: no Power, Trainer or item may leave a move command behind. A stale
+// gChosenMoveByBattler / bufferB move index made the next FIGHT press execute
+// an unrelated card attack (for example Giant Tail) before the move menu.
+static void TcgPlayer_ClearPendingMoveCommand(enum BattlerId battler)
+{
+    if (battler >= MAX_BATTLERS_COUNT)
+        return;
+
+    gChosenMoveByBattler[battler] = MOVE_NONE;
+    gCurrentMove = MOVE_NONE;
+    gMoveSelectionCursor[battler] = 0;
+    if (gBattleStruct != NULL)
+        gBattleStruct->chosenMovePositions[battler] = 0;
+    if (gBattleResources != NULL)
+    {
+        gBattleResources->bufferB[battler][1] = B_ACTION_NOTHING_FAINTED;
+        gBattleResources->bufferB[battler][2] = 0;
+        gBattleResources->bufferB[battler][3] = 0;
+    }
+}
+
 static void TcgFlow_ReturnToMainMenu(enum BattlerId battler)
 {
     // Single return point from every TCG submenu/target/Trainer task. The
     // caller owns and destroys its own task; this function only normalizes the
     // presentation and hands control back to the action-menu controller.
+    TcgPlayer_ClearPendingMoveCommand(battler);
     TcgBenchUi_HideSelection();
     TcgBenchUi_HideActionCursor();
     gTcgBattleState.fieldTargetBlinkState = 0;

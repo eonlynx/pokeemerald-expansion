@@ -9572,6 +9572,12 @@ result builders reused that string inside sentences. That produced
 - Sentence-start uses keep the capital form: `Foe Wartortle used Bite!`,
   `Foe Wartortle is asleep!`, `Foe <name> was dragged out!`,
   `Wild <name> was switched out!`.
+- The `STRINGID_USEDMOVE` handler uses `TcgMove_GetCardMoveName()` for TCG card
+  attacks. The printed name comes from the card data, not the vanilla
+  `gMoveNames` table that is capped at `MOVE_NAME_LENGTH`.
+- `TcgEffect_ShowNoEffect()` builds `It had no effect on foe <name>!` (or
+  `It had no effect!` without a target) instead of the telegraphic
+  `<name>: no effect!` form.
 
 ### 83.4 Corrected strings
 
@@ -9582,6 +9588,8 @@ result builders reused that string inside sentences. That produced
 | `Potion restored Foe Charmander's HP!` | `Potion restored foe Charmander's HP!` |
 | `Full Heal cured Foe Charmander!` | `Full Heal cured foe Charmander!` |
 | `Moved 10 damage from Foe X to Foe Y!` | `Moved 10 damage from foe X to foe Y!` |
+| `Metapod used Mysterious P` | `Metapod used Mysterious Powder!` |
+| `Foe Charmander: no effect!` | `It had no effect on foe Charmander!` |
 | vanilla `..._WITH_PREFIX2` mid-sentence text | `foe `/`wild ` |
 
 ### 83.5 New invariant
@@ -9597,10 +9605,154 @@ result builders reused that string inside sentences. That produced
   strings, rejects uppercase ` Foe ` inside a string, and requires the
   mid-sentence helper).
 - `git diff --check`: **PASS**.
-- `make firered -j12` with `TCG_DEBUG_LOGS=0`: **EXIT 0**, ROM 15,592,216 B,
+- `make firered -j12` with `TCG_DEBUG_LOGS=0`: **EXIT 0**, ROM 15,594,264 B,
   SHA-256
-  `9F9AEA897B16032CAD31DC36CCAB684AB88E59339E9D310AA7A4C371CFBA1F3C`.
-- EWRAM 93.89% (246,128 B / 256 KiB), IWRAM 87.83% (28,780 B / 32 KiB),
+  `A1BA12FCD9D21A4B1145F68D83E1041E8192ADAEDC44FCF41B5D9C703517C435`.
+- EWRAM 93.92% (246,200 B / 256 KiB), IWRAM 87.83% (28,780 B / 32 KiB),
   ROM 46.47%.
-- Runtime confirmation pending mGBA: rival attack, Potion, Full Heal and
-  damage-transfer messages follow the prefix convention above.
+- Runtime confirmation pending mGBA: rival attack, long card attack names,
+  Potion, Full Heal, no-effect and damage-transfer messages follow the
+  convention above.
+
+## 84. H3.83: rival Retreat uses the two-half switch
+
+### 84.1 Symptom
+
+The player Retreat already split the outgoing and incoming presentation, but a
+rival Retreat committed the incoming sprite and healthbox during the withdrawal
+line (`"... enough! Come back!"`), before the `"<Trainer> sent out <Pokemon>!"`
+line.
+
+### 84.2 Root cause
+
+`Task_TcgOpponentFieldAction()` called `TcgForceSwitchSide(B_SIDE_OPPONENT)`
+without `TcgBattlerVisual_HoldSwitchAfterReturn(B_SIDE_OPPONENT)` and then
+queued both retreat lines at once. The smoke task therefore ran both halves
+immediately.
+
+### 84.3 Fix
+
+The rival retreat sets the hold before the swap, releases it on failure, and
+uses states 7 and 8 of the field-action task: the first line prints the
+withdrawal while the incoming side is held; the second line releases the hold
+and prints `"<Trainer> sent out <Pokemon>!"` with the incoming sprite,
+healthbox, HP and Energy committed. `TcgAnim_Reset()` still clears the hold
+mask, so every abnormal exit commits the pending switch and forces the sprite
+visible.
+
+### 84.4 H3.83 validation
+
+## 85. H3.84: Active sprite restore after vanilla animations
+
+### 85.1 Symptom
+
+After `Whirlwind`, the rival Active sprite flew off-screen and never came back.
+
+### 85.2 Root cause
+
+`TcgAnim_RestoreBattleVisuals()` only cleared blend registers and rebuilt the
+Bench group. It did not reset the Active sprite's `x2`/`y2`, `invisible` flag or
+affine matrix, so a vanilla animation that displaced or hid the sprite left it
+in that state.
+
+### 85.3 Fix
+
+`TcgRestoreActiveSprite()` runs for every battler on every animation exit. For a
+living Active that is not held by a switch, it resets `invisible`, `x2`, `y2`,
+the affine transform via `ResetSpriteRotScale()`, and the OAM priority; it also
+re-shows the healthbox. The Trainer portrait and held switch halves are
+excluded. This covers Whirlwind, Roar, Teleport, Fly, Dig, Bounce, Dive,
+Explosion, Self-Destruct, Substitute, Minimize, Double Team and every other
+vanilla animation used by a TCG card.
+
+### 85.4 H3.84 validation
+
+## 86. H3.85: Rain Dance target selector and stale move command
+
+### 86.1 Symptom
+
+Blastoise's Rain Dance attached the Water Energy to Blastoise without asking,
+and the next FIGHT press executed `"Blastoise used Giant Tail!"` before the
+move menu opened.
+
+### 86.2 Root cause
+
+The Rain Dance case in `ExecutePokemonPower()` always chose the first living
+Water Pokemon. The Power also returned to the action menu without clearing the
+pending move command, so a stale `gChosenMoveByBattler` / `bufferB` move index
+made the next FIGHT press execute an unrelated card attack.
+
+### 86.3 Fix
+
+- `TcgPower_NeedsFieldTarget()` and `TcgPower_IsValidTarget()` declare which
+  Powers need a field target. Rain Dance accepts a living Water Pokemon with
+  room for another Energy.
+- The player Power flow opens the field selector with
+  `TCG_FIELD_ACTION_POWER_TARGET`, navigates only through valid targets, and
+  stores the choice in `pendingPowerTargetSlot`. `ExecutePokemonPower()` uses
+  that slot; the AI keeps its deterministic fallback when the slot is `0xFF`.
+- `TcgPlayer_ClearPendingMoveCommand()` runs on every return to the action
+  menu and clears `gChosenMoveByBattler`, `gCurrentMove`,
+  `gMoveSelectionCursor`, `chosenMovePositions` and the stale `bufferB` action/
+  move bytes. No Power, item or Trainer can replay a move after it returns.
+
+### 86.4 H3.85 validation
+
+## 87. H3.86: YES/NO windows always above the healthbox group
+
+### 87.1 Symptom
+
+Intermittently, the player Active healthbox drew over the `YES / NO` window of
+`"Energy unused! Attach to Bulbasaur first?"`.
+
+### 87.2 Root cause
+
+Move animations set every healthbox to `oam.priority = 0` at their start and
+restore `1` at their end. A missed or interrupted restore left the box in front
+of BG0, where all dialogue windows live.
+
+### 87.3 Fix
+
+- `TcgBattle_EnsureHealthboxPriority()` is the single owner that forces every
+  healthbox, healthbar, indicator, Bench half, Bench icon and Bench HP label to
+  `oam.priority = 1`.
+- `TcgAnim_RestoreBattleVisuals()`, `TcgAnim_Reset()`,
+  `UpdateOamPriorityInAllHealthboxes()` (on restore), and
+  `SetHealthboxSpriteVisible()` all reassert it.
+- `HandleBattleWindow()` calls it whenever any battle window is opened, so the
+  YES/NO prompt, Trainer/Power confirmations and every other dialogue window
+  are always drawn above the box group.
+
+### 87.4 H3.86 validation
+
+## 88. H3.87: no vanilla critical-hit line in TCG
+
+### 88.1 Symptom
+
+After a TCG damage bonus line (`"... boosted by 30!"`), the vanilla
+`"A critical hit!"` message appeared.
+
+### 88.2 Root cause
+
+TCG card damage is deterministic and already explained by the card effect
+message, but the shared damage path could still roll a vanilla critical hit and
+`Cmd_critmessage()` printed it.
+
+### 88.3 Fix
+
+`IsCriticalHit()` returns `FALSE` for `BATTLE_TYPE_TCG`, and `Cmd_critmessage()`
+advances the script without printing `STRINGID_CRITICALHIT`. The TCG bonus,
+Weakness, resistance and protection messages are unchanged.
+
+### 88.4 H3.82-H3.87 combined validation
+
+- `py -3 tools/run_tcg_audits.py`: **PASS** (13 scripts; the turn/message,
+  render-lifecycle and flow audits now cover H3.82-H3.87).
+- `git diff --check`: **PASS**.
+- `make firered -j12` with `TCG_DEBUG_LOGS=0`: **EXIT 0**, ROM 15,594,264 B,
+  SHA-256
+  `A1BA12FCD9D21A4B1145F68D83E1041E8192ADAEDC44FCF41B5D9C703517C435`.
+- EWRAM 93.92% (246,200 B / 256 KiB), IWRAM 87.83% (28,780 B / 32 KiB),
+  ROM 46.47%.
+- Runtime confirmation pending mGBA: rival Retreat halves, Whirlwind sprite
+  return, Rain Dance selector, FIGHT after a Power, and YES/NO priority.

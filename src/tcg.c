@@ -3079,6 +3079,21 @@ u8 TcgMove_GetCardMoveSlot(enum BattlerId battler, enum Move move)
     return (move == info->move2) ? 1 : 0;
 }
 
+// Full printed TCG attack name. The vanilla gMoveNames table is truncated to
+// MOVE_NAME_LENGTH, which cut card names such as "Mysterious Powder" in the
+// "<Pokemon> used <move>!" line.
+const u8 *TcgMove_GetCardMoveName(enum BattlerId battler, enum Move move)
+{
+    const struct TcgCardInfo *info = GetTcgEffectiveBattleCard(battler);
+    u8 slot = TcgMove_GetCardMoveSlot(battler, move);
+
+    if (info == NULL || slot == 0xFF)
+        return NULL;
+    if (slot == 0)
+        return (info->move1Name != NULL && info->move1Name[0] != EOS) ? info->move1Name : NULL;
+    return (info->move2Name != NULL && info->move2Name[0] != EOS) ? info->move2Name : NULL;
+}
+
 bool8 TcgMove_GetCardEffect(enum BattlerId battler, enum Move move, u16 *effect, u16 *damage)
 {
     const struct TcgCardInfo *info = GetTcgEffectiveBattleCard(battler);
@@ -3284,6 +3299,43 @@ bool8 TcgPowerIsManuallyActivatable(u16 powerId)
         return TRUE;
     default:
         return FALSE;
+    }
+}
+
+// H3.85: Powers whose card text lets the player choose the field target. The
+// selector runs before the Power animation/resolution; the chosen slot is
+// stored in pendingPowerTargetSlot. The AI and any scripted path leave it at
+// 0xFF and keep their deterministic fallback.
+bool8 TcgPower_NeedsFieldTarget(u16 powerId)
+{
+    switch (powerId)
+    {
+    case 17: // Rain Dance
+        return TRUE;
+    default:
+        return FALSE;
+    }
+}
+
+bool8 TcgPower_IsValidTarget(u8 side, u8 slot, u16 powerId)
+{
+    struct Pokemon *party = (side == B_SIDE_PLAYER) ? gParties[B_TRAINER_PLAYER] : gParties[B_TRAINER_OPPONENT_A];
+    const struct TcgCardInfo *info;
+
+    if (side >= NUM_BATTLE_SIDES || slot >= MAX_FIELD_POKEMON)
+        return FALSE;
+    if (GetMonData(&party[slot], MON_DATA_SPECIES) == SPECIES_NONE
+     || GetMonData(&party[slot], MON_DATA_HP) == 0)
+        return FALSE;
+
+    info = GetTcgCardInfo(GetMonCardId(&party[slot]));
+    switch (powerId)
+    {
+    case 17:
+        return info != NULL && info->energyType == ENERGY_WATER
+            && gTcgBattleState.slotEnergyCount[side][slot] < 4;
+    default:
+        return TRUE;
     }
 }
 
@@ -3864,26 +3916,27 @@ static bool8 ExecutePokemonPowerInternal(u16 cardId, u8 slot, u8 battler)
         return TRUE;
     case 17: // Rain Dance: attach 1 Water Energy to a Water Pokémon
         {
-            u8 target = 0xFF;
-            for (u8 s = 0; s < MAX_FIELD_POKEMON; s++)
+            u8 target = gTcgBattleState.pendingPowerTargetSlot;
+
+            if (target == 0xFF || !TcgPower_IsValidTarget(side, target, 17))
             {
-                const struct TcgCardInfo *ownInfo;
-                if (GetMonData(&ownParty[s], MON_DATA_SPECIES) == SPECIES_NONE
-                 || GetMonData(&ownParty[s], MON_DATA_HP) == 0)
-                    continue;
-                ownInfo = GetTcgCardInfo(GetMonCardId(&ownParty[s]));
-                if (ownInfo != NULL && ownInfo->energyType == ENERGY_WATER)
+                target = 0xFF;
+                for (u8 s = 0; s < MAX_FIELD_POKEMON; s++)
                 {
-                    target = s;
-                    break;
+                    if (TcgPower_IsValidTarget(side, s, 17))
+                    {
+                        target = s;
+                        break;
+                    }
                 }
             }
+            gTcgBattleState.pendingPowerTargetSlot = 0xFF;
             if (target == 0xFF)
                 return FALSE;
             gTcgBattleState.slotEnergyByType[side][target][ENERGY_WATER]++;
             gTcgBattleState.slotEnergyCount[side][target]++;
             if (target == 0)
-            TcgEnergy_PlayAttachAnimation(side, target, ENERGY_WATER);
+                TcgEnergy_PlayAttachAnimation(side, target, ENERGY_WATER);
         }
         return TRUE;
     case 18: // Cowardice: return this Active Pokémon to hand
@@ -4850,17 +4903,22 @@ void TcgEffect_ShowStatus(u8 side, u8 slot, const u8 *suffix, bool8 deferred)
 void TcgEffect_ShowNoEffect(u8 side, u8 slot, bool8 deferred)
 {
     u8 line[64];
-    u8 *ptr = line;
+    u8 name[POKEMON_NAME_LENGTH + 8];
+    u8 *ptr;
 
-    TcgEffect_GetSlotNickname(side, slot, line);
-    if (line[0] == EOS)
+    // H3.82: FireRed-style narrative line instead of the telegraphic
+    // "<name>: no effect!" form. The name is mid-sentence, so it uses the
+    // lowercase foe/wild prefix.
+    TcgMessage_GetSlotNameMid(side, slot, name);
+    if (name[0] == EOS)
     {
-        TcgEffect_ShowText(COMPOUND_STRING("No effect!"), deferred);
+        TcgEffect_ShowText(COMPOUND_STRING("It had no effect!"), deferred);
         return;
     }
 
-    ptr = line + StringLength(line);
-    ptr = StringCopy(ptr, COMPOUND_STRING(": no effect!"));
+    ptr = StringCopy(line, COMPOUND_STRING("It had no effect on "));
+    ptr = StringCopy(ptr, name);
+    *ptr++ = CHAR_EXCL_MARK;
     *ptr = EOS;
     TcgEffect_ShowText(line, deferred);
 }

@@ -78,6 +78,7 @@ static EWRAM_DATA bool8 sTcgOpponentActionFinished;
 static EWRAM_DATA bool8 sTcgOpponentActionSubmitted;
 static EWRAM_DATA bool8 sTcgOpponentForcePass;
 static EWRAM_DATA bool8 sTcgOpponentRevealActive;
+static EWRAM_DATA u8 sTcgOpponentRetreatSentOut[64];
 
 // Progress-aware supervisor. H3.13 added a turn watchdog and H3.17 removed it
 // because it counted from turn start and fired during a valid message/animation
@@ -1585,11 +1586,19 @@ static void Task_TcgOpponentFieldAction(u8 taskId)
                      && gTcgBattleState.slotEnergyCount[B_SIDE_OPPONENT][0] >= cost)
                     {
                         DiscardEnergyFromSlot(B_SIDE_OPPONENT, 0, cost);
+                        // H3.83: same two-half retreat as the player. The swap
+                        // runs on hold after the return-to-ball half; the
+                        // sent-out line releases the incoming sprite/healthbox.
+                        TcgBattlerVisual_HoldSwitchAfterReturn(B_SIDE_OPPONENT);
                         if (TcgForceSwitchSide(B_SIDE_OPPONENT, slot))
                         {
                             gTcgBattleState.retreatedThisTurn = TRUE;
                             TcgHandleManualRetreatTriggers(B_SIDE_OPPONENT, slot);
                             success = TRUE;
+                        }
+                        else
+                        {
+                            TcgBattlerVisual_ReleaseSwitch(B_SIDE_OPPONENT);
                         }
                     }
                 }
@@ -1646,23 +1655,30 @@ static void Task_TcgOpponentFieldAction(u8 taskId)
                     TcgMessage_BuildOpponentRetreat(slot, line, line2);
                     break;
                 }
-                if (action == OPP_FIELD_ATTACH_ENERGY)
+                if (action == OPP_FIELD_RETREAT)
                 {
-                    gBattle_BG0_X = 0;
-                    gBattle_BG0_Y = 0;
-                    TcgMessage_Show(B_WIN_MSG, line);
-                }
-                else if (action == OPP_FIELD_RETREAT)
-                {
+                    // H3.83: show only the withdrawal half first. State 7
+                    // releases the hold and prints "sent out <new>!".
+                    StringCopy(sTcgOpponentRetreatSentOut, line2);
                     TcgUi_ShowMessageEx(B_WIN_MSG, line, 60);
-                    TcgUi_ShowMessageEx(B_WIN_MSG, line2, 60);
+                    data[5] = 1;
+                    data[0] = 7;
                 }
                 else
                 {
-                    TcgUi_ShowMessage(B_WIN_MSG, line);
+                    if (action == OPP_FIELD_ATTACH_ENERGY)
+                    {
+                        gBattle_BG0_X = 0;
+                        gBattle_BG0_Y = 0;
+                        TcgMessage_Show(B_WIN_MSG, line);
+                    }
+                    else
+                    {
+                        TcgUi_ShowMessage(B_WIN_MSG, line);
+                    }
+                    data[5] = 1;
+                    data[0] = 1;
                 }
-                data[5] = 1;
-                data[0] = 1;
             }
             else
             {
@@ -1721,6 +1737,21 @@ static void Task_TcgOpponentFieldAction(u8 taskId)
                 data[0] = 2;
             }
         }
+        break;
+    case 7:
+        // H3.83: the withdrawal line has finished. Release the second half of
+        // the rival switch and show the sent-out line with the incoming
+        // sprite, healthbox, HP and Energy already committed.
+        if (TcgMessage_IsBusy())
+            return;
+        TcgBattlerVisual_ReleaseSwitch(B_SIDE_OPPONENT);
+        TcgUi_ShowMessageEx(B_WIN_MSG, sTcgOpponentRetreatSentOut, 60);
+        data[0] = 8;
+        break;
+    case 8:
+        if (TcgMessage_IsBusy())
+            return;
+        data[0] = 1;
         break;
     case 1:
         if (action == OPP_FIELD_ATTACH_ENERGY)

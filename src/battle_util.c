@@ -8716,6 +8716,11 @@ s32 CalcCritChanceStageGen1(struct DamageContext *ctx)
 static bool32 IsCriticalHit(struct DamageContext *ctx)
 {
 
+    // TCG damage is deterministic and already explained by the card effect
+    // lines; a vanilla critical hit would add an unrelated "A critical hit!"
+    // message after every boosted attack.
+    if (gBattleTypeFlags & BATTLE_TYPE_TCG)
+        return FALSE;
     if ((gBattleTypeFlags & (BATTLE_TYPE_CATCH_TUTORIAL | BATTLE_TYPE_POKEDUDE))
     || ((gBattleTypeFlags & BATTLE_TYPE_FIRST_BATTLE) && (!IS_FRLG || !BtlCtrl_OakOldMan_TestState2Flag(1))))
         return FALSE;

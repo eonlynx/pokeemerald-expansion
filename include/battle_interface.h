@@ -116,6 +116,7 @@ void SetHealthboxSpriteInvisible(u8 healthboxSpriteId);
 void SetHealthboxSpriteVisible(u8 healthboxSpriteId);
 bool32 TcgBench_IsVisible(u8 side);
 void TcgBattle_ResetAllRuntimeState(void);
+void TcgBattle_EnsureHealthboxPriority(void);
 void DummyBattleInterfaceFunc(u8 healthboxSpriteId, bool8 isDoubleBattleBattlerOnly);
 void UpdateOamPriorityInAllHealthboxes(u8 priority, bool32 hideHpBoxes);
 void InitBattlerHealthboxCoords(enum BattlerId battler);

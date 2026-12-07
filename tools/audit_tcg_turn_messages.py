@@ -142,7 +142,26 @@ if "StringCopy(lowerNick, (targetNick != NULL) ? targetNick : COMPOUND_STRING(\"
 if "StringCopy(ownNameMid, ownName);" not in msg:
     errors.append("H3.82: rival Trainer result does not lower its own prefix")
 
-print("TCG turn/message ownership audit (Phase E + H3.71/H3.72/H3.82)")
+# H3.82/H3.87: full card attack names, natural no-effect lines and no vanilla
+# critical-hit message in TCG.
+tcg_core = read(ROOT / "src/tcg.c")
+if "TcgMove_GetCardMoveName" not in battle_message or "TcgMove_GetCardMoveName" not in tcg_core:
+    errors.append("H3.82: the used-move line does not use the full card attack name")
+if "\": no effect!\"" in tcg_core:
+    errors.append("H3.82: telegraphic ': no effect!' line still present")
+if "It had no effect on " not in tcg_core:
+    errors.append("H3.82: no-effect line is not the natural FireRed form")
+util = read(ROOT / "src/battle_util.c")
+commands = read(ROOT / "src/battle_script_commands.c")
+crit_start = util.find("static bool32 IsCriticalHit(struct DamageContext *ctx)\n{")
+crit_body = util[crit_start:] if crit_start >= 0 else ""
+crit_body = crit_body[:crit_body.find("\n}")]
+if "BATTLE_TYPE_TCG" not in crit_body:
+    errors.append("H3.87: TCG can still roll a vanilla critical hit")
+if "never prints the vanilla critical-hit line" not in commands:
+    errors.append("H3.87: Cmd_critmessage does not suppress 'A critical hit!' in TCG")
+
+print("TCG turn/message ownership audit (Phase E + H3.71/H3.72/H3.82/H3.87)")
 if errors:
     for error in errors:
         print(f"  ERROR {error}")

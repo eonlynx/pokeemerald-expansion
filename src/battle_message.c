@@ -15,6 +15,7 @@
 #include "item.h"
 #include "link.h"
 #include "tcg_message.h"
+#include "tcg.h"
 #include "menu.h"
 #include "palette.h"
 #include "recorded_battle.h"
@@ -2736,7 +2737,20 @@ void BufferStringBattle(enum StringID stringID, enum BattlerId battler)
         }
         break;
     case STRINGID_USEDMOVE: // Pokémon used a move msg
-        if (gBattleMsgDataPtr->currentMove >= MOVES_COUNT
+        if ((gBattleTypeFlags & BATTLE_TYPE_TCG)
+         && TcgMove_IsCardMove(battler, gBattleMsgDataPtr->currentMove))
+        {
+            // H3.82: use the full printed card attack name. GetMoveName() is
+            // capped at MOVE_NAME_LENGTH and truncated names such as
+            // "Mysterious Powder".
+            const u8 *cardMoveName = TcgMove_GetCardMoveName(battler, gBattleMsgDataPtr->currentMove);
+
+            if (cardMoveName != NULL)
+                StringCopy(gBattleTextBuff3, cardMoveName);
+            else
+                StringCopy(gBattleTextBuff3, GetMoveName(gBattleMsgDataPtr->currentMove));
+        }
+        else if (gBattleMsgDataPtr->currentMove >= MOVES_COUNT
          && !IsZMove(gBattleMsgDataPtr->currentMove)
          && !IsMaxMove(gBattleMsgDataPtr->currentMove))
             StringCopy(gBattleTextBuff3, gTypesInfo[*(&gBattleStruct->stringMoveType)].generic);

@@ -1469,6 +1469,54 @@ line prints `Moved 10 damage from foe X to foe Y!`. Sentence-start uses such as
 capital form. `audit_tcg_turn_messages.py` enforces the table and the lowercase
 mid-sentence form.
 
+`STRINGID_USEDMOVE` uses `TcgMove_GetCardMoveName()` so card names are printed
+in full (`Metapod used Mysterious Powder!`), and `TcgEffect_ShowNoEffect()`
+builds `It had no effect on foe <name>!` instead of `<name>: no effect!`.
+
+### 12.12 H3.83 rival Retreat halves
+
+The rival field-action task now sets
+`TcgBattlerVisual_HoldSwitchAfterReturn(B_SIDE_OPPONENT)` before
+`TcgForceSwitchSide()`, prints the withdrawal line while the incoming side is
+held, and releases the hold when the sent-out line starts. The incoming sprite,
+healthbox, HP and Energy commit with the second line, matching the player
+Retreat. `TcgAnim_Reset()` still clears the hold mask and commits any pending
+switch.
+
+### 12.13 H3.84 Active sprite restore
+
+Every animation exit runs `TcgRestoreActiveSprite()` for each living battler
+that is not held by a switch. It clears `invisible`, `x2`, `y2`, re-applies the
+idle affine transform with `ResetSpriteRotScale()`, restores the healthbox and
+sets OAM priority 1. This covers Whirlwind and every other vanilla animation
+used by a TCG card.
+
+### 12.14 H3.85 Rain Dance target and move-command cleanup
+
+`TcgPower_NeedsFieldTarget()` marks Rain Dance, the player flow opens the field
+selector with `TCG_FIELD_ACTION_POWER_TARGET`, and the choice is stored in
+`pendingPowerTargetSlot` for `ExecutePokemonPower()`. The AI keeps its
+deterministic fallback. `TcgPlayer_ClearPendingMoveCommand()` runs on every
+return to the action menu and clears `gChosenMoveByBattler`, `gCurrentMove`,
+`gMoveSelectionCursor`, `chosenMovePositions` and the stale `bufferB` action/
+move bytes, so no Power, item or Trainer can replay a move on the next FIGHT
+press.
+
+### 12.15 H3.86 YES/NO priority
+
+`TcgBattle_EnsureHealthboxPriority()` forces every healthbox, healthbar,
+indicator and Bench sprite to `oam.priority = 1`. It is called from
+`TcgAnim_RestoreBattleVisuals()`, `TcgAnim_Reset()`,
+`UpdateOamPriorityInAllHealthboxes()` on restore,
+`SetHealthboxSpriteVisible()` and `HandleBattleWindow()` whenever a window
+opens. Every YES/NO prompt therefore stays above the box group.
+
+### 12.16 H3.87 critical-hit message
+
+`IsCriticalHit()` returns `FALSE` in TCG battles and `Cmd_critmessage()` skips
+`STRINGID_CRITICALHIT`. Only the TCG damage-bonus, Weakness, resistance and
+protection lines remain.
+
 ## 13. Post-hotfix invariants and regression checklist
 
 ### 13.1 Invariants I20-I24
@@ -1502,7 +1550,21 @@ mid-sentence form.
 - **I28 prefix convention:** `src/battle_message.c` owns `Foe `/`Wild ` and
   `foe `/`wild `. TCG strings never embed `The opposing`/`The wild`, and a name
   placed inside a sentence uses the lowercase prefix unless it starts the
-  sentence or line.
+  sentence or line. Card attack names are printed in full, and no-effect lines
+  use `It had no effect on ...`.
+- **I29 rival switch halves:** every rival retreat/switch uses
+  `HoldSwitchAfterReturn(B_SIDE_OPPONENT)` before the swap and releases it only
+  when the sent-out line starts.
+- **I30 animation idle restore:** every animation exit restores each living
+  Active sprite's visibility, `x2`/`y2`, affine transform, healthbox and OAM
+  priority.
+- **I31 power targeting and command cleanup:** a Power with a field target
+  opens the selector before its animation; every return to the action menu
+  clears the pending move command so no stale attack can execute.
+- **I32 dialogue priority:** every TCG healthbox, healthbar and Bench sprite
+  stays at OAM priority 1, and every opened battle window reasserts it.
+- **I33 no vanilla criticals:** TCG battles never roll or print a vanilla
+  critical hit; only card effect lines describe damage bonuses.
 
 ### 13.2 Mandatory regression matrix
 
@@ -1518,6 +1580,12 @@ mid-sentence form.
 | Bench sniper KO | Bench slot is discarded by the normal faint pass; turn returns to the menu |
 | Rival attack text | `Foe <name> used <move>!`, never `The opposing ...` |
 | Trainer items | `Potion restored foe <name>'s HP!` / `Full Heal cured foe <name>!` mid-sentence |
+| Long card attack | `Metapod used Mysterious Powder!` is not truncated |
+| Rival Retreat | withdrawal line shows only the outgoing half; sent-out line commits the incoming sprite/healthbox |
+| Whirlwind | rival Active sprite returns visible and centered after the animation |
+| Rain Dance | selector lists only Water Pokemon; next FIGHT opens the move menu |
+| YES/NO prompt | healthbox group never covers the box in any prompt |
+| Damage bonus | no vanilla `A critical hit!` line after the TCG bonus message |
 | Wild encounter accepted | intro, hand, draw, Bench/trays, first menu |
 | Energy prompt YES | attach animation completes, message completes, move names visible, cursor/Move Info/COST panel correct |
 | Energy prompt NO | move menu opens without animation residue |

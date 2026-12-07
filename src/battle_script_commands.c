@@ -1263,8 +1263,13 @@ static void Cmd_critmessage(void)
 {
     CMD_ARGS();
 
-    if ((gBattleTypeFlags & BATTLE_TYPE_TCG) && TcgMessage_IsBusy())
+    // TCG never prints the vanilla critical-hit line; the card effect message
+    // already explains the damage bonus.
+    if (gBattleTypeFlags & BATTLE_TYPE_TCG)
+    {
+        gBattlescriptCurrInstr = cmd->nextInstr;
         return;
+    }
 
     if (gBattleControllerExecFlags == 0)
     {
@@ -8617,6 +8622,12 @@ void HandleBattleWindow(u8 xStart, u8 yStart, u8 xEnd, u8 yEnd, u8 flags)
 {
     s32 destY, destX, bgId;
     u16 var = 0;
+
+    // H3.86: every battle dialogue window is BG0. Opening one must push the
+    // TCG healthbox/bench OAM group behind it, including YES/NO prompts opened
+    // after an animation that left a stale priority 0.
+    if ((gBattleTypeFlags & BATTLE_TYPE_TCG) && !(flags & WINDOW_CLEAR))
+        TcgBattle_EnsureHealthboxPriority();
 
     for (destY = yStart; destY <= yEnd; destY++)
     {

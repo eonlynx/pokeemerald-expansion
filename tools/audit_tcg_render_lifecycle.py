@@ -86,7 +86,37 @@ gimmick = read(ROOT / "src/battle_gimmick.c")
 if "if (gBattleTypeFlags & BATTLE_TYPE_TCG)\n        return;" not in gimmick:
     errors.append("H3.79: TCG still reserves unused gimmick-indicator palettes")
 
-print("TCG render lifecycle audit (Phase F + H3.69/H3.74/H3.75/H3.76/H3.79)")
+# H3.83: the rival retreat uses the same two-half hold/release as the player.
+opp = read(ROOT / "src/battle_controller_opponent.c")
+if "TcgBattlerVisual_HoldSwitchAfterReturn(B_SIDE_OPPONENT)" not in opp:
+    errors.append("H3.83: rival Retreat does not hold the switch after the return half")
+if "TcgBattlerVisual_ReleaseSwitch(B_SIDE_OPPONENT)" not in opp:
+    errors.append("H3.83: rival Retreat never releases the send-out")
+if "sTcgOpponentRetreatSentOut" not in opp or "case 7:" not in opp or "case 8:" not in opp:
+    errors.append("H3.83: rival Retreat has no two-line presentation state")
+
+# H3.84: every animation exit restores the Active sprite's idle transform.
+if "TcgRestoreActiveSprite" not in visual:
+    errors.append("H3.84: missing universal Active-sprite restore helper")
+if "ResetSpriteRotScale(spriteId)" not in visual:
+    errors.append("H3.84: Active restore does not reset the affine matrix/scale")
+if "TcgRestoreActiveSprite(b)" not in visual:
+    errors.append("H3.84: TcgAnim_RestoreBattleVisuals does not restore every battler")
+
+# H3.86: the whole healthbox/bench OAM group stays behind BG0.
+if "void TcgBattle_EnsureHealthboxPriority(void)" not in iface or "TcgBattle_EnsureHealthboxPriority" not in iface_h:
+    errors.append("H3.86: missing TcgBattle_EnsureHealthboxPriority owner")
+if "TcgBattle_EnsureHealthboxPriority();" not in iface:
+    errors.append("H3.86: healthbox priority is not reasserted on restore")
+if "TcgBattle_EnsureHealthboxPriority();" not in visual:
+    errors.append("H3.86: TcgAnim_RestoreBattleVisuals does not reassert box priority")
+scripts = read(ROOT / "src/battle_script_commands.c")
+if "TcgBattle_EnsureHealthboxPriority();" not in scripts:
+    errors.append("H3.86: opening a battle window does not push the boxes behind BG0")
+if "gSprites[healthboxSpriteId].oam.priority = 1;" not in iface:
+    errors.append("H3.86: SetHealthboxSpriteVisible does not force priority 1")
+
+print("TCG render lifecycle audit (Phase F + H3.69/H3.74/H3.75/H3.76/H3.79/H3.83/H3.84/H3.86)")
 if errors:
     for error in errors:
         print(f"  ERROR {error}")

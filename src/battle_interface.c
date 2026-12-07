@@ -851,6 +851,10 @@ void TcgBattle_ResetAllRuntimeState(void)
     sTcgWildShortcutInitialized = FALSE;
     sTcgBenchPriorityOverrideActive = FALSE;
     sTcgBenchPriorityOverrideValue = 0;
+
+    gTcgBattleState.pendingPowerId = 0;
+    gTcgBattleState.pendingPowerSourceSlot = 0xFF;
+    gTcgBattleState.pendingPowerTargetSlot = 0xFF;
 }
 // CreateSprite keeps a pointer to the template, so these must outlive the call.
 static struct SpriteTemplate sTcgBenchHpSpriteTemplates[NUM_BATTLE_SIDES][3];
@@ -1534,15 +1538,28 @@ void SetHealthboxSpriteInvisible(u8 healthboxSpriteId)
 
 void SetHealthboxSpriteVisible(u8 healthboxSpriteId)
 {
+    u8 rightId;
+    u8 barId;
+
     if (healthboxSpriteId >= MAX_SPRITES || !gSprites[healthboxSpriteId].inUse)
         return;
 
     gSprites[healthboxSpriteId].invisible = FALSE;
-    if (gSprites[healthboxSpriteId].hMain_HealthBarSpriteId != SPRITE_NONE
-     && gSprites[healthboxSpriteId].hMain_HealthBarSpriteId < MAX_SPRITES)
-        gSprites[gSprites[healthboxSpriteId].hMain_HealthBarSpriteId].invisible = FALSE;
-    if (gSprites[healthboxSpriteId].oam.affineParam < MAX_SPRITES)
-        gSprites[gSprites[healthboxSpriteId].oam.affineParam].invisible = FALSE;
+    // H3.86: a visible healthbox always sits behind BG0. Never let a stale
+    // priority-0 write from an animation put it in front of a dialogue window.
+    gSprites[healthboxSpriteId].oam.priority = 1;
+    rightId = gSprites[healthboxSpriteId].oam.affineParam;
+    barId = gSprites[healthboxSpriteId].hMain_HealthBarSpriteId;
+    if (barId < MAX_SPRITES && gSprites[barId].inUse)
+    {
+        gSprites[barId].invisible = FALSE;
+        gSprites[barId].oam.priority = 1;
+    }
+    if (rightId < MAX_SPRITES && gSprites[rightId].inUse)
+    {
+        gSprites[rightId].invisible = FALSE;
+        gSprites[rightId].oam.priority = 1;
+    }
     UpdateIndicatorVisibilityAndType(healthboxSpriteId, (gBattleTypeFlags & BATTLE_TYPE_TCG) ? TRUE : FALSE);
 
     if (!IsDoubleBattle() && !(gBattleTypeFlags & BATTLE_TYPE_SAFARI))
@@ -1651,6 +1668,57 @@ void UpdateOamPriorityInAllHealthboxes(u8 priority, bool32 hideHPBoxes)
     // healthbox path can never leave the icons behind or invisible.
     if ((gBattleTypeFlags & BATTLE_TYPE_TCG) && !IsDoubleBattle())
         UpdateTcgBenchHealthboxes();
+
+    // H3.86: when an animation restores the boxes, make the whole TCG group
+    // sit behind BG0 (priority 1). A missed priority-0 write from an earlier
+    // animation must never leave the Active box in front of a YES/NO window.
+    if ((gBattleTypeFlags & BATTLE_TYPE_TCG) && priority != 0)
+        TcgBattle_EnsureHealthboxPriority();
+}
+
+// H3.86: canonical priority for every TCG healthbox/bench OAM sprite. All
+// dialogue windows live on BG0 (priority 0), so the box group is always 1.
+void TcgBattle_EnsureHealthboxPriority(void)
+{
+    if (!(gBattleTypeFlags & BATTLE_TYPE_TCG))
+        return;
+
+    for (u8 b = 0; b < MAX_BATTLERS_COUNT; b++)
+    {
+        u8 id = gHealthboxSpriteIds[b];
+        u8 rightId;
+        u8 barId;
+
+        if (id >= MAX_SPRITES || !gSprites[id].inUse)
+            continue;
+
+        gSprites[id].oam.priority = 1;
+        rightId = gSprites[id].oam.affineParam;
+        if (rightId < MAX_SPRITES && gSprites[rightId].inUse)
+            gSprites[rightId].oam.priority = 1;
+        barId = gSprites[id].hMain_HealthBarSpriteId;
+        if (barId < MAX_SPRITES && gSprites[barId].inUse)
+            gSprites[barId].oam.priority = 1;
+        UpdateIndicatorOamPriority(id, 1);
+    }
+
+    for (u8 side = 0; side < NUM_BATTLE_SIDES; side++)
+    {
+        u8 rightId = sTcgBenchRightSpriteIds[side];
+
+        if (rightId < MAX_SPRITES && gSprites[rightId].inUse)
+            gSprites[rightId].oam.priority = 1;
+        for (u8 slot = 0; slot < 3; slot++)
+        {
+            u8 hpId = sTcgBenchHpSpriteIds[side][slot];
+            u8 iconId = sTcgBenchIconSpriteIds[side][slot];
+
+            if (hpId < MAX_SPRITES && gSprites[hpId].inUse)
+                gSprites[hpId].oam.priority = 1;
+            if (iconId < MAX_SPRITES && gSprites[iconId].inUse)
+                gSprites[iconId].oam.priority = 1;
+        }
+    }
 }
 
 static const s16 sBattlerHealthboxCoords[BATTLE_COORDS_COUNT][MAX_BATTLERS_COUNT][2] =

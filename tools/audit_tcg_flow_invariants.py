@@ -177,6 +177,24 @@ if "StartHealthboxSlideIn" in read(ROOT / "src/pokeball.c"):
 if "healthboxId >= MAX_SPRITES" not in opp:
     errors.append("H3.80: rival intro can wait forever on a missing healthbox")
 
+# H3.85: a Power with a card-text target opens the field selector, and no
+# Power/Trainer/item may leave a stale move command for the next FIGHT press.
+tcg_h = read(ROOT / "include/tcg.h")
+if "bool8 TcgPower_NeedsFieldTarget" not in tcg or "TcgPower_NeedsFieldTarget" not in tcg_h:
+    errors.append("H3.85: missing TcgPower_NeedsFieldTarget")
+if "bool8 TcgPower_IsValidTarget" not in tcg or "TcgPower_IsValidTarget" not in tcg_h:
+    errors.append("H3.85: missing TcgPower_IsValidTarget")
+if "TcgPlayer_StartPowerTargetSelection" not in player:
+    errors.append("H3.85: player Power target selector is missing")
+if "TCG_FIELD_ACTION_POWER_TARGET" not in player or "TCG_FIELD_ACTION_POWER_TARGET" not in tcg_h:
+    errors.append("H3.85: Power target field action is not wired")
+if "pendingPowerTargetSlot" not in tcg or "pendingPowerTargetSlot" not in tcg_h:
+    errors.append("H3.85: Power target slot is not stored")
+if "TcgPlayer_ClearPendingMoveCommand" not in player:
+    errors.append("H3.85: pending move command is not cleared")
+if "TcgPlayer_ClearPendingMoveCommand(battler);" not in player:
+    errors.append("H3.85: return-to-menu does not clear the pending move command")
+
 # H3.80c: a healthbox is two linked OAM halves. Both must be destroyed before
 # the id is invalidated, otherwise half a box can stay on screen.
 if "static void DestroyTcgHealthboxPair(u8 *spriteIdPtr)" not in iface:

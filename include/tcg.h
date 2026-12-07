@@ -43,6 +43,7 @@
 #define TCG_FIELD_ACTION_EVOLVE         2
 #define TCG_FIELD_ACTION_SETUP_ACTIVE   3
 #define TCG_FIELD_ACTION_TRAINER_TARGET 4
+#define TCG_FIELD_ACTION_POWER_TARGET   5
 #define TCG_FIELD_ACTION_PROMOTE_ACTIVE 5
 #define TCG_FIELD_ACTION_RETREAT        6
 
@@ -182,6 +183,9 @@ struct TcgBattleState {
     u8 pendingFaintAnimMask;        // Battlers awaiting the TCG switch-in script
     u8 pendingPromotionSide;        // Player awaiting manual KO promotion, 0xFF if none
     u8 pendingPromotionSlot;        // Selected Bench slot, 0xFF until confirmed
+    u8 pendingPowerId;              // Power awaiting a field target, 0 if none
+    u8 pendingPowerSourceSlot;      // Slot that activated the Power
+    u8 pendingPowerTargetSlot;      // Selected target slot, 0xFF until confirmed
     u8 currentTurnSide;             // B_SIDE_PLAYER or B_SIDE_OPPONENT
     u8 turnStarted;                 // Set once per side turn (draw + energy already done)
     u8 busyOwner;                   // enum TcgBusyOwner
@@ -304,6 +308,8 @@ const u8 *TcgPower_GetBlockText(u16 powerId);
 u8 TcgPowerAnimation(u16 powerId);
 void TcgTriggerOnPlayPower(u8 side, u8 slot, u16 cardId);
 bool8 TcgPowerIsManuallyActivatable(u16 powerId);
+bool8 TcgPower_NeedsFieldTarget(u16 powerId);
+bool8 TcgPower_IsValidTarget(u8 side, u8 slot, u16 powerId);
 bool8 TcgSideActiveHasPower(u8 side, u16 powerId);
 u8 GetTcgPlayerRetreatCost(void);
 bool8 HasEnoughEnergyForAttack(u8 side, u8 slot, const struct TcgAttackCost *cost);
@@ -341,6 +347,7 @@ bool8 TcgMove_UsesCardEffect(enum BattlerId battler, enum Move move);
 // Authoritative card-slot resolution: card data, not the shared move row,
 // decides which effect/damage belongs to the attack that was selected.
 u8 TcgMove_GetCardMoveSlot(enum BattlerId battler, enum Move move);
+const u8 *TcgMove_GetCardMoveName(enum BattlerId battler, enum Move move);
 bool8 TcgMove_GetCardEffect(enum BattlerId battler, enum Move move, u16 *effect, u16 *damage);
 u8 TcgSlotEnergyCountOfType(u8 side, u8 slot, u8 energyType);
 bool8 DiscardEnergyTypeFromSlot(u8 side, u8 slot, u8 energyType, u8 count);
