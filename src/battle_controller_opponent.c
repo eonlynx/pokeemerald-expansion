@@ -608,6 +608,9 @@ static void TcgOpponent_JoinAndFinish(enum BattlerId battler)
 
 static void TcgOpponent_FinishOpeningTurn(enum BattlerId battler)
 {
+    TCG_LOG("[TCG-BOOT] finish-opening-turn active=%d done=%d pIdx=%d oIdx=%d",
+            gTcgBattleState.activeMonPlaced, gTcgBattleState.opponentOpeningTurnDone,
+            gBattlerPartyIndexes[0], gBattlerPartyIndexes[1]);
     TcgOpponent_LogState(14);
     if (!gTcgBattleState.opponentOpeningTurnActive)
         return;
@@ -633,6 +636,9 @@ void TcgOpponent_StartOpeningTurn(enum BattlerId battler)
 {
     u8 task;
 
+    TCG_LOG("[TCG-BOOT] start-opening-turn battler=%d active=%d done=%d pIdx=%d oIdx=%d",
+            battler, gTcgBattleState.activeMonPlaced, gTcgBattleState.opponentOpeningTurnDone,
+            gBattlerPartyIndexes[0], gBattlerPartyIndexes[1]);
     if (gTcgBattleState.opponentOpeningTurnDone
      || gTcgBattleState.opponentOpeningTurnActive)
         return;

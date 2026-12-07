@@ -981,6 +981,10 @@ void TcgBattle_NormalizeFormat(void)
 
 void InitTcgBattleState(void)
 {
+    TCG_LOG("[TCG-BOOT] init flags=%08X trainer=%d battlers=%d pParty=%d oParty=%d pIdx=%d oIdx=%d",
+            gBattleTypeFlags, TRAINER_BATTLE_PARAM.opponentA, gBattlersCount,
+            gPartiesCount[B_TRAINER_PLAYER], gPartiesCount[B_TRAINER_OPPONENT_A],
+            gBattlerPartyIndexes[0], gBattlerPartyIndexes[1]);
     memset(&gTcgBattleState, 0, sizeof(gTcgBattleState));
     gTcgBattleState.phase = TCG_PHASE_INTRO;
     gTcgBattleState.pendingPromotionSide = 0xFF;

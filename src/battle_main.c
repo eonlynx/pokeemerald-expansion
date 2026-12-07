@@ -481,6 +481,8 @@ const u8 *const gStatusConditionStringsTable[][2] =
 
 void CB2_InitBattle(void)
 {
+    TCG_LOG("[TCG-BOOT] CB2_InitBattle flags=%08X pParty=%d oParty=%d",
+            gBattleTypeFlags, gPartiesCount[B_TRAINER_PLAYER], gPartiesCount[B_TRAINER_OPPONENT_A]);
     // TCG Pocket is a single-player 1v1 adaptation. Link and recorded battles
     // still use the vanilla party/RPG protocol, so entering them from the TCG
     // UI would corrupt the card state. Fail closed back to the field.
@@ -491,10 +493,26 @@ void CB2_InitBattle(void)
     }
 
     if (!(gBattleTypeFlags & BATTLE_TYPE_RECORDED))
+    {
+        // H3.78: a battle cancelled at the wild-confirm step can leave the
+        // previous battle's heap allocations (notably gMonSpritesGfxPtr) live.
+        // MoveSaveBlocks_ResetHeap() then invalidates their blocks while the
+        // pointers stay non-NULL, and AllocateMonSpritesGfx() silently returns
+        // them. The first opponent send-out then DMAs from freed/zero memory.
+        // Release every battle allocation while the old heap is still valid.
+        FreeMonSpritesGfx();
+        FreeBattleSpritesData();
+        FreeBattleResources();
         MoveSaveBlocks_ResetHeap();
+    }
     AllocateBattleResources();
     AllocateBattleSpritesData();
-    AllocateMonSpritesGfx();
+    {
+        bool32 ok = AllocateMonSpritesGfx();
+        (void)ok;
+        TCG_LOG("[TCG-BOOT] monsprites=%d ptr=%08X battleStruct=%08X resources=%08X",
+                ok, gMonSpritesGfxPtr, gBattleStruct, gBattleResources);
+    }
     RecordedBattle_ClearFrontierPassFlag();
 
 #if TESTING
@@ -3382,6 +3400,7 @@ static void DoBattleIntro(void)
             }
             else
             {
+                TCG_LOG("[TCG-INTRO] wild-confirm-declined flags=%08X", gBattleTypeFlags);
                 gBattleOutcome = B_OUTCOME_RAN;
                 gBattleMainFunc = HandleEndTurn_RanFromBattle;
             }
@@ -3404,6 +3423,8 @@ static void DoBattleIntro(void)
         }
         break;
     case BATTLE_INTRO_STATE_TCG_FIRST_TURN_TEXT:
+        TCG_LOG("[TCG-INTRO] first-turn-text firstPlayer=%d flags=%08X",
+                gTcgBattleState.firstTurnFirstPlayer, gBattleTypeFlags);
         if (!IsBattlerMarkedForControllerExec(GetBattlerAtPosition(B_POSITION_PLAYER_LEFT)))
         {
             if (gTcgBattleState.firstTurnFirstPlayer)
@@ -3418,6 +3439,8 @@ static void DoBattleIntro(void)
     case BATTLE_INTRO_STATE_WAIT_FOR_TCG_FIRST_TURN_TEXT:
         if (!IsBattlerMarkedForControllerExec(GetBattlerAtPosition(B_POSITION_PLAYER_LEFT)))
         {
+            TCG_LOG("[TCG-INTRO] first-turn-done firstPlayer=%d active=%d flags=%08X",
+                    gTcgBattleState.firstTurnFirstPlayer, gTcgBattleState.activeMonPlaced, gBattleTypeFlags);
             if ((gBattleTypeFlags & BATTLE_TYPE_TCG)
              && (gBattleTypeFlags & BATTLE_TYPE_TRAINER)
              && gTcgBattleState.firstTurnFirstPlayer)
@@ -3442,6 +3465,8 @@ static void DoBattleIntro(void)
         }
         break;
     case BATTLE_INTRO_STATE_TRAINER_SEND_OUT_TEXT:
+        TCG_LOG("[TCG-INTRO] trainer-sendout-text flags=%08X pIdx=%d oIdx=%d",
+                gBattleTypeFlags, gBattlerPartyIndexes[0], gBattlerPartyIndexes[1]);
         if (gBattleTypeFlags & BATTLE_TYPE_RECORDED_LINK && !(gBattleTypeFlags & BATTLE_TYPE_RECORDED_IS_MASTER))
             PrepareStringBattle(STRINGID_INTROSENDOUT, GetBattlerAtPosition(B_POSITION_PLAYER_LEFT));
         else
@@ -3513,6 +3538,10 @@ static void DoBattleIntro(void)
         {
             // Rival-first setup: the rival sends out its Active and plays the
             // whole Turn 1 before the player is asked for an Active.
+            TCG_LOG("[TCG-INTRO] enter-rival-first-opening pIdx=%d oIdx=%d pSp=%d oSp=%d",
+                    gBattlerPartyIndexes[0], gBattlerPartyIndexes[1],
+                    GetMonData(GetBattlerMon(0), MON_DATA_SPECIES),
+                    GetMonData(GetBattlerMon(1), MON_DATA_SPECIES));
             TcgOpponent_StartOpeningTurn(GetBattlerAtPosition(B_POSITION_OPPONENT_LEFT));
             break;
         }

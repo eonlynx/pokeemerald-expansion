@@ -1371,3 +1371,13 @@ gate these contracts.
   shared `STRINGID_INTROSENDOUT`; the opening AI task reuses that announcement
   and prints only its banner. `TcgTurn_Begin()` tolerates a player side with no
   Active.
+
+### 12.7 H3.78 cancelled-wild battle cleanup
+
+`CB2_InitBattle()` releases `gMonSpritesGfxPtr`, battle sprite data and battle
+resources **before** `MoveSaveBlocks_ResetHeap()`. A wild encounter cancelled at
+the TCG confirmation step can therefore no longer leave a stale non-NULL
+monster-gfx pointer that `AllocateMonSpritesGfx()` reuses after the heap reset;
+the first rival send-out loads valid gfx instead of DMA-copying from `0`. The
+diagnostic `[TCG-BOOT]` / `[TCG-INTRO]` traces remain available under
+`TCG_DEBUG_LOGS=1`.

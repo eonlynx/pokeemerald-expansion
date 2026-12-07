@@ -2036,6 +2036,10 @@ void StartSendOutAnim(enum BattlerId battler, bool32 dontClearTransform, bool32 
     struct Pokemon *mon = GetBattlerMon(battler);
     u32 sendoutType;
 
+    TCG_LOG("[TCG-INTRO] start-sendout battler=%d ptr=%08X mon=%08X species=%d pos=%d",
+            battler, gMonSpritesGfxPtr, mon,
+            GetMonData(mon, MON_DATA_SPECIES), GetBattlerPosition(battler));
+
     // Returning from a menu rebuilds the battle screen and creates a visible
     // battler sprite before the Poké Ball throw. Only remove a sprite that the
     // reshow path explicitly marked: gBattlerSpriteIds can still hold a stale
@@ -2696,6 +2700,12 @@ void BtlController_HandlePrintString(enum BattlerId battler)
     gBattle_BG0_Y = 0;
     stringId = (u16 *)(&gBattleResources->bufferA[battler][2]);
     BufferStringBattle(*stringId, battler);
+    if (*stringId == STRINGID_INTROSENDOUT)
+        TCG_LOG("[TCG-INTRO] print-sendout battler=%d len=%d pIdx=%d oIdx=%d pSp=%d oSp=%d",
+                battler, StringLength(gDisplayedStringBattle),
+                gBattlerPartyIndexes[0], gBattlerPartyIndexes[1],
+                GetMonData(GetBattlerMon(0), MON_DATA_SPECIES),
+                GetMonData(GetBattlerMon(1), MON_DATA_SPECIES));
 
     if (gTestRunnerEnabled)
     {
@@ -2912,6 +2922,16 @@ void BtlController_HandleIntroTrainerBallThrow(enum BattlerId battler, u16 tagTr
     enum BattleSide side = GetBattlerSide(battler);
     u8 trainerSpriteId = gBattleStruct->trainerSlideSpriteIds[battler];
 
+    TCG_LOG("[TCG-INTRO] intro-ball-throw battler=%d side=%d trainerSprite=%d pIdx=%d oIdx=%d pSp=%d oSp=%d ptr=%08X",
+            battler, side, trainerSpriteId, gBattlerPartyIndexes[0], gBattlerPartyIndexes[1],
+            GetMonData(GetBattlerMon(0), MON_DATA_SPECIES),
+            GetMonData(GetBattlerMon(1), MON_DATA_SPECIES), gMonSpritesGfxPtr);
+    if (trainerSpriteId < MAX_SPRITES)
+        TCG_LOG("[TCG-INTRO] trainer-sprite inUse=%d cb=%08X pal=%d x=%d y=%d",
+                gSprites[trainerSpriteId].inUse, gSprites[trainerSpriteId].callback,
+                gSprites[trainerSpriteId].oam.paletteNum,
+                gSprites[trainerSpriteId].x, gSprites[trainerSpriteId].y);
+
     // The reshow path may fail to rebuild the trainer sprite (or deliberately
     // skip it). Without this guard the ball throw dereferences an unusable
     // sprite slot and the intro softlocks. Send the monster out immediately;
@@ -3006,6 +3026,7 @@ static void Task_StartSendOutAnim(u8 taskId)
         enum BattlerId battlerPartner;
         enum BattlerId battler = gTasks[taskId].tBattlerId;
 
+        TCG_LOG("[TCG-INTRO] task-sendout battler=%d ptr=%08X", battler, gMonSpritesGfxPtr);
         if (TwoMonsAtSendOut(battler))
         {
             gBattleResources->bufferA[battler][1] = gBattlerPartyIndexes[battler];

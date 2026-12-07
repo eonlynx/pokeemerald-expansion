@@ -127,10 +127,19 @@ if "BtlController_HideAllPartyStatusSummaries" not in controllers or "BtlControl
 if "opponentSentOutAnnounced = TRUE" not in opp:
     errors.append("H3.77: opening turn does not reuse the intro send-out text")
 
-print("TCG flow/rule/UX invariant audit (H3.61-H3.77)")
+# H3.78: a cancelled wild encounter must not leave battle heap allocations
+# alive across MoveSaveBlocks_ResetHeap().
+main_free = main.find("FreeMonSpritesGfx();")
+main_reset = main.find("MoveSaveBlocks_ResetHeap();")
+if main_free < 0 or main_reset < 0 or main_free > main_reset:
+    errors.append("H3.78: battle gfx are not released before the heap reset")
+if "FreeBattleResources();" not in main[:main_reset]:
+    errors.append("H3.78: battle resources are not released before the heap reset")
+
+print("TCG flow/rule/UX invariant audit (H3.61-H3.78)")
 if errors:
     for error in errors:
         print(f"  ERROR {error}")
     sys.exit(1)
 
-print("OK: H3.61-H3.77 invariants are present")
+print("OK: H3.61-H3.78 invariants are present")

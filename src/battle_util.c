@@ -1353,6 +1353,11 @@ void PrepareStringBattleWithWait(enum StringID stringId, enum BattlerId battler)
 
 void PrepareStringBattle(enum StringID stringId, enum BattlerId battler)
 {
+    if (stringId == STRINGID_INTROSENDOUT)
+        TCG_LOG("[TCG-INTRO] prep-sendout id=%d battler=%d pIdx=%d oIdx=%d pSp=%d oSp=%d",
+                stringId, battler, gBattlerPartyIndexes[0], gBattlerPartyIndexes[1],
+                GetMonData(GetBattlerMon(0), MON_DATA_SPECIES),
+                GetMonData(GetBattlerMon(1), MON_DATA_SPECIES));
     switch (stringId)
     {
     case STRINGID_ITDOESNTAFFECT:

@@ -9153,3 +9153,62 @@ The rival-first sequence is again the vanilla intro send-out followed by
   `80B8D9F79A1D9D988E0A3A41D60B1AF19ACD8D8C32484E326AF305A09E13ADBD`.
 - EWRAM 93.89% (246,128 B / 256 KiB), IWRAM 87.83% (28,780 B / 32 KiB),
   ROM 46.46%.
+
+## 78. H3.78: cancelled wild encounter left a dangling monster-gfx allocation
+
+### 78.1 Reproduction and trace
+
+The diagnostic build reproduced the reset immediately after
+`[TCG-INTRO] intro-ball-throw battler=1 ... trainerSprite=6`, followed by
+`Bad I/O write 006`, `Invalid DMA source address: 0x00000000` and invalid video
+register writes. The player side was correctly pending (`pSp=0`), the rival was
+valid (`oSp=13`), and `pIdx=oIdx=0`.
+
+That precise pattern identifies the first `StartSendOutAnim()` /
+`BattleLoadMonSpriteGfx()` call for the rival, not the text formatter: the
+monster-gfx source pointer was invalid.
+
+### 78.2 Why cancelling a wild encounter triggered it
+
+`CB2_InitBattle()` called `MoveSaveBlocks_ResetHeap()` before allocating the new
+battle. When the previous wild encounter was declined at the TCG confirmation,
+its battle allocations (notably `gMonSpritesGfxPtr`) could still be live. The
+heap reset invalidated those blocks, but `gMonSpritesGfxPtr` stayed non-NULL;
+`AllocateMonSpritesGfx()` returned early on the stale pointer, leaving
+`spritesGfx[]` pointing at the reset/zeroed heap. The next trainer battle's
+rival send-out then DMA-copied from address `0x00000000`.
+
+`gBattlerPartyIndexes`, `gBattleMons` and the rival card data were valid in the
+trace (`pIdx=0`, `oIdx=0`, `pSp=0`, `oSp=13`); the wild-cancel residue was the
+heap-owned graphics/resources, not an out-of-range party index.
+
+### 78.3 Fix
+
+`CB2_InitBattle()` now releases the previous battle's heap-owned state while
+the old heap is still valid, before `MoveSaveBlocks_ResetHeap()`:
+
+```c
+FreeMonSpritesGfx();
+FreeBattleSpritesData();
+FreeBattleResources();
+MoveSaveBlocks_ResetHeap();
+```
+
+`AllocateBattleResources()`, `AllocateBattleSpritesData()` and
+`AllocateMonSpritesGfx()` then allocate fresh blocks for the new battle. A
+declined wild encounter can no longer leave a stale monster-gfx pointer that
+the first rival send-out would DMA from.
+
+The `[TCG-BOOT]` / `[TCG-INTRO]` traces introduced for the diagnosis remain
+compiled out under `TCG_DEBUG_LOGS=0`.
+
+### 78.4 H3.78 validation
+
+- `py -3 tools/run_tcg_audits.py`: **PASS** (13 scripts; the flow audit now
+  requires gfx/resources release before the battle heap reset).
+- `git diff --check`: **PASS**.
+- Clean `make firered -j12` with `TCG_DEBUG_LOGS=0`: **EXIT 0**, ROM
+  15,595,544 B, SHA-256
+  `5CF948FE53E96AB2A84DF184967CB4B512E9DCB9217D117D98400916F4E1E8CC`.
+- EWRAM 93.89% (246,128 B / 256 KiB), IWRAM 87.83% (28,780 B / 32 KiB),
+  ROM 46.48%.
