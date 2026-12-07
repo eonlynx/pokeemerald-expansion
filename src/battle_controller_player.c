@@ -472,8 +472,13 @@ static void Task_OpenInitialHandAfterFade(enum BattlerId battler)
 
 void PlayerOpenInitialActiveHand(enum BattlerId battler)
 {
+#if defined(TCG_DEBUG_ASSERTS)
     assertf(gTcgBattleState.phase == TCG_PHASE_INTRO && !gTcgBattleState.activeMonPlaced,
             "opening Active hand opened outside TCG_PHASE_INTRO");
+#endif
+    // H3.73: never let a stale intro/phase drive the hand open. The previous
+    // fatal assert turned a recoverable rival-first ordering race into a
+    // visible reset.
     if (gTcgBattleState.phase != TCG_PHASE_INTRO || gTcgBattleState.activeMonPlaced)
         return;
 
@@ -5331,8 +5336,12 @@ static void PlayerHandleChooseAction(enum BattlerId battler)
 
     // The opening Active is placed by BATTLE_INTRO_STATE_TCG_CHOOSE_ACTIVE.
     // Reaching the action menu during that phase is a flow error.
+#if defined(TCG_DEBUG_ASSERTS)
     assertf(gTcgBattleState.phase != TCG_PHASE_CHOOSE_ACTIVE,
             "TCG action menu reached during the opening Active choice");
+#endif
+    if (gTcgBattleState.phase == TCG_PHASE_CHOOSE_ACTIVE)
+        return;
 
     if (TcgPromotion_IsPending())
     {

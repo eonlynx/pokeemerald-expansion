@@ -3587,6 +3587,16 @@ static void Task_HandleSelectionMenuInput(u8 taskId)
 
 static void CursorCb_Summary(u8 taskId)
 {
+    // H3.73: an empty hand slot has no card to summarize. Refuse before the
+    // summary screen copies a zeroed struct Pokemon.
+    if (sViewingTcgHand
+     && (gPartyMenu.slotId >= TCG_HAND_MAX
+      || GetMonData(&sTcgHandMons[gPartyMenu.slotId], MON_DATA_SPECIES) == SPECIES_NONE))
+    {
+        PlaySE(SE_FAILURE);
+        return;
+    }
+
     PlaySE(SE_SELECT);
     sPartyMenuInternal->exitCallback = CB2_ShowPokemonSummaryScreen;
     Task_ClosePartyMenu(taskId);
@@ -3609,7 +3619,19 @@ static void CB2_ShowPokemonSummaryScreen(void)
         }
 
         if (sViewingTcgHand)
-            ShowPokemonSummaryScreen(SUMMARY_MODE_LOCK_MOVES, sTcgHandMons, gPartyMenu.slotId, TcgHand_GetCount() - 1, CB2_ReturnToPartyMenuFromSummaryScreen);
+        {
+            // H3.73: the hand count can change after a KO or a card effect.
+            // Never pass count - 1 to the summary screen when the hand is
+            // empty (0 - 1 would wrap to 255) and never start on a slot that
+            // no longer exists.
+            u8 handCount = TcgHand_GetCount();
+            u8 maxIndex = (handCount > 0) ? (handCount - 1) : 0;
+            u8 startIndex = gPartyMenu.slotId;
+
+            if (startIndex > maxIndex)
+                startIndex = maxIndex;
+            ShowPokemonSummaryScreen(SUMMARY_MODE_LOCK_MOVES, sTcgHandMons, startIndex, maxIndex, CB2_ReturnToPartyMenuFromSummaryScreen);
+        }
         else if (gPartyMenu.layout == PARTY_LAYOUT_MULTI_FULL_PARTNER)
             ShowPokemonSummaryScreen(SUMMARY_MODE_LOCK_MOVES, gParties[B_TRAINER_PARTNER], gPartyMenu.slotId, CalculatePartyCount(B_TRAINER_PARTNER) - 1, CB2_ReturnToPartyMenuFromSummaryScreen);
         else if (gPartyMenu.layout == PARTY_LAYOUT_MULTI_FULL)

@@ -55,7 +55,15 @@ if "TcgBattlerVisual_ReleaseSwitch(B_SIDE_PLAYER)" not in player:
 if "TcgUi_ShowMessageEx(B_WIN_MSG, go, 60);" in player:
     errors.append("H3.69: Retreat still queues the send-out line before the release")
 
-print("TCG render lifecycle audit (Phase F + H3.69)")
+# H3.74: bench must wait for the vanilla party-status trays to finish.
+if "PartyStatusSummary_IsActive" not in iface:
+    errors.append("H3.74: missing PartyStatusSummary activity predicate")
+if "PartyStatusSummary_IsActive())" not in iface:
+    errors.append("H3.74: TcgBench_IsVisible ignores the party-status trays")
+if "!PartyStatusSummary_IsActive()" not in iface:
+    errors.append("H3.74: hide-task completion does not re-evaluate bench visibility")
+
+print("TCG render lifecycle audit (Phase F + H3.69/H3.74)")
 if errors:
     for error in errors:
         print(f"  ERROR {error}")

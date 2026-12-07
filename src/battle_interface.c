@@ -1083,9 +1083,29 @@ void TcgBench_RestoreGroupPriority(void)
     }
 }
 
+bool32 PartyStatusSummary_IsActive(void)
+{
+    if (gBattleSpritesDataPtr == NULL)
+        return FALSE;
+
+    for (u8 battler = 0; battler < gBattlersCount; battler++)
+    {
+        if (gBattleSpritesDataPtr->healthBoxesData[battler].partyStatusSummaryShown)
+            return TRUE;
+    }
+    return FALSE;
+}
+
 bool32 TcgBench_IsVisible(u8 side)
 {
     (void)side;
+
+    // H3.74: the vanilla party-ball tray slides out at battle start. Do not
+    // reveal the TCG Bench containers until both trays have fully finished
+    // their exit, otherwise a strip of the tray remains behind the Bench.
+    if ((gBattleTypeFlags & BATTLE_TYPE_TCG) && PartyStatusSummary_IsActive())
+        return FALSE;
+
     return gTcgBattleState.phase == TCG_PHASE_CHOOSE_ACTIVE
         || gTcgBattleState.phase == TCG_PHASE_BATTLE
         || (gTcgBattleState.phase == TCG_PHASE_INTRO
@@ -2424,6 +2444,10 @@ static void Task_HidePartyStatusSummary_BattleStart_2(u8 taskId)
         SetGpuReg(REG_OFFSET_BLDCNT, 0);
         SetGpuReg(REG_OFFSET_BLDALPHA, 0);
         DestroyTask(taskId);
+        // H3.74: reveal the TCG Bench on the exact frame the last vanilla
+        // party-ball tray has finished leaving.
+        if ((gBattleTypeFlags & BATTLE_TYPE_TCG) && !PartyStatusSummary_IsActive())
+            UpdateTcgBenchHealthboxes();
     }
 }
 
@@ -2456,6 +2480,8 @@ static void Task_HidePartyStatusSummary_DuringBattle(u8 taskId)
         SetGpuReg(REG_OFFSET_BLDCNT, 0);
         SetGpuReg(REG_OFFSET_BLDALPHA, 0);
         DestroyTask(taskId);
+        if ((gBattleTypeFlags & BATTLE_TYPE_TCG) && !PartyStatusSummary_IsActive())
+            UpdateTcgBenchHealthboxes();
     }
 }
 

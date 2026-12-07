@@ -1214,6 +1214,11 @@ void ShowPokemonSummaryScreen(u8 mode, void *mons, u8 monIndex, u8 maxMonIndex, 
     else
     {
         sMonSummaryScreen->monList.mons = mons;
+        // H3.73: the selected party/hand slot may be stale after a KO or a
+        // card effect. Clamp it to the caller's real upper bound so no summary
+        // read can start outside the valid container.
+        if (monIndex > maxMonIndex)
+            monIndex = maxMonIndex;
         sMonSummaryScreen->curMonIndex = monIndex;
         sMonSummaryScreen->maxMonIndex = maxMonIndex;
     }
@@ -2186,6 +2191,12 @@ static void Task_ChangeSummaryMon(u8 taskId)
 static s8 AdvanceMonIndex(s8 delta)
 {
     s8 index = sMonSummaryScreen->curMonIndex + delta;
+
+    // H3.73: skip empty slots inside the valid range. A stale hand/party entry
+    // must not open a summary page for a zeroed struct Pokemon.
+    while (index >= 0 && index <= sMonSummaryScreen->maxMonIndex
+        && GetMonData(&sMonSummaryScreen->monList.mons[index], MON_DATA_SPECIES) == SPECIES_NONE)
+        index += delta;
 
     if (index < 0 || index > sMonSummaryScreen->maxMonIndex)
         return -1;

@@ -9013,3 +9013,71 @@ remains open and is tracked separately.
   `9CE847DB21841EC1C9747E95A1C7D6A1E969AF94025A0B9E5D996681F4E7FEBA`.
 - EWRAM 93.89% (246,128 B / 256 KiB), IWRAM 87.83% (28,780 B / 32 KiB),
   ROM 46.46%.
+
+## 76. H3.73/H3.74: summary-hand bounds, rival-first initialization and party-tray ordering
+
+### 76.1 Hand summary navigation after a KO
+
+The Hand summary caller passed `TcgHand_GetCount() - 1` as `maxMonIndex`.
+When the hand count was zero after a KO/card effect, that expression wrapped to
+255 and the summary screen was allowed to walk into zeroed `sTcgHandMons[]`
+entries; a stale `gPartyMenu.slotId` could also start outside the current hand.
+
+The bounds are now explicit:
+
+- `CB2_ShowPokemonSummaryScreen()` computes
+  `maxIndex = (handCount > 0) ? handCount - 1 : 0` and clamps the starting
+  slot before calling the summary screen.
+- `ShowPokemonSummaryScreen()` clamps `monIndex` to `maxMonIndex`.
+- `AdvanceMonIndex()` skips `SPECIES_NONE` entries inside the valid range.
+- `CursorCb_Summary()` refuses to open a summary for an empty/out-of-range hand
+  slot.
+
+The Hand can no longer start or navigate to a zeroed `struct Pokemon` after a
+KO.
+
+### 76.2 Rival-first opening reset
+
+`TcgTurn_Begin()` iterated every battler and called `TcgStatus_SyncFromParty()`
+even when the player battler had no Active yet. During a rival-first opening,
+the player's party slot is still empty; `GetBattlerMon()` resolves the empty
+sentinel mon and `TcgStatus_RefreshIcon()` reaches the healthbox update path
+with `SPECIES_NONE`. H3.72's sent-out/banner resequencing moved the first
+`TcgTurn_Begin()` into that window, which made the reset deterministic.
+
+The fix:
+
+- `TcgTurn_Begin()` skips the status/icon sync for battlers whose party slot is
+  `SPECIES_NONE`.
+- The opening turn again queues the sent-out line and banner before creating
+  the turn task, restoring the pre-H3.72 ordering around the intro.
+- The two opening-flow `assertf()` checks are compiled only with
+  `TCG_DEBUG_ASSERTS`; a recoverable phase race can no longer reset a release
+  build.
+
+### 76.3 Vanilla party-ball tray behind the Bench
+
+The leaking sprites were the vanilla `PartyStatusSummary` tray and its six
+ball icons. `TcgBench_IsVisible()` only checked the TCG phase and
+`opponentActiveRevealed`, so the Bench containers could be created while the
+trays were still sliding/fading out.
+
+`PartyStatusSummary_IsActive()` now reports whether any battler still has
+`partyStatusSummaryShown`. `TcgBench_IsVisible()` returns false while that
+predicate is true. Both hide-task completion paths
+(`Task_HidePartyStatusSummary_BattleStart_2` and
+`Task_HidePartyStatusSummary_DuringBattle`) clear the flag and then call
+`UpdateTcgBenchHealthboxes()` when the last tray has finished, so the Bench
+appears on the next frame with no ball-tray fragment behind it.
+
+### 76.4 H3.73/H3.74 validation
+
+- `py -3 tools/run_tcg_audits.py`: **PASS** (13 scripts; the hand/animation,
+  flow and render audits now cover the hand-bound guards, rival-first absent
+  battler guard, debug-only asserts and the party-tray/Bench ordering).
+- `git diff --check`: **PASS**.
+- Clean `make firered -j12` with `TCG_DEBUG_LOGS=0`: **EXIT 0**, ROM
+  15,590,744 B, SHA-256
+  `0491A5C242ED3FC9E0159EC6440E575E1BA970686D130F0579B391820148399D`.
+- EWRAM 93.89% (246,128 B / 256 KiB), IWRAM 87.83% (28,780 B / 32 KiB),
+  ROM 46.46%.

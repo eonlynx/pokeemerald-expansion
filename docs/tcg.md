@@ -1342,3 +1342,17 @@ gate these contracts.
 - **Battle close:** no TCG Prize text is emitted. The vanilla trainer-win script
   expands `STRINGID_PLAYERDEFEATEDTRAINER1` as
   `"Player defeated <rival class + name>!"`.
+
+### 12.5 H3.73/H3.74 hand bounds and bench ordering
+
+- **Hand summary bounds:** the TCG hand caller clamps the starting slot and
+  uses `maxIndex = 0` for an empty hand; the summary screen clamps the selected
+  index and `AdvanceMonIndex()` skips empty slots. The Summary action refuses
+  an empty hand slot.
+- **Rival-first turn start:** `TcgTurn_Begin()` skips status/icon sync for
+  battlers without an Active. The opening turn queues sent-out + banner before
+  creating the task, and the opening asserts are debug-only.
+- **Bench ordering:** `TcgBench_IsVisible()` stays false while
+  `PartyStatusSummary_IsActive()` reports a live party-ball tray. The hide-task
+  completion calls `UpdateTcgBenchHealthboxes()` after the last tray clears, so
+  the Bench never overlaps a tray fragment.

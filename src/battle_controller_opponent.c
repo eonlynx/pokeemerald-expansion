@@ -649,6 +649,14 @@ void TcgOpponent_StartOpeningTurn(enum BattlerId battler)
     sTcgOpponentActionFinished = FALSE;
     sTcgOpponentActionSubmitted = FALSE;
     sTcgOpponentForcePass = FALSE;
+    if (gBattleTypeFlags & BATTLE_TYPE_TRAINER)
+    {
+        u8 line[64];
+        TcgMessage_BuildOpponentSentOut(line);
+        TcgUi_ShowMessageEx(B_WIN_MSG, line, 70);
+        gTcgBattleState.opponentSentOutAnnounced = TRUE;
+    }
+    TcgTurn_ShowBanner(B_SIDE_OPPONENT);
     gBattlerControllerFuncs[battler] = BattleControllerDummy;
 
     task = CreateTask(Task_TcgOpponentTurn, 1);
@@ -674,7 +682,7 @@ void TcgOpponent_StartOpeningTurn(enum BattlerId battler)
     gTasks[task].data[8] = 0xFF;
     gTasks[task].data[9] = 0xFF;
     gTasks[task].data[10] = 0;
-    gTasks[task].data[11] = 0;
+    gTasks[task].data[11] = gTcgBattleState.opponentActiveRevealed ? 1 : 0;
     // Arm after the driver exists so the monitor can never take the last task
     // slot and prevent the turn from starting.
     TcgOpponent_ArmMonitor(battler);
@@ -2261,6 +2269,11 @@ static void OpponentHandleChooseAction(enum BattlerId battler)
     sTcgOpponentActionFinished = FALSE;
     sTcgOpponentActionSubmitted = FALSE;
     sTcgOpponentForcePass = FALSE;
+    // H3.72: if the rival Active is already on the field, the banner is queued
+    // here as before. When it still has to be revealed, the task reveals it,
+    // prints the sent-out line and then queues the banner.
+    if (gTcgBattleState.opponentActiveRevealed)
+        TcgTurn_ShowBanner(B_SIDE_OPPONENT);
     gBattlerControllerFuncs[battler] = BattleControllerDummy;
     task = CreateTask(Task_TcgOpponentTurn, 1);
     if (task >= NUM_TASKS || !gTasks[task].isActive || gTasks[task].func != Task_TcgOpponentTurn)
@@ -2279,7 +2292,7 @@ static void OpponentHandleChooseAction(enum BattlerId battler)
     gTasks[task].data[8] = 0xFF;
     gTasks[task].data[9] = 0xFF;
     gTasks[task].data[10] = 0;
-    gTasks[task].data[11] = 0;
+    gTasks[task].data[11] = gTcgBattleState.opponentActiveRevealed ? 1 : 0;
     // Arm after the driver exists so the monitor can never take the last task
     // slot and prevent the turn from starting.
     TcgOpponent_ArmMonitor(battler);

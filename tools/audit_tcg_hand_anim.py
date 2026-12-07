@@ -57,6 +57,21 @@ for required in ("TcgClampHandState()", "TcgSanitizeBattleSpecies()"):
     if required not in turn:
         errors.append(f"src/tcg_turn.c: TcgTurn_Begin does not call {required}")
 
+# 6. H3.73: summary navigation must be bounded for the TCG hand, including an
+#    empty hand (0 - 1 must never become 255) and empty slots inside the range.
+party = read(ROOT / "src/party_menu.c")
+summary = read(ROOT / "src/pokemon_summary_screen.c")
+if "handCount = TcgHand_GetCount()" not in party or "(handCount > 0) ? (handCount - 1) : 0" not in party:
+    errors.append("H3.73: hand summary max index is not clamped for an empty hand")
+if "startIndex > maxIndex" not in party:
+    errors.append("H3.73: hand summary start slot is not clamped")
+if "gPartyMenu.slotId >= TCG_HAND_MAX" not in party:
+    errors.append("H3.73: Summary action does not reject empty hand slots")
+if "if (monIndex > maxMonIndex)\n            monIndex = maxMonIndex;" not in summary:
+    errors.append("H3.73: summary screen does not clamp the selected index")
+if "MON_DATA_SPECIES) == SPECIES_NONE" not in summary:
+    errors.append("H3.73: summary navigation does not skip empty slots")
+
 print("TCG hand/animation boundary audit")
 if errors:
     for error in errors:

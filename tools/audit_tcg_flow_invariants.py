@@ -99,6 +99,19 @@ if "Player defeated {B_TRAINER1_NAME_WITH_CLASS}" not in battle_message:
 if "to the Active Spot!" in battle_message:
     errors.append("H3.72: vanilla Active Spot wording still present")
 
+# H3.73: rival-first initialization must not sync absent battlers, and the
+# opening-hand asserts must stay debug-only instead of resetting the game.
+if "GetMonData(GetBattlerMon(battler), MON_DATA_SPECIES) != SPECIES_NONE" not in turn:
+    errors.append("H3.73: turn start still syncs battlers without an Active")
+if player.count("#if defined(TCG_DEBUG_ASSERTS)") < 2:
+    errors.append("H3.73: opening-hand/action-menu asserts are still fatal in release")
+
+# H3.74: Bench visibility must wait for the vanilla party-status trays.
+if "PartyStatusSummary_IsActive" not in iface:
+    errors.append("H3.74: Bench visibility does not wait for PartyStatusSummary")
+if "PartyStatusSummary_IsActive())" not in iface or "UpdateTcgBenchHealthboxes();" not in iface:
+    errors.append("H3.74: Bench is not refreshed when the trays finish")
+
 print("TCG flow/rule/UX invariant audit (H3.61-H3.72)")
 if errors:
     for error in errors:

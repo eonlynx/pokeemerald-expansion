@@ -2,7 +2,7 @@
 #include "tcg.h"
 #include "tcg_turn.h"
 #include "tcg_message.h"
-#include "tcg_message.h"
+#include "battle.h"
 #include "string_util.h"
 #include "constants/battle.h"
 #include "constants/characters.h"
@@ -60,7 +60,14 @@ bool32 TcgTurn_Begin(enum BattleSide side)
     TcgClampHandState();
     TcgSanitizeBattleSpecies();
     for (u8 battler = 0; battler < MAX_BATTLERS_COUNT; battler++)
-        TcgStatus_SyncFromParty(battler);
+    {
+        // H3.73: a rival-first opening starts before the player has an Active.
+        // Keep status sync/icon refresh off battlers whose party slot is still
+        // empty; GetBattlerMon() would resolve the empty sentinel mon and the
+        // healthbox path would read its absent species.
+        if (GetMonData(GetBattlerMon(battler), MON_DATA_SPECIES) != SPECIES_NONE)
+            TcgStatus_SyncFromParty(battler);
+    }
     BeginTcgTurn(side);
     // The lower healthbox + bench icons are one atomic group. Reconstruct the
     // group at every turn boundary so a prior move/Power/Trainer animation
