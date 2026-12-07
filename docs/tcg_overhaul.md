@@ -9533,3 +9533,74 @@ and message step. No attack opens an interactive Bench/field selector.
   ROM 46.47%.
 - Runtime confirmation pending mGBA: Whirlwind completes against an empty Bench
   and against a Bench with 10 HP or more, and the turn returns to the menu.
+
+## 83. H3.82: FireRed battle prefix convention
+
+### 83.1 Convention
+
+`src/battle_message.c` owns the vanilla prefix table. FireRed opens a sentence
+with `Foe ` or `Wild ` and uses the lowercase `foe ` / `wild ` form when the name
+appears inside a sentence. `src/data/tcg_cards.h` already uses the lowercase
+form in card text.
+
+### 83.2 Root cause
+
+The vanilla prefix table had been modernized to `The opposing ` / `The wild `,
+so every message built from `B_TXT_ATK_NAME_WITH_PREFIX` and the other
+sentence-start placeholders printed the later-generation wording. In addition,
+the TCG name helpers always produced the capitalized prefix, and the Trainer
+result builders reused that string inside sentences. That produced
+`The opposing Wartortle used Bite!` and `Potion restored Foe Charmander's HP!`.
+
+### 83.3 Fix
+
+- `sText_FoePkmnPrefix` is `Foe `, `sText_FoePkmnPrefixLower` is `foe `,
+  `sText_WildPkmnPrefix` is `Wild ` and `sText_WildPkmnPrefixLower` is `wild `.
+  The vanilla `STRINGID_USEDMOVE` path now prints
+  `Foe Wartortle used Bite!` and the `..._WITH_PREFIX2` placeholders print the
+  lowercase form inside a sentence.
+- `TcgMessage_GetSlotNameMid()` returns `foe <name>` / `wild <name>`;
+  `TcgMessage_GetSlotName()` keeps the sentence-start form.
+- `TcgMessage_LowercaseSidePrefix()` lowers a leading `Foe `/`Wild ` so a
+  Trainer result can reuse an already-built nickname without duplicating the
+  lookup.
+- Potion, Super Potion and Full Heal results use the lowercase form:
+  `Potion restored foe Charmander's HP!` and
+  `Full Heal cured foe Charmander!`.
+- The Pokémon Power damage-transfer lines use the mid-sentence helper:
+  `Moved 10 damage from foe <A> to foe <B>!`.
+- Sentence-start uses keep the capital form: `Foe Wartortle used Bite!`,
+  `Foe Wartortle is asleep!`, `Foe <name> was dragged out!`,
+  `Wild <name> was switched out!`.
+
+### 83.4 Corrected strings
+
+| Before | After |
+|:--|:--|
+| `The opposing Wartortle used Bite!` | `Foe Wartortle used Bite!` |
+| `The wild Caterpie used String Shot!` | `Wild Caterpie used String Shot!` |
+| `Potion restored Foe Charmander's HP!` | `Potion restored foe Charmander's HP!` |
+| `Full Heal cured Foe Charmander!` | `Full Heal cured foe Charmander!` |
+| `Moved 10 damage from Foe X to Foe Y!` | `Moved 10 damage from foe X to foe Y!` |
+| vanilla `..._WITH_PREFIX2` mid-sentence text | `foe `/`wild ` |
+
+### 83.5 New invariant
+
+| Id | Invariant |
+|:--|:--|
+| **I28** | The vanilla prefix table is the only authority for `Foe `/`Wild ` and `foe `/`wild `. TCG strings never embed `The opposing`/`The wild`, and a name placed inside a sentence uses the lowercase prefix unless the sentence or line starts with it. |
+
+### 83.6 H3.82 validation
+
+- `py -3 tools/run_tcg_audits.py`: **PASS** (13 scripts; the turn/message audit
+  now checks the vanilla prefix table, rejects `The opposing`/`The wild` in TCG
+  strings, rejects uppercase ` Foe ` inside a string, and requires the
+  mid-sentence helper).
+- `git diff --check`: **PASS**.
+- `make firered -j12` with `TCG_DEBUG_LOGS=0`: **EXIT 0**, ROM 15,592,216 B,
+  SHA-256
+  `9F9AEA897B16032CAD31DC36CCAB684AB88E59339E9D310AA7A4C371CFBA1F3C`.
+- EWRAM 93.89% (246,128 B / 256 KiB), IWRAM 87.83% (28,780 B / 32 KiB),
+  ROM 46.47%.
+- Runtime confirmation pending mGBA: rival attack, Potion, Full Heal and
+  damage-transfer messages follow the prefix convention above.

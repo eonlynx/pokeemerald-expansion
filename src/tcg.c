@@ -4062,8 +4062,8 @@ static bool8 ExecutePokemonPowerInternal(u16 cardId, u8 slot, u8 battler)
                         if (targetInfo != NULL && targetInfo->pokemonPowerId == 28)
                             continue;
                     }
-                    TcgMessage_GetSlotName(side, source, sTcgMovedDamageFrom);
-                    TcgMessage_GetSlotName(side, s, sTcgMovedDamageTo);
+                    TcgMessage_GetSlotNameMid(side, source, sTcgMovedDamageFrom);
+                    TcgMessage_GetSlotNameMid(side, s, sTcgMovedDamageTo);
                     sTcgMovedDamageReady = TRUE;
                     TcgPowerHealSlot(side, source, 10);
                     TcgPowerDamageSlot(side, s, 10);
@@ -4080,8 +4080,8 @@ static bool8 ExecutePokemonPowerInternal(u16 cardId, u8 slot, u8 battler)
             u16 maxHp = GetMonData(&ownParty[s], MON_DATA_MAX_HP);
             if (GetMonData(&ownParty[s], MON_DATA_SPECIES) != SPECIES_NONE && hp > 0 && hp < maxHp)
             {
-                TcgMessage_GetSlotName(side, s, sTcgMovedDamageFrom);
-                TcgMessage_GetSlotName(side, slot, sTcgMovedDamageTo);
+                TcgMessage_GetSlotNameMid(side, s, sTcgMovedDamageFrom);
+                TcgMessage_GetSlotNameMid(side, slot, sTcgMovedDamageTo);
                 sTcgMovedDamageReady = TRUE;
                 TcgPowerHealSlot(side, s, 10);
                 TcgPowerDamageSlot(side, slot, 10);
@@ -4150,8 +4150,8 @@ static bool8 ExecutePokemonPowerInternal(u16 cardId, u8 slot, u8 battler)
                         if (targetInfo != NULL && targetInfo->pokemonPowerId == 28)
                             continue;
                     }
-                    TcgMessage_GetSlotName(otherSide, source, sTcgMovedDamageFrom);
-                    TcgMessage_GetSlotName(otherSide, s, sTcgMovedDamageTo);
+                    TcgMessage_GetSlotNameMid(otherSide, source, sTcgMovedDamageFrom);
+                    TcgMessage_GetSlotNameMid(otherSide, s, sTcgMovedDamageTo);
                     sTcgMovedDamageReady = TRUE;
                     TcgPowerHealSlot(otherSide, source, 10);
                     TcgPowerDamageSlot(otherSide, s, 10);

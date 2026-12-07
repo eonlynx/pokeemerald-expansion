@@ -1451,6 +1451,24 @@ With no legal Bench target it queues the no-effect line and closes; the attack
 path never opens an interactive Bench selector. `EFFECT_TCG_FORCE_SWITCH` moved
 to the same phase even though no card currently assigns it.
 
+### 12.11 H3.82 FireRed battle prefixes
+
+`src/battle_message.c` is the single authority for the prefix table. FireRed
+opens a sentence with `Foe ` / `Wild ` and uses `foe ` / `wild ` inside a
+sentence. The table is restored to those values, so the vanilla attack string
+now prints `Foe Wartortle used Bite!` instead of `The opposing Wartortle used
+Bite!`, and the `..._WITH_PREFIX2` placeholders use the lowercase form.
+
+The TCG helpers expose both forms: `TcgMessage_GetSlotName()` for a
+sentence-start name and `TcgMessage_GetSlotNameMid()` for a name inside a
+sentence. `TcgMessage_LowercaseSidePrefix()` lets an already-built nickname be
+reused in a Trainer result. Potion, Super Potion and Full Heal therefore print
+`Potion restored foe Charmander's HP!`, and the Pokémon Power damage-transfer
+line prints `Moved 10 damage from foe X to foe Y!`. Sentence-start uses such as
+`Foe Wartortle is asleep!` and `Wild Caterpie was switched out!` keep the
+capital form. `audit_tcg_turn_messages.py` enforces the table and the lowercase
+mid-sentence form.
+
 ## 13. Post-hotfix invariants and regression checklist
 
 ### 13.1 Invariants I20-I24
@@ -1481,6 +1499,10 @@ to the same phase even though no card currently assigns it.
   resolves faints. Bench-damage and forced-switch attack effects run in
   `TcgMove_ApplyPostAnimationEffect()` and leave KOs to the normal faint pass;
   an empty Bench closes with the no-effect line and no input wait.
+- **I28 prefix convention:** `src/battle_message.c` owns `Foe `/`Wild ` and
+  `foe `/`wild `. TCG strings never embed `The opposing`/`The wild`, and a name
+  placed inside a sentence uses the lowercase prefix unless it starts the
+  sentence or line.
 
 ### 13.2 Mandatory regression matrix
 
@@ -1494,6 +1516,8 @@ to the same phase even though no card currently assigns it.
 | Rival-first after declined wild | send-out text, slide-in and `OpponentBufferExecCompleted()`, then banner/draw/Turn 1 without softlock |
 | Bench sniper (Whirlwind) | Active damage + 10 HP to the first legal Bench target; no softlock with an empty or non-empty Bench |
 | Bench sniper KO | Bench slot is discarded by the normal faint pass; turn returns to the menu |
+| Rival attack text | `Foe <name> used <move>!`, never `The opposing ...` |
+| Trainer items | `Potion restored foe <name>'s HP!` / `Full Heal cured foe <name>!` mid-sentence |
 | Wild encounter accepted | intro, hand, draw, Bench/trays, first menu |
 | Energy prompt YES | attach animation completes, message completes, move names visible, cursor/Move Info/COST panel correct |
 | Energy prompt NO | move menu opens without animation residue |

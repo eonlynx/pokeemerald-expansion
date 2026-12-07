@@ -180,6 +180,8 @@
 // controllers, tcg.c and the TCG effect helpers.
 void TcgMessage_GetSideName(u8 side, u8 *out);
 void TcgMessage_GetSlotName(u8 side, u8 slot, u8 *out);
+void TcgMessage_GetSlotNameMid(u8 side, u8 slot, u8 *out);
+void TcgMessage_LowercaseSidePrefix(u8 *name);
 void TcgMessage_GetBattlerName(u8 battler, u8 *out);
 void TcgMessage_BuildPlayerRetreat(u8 benchSlot, u8 *comeBack, u8 *go);
 void TcgMessage_BuildOpponentRetreat(u8 benchSlot, u8 *withdrew, u8 *sentOut);

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Audit the Phase E turn/message ownership contracts."""
 
+import re
 import sys
 from pathlib import Path
 
@@ -99,7 +100,49 @@ for marker in ("took all", "ALL_PRIZES", "drew a Prize", "Prizes!"):
 if "Player defeated {B_TRAINER1_NAME_WITH_CLASS}" not in battle_message:
     errors.append("H3.72: TCG battle-close text is missing")
 
-print("TCG turn/message ownership audit (Phase E + H3.71/H3.72)")
+# H3.82: FireRed prefix convention. "Foe "/"Wild " open a sentence,
+# "foe "/"wild " are used inside one. The vanilla prefix table is the single
+# authority; TCG strings must not reintroduce the later-generation wording.
+for prefix in ('_("Foe ")', '_("foe ")', '_("Wild ")', '_("wild ")',):
+    if prefix not in battle_message:
+        errors.append(f"H3.82: vanilla prefix table is missing {prefix}")
+if "sText_FoePkmnPrefix[] = _(\"The opposing \")" in battle_message:
+    errors.append("H3.82: vanilla Foe prefix still uses 'The opposing'")
+if "sText_WildPkmnPrefix[] = _(\"The wild \")" in battle_message:
+    errors.append("H3.82: vanilla Wild prefix still uses 'The wild'")
+
+tcg_sources = "\n".join((
+    msg,
+    msg_h,
+    player,
+    opp,
+    read(ROOT / "src/tcg.c"),
+    read(ROOT / "src/tcg_field.c"),
+    read(ROOT / "src/tcg_trainer_cards.c"),
+    read(ROOT / "src/tcg_trainer_rules.c"),
+    read(ROOT / "src/tcg_visual.c"),
+))
+bad_prefix = re.search(r'"[^"\n]*(?:The opposing|the opposing|The wild|the wild)[^"\n]*"', tcg_sources)
+if bad_prefix:
+    errors.append(f"H3.82: TCG message string still uses '{bad_prefix.group(0)}'")
+mid_foe = re.search(r'"[^"\n]* Foe [^"\n]*"', tcg_sources)
+if mid_foe:
+    errors.append(f"H3.82: uppercased 'Foe' appears mid-sentence in {mid_foe.group(0)}")
+if "TcgMessage_GetSlotNameMid" not in msg_h or "TcgMessage_GetSlotNameMid" not in msg:
+    errors.append("H3.82: mid-sentence slot-name helper is missing")
+if "TcgMessage_LowercaseSidePrefix" not in msg_h or "TcgMessage_LowercaseSidePrefix" not in msg:
+    errors.append("H3.82: mid-sentence prefix lowering helper is missing")
+tcg_c = read(ROOT / "src/tcg.c")
+if "TcgMessage_GetSlotNameMid(otherSide, source, sTcgMovedDamageFrom)" not in tcg_c:
+    errors.append("H3.82: moved-damage 'from' name is not mid-sentence")
+if "TcgMessage_GetSlotNameMid(otherSide, s, sTcgMovedDamageTo)" not in tcg_c:
+    errors.append("H3.82: moved-damage 'to' name is not mid-sentence")
+if "StringCopy(lowerNick, (targetNick != NULL) ? targetNick : COMPOUND_STRING(\"\"));" not in msg:
+    errors.append("H3.82: player Trainer result does not lower the target prefix")
+if "StringCopy(ownNameMid, ownName);" not in msg:
+    errors.append("H3.82: rival Trainer result does not lower its own prefix")
+
+print("TCG turn/message ownership audit (Phase E + H3.71/H3.72/H3.82)")
 if errors:
     for error in errors:
         print(f"  ERROR {error}")

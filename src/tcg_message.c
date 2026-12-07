@@ -572,7 +572,7 @@ void TcgMessage_GetSideName(u8 side, u8 *out)
     }
 }
 
-void TcgMessage_GetSlotName(u8 side, u8 slot, u8 *out)
+static void TcgMessage_GetSlotNameInternal(u8 side, u8 slot, u8 *out, bool8 midSentence)
 {
     struct Pokemon *party = (side == B_SIDE_PLAYER) ? gParties[B_TRAINER_PLAYER] : gParties[B_TRAINER_OPPONENT_A];
     u8 nickname[POKEMON_NAME_LENGTH + 1];
@@ -590,8 +590,33 @@ void TcgMessage_GetSlotName(u8 side, u8 slot, u8 *out)
         return;
     }
 
-    StringCopy(out, Tcg_IsWildBattle() ? COMPOUND_STRING("Wild ") : COMPOUND_STRING("Foe "));
+    if (Tcg_IsWildBattle())
+        StringCopy(out, midSentence ? COMPOUND_STRING("wild ") : COMPOUND_STRING("Wild "));
+    else
+        StringCopy(out, midSentence ? COMPOUND_STRING("foe ") : COMPOUND_STRING("Foe "));
     StringCopy(out + StringLength(out), nickname);
+}
+
+void TcgMessage_GetSlotName(u8 side, u8 slot, u8 *out)
+{
+    TcgMessage_GetSlotNameInternal(side, slot, out, FALSE);
+}
+
+// Mid-sentence form: "foe Wartortle" / "wild Caterpie". Only the sentence-start
+// form capitalizes the prefix.
+void TcgMessage_GetSlotNameMid(u8 side, u8 slot, u8 *out)
+{
+    TcgMessage_GetSlotNameInternal(side, slot, out, TRUE);
+}
+
+void TcgMessage_LowercaseSidePrefix(u8 *name)
+{
+    if (name == NULL)
+        return;
+    if (name[0] == 'F' && name[1] == 'o' && name[2] == 'e' && name[3] == ' ')
+        name[0] = 'f';
+    else if (name[0] == 'W' && name[1] == 'i' && name[2] == 'l' && name[3] == 'd' && name[4] == ' ')
+        name[0] = 'w';
 }
 
 void TcgMessage_GetBattlerName(u8 battler, u8 *out)
@@ -687,6 +712,10 @@ void TcgMessage_BuildPlayerTrainerResult(u16 cardId, u8 target, const u8 *target
     const u8 *cardName = info ? info->name : TCG_TEXT_THE_CARD;
     const u8 *subject = gSaveBlock2Ptr->playerName;
     u8 *ptr = line;
+    u8 lowerNick[POKEMON_NAME_LENGTH + 8];
+
+    StringCopy(lowerNick, (targetNick != NULL) ? targetNick : COMPOUND_STRING(""));
+    TcgMessage_LowercaseSidePrefix(lowerNick);
 
     switch (cardId)
     {
@@ -694,13 +723,13 @@ void TcgMessage_BuildPlayerTrainerResult(u16 cardId, u8 target, const u8 *target
     case CARD_SUPER_POTION:
         ptr = StringCopy(ptr, cardName);
         ptr = StringCopy(ptr, TCG_TEXT_RESTORED);
-        ptr = StringCopy(ptr, targetNick);
+        ptr = StringCopy(ptr, lowerNick);
         ptr = StringCopy(ptr, TCG_TEXT_HP_SUFFIX);
         break;
     case CARD_FULL_HEAL:
         ptr = StringCopy(ptr, cardName);
         ptr = StringCopy(ptr, TCG_TEXT_CURED);
-        ptr = StringCopy(ptr, targetNick);
+        ptr = StringCopy(ptr, lowerNick);
         ptr = StringCopy(ptr, TCG_TEXT_CURED_SUFFIX);
         break;
     case CARD_POKEMON_CENTER:
@@ -881,12 +910,15 @@ void TcgMessage_BuildOpponentTrainerResult(u16 cardId, u8 *line)
     const u8 *cardName = info ? info->name : TCG_TEXT_THE_CARD;
     u8 sideName[POKEMON_NAME_LENGTH + 24];
     u8 ownName[POKEMON_NAME_LENGTH + 8];
+    u8 ownNameMid[POKEMON_NAME_LENGTH + 8];
     u8 targetName[POKEMON_NAME_LENGTH + 8];
     u8 rawName[POKEMON_NAME_LENGTH + 1];
     u8 *ptr = line;
 
     TcgMessage_GetSideName(B_SIDE_OPPONENT, sideName);
     TcgMessage_GetSlotName(B_SIDE_OPPONENT, 0, ownName);
+    StringCopy(ownNameMid, ownName);
+    TcgMessage_LowercaseSidePrefix(ownNameMid);
     TcgMessage_GetSlotName(B_SIDE_PLAYER, 0, targetName);
 
     GetMonData(&gParties[B_TRAINER_OPPONENT_A][0], MON_DATA_NICKNAME, rawName);
@@ -983,13 +1015,13 @@ void TcgMessage_BuildOpponentTrainerResult(u16 cardId, u8 *line)
     case CARD_SUPER_POTION:
         ptr = StringCopy(ptr, cardName);
         ptr = StringCopy(ptr, COMPOUND_STRING(" restored\n"));
-        ptr = StringCopy(ptr, ownName);
+        ptr = StringCopy(ptr, ownNameMid);
         ptr = StringCopy(ptr, COMPOUND_STRING("'s HP!"));
         break;
     case CARD_FULL_HEAL:
         ptr = StringCopy(ptr, cardName);
         ptr = StringCopy(ptr, COMPOUND_STRING(" cured\n"));
-        ptr = StringCopy(ptr, ownName);
+        ptr = StringCopy(ptr, ownNameMid);
         *ptr++ = CHAR_EXCL_MARK;
         break;
     case CARD_POKEMON_CENTER:
