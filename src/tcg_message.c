@@ -29,6 +29,7 @@
 struct TcgQueuedMessage
 {
     u8 windowId;
+    u8 owner;
     u16 autoDelay;
     u8 text[TCG_MSG_LENGTH];
 };
@@ -254,6 +255,16 @@ void TcgMessage_Reset(void)
     DeactivateAllTextPrinters();
 }
 
+bool32 TcgMessage_Cancel(u8 owner)
+{
+    if (sTcgCurrentActive && sTcgCurrentMessage.owner == owner)
+    {
+        TcgMessage_Reset();
+        return TRUE;
+    }
+    return FALSE;
+}
+
 void TcgEffect_ResetMessages(void)
 {
     sTcgEffectMessageCount = 0;
@@ -318,6 +329,7 @@ bool32 TcgMessage_Queue(u8 windowId, const u8 *text, u16 autoDelay)
 
     entry = &sTcgMessageQueue[sTcgMessageTail];
     entry->windowId = windowId;
+    entry->owner = TCG_MSG_OWNER_SYSTEM;
     entry->autoDelay = autoDelay;
     TcgMessage_Copy(entry->text, text);
     sTcgMessageTail = (sTcgMessageTail + 1) % TCG_MSG_QUEUE_SIZE;

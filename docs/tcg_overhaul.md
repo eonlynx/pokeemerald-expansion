@@ -8696,3 +8696,47 @@ duplicating `move1/move2` comparisons.
   `A8F4555BE486CAAECFA6853BBC8CCFD52EF5E60287556D20787E9782D4FC1A93`.
 - EWRAM 93.86% (246,052 B / 256 KiB), IWRAM 87.83% (28,780 B / 32 KiB),
   ROM 46.46%.
+
+## 71. Refactor Phase E: turn ownership, message owners and supervision
+
+### 71.1 Turn owner contract
+
+`TcgTurn_StartSide()`, `TcgTurn_EndSide()`, `TcgTurn_AssertOwnership()` and
+`TcgTurn_Supervise()` are the documented turn entry/exit contract.
+`TcgTurn_SetBusyOwner()` records `busyOwner` in `TcgBattleState`
+(`PLAYER`, `OPPONENT`, `MESSAGE`, `ANIMATION`), so a busy lock always has an
+identifiable owner. `TcgTurn_AssertOwnership(side)` is enabled for invariant
+builds and rejects a start/action from the wrong side.
+
+`TcgTurn_End()` still cancels every pending opponent task; the existing
+opponent monitor plus the new owner field form the symmetric supervision hook
+for the player and AI.
+
+### 71.2 Message owner and stable rendering
+
+The queued message record now carries an `owner`, and
+`TcgMessage_Cancel(owner)` cancels only the current message when that owner
+matches, instead of relying exclusively on a global reset. The queue keeps the
+single printer waiter: print completion (`IsTextPrinterActive`) plus the
+minimum hold, and the battle-script commands wait for `TcgMessage_IsBusy()`
+before advancing. H3.62 draw order, H3.63 effectiveness suppression, H3.64
+printer completion and H3.65 checkup gating remain enforced.
+
+### 71.3 H3.68 active-name prompt
+
+The unused-Energy prompt now interpolates the Active card nickname:
+
+`"Energy unused! Attach to <ActiveName> first?"`
+
+The Yes/No flow is unchanged: Yes attaches and waits for the message before
+opening the move menu; No/B opens the move menu directly.
+
+### 71.4 Phase E validation
+
+- `py -3 tools/run_tcg_audits.py`: **PASS** (12 scripts).
+- `git diff --check`: **PASS**.
+- Clean `make firered -j12` with `TCG_DEBUG_LOGS=0`: **EXIT 0**, ROM
+  15,589,400 B, SHA-256
+  `F16BD68C07BEC1EB85B6435AD305C72D8090E7ACFF098C256AB8A94F52CD9407`.
+- EWRAM 93.86% (246,052 B / 256 KiB), IWRAM 87.83% (28,780 B / 32 KiB),
+  ROM 46.46%.

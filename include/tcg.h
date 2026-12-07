@@ -148,6 +148,15 @@ enum TcgBattlePhase {
     TCG_PHASE_BATTLE,         // Normal turn loop
 };
 
+enum TcgBusyOwner
+{
+    TCG_BUSY_NONE,
+    TCG_BUSY_PLAYER,
+    TCG_BUSY_OPPONENT,
+    TCG_BUSY_MESSAGE,
+    TCG_BUSY_ANIMATION,
+};
+
 struct TcgBattleState {
     u8 playerPrizePoints;
     u8 opponentPrizePoints;
@@ -174,6 +183,7 @@ struct TcgBattleState {
     u8 pendingPromotionSlot;        // Selected Bench slot, 0xFF until confirmed
     u8 currentTurnSide;             // B_SIDE_PLAYER or B_SIDE_OPPONENT
     u8 turnStarted;                 // Set once per side turn (draw + energy already done)
+    u8 busyOwner;                   // enum TcgBusyOwner
     u8 energyAttachedSide;          // Side that attached its turn energy, 0xFF if none
     u8 energyAvailable[NUM_BATTLE_SIDES]; // Generated but not attached yet
     u8 supporterUsedBySide[NUM_BATTLE_SIDES];

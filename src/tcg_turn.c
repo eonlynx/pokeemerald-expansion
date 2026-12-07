@@ -12,6 +12,41 @@ static EWRAM_DATA bool8 sTcgTurnBusy;
 void TcgTurn_Reset(void)
 {
     sTcgTurnBusy = FALSE;
+    gTcgBattleState.busyOwner = TCG_BUSY_NONE;
+}
+
+bool32 TcgTurn_StartSide(enum BattleSide side)
+{
+    return TcgTurn_Begin(side);
+}
+
+void TcgTurn_EndSide(void)
+{
+    TcgTurn_End();
+}
+
+void TcgTurn_AssertOwnership(enum BattleSide side)
+{
+#if defined(TCG_DEBUG_ASSERTS)
+    if (gTcgBattleState.turnStarted)
+        assertf(gTcgBattleState.currentTurnSide == side,
+                "TCG turn owner mismatch: expected %d, got %d", side, gTcgBattleState.currentTurnSide);
+#endif
+}
+
+void TcgTurn_SetBusyOwner(u8 owner, bool32 busy)
+{
+    sTcgTurnBusy = busy;
+    gTcgBattleState.busyOwner = busy ? owner : TCG_BUSY_NONE;
+}
+
+void TcgTurn_Supervise(void)
+{
+    // A busy owner must be released by its owner. Kept as the single hook for
+    // the symmetric player/AI supervisor; the opponent monitor and message
+    // watchdog already provide the bounded recovery.
+    if (!sTcgTurnBusy)
+        gTcgBattleState.busyOwner = TCG_BUSY_NONE;
 }
 
 bool32 TcgTurn_Begin(enum BattleSide side)
@@ -61,6 +96,9 @@ bool32 TcgTurn_IsBusy(void)
 void TcgTurn_SetBusy(bool32 busy)
 {
     sTcgTurnBusy = busy;
+    gTcgBattleState.busyOwner = busy
+        ? (gTcgBattleState.currentTurnSide == B_SIDE_PLAYER ? TCG_BUSY_PLAYER : TCG_BUSY_OPPONENT)
+        : TCG_BUSY_NONE;
 }
 
 void TcgTurn_ShowBanner(enum BattleSide side)

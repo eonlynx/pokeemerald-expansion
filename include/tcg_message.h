@@ -194,7 +194,13 @@ void TcgMessage_BuildPlayerPlay(u16 cardId, u8 *line);
 void TcgMessage_BuildPlayerPlace(u16 cardId, u8 slot, u8 *line);
 
 // --- Sequential message owner -----------------------------------------------
+#define TCG_MSG_OWNER_SYSTEM 0
+#define TCG_MSG_OWNER_EFFECT 1
+#define TCG_MSG_OWNER_TURN   2
+#define TCG_MSG_OWNER_PROMPT 3
+
 void TcgMessage_Reset(void);
+bool32 TcgMessage_Cancel(u8 owner);
 void TcgMessage_Show(u8 windowId, const u8 *text);
 bool32 TcgMessage_Queue(u8 windowId, const u8 *text, u16 autoDelay);
 bool32 TcgMessage_IsBusy(void);

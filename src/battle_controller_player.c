@@ -2417,17 +2417,27 @@ static void Task_TcgPlayerAttachEnergyThenFight(u8 taskId)
 
 static void TcgPlayer_ShowEnergyFightPrompt(enum BattlerId battler)
 {
+    u8 nick[POKEMON_NAME_LENGTH + 1];
+    u8 line[64];
+    u8 *ptr;
+
     TcgBenchUi_HideActionCursor();
     ActionSelectionDestroyCursorAt(gActionSelectionCursor[battler]);
     TcgBenchUi_HideSelection();
     TcgBench_SetGroupPriority(1);
 
+    GetMonData(&gParties[B_TRAINER_PLAYER][0], MON_DATA_NICKNAME, nick);
+    StringGet_Nickname(nick);
+    ptr = StringCopy(line, COMPOUND_STRING("Energy unused! Attach\nto "));
+    ptr = StringCopy(ptr, nick);
+    ptr = StringCopy(ptr, COMPOUND_STRING(" first?"));
+    *ptr = EOS;
+
     gBattle_BG0_X = 0;
     gBattle_BG0_Y = 0;
     TcgMessage_PrepareWindow(B_WIN_YESNO);
     TcgCursor_LoadPalette();
-    TcgMessage_Show(B_WIN_MSG,
-        COMPOUND_STRING("Energy unused! Attach\nto Active first?"));
+    TcgMessage_Show(B_WIN_MSG, line);
 
     HandleBattleWindow(YESNOBOX_X_Y, 0);
     BattlePutTextOnWindow(gText_BattleYesNoChoice, B_WIN_YESNO);
