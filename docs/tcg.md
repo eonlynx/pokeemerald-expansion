@@ -1434,6 +1434,23 @@ to `MAX_SPRITES`. Entry guards in `SetHealthboxSpriteInvisible()` /
 treat a missing box as finished so the rival intro always hands back to
 `OpponentBufferExecCompleted()`.
 
+### 12.10 H3.81 Bench-sniper damage phase
+
+`EFFECT_TCG_BENCH_SNIPER` (Pidgeotto's `Whirlwind` and 57 other card attack
+slots) used to run inside `ApplyModifiersAfterDmgRoll()`, during the damage roll.
+It mutated the Benched party and called `Tcg_ResolveFaints(FALSE)` before the
+Active's damage was applied, so the faint resolver could award prizes, set
+`gBattleOutcome` and discard the Bench slot while the move handshake was still
+mid-roll: the duel softlocked after the attack.
+
+The effect now runs in `TcgMove_ApplyPostAnimationEffect()` through
+`TcgApplyBenchSniper()`, after the move animation and before the Active damage
+update. It applies the 10 HP damage to the first legal Bench target, queues the
+message, and leaves the KO to the normal `Tcg_HandleFaintedMonActions()` pass.
+With no legal Bench target it queues the no-effect line and closes; the attack
+path never opens an interactive Bench selector. `EFFECT_TCG_FORCE_SWITCH` moved
+to the same phase even though no card currently assigns it.
+
 ## 13. Post-hotfix invariants and regression checklist
 
 ### 13.1 Invariants I20-I24
@@ -1460,6 +1477,10 @@ treat a missing box as finished so the rival intro always hands back to
   before `ResetSpriteData()`, and destroys both OAM halves of every
   healthbox/bench pair before invalidating the ids. It never runs from
   `InitTcgBattleState()`.
+- **I27 damage-roll purity:** the damage roll never mutates the Benched party or
+  resolves faints. Bench-damage and forced-switch attack effects run in
+  `TcgMove_ApplyPostAnimationEffect()` and leave KOs to the normal faint pass;
+  an empty Bench closes with the no-effect line and no input wait.
 
 ### 13.2 Mandatory regression matrix
 
@@ -1471,6 +1492,8 @@ treat a missing box as finished so the rival intro always hands back to
 | Two consecutive wild encounters | both healthboxes intact; no orphan half-healthbox over the player Bench |
 | Active healthbox layout | rival name/HP box at top-left in wild and trainer battles; no box over the enemy sprite |
 | Rival-first after declined wild | send-out text, slide-in and `OpponentBufferExecCompleted()`, then banner/draw/Turn 1 without softlock |
+| Bench sniper (Whirlwind) | Active damage + 10 HP to the first legal Bench target; no softlock with an empty or non-empty Bench |
+| Bench sniper KO | Bench slot is discarded by the normal faint pass; turn returns to the menu |
 | Wild encounter accepted | intro, hand, draw, Bench/trays, first menu |
 | Energy prompt YES | attach animation completes, message completes, move names visible, cursor/Move Info/COST panel correct |
 | Energy prompt NO | move menu opens without animation residue |

@@ -72,6 +72,26 @@ overlap = post & damage
 if overlap:
     errors.append(f"effects declared in both damage and post-animation phases: {sorted(overlap)}")
 
+# H3.81: Bench damage/field-swap effects must not mutate the Benched party or
+# resolve faints inside the damage roll. They run in the post-animation phase
+# so the normal faint/turn handshake owns the result.
+for effect in ("EFFECT_TCG_BENCH_SNIPER", "EFFECT_TCG_FORCE_SWITCH"):
+    resolved = resolve(effect)
+    if resolved not in post:
+        errors.append(f"{effect} must run in the post-animation phase")
+    if resolved in damage:
+        errors.append(f"{effect} still runs inside the damage roll")
+if "Tcg_ResolveFaints" in damage_body:
+    errors.append("the damage roll must not resolve faints")
+bench_body = function_body(battle_util, "static void TcgApplyBenchSniper(")
+if not bench_body:
+    errors.append("TcgApplyBenchSniper is missing")
+else:
+    if "Tcg_ResolveFaints" in bench_body:
+        errors.append("TcgApplyBenchSniper must not resolve faints itself")
+    if "hitSlot == 0xFF" not in bench_body or "TcgEffect_ShowNoEffect" not in bench_body:
+        errors.append("TcgApplyBenchSniper does not close cleanly when the Bench is empty")
+
 for effect in sorted(used):
     if effect not in post and effect not in damage:
         errors.append(f"card effect {effect} has no phase handler")

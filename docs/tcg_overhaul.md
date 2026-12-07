@@ -9435,3 +9435,101 @@ send-out text.
   Active healthbox at the top-left with no orphan half box; a declined wild
   encounter followed by a rival-first trainer reaches the turn banner, draw and
   rival Turn 1 without a softlock.
+
+## 82. H3.81: Bench-sniper damage softlock (Whirlwind)
+
+### 82.1 Symptom
+
+Using Pidgeotto's `Whirlwind` (`Deals 10 HP damage to 1 of opponent's Benched
+Pokémon`) softlocked the duel after the attack. The move deals printed damage to
+the Active and 10 HP to a Benched Pokémon of the Defending side.
+
+### 82.2 Root cause
+
+Pidgeotto's card data assigns `move1Effect = EFFECT_TCG_BENCH_SNIPER` to
+`Whirlwind`. That effect was handled inside `ApplyModifiersAfterDmgRoll()`, i.e.
+during the damage roll. It mutated the Benched party and called
+`Tcg_ResolveFaints(FALSE)` before the Active's damage was applied. The faint
+resolver then ran inside the damage calculation, which can award prizes, set
+`gBattleOutcome`, discard the Bench slot and print a knock-out message while the
+move/turn handshake is still mid-roll. The move script then had no reliable
+state transition to close, leaving the turn pending: the softlock.
+
+The effect also had no explicit "empty Bench" exit beyond a late no-effect line,
+so the same path was fragile when the Defending side had no Bench.
+
+### 82.3 Fix
+
+`EFFECT_TCG_BENCH_SNIPER` now runs in the post-animation phase, not the damage
+roll:
+
+- `TcgApplyBenchSniper()` is called from
+  `TcgMove_ApplyPostAnimationEffect()` (`CANCELER_TCG_POST_ANIMATION`) after the
+  move animation and before the Active damage update.
+- It selects the first legal Bench target (Go Underground and Aurora Veil are
+  still honoured), applies the 10 HP damage, and queues the result message.
+- It no longer calls `Tcg_ResolveFaints()`. The normal
+  `Tcg_HandleFaintedMonActions()` pass owns the faint after the action, so a
+  Bench KO cannot re-enter the resolver during the damage roll.
+- If no Bench target exists, it queues the no-effect line and returns; no input
+  cursor, task, controller flag or turn wait is opened.
+- `EFFECT_TCG_FORCE_SWITCH` (an alias of `EFFECT_TCG_SWITCH_OPPONENT`) moved out
+  of the damage roll for the same reason, although no card currently assigns it.
+
+The tooltip wording "1 of opponent's Benched Pokémon" does not imply an
+interactive cursor in this implementation: the attack path has no Bench target
+selector and always resolves the first legal Bench target. Trainer-card
+switches (Gust of Wind, Switch, Step In, Vine Pull) use the separate field
+selector and keep their own handshake.
+
+### 82.4 Shared mechanism audit
+
+All 58 card attack slots that use `EFFECT_TCG_BENCH_SNIPER` share the fixed
+handler, so all of them had the same latent softlock. The distinct card/move
+pairs are:
+
+Dark Ivysaur / Fury Strikes; Butterfree / Whirlwind; Arbok / Terror Strike;
+Dark Arbok / Poison Vapor; Dark Golbat / Flitter; Venomoth / Stir Up Twister;
+Victreebel / Lure; Exeggutor / Teleport; Vulpix / Foxfire; Ninetales / Lure;
+Rapidash / Kick Away; Dark Rapidash / Flame Pillar; Seadra / Water Bomb;
+Dark Starmie / Spinning Shower; Articuno / Blizzard; Articuno / Ice Breath;
+Pikachu / Spark; Raichu / Gigashock; Dark Raichu / Surprise Thunder;
+Magnemite / Superconductivity; Dark Magneton / Magnetic Lines;
+Electrode / Chain Lightning; Dark Electrode / Energy Bomb; Diglett / Dig Under;
+Dugtrio / Earthquake; Dugtrio / Earth Wave; Machoke / Focus Blast;
+Dark Machoke / Drag Off; Dark Machoke / Knock Back; Machamp / Fling;
+Dark Machamp / Fling; Graveler / Boulder Smash; Graveler / Earthquake;
+Cubone / Bone Toss; Dark Marowak / Bone Headbutt; Hitmonlee / Stretch Kick;
+Hitmonchan / Mach Punch; Abra / Psychic Beam; Dark Alakazam / Teleport Blast;
+Gengar / Dark Mind; Hypno / Dark Mind; Mewtwo / Telekinesis; Pidgey / Whirlwind;
+Pidgeotto / Whirlwind; Pidgeot / Slicing Wind; Pidgeot / Gale;
+Clefairy / Follow Me; Dark Clefable / Dark Song; Meowth / Coin Hurl;
+Meowth / Cat Punch; Dark Persian / Fascinate; Hitmontop / Mach Punch;
+Hoothoot / Whirlwind; Natu / Psychic Beam; Noctowl / Slicing Wind;
+Noctowl / Gale; Smeargle / Coin Hurl.
+
+Other Benched-Pokémon damage is not part of the attack damage roll: Pokémon
+Powers such as Play Tricks redistribute damage through the Power executor, and
+Trainer/Power effects call `Tcg_ResolveFaints()` only after their own mutation
+and message step. No attack opens an interactive Bench/field selector.
+
+### 82.5 New invariant
+
+| Id | Invariant |
+|:--|:--|
+| **I27** | The damage roll never mutates the Benched party or resolves faints. Bench-damage and forced-switch attack effects run in `TcgMove_ApplyPostAnimationEffect()`, and the normal faint pass owns their KOs. A Bench effect with no legal target queues the no-effect line and closes without waiting for input. |
+
+### 82.6 H3.81 validation
+
+- `py -3 tools/run_tcg_audits.py`: **PASS** (13 scripts; the effect-phase audit
+  now rejects Bench/switch effects in the damage roll, any
+  `Tcg_ResolveFaints()` call in the damage roll, and a Bench sniper without the
+  empty-Bench exit).
+- `git diff --check`: **PASS**.
+- `make firered -j12` with `TCG_DEBUG_LOGS=0`: **EXIT 0**, ROM 15,591,960 B,
+  SHA-256
+  `9BB995F1B176BB31FDD4E8A8135BB474A730E6A2337AA51DF519280B134D186C`.
+- EWRAM 93.89% (246,128 B / 256 KiB), IWRAM 87.83% (28,780 B / 32 KiB),
+  ROM 46.47%.
+- Runtime confirmation pending mGBA: Whirlwind completes against an empty Bench
+  and against a Bench with 10 HP or more, and the turn returns to the menu.

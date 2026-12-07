@@ -7826,6 +7826,49 @@ static s8 TcgMoveCoinRequirement(struct DamageContext *ctx, const struct TcgCard
 // "used move" -> animation -> coin flip -> condition. Keeping them out of the
 // damage roll also prevents a shared vanilla move script from applying the
 // same condition a second time.
+// H3.81: Bench damage belongs to the post-animation phase. Running it inside
+// the damage roll mutated the Bench (and resolved faints) before the active
+// damage was applied, which could leave the move/turn handshake pending.
+static void TcgApplyBenchSniper(enum BattlerId battlerDef)
+{
+    u8 defSide = GetBattlerSide(battlerDef);
+    struct Pokemon *targetParty = gParties[(defSide == B_SIDE_PLAYER) ? B_TRAINER_PLAYER : B_TRAINER_OPPONENT_A];
+    u8 hitSlot = 0xFF;
+
+    for (u32 b = 1; b < MAX_FIELD_POKEMON; b++)
+    {
+        u16 bHp = GetMonData(&targetParty[b], MON_DATA_HP);
+
+        if (GetMonData(&targetParty[b], MON_DATA_SPECIES) == SPECIES_NONE || bHp == 0)
+            continue;
+
+        const struct TcgCardInfo *bInfo = GetTcgCardInfo(GetMonCardId(&targetParty[b]));
+
+        // Diglett/Dugtrio: Go Underground prevents attack damage while the
+        // card is on the Bench. Articuno: Aurora Veil protects the whole Bench.
+        if (bInfo != NULL && bInfo->pokemonPowerId == 28)
+        {
+            TcgEffect_ShowStatus(defSide, b, COMPOUND_STRING("'s Go Underground prevented damage!"), TRUE);
+            continue;
+        }
+        if (TcgSideHasPowerOnField(defSide, 24))
+        {
+            TcgEffect_ShowText(COMPOUND_STRING("Aurora Veil protected the Bench!"), TRUE);
+            continue;
+        }
+
+        TcgCard_SetHp(&targetParty[b], (bHp > 10) ? bHp - 10 : 0);
+        hitSlot = b;
+        // Queue the result before the normal faint pass can clear the slot and
+        // its nickname.
+        TcgEffect_ShowBenchDamage(defSide, b, 10, TRUE);
+        break;
+    }
+
+    if (hitSlot == 0xFF)
+        TcgEffect_ShowNoEffect(defSide, 0, TRUE);
+}
+
 void TcgMove_ApplyPostAnimationEffect(enum BattlerId battlerAtk, enum BattlerId battlerDef, enum Move move)
 {
     const struct TcgCardInfo *infoAtk = GetTcgEffectiveBattleCard(battlerAtk);
@@ -7995,6 +8038,35 @@ void TcgMove_ApplyPostAnimationEffect(enum BattlerId battlerAtk, enum BattlerId 
                     TcgEffect_ShowHeal(atkSide, 0, maxHp - oldHp, TRUE);
                 }
             }
+        }
+        break;
+    case EFFECT_TCG_BENCH_SNIPER:
+        TcgApplyBenchSniper(battlerDef);
+        break;
+    case EFFECT_TCG_FORCE_SWITCH:
+        {
+            u8 defSide = GetBattlerSide(battlerDef);
+            bool8 switched = FALSE;
+
+            for (u32 b = 1; b < MAX_FIELD_POKEMON; b++)
+            {
+                struct Pokemon *targetParty = gParties[(defSide == B_SIDE_PLAYER)
+                    ? B_TRAINER_PLAYER : B_TRAINER_OPPONENT_A];
+
+                if (GetMonData(&targetParty[b], MON_DATA_SPECIES) != SPECIES_NONE
+                 && GetMonData(&targetParty[b], MON_DATA_HP) > 0)
+                {
+                    // Use the same atomic swap/visual completion as Gust of
+                    // Wind, Switch, Step In and Vine Pull.
+                    switched = TcgForceSwitchSide(defSide, b);
+                    break;
+                }
+            }
+
+            if (switched)
+                TcgEffect_ShowSwitch(defSide, 0, TRUE);
+            else
+                TcgEffect_ShowNoEffect(defSide, 0, TRUE);
         }
         break;
     default:
@@ -8237,48 +8309,6 @@ s32 ApplyModifiersAfterDmgRoll(struct DamageContext *ctx, s32 dmg)
                 TcgEffect_ShowNoEffect(defSide, 0, TRUE);
         }
         break;
-    case EFFECT_TCG_BENCH_SNIPER:
-        {
-            u8 defSide = GetBattlerSide(ctx->battlerDef);
-            struct Pokemon *targetParty = gParties[(defSide == B_SIDE_PLAYER) ? B_TRAINER_PLAYER : B_TRAINER_OPPONENT_A];
-            u8 hitSlot = 0xFF;
-
-            for (u32 b = 1; b < MAX_FIELD_POKEMON; b++)
-            {
-                u16 bHp = GetMonData(&targetParty[b], MON_DATA_HP);
-                if (GetMonData(&targetParty[b], MON_DATA_SPECIES) != SPECIES_NONE && bHp > 0)
-                {
-                    const struct TcgCardInfo *bInfo = GetTcgCardInfo(GetMonCardId(&targetParty[b]));
-                    // Diglett/Dugtrio: Go Underground prevents attack damage
-                    // while the card is on the Bench. Articuno: Aurora Veil
-                    // protects the whole Bench from attack damage.
-                    if (bInfo != NULL && bInfo->pokemonPowerId == 28)
-                    {
-                        TcgEffect_ShowStatus(defSide, b, COMPOUND_STRING("'s Go Underground prevented damage!"), TRUE);
-                        continue;
-                    }
-                    if (TcgSideHasPowerOnField(defSide, 24))
-                    {
-                        TcgEffect_ShowText(COMPOUND_STRING("Aurora Veil protected the Bench!"), TRUE);
-                        continue;
-                    }
-
-                    u16 newHp = (bHp > 10) ? bHp - 10 : 0;
-                    TcgCard_SetHp(&targetParty[b], newHp);
-                    hitSlot = b;
-                    // Queue the result before faint resolution can clear the
-                    // Bench slot and its nickname.
-                    TcgEffect_ShowBenchDamage(defSide, b, 10, TRUE);
-                    if (newHp == 0)
-                        Tcg_ResolveFaints(FALSE);
-                    break;
-                }
-            }
-
-            if (hitSlot == 0xFF)
-                TcgEffect_ShowNoEffect(defSide, 0, TRUE);
-        }
-        break;
     case EFFECT_TCG_SHIELD_NEXT_TURN:
         gTcgBattleState.defenderBonus[ctx->battlerAtk] += 20;
         TcgEffect_ShowProtection(GetBattlerSide(ctx->battlerAtk), 0, TRUE);
@@ -8302,32 +8332,6 @@ s32 ApplyModifiersAfterDmgRoll(struct DamageContext *ctx, s32 dmg)
             *ptr = EOS;
             TcgEffect_ShowText(line, TRUE);
             dmg = baseHit * heads;
-        }
-        break;
-    case EFFECT_TCG_FORCE_SWITCH:
-        {
-            u8 defSide = GetBattlerSide(ctx->battlerDef);
-            bool8 switched = FALSE;
-
-            for (u32 b = 1; b < MAX_FIELD_POKEMON; b++)
-            {
-                struct Pokemon *targetParty = gParties[(defSide == B_SIDE_PLAYER)
-                    ? B_TRAINER_PLAYER : B_TRAINER_OPPONENT_A];
-
-                if (GetMonData(&targetParty[b], MON_DATA_SPECIES) != SPECIES_NONE
-                 && GetMonData(&targetParty[b], MON_DATA_HP) > 0)
-                {
-                    // Use the same atomic swap/visual completion as Gust of
-                    // Wind, Switch, Step In and Vine Pull.
-                    switched = TcgForceSwitchSide(defSide, b);
-                    break;
-                }
-            }
-
-            if (switched)
-                TcgEffect_ShowSwitch(defSide, 0, TRUE);
-            else
-                TcgEffect_ShowNoEffect(defSide, 0, TRUE);
         }
         break;
     case EFFECT_TCG_SELFDESTRUCT:
