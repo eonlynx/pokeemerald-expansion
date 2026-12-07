@@ -1795,6 +1795,7 @@ static void FreeRestoreBattleData(void)
     FreeBattleSpritesData();
     FreeBattleResources();
     ResetDynamicAiFunctions();
+    TcgBattle_ResetAllRuntimeState();
 }
 
 void CB2_QuitRecordedBattle(void)
@@ -5670,6 +5671,9 @@ static void FreeResetData_ReturnToOvOrDoEvolutions(void)
         FreeBattleResources();
         FreeBattleSpritesData();
     }
+    // H3.78b: invalidate every TCG-owned healthbox/bench sprite id before the
+    // overworld (or the next encounter) can observe stale slots.
+    TcgBattle_ResetAllRuntimeState();
 }
 
 static void TryEvolvePokemon(void)

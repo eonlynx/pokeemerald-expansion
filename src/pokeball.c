@@ -389,6 +389,12 @@ u8 DoPokeballSendOutAnimation(enum BattlerId battler, s16 pan, u8 kindOfThrow)
     gBattleSpritesDataPtr->healthBoxesData[battler].ballAnimActive = TRUE;
 
     taskId = CreateTask(Task_DoPokeballSendOutAnim, 5);
+    if (taskId >= NUM_TASKS || !gTasks[taskId].isActive)
+    {
+        gBattleSpritesDataPtr->healthBoxesData[battler].ballAnimActive = FALSE;
+        gDoingBattleAnim = FALSE;
+        return 0;
+    }
     gTasks[taskId].tPan = pan;
     gTasks[taskId].tThrowId = kindOfThrow;
     gTasks[taskId].tBattler = battler;
@@ -418,6 +424,13 @@ static void Task_DoPokeballSendOutAnim(u8 taskId)
     ballId = GetBattlerPokeballItemId(battler);
     LoadBallGfx(ballId);
     ballSpriteId = CreateSprite(&gPokeBalls[ballId].spriteTemplate, 32, 80, 29);
+    if (ballSpriteId >= MAX_SPRITES)
+    {
+        gBattleSpritesDataPtr->healthBoxesData[battler].ballAnimActive = FALSE;
+        gDoingBattleAnim = FALSE;
+        DestroyTask(taskId);
+        return;
+    }
     gSprites[ballSpriteId].data[0] = 0x80;
     gSprites[ballSpriteId].data[1] = 0;
     gSprites[ballSpriteId].data[7] = throwCaseId;

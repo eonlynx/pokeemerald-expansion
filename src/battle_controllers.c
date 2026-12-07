@@ -2058,7 +2058,14 @@ void StartSendOutAnim(enum BattlerId battler, bool32 dontClearTransform, bool32 
     ReshowBattleScreen_ClearBattlerSpriteMark(battler);
     if (gHealthboxSpriteIds[battler] < MAX_SPRITES
      && gSprites[gHealthboxSpriteIds[battler]].inUse)
+    {
+        TCG_LOG("[TCG-INTRO] sendout-hide-healthbox battler=%d id=%d pal=%d aff=%d",
+                battler, gHealthboxSpriteIds[battler],
+                gSprites[gHealthboxSpriteIds[battler]].oam.paletteNum,
+                gSprites[gHealthboxSpriteIds[battler]].oam.affineParam);
         SetHealthboxSpriteInvisible(gHealthboxSpriteIds[battler]);
+        TCG_LOG("[TCG-INTRO] sendout-hide-healthbox-done battler=%d", battler);
+    }
 
     if (IsOnPlayerSide(battler))
     {
@@ -2073,18 +2080,33 @@ void StartSendOutAnim(enum BattlerId battler, bool32 dontClearTransform, bool32 
     }
 
     ClearTemporarySpeciesSpriteData(battler, dontClearTransform, dontClearSubstituteBit);
+    TCG_LOG("[TCG-INTRO] sendout-clear-temp battler=%d", battler);
     gBattlerPartyIndexes[battler] = gBattleResources->bufferA[battler][1];
     species = GetBattlerVisualSpecies(battler);
+    TCG_LOG("[TCG-INTRO] sendout-species battler=%d species=%d visual=%d", battler,
+            GetMonData(mon, MON_DATA_SPECIES), species);
     gBattleControllerData[battler] = CreateInvisibleSpriteWithCallback(SpriteCB_WaitForBattlerBallReleaseAnim);
+    TCG_LOG("[TCG-INTRO] sendout-helper battler=%d sprite=%d", battler, gBattleControllerData[battler]);
+    if (gBattleControllerData[battler] >= MAX_SPRITES)
+        return;
     // Load sprite for opponent only, player sprite is expected to be already loaded.
     if (!IsOnPlayerSide(battler))
+    {
+        TCG_LOG("[TCG-INTRO] sendout-loadgfx battler=%d pos=%d gfx=%08X",
+                battler, GetBattlerPosition(battler),
+                gMonSpritesGfxPtr != NULL ? gMonSpritesGfxPtr->spritesGfx[GetBattlerPosition(battler)] : NULL);
         BattleLoadMonSpriteGfx(mon, battler);
+        TCG_LOG("[TCG-INTRO] sendout-loadgfx-done battler=%d", battler);
+    }
     SetMultiuseSpriteTemplateToPokemon(species, GetBattlerPosition(battler));
 
     gBattlerSpriteIds[battler] = CreateSprite(&gMultiuseSpriteTemplate,
                                         GetBattlerSpriteCoord(battler, BATTLER_COORD_X_2),
                                         GetBattlerSpriteDefault_Y(battler),
                                         GetBattlerSpriteSubpriority(battler));
+    TCG_LOG("[TCG-INTRO] sendout-battlersprite battler=%d sprite=%d", battler, gBattlerSpriteIds[battler]);
+    if (gBattlerSpriteIds[battler] >= MAX_SPRITES)
+        return;
 
     gSprites[gBattlerSpriteIds[battler]].data[0] = battler;
     gSprites[gBattlerSpriteIds[battler]].data[2] = species;
@@ -2096,6 +2118,8 @@ void StartSendOutAnim(enum BattlerId battler, bool32 dontClearTransform, bool32 
     gSprites[gBattleControllerData[battler]].data[1] = gBattlerSpriteIds[battler];
     gSprites[gBattleControllerData[battler]].data[2] = battler;
     gSprites[gBattleControllerData[battler]].data[0] = DoPokeballSendOutAnimation(battler, 0, sendoutType);
+    TCG_LOG("[TCG-INTRO] sendout-ball-task battler=%d task=%d", battler,
+            gSprites[gBattleControllerData[battler]].data[0]);
 }
 
 static void FreeMonSprite(enum BattlerId battler)

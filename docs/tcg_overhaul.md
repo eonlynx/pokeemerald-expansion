@@ -9281,3 +9281,87 @@ existing H3.61-H3.78 checks. `tools/run_tcg_audits.py` remains the single
   `F7483615D0672A145D34AFAC299AC00F89AF299D4056A0FA3DEE55DFDA569E93`.
 - EWRAM 93.89% (246,128 B / 256 KiB), IWRAM 87.83% (28,780 B / 32 KiB),
   ROM 46.47%.
+
+## 80. H3.78b: residual healthbox/bench state between encounters
+
+### 80.1 Reproduction and visual evidence
+
+The reset still happened after H3.78 when the player declined a wild encounter
+and then entered a trainer battle where the rival moved first; the reset landed
+at `"<Trainer> sent out <Pokémon>!"`, after
+`[TCG-INTRO] start-sendout`, with `Invalid DMA source address: 0x00000000`.
+
+A second reproduction made the residual state visible: on the second consecutive
+wild encounter the opponent healthbox at the top-left disappeared, and a half
+healthbox appeared over the player's Bench (covering the lower half of the
+incoming sprite). That is stale `gHealthboxSpriteIds[]` / Bench sprite ids from
+the previous encounter, not a text or species problem: the party indices and
+card data were valid in the trace.
+
+### 80.2 Root cause
+
+`ResetTcgBenchIcons()` deliberately preserves `sTcgBenchRightSpriteIds[]` while a
+hand/deck/PC menu temporarily closes the battle screen. No other path
+invalidated the TCG-owned ids at a real battle boundary. After a wild encounter
+ended, `gHealthboxSpriteIds[]`, `gBattlerSpriteIds[]`, the Bench icon/HP ids and
+the wild-shortcut ids could still name sprites from the previous battle. The
+next battle then refreshed or hid those ids, writing through a reused or
+out-of-range sprite slot and corrupting the healthbox/indicator state that the
+rival send-out depends on.
+
+### 80.3 Fix
+
+`TcgBattle_ResetAllRuntimeState()` in `src/battle_interface.c` is the single
+battle-boundary reset. It invalidates:
+
+- `gHealthboxSpriteIds[0..3]` and `gBattlerSpriteIds[0..3]` to `MAX_SPRITES`;
+- `sTcgBenchRightSpriteIds[]`, `sTcgBenchIconSpriteIds[][]`,
+  `sTcgBenchHpSpriteIds[][]` and `sTcgWildShortcutSpriteIds[]` to `MAX_SPRITES`;
+- the Bench icon species/personality, HP-sheet flags and the Bench OAM-priority
+  override.
+
+It is called from `InitTcgBattleState()` before `ResetTcgBenchIcons()` and from
+the battle-exit paths (`FreeResetData_ReturnToOvOrDoEvolutions()` and
+`FreeRestoreBattleData()`). The menu-close path keeps using
+`ResetTcgBenchIcons()`, so the Bench is not destroyed when the battle screen is
+temporarily hidden.
+
+Stale-id guards back up the reset at the use sites:
+
+- `SetHealthboxSpriteInvisible()` / `SetHealthboxSpriteVisible()` validate the
+  healthbar id and `oam.affineParam` before indexing `gSprites[]`;
+- `UpdateIndicatorVisibilityAndType()`, `UpdateIndicatorOamPriority()` and
+  `UpdateIndicatorLevelData()` validate the healthbox and indicator ids;
+- `BattleLoadMonSpriteGfx()` returns without a DMA when the battler gfx slot or
+  species palette is missing;
+- `DoPokeballSendOutAnimation()` / `Task_DoPokeballSendOutAnim()` recover from a
+  failed task/sprite creation;
+- `CreateInvisibleSpriteWithCallback()` returns `MAX_SPRITES` instead of
+  indexing a failed sprite.
+
+### 80.4 Build infrastructure
+
+The clean rebuild had exposed a separate Windows-only problem: `mapjson` was
+invoked with all 939 `map.json` paths on one command line, which fails with
+`Argument list too long` (and earlier copies of generated map data introduced
+hidden-item flags from another project). `tools/mapjson/mapjson.cpp` now accepts
+`@<file>` and expands a newline-separated path list. `map_data_rules.mk` writes
+`$(OBJ_DIR)/map_json_files.txt` and passes it to both `groups` and
+`event_constants`, so the map data is always regenerated from this repository
+without hitting the OS argument limit. `tools/preproc/c_file.cpp` also uses
+`%zu` for `size_t` so the tool builds with the current host compiler.
+
+### 80.5 H3.78b validation
+
+- `py -3 tools/run_tcg_audits.py`: **PASS** (13 scripts; the flow audit now
+  requires the start/exit reset calls, the reset body markers and the
+  `affineParam` guard).
+- `git diff --check`: **PASS**.
+- `make firered -j12` with `TCG_DEBUG_LOGS=0`: **EXIT 0**, ROM 15,591,736 B,
+  SHA-256
+  `4954EE7423E702E5E1AAA7FACF9F209804D813EA3C0D2D7D44FFE945FE3ED236`.
+- EWRAM 93.89% (246,128 B / 256 KiB), IWRAM 87.83% (28,780 B / 32 KiB),
+  ROM 46.47%.
+- Runtime confirmation pending mGBA: two consecutive wild encounters (both
+  healthboxes intact, no orphan Bench half-healthbox) and declined wild ->
+  rival-first trainer (reaches rival send-out without reset).

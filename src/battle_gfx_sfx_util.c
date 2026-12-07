@@ -1,6 +1,7 @@
 #include "global.h"
 #include "battle.h"
 #include "battle_controllers.h"
+#include "tcg.h"
 #include "battle_ai_main.h"
 #include "battle_anim.h"
 #include "constants/battle_anim.h"
@@ -660,6 +661,16 @@ void BattleLoadMonSpriteGfx(struct Pokemon *mon, enum BattlerId battler)
     }
 
     position = GetBattlerPosition(battler);
+    // H3.78/H3.79: never DMA into/from a missing battler gfx slot or species
+    // palette. A null source here is the invalid-DMA reset seen at send-out.
+    if (gMonSpritesGfxPtr == NULL || gMonSpritesGfxPtr->spritesGfx[position] == NULL
+     || species >= NUM_SPECIES)
+    {
+        TCG_LOG("[TCG-INTRO] loadmon-gfx-skip battler=%d species=%d ptr=%08X gfx=%08X",
+                battler, species, gMonSpritesGfxPtr,
+                gMonSpritesGfxPtr != NULL ? gMonSpritesGfxPtr->spritesGfx[position] : NULL);
+        return;
+    }
     HandleLoadSpecialPokePic(!IsOnPlayerSide(battler),
                              gMonSpritesGfxPtr->spritesGfx[position],
                              species, personalityValue);
@@ -670,6 +681,12 @@ void BattleLoadMonSpriteGfx(struct Pokemon *mon, enum BattlerId battler)
         paletteData = GetMonFrontSpritePal(mon);
     else
         paletteData = GetMonSpritePalFromSpeciesAndPersonality(species, isShiny, personalityValue);
+
+    if (paletteData == NULL)
+    {
+        TCG_LOG("[TCG-INTRO] loadmon-pal-skip battler=%d species=%d", battler, species);
+        return;
+    }
 
     LoadPalette(paletteData, paletteOffset, PLTT_SIZE_4BPP);
     LoadPalette(paletteData, BG_PLTT_ID(8) + BG_PLTT_ID(battler), PLTT_SIZE_4BPP);

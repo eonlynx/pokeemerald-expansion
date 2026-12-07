@@ -326,12 +326,21 @@ u32 GetIndicatorPalTag(enum BattlerId battler)
 
 void UpdateIndicatorVisibilityAndType(u32 healthboxId, bool32 invisible)
 {
-    enum BattlerId battler = gSprites[healthboxId].hMain_Battler;
-    u32 palTag = GetIndicatorPalTag(battler);
-    struct Sprite *sprite = &gSprites[GetIndicatorSpriteId(healthboxId)];
+    enum BattlerId battler;
+    u32 palTag;
+    struct Sprite *sprite;
+    u32 spriteId;
 
-    if (GetIndicatorSpriteId(healthboxId) == 0) // safari zone means the player doesn't have an indicator sprite id
+    if (healthboxId >= MAX_SPRITES)
         return;
+    battler = gSprites[healthboxId].hMain_Battler;
+    if (battler >= MAX_BATTLERS_COUNT)
+        return;
+    palTag = GetIndicatorPalTag(battler);
+    spriteId = GetIndicatorSpriteId(healthboxId);
+    if (spriteId == 0 || spriteId >= MAX_SPRITES)
+        return;
+    sprite = &gSprites[spriteId];
 
     // H3.69: TCG duels never show the vanilla party-ball indicator. Prizes and
     // the Bench express the side state, so any healthbox refresh, animation
@@ -361,19 +370,32 @@ void UpdateIndicatorVisibilityAndType(u32 healthboxId, bool32 invisible)
 
 void UpdateIndicatorOamPriority(u32 healthboxId, u32 oamPriority)
 {
-    gSprites[GetIndicatorSpriteId(healthboxId)].oam.priority = oamPriority;
+    u32 spriteId;
+
+    if (healthboxId >= MAX_SPRITES)
+        return;
+    spriteId = GetIndicatorSpriteId(healthboxId);
+    if (spriteId == 0 || spriteId >= MAX_SPRITES)
+        return;
+    gSprites[spriteId].oam.priority = oamPriority;
 }
 
 void UpdateIndicatorLevelData(u32 healthboxId, u32 level)
 {
     s32 xDelta = 0;
+    u32 spriteId;
 
     if (level >= 100)
         xDelta -= 4;
     else if (level < 10)
         xDelta += 5;
 
-    gSprites[GetIndicatorSpriteId(healthboxId)].tLevelXDelta = xDelta;
+    if (healthboxId >= MAX_SPRITES)
+        return;
+    spriteId = GetIndicatorSpriteId(healthboxId);
+    if (spriteId == 0 || spriteId >= MAX_SPRITES)
+        return;
+    gSprites[spriteId].tLevelXDelta = xDelta;
 }
 
 static const s8 sIndicatorPositions[][2] =

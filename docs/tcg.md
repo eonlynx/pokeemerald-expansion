@@ -1382,6 +1382,32 @@ the first rival send-out loads valid gfx instead of DMA-copying from `0`. The
 diagnostic `[TCG-BOOT]` / `[TCG-INTRO]` traces remain available under
 `TCG_DEBUG_LOGS=1`.
 
+### 12.8 H3.78b healthbox/bench runtime reset between battles
+
+`TcgBattle_ResetAllRuntimeState()` is the single owner for invalidating every
+TCG/global healthbox and Bench sprite id. It sets `gHealthboxSpriteIds[]`,
+`gBattlerSpriteIds[]`, `sTcgBenchRightSpriteIds[]`, `sTcgBenchIconSpriteIds[][]`,
+`sTcgBenchHpSpriteIds[][]` and `sTcgWildShortcutSpriteIds[]` to `MAX_SPRITES`,
+clears the icon species/personality and sheet/initialization flags, and resets
+the Bench OAM-priority override. It runs:
+
+- from `InitTcgBattleState()` before `ResetTcgBenchIcons()` on every battle
+  start, so a new battle cannot inherit ids from the previous one;
+- from `FreeResetData_ReturnToOvOrDoEvolutions()` and
+  `FreeRestoreBattleData()` on battle exit/escape, so the overworld and the next
+  encounter never observe stale slots.
+
+`ResetTcgBenchIcons()` still preserves the Bench pair while a menu temporarily
+closes the battle screen; the new function is the battle-boundary reset.
+
+Stale ids are also guarded at their use sites: `SetHealthboxSpriteInvisible()`
+/ `SetHealthboxSpriteVisible()` validate `affineParam` and the healthbar,
+`UpdateIndicator*()` validate the healthbox and indicator sprite,
+`BattleLoadMonSpriteGfx()` skips a null gfx slot or palette, and Pokéball
+task/sprite creation plus `CreateInvisibleSpriteWithCallback()` refuse
+out-of-range ids. The `[TCG-INTRO] sendout-*` traces remain under
+`TCG_DEBUG_LOGS=1`.
+
 ## 13. Post-hotfix invariants and regression checklist
 
 ### 13.1 Invariants I20-I24
@@ -1399,6 +1425,10 @@ diagnostic `[TCG-BOOT]` / `[TCG-INTRO]` traces remain available under
 - **I24 shared popup palette:** `EnsureAbilityPopUpPalette()` owns
   `TAG_ABILITY_POP_UP`; it is never freed while Move Info or Last Ball exists,
   and TCG never loads the hidden gimmick-indicator palettes.
+- **I25 battle-boundary sprite ids:** `TcgBattle_ResetAllRuntimeState()` sets
+  every TCG/global healthbox, battler, Bench icon, Bench HP and wild-shortcut
+  sprite id to `MAX_SPRITES` on battle start and on battle exit; no path may
+  index `gSprites[]` with an unvalidated id.
 
 ### 13.2 Mandatory regression matrix
 
@@ -1407,6 +1437,7 @@ diagnostic `[TCG-BOOT]` / `[TCG-INTRO]` traces remain available under
 | Player starts, trainer battle | 5-card draw, +1 draw, send-out text, banner, draw, first menu |
 | Rival starts, trainer battle | sent-out text, banner, draw, rival Turn 1 actions, Bench visible, player hand opens |
 | Wild encounter declined | no stale gfx/resources; next trainer battle reaches rival send-out without reset |
+| Two consecutive wild encounters | both healthboxes intact; no orphan half-healthbox over the player Bench |
 | Wild encounter accepted | intro, hand, draw, Bench/trays, first menu |
 | Energy prompt YES | attach animation completes, message completes, move names visible, cursor/Move Info/COST panel correct |
 | Energy prompt NO | move menu opens without animation residue |

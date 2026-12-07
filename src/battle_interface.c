@@ -791,6 +791,39 @@ static const struct OamData sTcgBenchHpOam =
 static EWRAM_DATA u8 sTcgBenchHpSpriteIds[NUM_BATTLE_SIDES][3];
 static EWRAM_DATA bool8 sTcgBenchHpSheetLoaded[NUM_BATTLE_SIDES][3];
 static EWRAM_DATA bool8 sTcgBenchHpInitialized = FALSE;
+
+// H3.78b/H3.79: battle-start-only cleanup for every TCG-owned healthbox/bench
+// sprite id. ResetTcgBenchIcons() intentionally preserves the bench pair while
+// a menu temporarily closes the battle screen; this function is the one that
+// runs for a brand-new battle after ResetSpriteData().
+void TcgBattle_ResetAllRuntimeState(void)
+{
+    for (u8 b = 0; b < MAX_BATTLERS_COUNT; b++)
+    {
+        gHealthboxSpriteIds[b] = MAX_SPRITES;
+        gBattlerSpriteIds[b] = MAX_SPRITES;
+    }
+
+    for (u8 side = 0; side < NUM_BATTLE_SIDES; side++)
+    {
+        sTcgBenchRightSpriteIds[side] = MAX_SPRITES;
+        sTcgWildShortcutSpriteIds[side] = MAX_SPRITES;
+        for (u8 slot = 0; slot < 3; slot++)
+        {
+            sTcgBenchIconSpriteIds[side][slot] = MAX_SPRITES;
+            sTcgBenchIconSpecies[side][slot] = 0;
+            sTcgBenchIconPersonality[side][slot] = 0;
+            sTcgBenchHpSpriteIds[side][slot] = MAX_SPRITES;
+            sTcgBenchHpSheetLoaded[side][slot] = FALSE;
+        }
+    }
+
+    sTcgBenchIconsInitialized = FALSE;
+    sTcgBenchHpInitialized = FALSE;
+    sTcgWildShortcutInitialized = FALSE;
+    sTcgBenchPriorityOverrideActive = FALSE;
+    sTcgBenchPriorityOverrideValue = 0;
+}
 // CreateSprite keeps a pointer to the template, so these must outlive the call.
 static struct SpriteTemplate sTcgBenchHpSpriteTemplates[NUM_BATTLE_SIDES][3];
 
@@ -1437,9 +1470,11 @@ void SetBattleBarStruct(enum BattlerId battler, u8 healthboxSpriteId, s32 maxVal
 void SetHealthboxSpriteInvisible(u8 healthboxSpriteId)
 {
     gSprites[healthboxSpriteId].invisible = TRUE;
-    if (gSprites[healthboxSpriteId].hMain_HealthBarSpriteId != SPRITE_NONE)
+    if (gSprites[healthboxSpriteId].hMain_HealthBarSpriteId != SPRITE_NONE
+     && gSprites[healthboxSpriteId].hMain_HealthBarSpriteId < MAX_SPRITES)
         gSprites[gSprites[healthboxSpriteId].hMain_HealthBarSpriteId].invisible = TRUE;
-    gSprites[gSprites[healthboxSpriteId].oam.affineParam].invisible = TRUE;
+    if (gSprites[healthboxSpriteId].oam.affineParam < MAX_SPRITES)
+        gSprites[gSprites[healthboxSpriteId].oam.affineParam].invisible = TRUE;
     UpdateIndicatorVisibilityAndType(healthboxSpriteId, TRUE);
 
     if (!IsDoubleBattle() && !(gBattleTypeFlags & BATTLE_TYPE_SAFARI)
@@ -1469,9 +1504,11 @@ void SetHealthboxSpriteInvisible(u8 healthboxSpriteId)
 void SetHealthboxSpriteVisible(u8 healthboxSpriteId)
 {
     gSprites[healthboxSpriteId].invisible = FALSE;
-    if (gSprites[healthboxSpriteId].hMain_HealthBarSpriteId != SPRITE_NONE)
+    if (gSprites[healthboxSpriteId].hMain_HealthBarSpriteId != SPRITE_NONE
+     && gSprites[healthboxSpriteId].hMain_HealthBarSpriteId < MAX_SPRITES)
         gSprites[gSprites[healthboxSpriteId].hMain_HealthBarSpriteId].invisible = FALSE;
-    gSprites[gSprites[healthboxSpriteId].oam.affineParam].invisible = FALSE;
+    if (gSprites[healthboxSpriteId].oam.affineParam < MAX_SPRITES)
+        gSprites[gSprites[healthboxSpriteId].oam.affineParam].invisible = FALSE;
     UpdateIndicatorVisibilityAndType(healthboxSpriteId, (gBattleTypeFlags & BATTLE_TYPE_TCG) ? TRUE : FALSE);
 
     if (!IsDoubleBattle() && !(gBattleTypeFlags & BATTLE_TYPE_SAFARI))

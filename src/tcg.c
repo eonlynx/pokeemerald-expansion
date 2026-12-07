@@ -996,6 +996,7 @@ void InitTcgBattleState(void)
     ResetTcgPartyMenuState();
     TcgHand_Reset();
     TcgField_Reset();
+    TcgBattle_ResetAllRuntimeState();
     ResetTcgBenchIcons();
 
     // Zeroed energy types would look like valid Grass energy. Use an explicit

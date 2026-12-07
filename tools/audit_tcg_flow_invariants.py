@@ -147,7 +147,29 @@ if "EnsureAbilityPopUpPalette" not in iface:
 if "if (gBattleTypeFlags & BATTLE_TYPE_TCG)\n        return;" not in gimmick:
     errors.append("H3.79: TCG still reserves the hidden gimmick-indicator palettes")
 
-print("TCG flow/rule/UX invariant audit (H3.61-H3.79)")
+# H3.78b: every TCG-owned healthbox/bench sprite id is invalidated at battle
+# start and at battle exit, and stale ids never index gSprites.
+iface_h = read(ROOT / "include/battle_interface.h")
+if "void TcgBattle_ResetAllRuntimeState(void);" not in iface_h:
+    errors.append("H3.78b: TcgBattle_ResetAllRuntimeState is not declared")
+if "TcgBattle_ResetAllRuntimeState();" not in tcg:
+    errors.append("H3.78b: battle start does not reset TCG runtime state")
+if main.count("TcgBattle_ResetAllRuntimeState();") < 2:
+    errors.append("H3.78b: battle exit paths do not reset TCG runtime state")
+reset_fn = iface[iface.find("void TcgBattle_ResetAllRuntimeState(void)"):]
+reset_fn = reset_fn[:reset_fn.find("\n}")]
+for marker in ("gHealthboxSpriteIds[b] = MAX_SPRITES;",
+               "gBattlerSpriteIds[b] = MAX_SPRITES;",
+               "sTcgBenchRightSpriteIds[side] = MAX_SPRITES;",
+               "sTcgBenchIconSpriteIds[side][slot] = MAX_SPRITES;",
+               "sTcgBenchHpSpriteIds[side][slot] = MAX_SPRITES;",
+               "sTcgWildShortcutSpriteIds[side] = MAX_SPRITES;"):
+    if marker not in reset_fn:
+        errors.append(f"H3.78b: runtime reset misses {marker}")
+if "if (gSprites[healthboxSpriteId].oam.affineParam < MAX_SPRITES)" not in iface:
+    errors.append("H3.78b: healthbox visibility still indexes a stale affineParam")
+
+print("TCG flow/rule/UX invariant audit (H3.61-H3.79, H3.78b)")
 if errors:
     for error in errors:
         print(f"  ERROR {error}")
