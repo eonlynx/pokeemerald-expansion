@@ -56,6 +56,31 @@ string read_text_file(string filepath) {
     return text;
 }
 
+// Collects file paths from argv[first..last]. An argument of the form "@list.txt"
+// is expanded into the newline-separated paths stored in that file. This avoids
+// hitting the OS command-line length limit when there are many map.json files.
+vector<string> collect_file_args(int argc, char *argv[], int first, int last) {
+    vector<string> paths;
+    for (int i = first; i <= last; i++) {
+        string arg(argv[i]);
+        if (arg.size() > 1 && arg[0] == '@') {
+            std::istringstream list(read_text_file(arg.substr(1)));
+            string line;
+            while (std::getline(list, line)) {
+                while (!line.empty() && (line.back() == '\r' || line.back() == '\n' || line.back() == ' ' || line.back() == '\t'))
+                    line.pop_back();
+                size_t start = line.find_first_not_of(" \t");
+                if (start == string::npos)
+                    continue;
+                paths.push_back(line.substr(start));
+            }
+        } else {
+            paths.push_back(arg);
+        }
+    }
+    return paths;
+}
+
 void write_text_file(string filepath, string text) {
     ofstream out_file(filepath, std::ofstream::binary);
 
@@ -965,12 +990,9 @@ int main(int argc, char *argv[]) {
         infer_separator(argv[3]);
         string filepath(argv[3]);
 
-        vector<string> map_filepaths;
         const int firstMapFileArg = 4;
         const int lastMapFileArg = argc - 3;
-        for (int i = firstMapFileArg; i <= lastMapFileArg; i++) {
-            map_filepaths.push_back(argv[i]);
-        }
+        vector<string> map_filepaths = collect_file_args(argc, argv, firstMapFileArg, lastMapFileArg);
 
         string output_asm(argv[argc - 2]);
         string output_c(argv[argc - 1]);
@@ -994,12 +1016,9 @@ int main(int argc, char *argv[]) {
 
         infer_separator(argv[3]);
 
-        vector<string> filepaths;
         const int firstMapFileArg = 3;
         const int lastMapFileArg = argc - 2;
-        for (int i = firstMapFileArg; i <= lastMapFileArg; i++) {
-            filepaths.push_back(argv[i]);
-        }
+        vector<string> filepaths = collect_file_args(argc, argv, firstMapFileArg, lastMapFileArg);
         string output_ids_file(argv[argc - 1]);
 
         process_event_constants(filepaths, output_ids_file);
