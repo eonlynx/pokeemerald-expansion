@@ -8783,3 +8783,68 @@ New static gates:
   `FC45E66587C925F96672D64AAF3EB48C774932C0641688A239D032354EABC27D`.
 - EWRAM 93.86% (246,052 B / 256 KiB), IWRAM 87.83% (28,780 B / 32 KiB),
   ROM 46.46%.
+
+## 73. H3.69: TCG party indicators and two-phase Retreat
+
+### 73.1 Why the player's vanilla party balls stayed visible
+
+`CreateIndicatorSprite()` created the vanilla party-ball indicator with
+`invisible = FALSE`, and `UpdateIndicatorVisibilityAndType()` accepted explicit
+`FALSE` calls from other redraw paths (the gimmick-palette branch of
+`UpdateLvlInHealthbox()` and the animation visibility toggle). The rival's
+indicator disappeared when its healthbox first wrote the card number
+(`cardId != 0` calls the helper with `TRUE`), but the player's healthbox had
+not gone through that refresh yet at the rival's opening send-out, so the
+player's indicator remained visible until a later refresh.
+
+The fix is twofold:
+
+- `CreateIndicatorSprite()` now creates the indicator hidden when
+  `BATTLE_TYPE_TCG` is set, so both Actives lose their vanilla party balls at
+  the same moment (the indicators are created with the healthboxes, before
+  either send-out).
+- `UpdateIndicatorVisibilityAndType()` forces `invisible = TRUE` in TCG, so no
+  card-number, animation-priority or level redraw can bring an indicator back.
+  Prizes and the TCG Bench containers are separate sprites and are unaffected.
+
+### 73.2 Where Retreat refreshed the incoming Active too early
+
+The player Retreat branch in `Task_HandleFieldSelection()` called
+`TcgForceSwitchSide()` before printing either Retreat line.
+`TcgForceSwitchSide()` performs the party/data swap and calls
+`TcgField_CompleteSwitch()`, which calls
+`TcgBattlerVisual_PlaySwitchTransition()`. That transition destroyed the
+outgoing sprite, loaded the incoming species and started the Poké Ball
+send-out immediately. Because `"<old>, that's enough! Come back!"` and
+`"Go! <new>!"` were queued afterwards, the incoming sprite, healthbox, name,
+HP and energies were already present during the first line.
+
+Retreat now uses the existing switch transition in two halves:
+
+- `TcgBattlerVisual_HoldSwitchAfterReturn(side)` is set before the swap. The
+  transition still plays the vanilla return-to-ball animation for the outgoing
+  Active, then destroys/hides its sprite and healthbox and stops before the
+  send-out.
+- The new `Task_TcgPlayerRetreatPresentation()` shows only the withdrawal line,
+  waits for the TCG message queue to drain, calls
+  `TcgBattlerVisual_ReleaseSwitch(side)`, and prints `"Go! <new>!"`. The
+  send-out half then loads the incoming sprite and healthbox, so name, HP and
+  energies appear with the send-out line.
+- After the second line the task runs the retreat triggers (Sinkhole, Vine
+  Pull, etc.) in their original order and returns to the action menu.
+
+Every other Active change (Switch, Gust, Step In, Cowardice, Vine Pull, Scoop
+Up) never sets the hold mask and keeps the original single-shot transition.
+The hold and sent masks are cleared by `TcgAnim_Reset()` and by every normal
+task exit so an interrupted presentation cannot leave the switch stuck.
+
+### 73.3 H3.69 validation
+
+- `py -3 tools/run_tcg_audits.py`: **PASS** (13 scripts, including the
+  extended `audit_tcg_render_lifecycle.py`).
+- `git diff --check`: **PASS**.
+- Clean `make firered -j12` with `TCG_DEBUG_LOGS=0`: **EXIT 0**, ROM
+  15,589,976 B, SHA-256
+  `591EC7C1F0DA3958017ABAE07EF11225DEDB68C8C875713DE231098D87179B1D`.
+- EWRAM 93.89% (246,128 B / 256 KiB), IWRAM 87.83% (28,780 B / 32 KiB),
+  ROM 46.46%.

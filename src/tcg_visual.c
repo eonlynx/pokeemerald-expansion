@@ -48,6 +48,12 @@ static EWRAM_DATA u8 sTcgSwitchSmokeMask;
 static EWRAM_DATA u8 sTcgSwitchSmokeTaskId;
 static EWRAM_DATA u16 sTcgSwitchSmokeFrames;
 static EWRAM_DATA u8 sTcgSwitchSmokePhase;
+// H3.69: a retreat starts the vanilla return-to-ball half of the switch, then
+// holds the send-out half until the "Go! <name>!" message. The hold mask is
+// set by the caller before TcgField_CompleteSwitch() and released when the
+// retreat presentation reaches the send-out line.
+static EWRAM_DATA u32 sTcgSwitchHoldMask;
+static EWRAM_DATA u32 sTcgSwitchSentMask;
 
 static void Task_TcgAnimQueue(u8 taskId);
 static void Task_TcgVisualSettle(u8 taskId);
@@ -110,6 +116,8 @@ void TcgAnim_Reset(void)
     sTcgSwitchSmokeMask = 0;
     sTcgSwitchSmokeFrames = 0;
     sTcgSwitchSmokePhase = 0;
+    sTcgSwitchHoldMask = 0;
+    sTcgSwitchSentMask = 0;
     sTcgAnimTaskId = TASK_NONE;
     sTcgAnimHead = 0;
     sTcgAnimTail = 0;
@@ -734,12 +742,38 @@ void TcgBattlerVisual_SwitchChange(u8 side)
     {
         UpdateNickInHealthbox(gHealthboxSpriteIds[battler], mon);
         UpdateHealthboxAttribute(gHealthboxSpriteIds[battler], mon, HEALTHBOX_ALL);
+        // H3.69: the retreat hold hides the outgoing healthbox; every commit
+        // path (normal send-out, TcgAnim_Reset, reshow fallback) must leave
+        // the incoming Active's healthbox visible again.
+        SetHealthboxSpriteVisible(gHealthboxSpriteIds[battler]);
     }
     UpdateTcgBenchHealthboxes();
 
     // B_ANIM_SMOKEBALL_ESCAPE ends with `invisible ANIM_ATTACKER`. Any path
     // that commits the switch must leave the incoming Pokémon visible.
     TcgBattlerVisual_ForceVisible(side);
+}
+
+// H3.69: split a switch into its two presentation halves. Holding after the
+// return-to-ball animation lets Retreat keep the outgoing Active alone during
+// "<old>, that's enough! Come back!" and release the send-out exactly when the
+// caller shows "Go! <new>!". Any other switch path never sets the hold mask,
+// so its transition remains the original single-shot sequence.
+void TcgBattlerVisual_HoldSwitchAfterReturn(u8 side)
+{
+    if (side < NUM_BATTLE_SIDES)
+        sTcgSwitchHoldMask |= 1u << side;
+}
+
+void TcgBattlerVisual_ReleaseSwitch(u8 side)
+{
+    if (side < NUM_BATTLE_SIDES)
+        sTcgSwitchHoldMask &= ~(1u << side);
+}
+
+bool32 TcgBattlerVisual_IsSwitchHeld(u8 side)
+{
+    return side < NUM_BATTLE_SIDES && (sTcgSwitchHoldMask & (1u << side)) != 0;
 }
 
 void TcgBattlerVisual_PlaySwitchTransition(u8 side)
@@ -759,6 +793,8 @@ void TcgBattlerVisual_PlaySwitchTransition(u8 side)
     }
 
     sTcgSwitchSmokeMask |= 1u << side;
+    // A new request for this side always starts from the return half.
+    sTcgSwitchSentMask &= ~(1u << side);
     if (sTcgSwitchSmokeTaskId < NUM_TASKS
      && gTasks[sTcgSwitchSmokeTaskId].isActive
      && gTasks[sTcgSwitchSmokeTaskId].func == Task_TcgSwitchSmoke)
@@ -785,6 +821,8 @@ void TcgBattlerVisual_PlaySwitchTransition(u8 side)
         sTcgSwitchSmokeMask = 0;
         sTcgSwitchSmokeFrames = 0;
         sTcgSwitchSmokePhase = 0;
+        sTcgSwitchHoldMask = 0;
+        sTcgSwitchSentMask = 0;
         return;
     }
 
@@ -809,6 +847,8 @@ static void Task_TcgSwitchSmoke(u8 taskId)
         sTcgSwitchSmokeMask = 0;
         sTcgSwitchSmokeFrames = 0;
         sTcgSwitchSmokePhase = 0;
+        sTcgSwitchHoldMask = 0;
+        sTcgSwitchSentMask = 0;
         DestroyTask(taskId);
         return;
     }
@@ -870,40 +910,64 @@ static void Task_TcgSwitchSmoke(u8 taskId)
             return;
         }
 
-        for (side = 0; side < NUM_BATTLE_SIDES; side++)
         {
-            enum BattlerId battler;
-            u8 oldSpriteId;
-            struct Pokemon *mon;
+            bool32 waitingForRelease = FALSE;
 
-            if (!(sTcgSwitchSmokeMask & (1u << side)))
-                continue;
-
-            battler = GetBattlerAtPosition(side == B_SIDE_PLAYER
-                ? B_POSITION_PLAYER_LEFT : B_POSITION_OPPONENT_LEFT);
-            if (battler >= gBattlersCount)
-                continue;
-
-            // Vanilla return-to-ball completion: free the outgoing sprite,
-            // then run the same send-out routine used by
-            // CONTROLLER_SWITCHINANIM. B_ANIM_BALL_THROW is a catching throw
-            // from the player trainer position; it is not the send-out.
-            oldSpriteId = gBattlerSpriteIds[battler];
-            if (oldSpriteId < MAX_SPRITES && gSprites[oldSpriteId].inUse)
+            for (side = 0; side < NUM_BATTLE_SIDES; side++)
             {
-                FreeSpriteOamMatrix(&gSprites[oldSpriteId]);
-                DestroySprite(&gSprites[oldSpriteId]);
-            }
-            gBattlerSpriteIds[battler] = MAX_SPRITES;
-            if (!IsOnPlayerSide(battler))
-                HideBattlerShadowSprite(battler);
-            if (gHealthboxSpriteIds[battler] < MAX_SPRITES)
-                SetHealthboxSpriteInvisible(gHealthboxSpriteIds[battler]);
+                enum BattlerId battler;
+                u8 oldSpriteId;
+                struct Pokemon *mon;
 
-            gBattleResources->bufferA[battler][1] = 0;
-            mon = GetBattlerMon(battler);
-            BattleLoadMonSpriteGfx(mon, battler);
-            StartSendOutAnim(battler, FALSE, FALSE, FALSE);
+                if (!(sTcgSwitchSmokeMask & (1u << side)))
+                    continue;
+                if (sTcgSwitchSentMask & (1u << side))
+                    continue;
+
+                battler = GetBattlerAtPosition(side == B_SIDE_PLAYER
+                    ? B_POSITION_PLAYER_LEFT : B_POSITION_OPPONENT_LEFT);
+                if (battler >= gBattlersCount)
+                    continue;
+
+                // Vanilla return-to-ball completion: free the outgoing sprite
+                // and hide its healthbox. This is the end of H3.69 phase 1;
+                // with a hold set the incoming Active is not drawn yet.
+                oldSpriteId = gBattlerSpriteIds[battler];
+                if (oldSpriteId < MAX_SPRITES && gSprites[oldSpriteId].inUse)
+                {
+                    FreeSpriteOamMatrix(&gSprites[oldSpriteId]);
+                    DestroySprite(&gSprites[oldSpriteId]);
+                }
+                gBattlerSpriteIds[battler] = MAX_SPRITES;
+                if (!IsOnPlayerSide(battler))
+                    HideBattlerShadowSprite(battler);
+                if (gHealthboxSpriteIds[battler] < MAX_SPRITES)
+                    SetHealthboxSpriteInvisible(gHealthboxSpriteIds[battler]);
+
+                if (sTcgSwitchHoldMask & (1u << side))
+                {
+                    waitingForRelease = TRUE;
+                    continue;
+                }
+
+                // Phase 2: run the same send-out routine used by
+                // CONTROLLER_SWITCHINANIM. B_ANIM_BALL_THROW is a catching
+                // throw from the player trainer position; it is not the
+                // send-out.
+                gBattleResources->bufferA[battler][1] = 0;
+                mon = GetBattlerMon(battler);
+                BattleLoadMonSpriteGfx(mon, battler);
+                StartSendOutAnim(battler, FALSE, FALSE, FALSE);
+                sTcgSwitchSentMask |= 1u << side;
+            }
+
+            if (waitingForRelease)
+            {
+                // Keep the task alive without invoking the frame budget: the
+                // hold is released by the retreat presentation, not by a timer.
+                sTcgSwitchSmokeFrames = 0;
+                return;
+            }
         }
         sTcgSwitchSmokePhase = 2;
         sTcgSwitchSmokeFrames = 0;
@@ -976,6 +1040,8 @@ static void Task_TcgSwitchSmoke(u8 taskId)
         sTcgSwitchSmokeMask = 0;
         sTcgSwitchSmokeFrames = 0;
         sTcgSwitchSmokePhase = 0;
+        sTcgSwitchHoldMask = 0;
+        sTcgSwitchSentMask = 0;
         DestroyTask(taskId);
         return;
     }
@@ -1033,6 +1099,10 @@ void TcgBattlerVisual_Refresh(u8 side, u8 mode)
     {
         UpdateNickInHealthbox(gHealthboxSpriteIds[battler], mon);
         UpdateHealthboxAttribute(gHealthboxSpriteIds[battler], mon, HEALTHBOX_ALL);
+        // H3.69: the retreat hold hides the outgoing healthbox; every commit
+        // path (normal send-out, TcgAnim_Reset, reshow fallback) must leave
+        // the incoming Active's healthbox visible again.
+        SetHealthboxSpriteVisible(gHealthboxSpriteIds[battler]);
     }
     UpdateTcgBenchHealthboxes();
 

@@ -327,6 +327,12 @@ void UpdateIndicatorVisibilityAndType(u32 healthboxId, bool32 invisible)
     if (GetIndicatorSpriteId(healthboxId) == 0) // safari zone means the player doesn't have an indicator sprite id
         return;
 
+    // H3.69: TCG duels never show the vanilla party-ball indicator. Prizes and
+    // the Bench express the side state, so any healthbox refresh, animation
+    // priority toggle or level/card-number redraw must not bring it back.
+    if (gBattleTypeFlags & BATTLE_TYPE_TCG)
+        invisible = TRUE;
+
     if (palTag != TAG_NONE)
     {
         sprite->oam.paletteNum = IndexOfSpritePaletteTag(palTag);
@@ -389,7 +395,11 @@ void CreateIndicatorSprite(enum BattlerId battler)
     gBattleStruct->gimmick.indicatorSpriteId[battler] = spriteId;
     gSprites[spriteId].tBattler = battler;
     gSprites[spriteId].tPosX = x;
-    gSprites[spriteId].invisible = FALSE;
+    // H3.69: create both Actives' indicators already hidden in TCG. The
+    // indicator is created with the healthbox (before either send-out), so
+    // this makes the player and rival lose their vanilla party balls at the
+    // same moment instead of waiting for each healthbox's first card update.
+    gSprites[spriteId].invisible = (gBattleTypeFlags & BATTLE_TYPE_TCG) ? TRUE : FALSE;
 }
 
 #undef tBattler

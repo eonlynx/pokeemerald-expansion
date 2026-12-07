@@ -512,6 +512,7 @@ static EWRAM_DATA u8 sTcgBenchMoveSlot;
 static EWRAM_DATA u8 sTcgMoveSelectionLock;
 static EWRAM_DATA u16 sTcgActionMenuAnimWait;
 static EWRAM_DATA u8 sTcgEndTurnMessage[64];
+static EWRAM_DATA u8 sTcgRetreatSentOutText[64];
 static EWRAM_DATA u8 sTcgFieldPrompt[96];
 static EWRAM_DATA u8 sTcgFieldError[96];
 static EWRAM_DATA bool8 sTcgFieldPromptNeedsRefresh;
@@ -809,6 +810,7 @@ static void OpenSummaryFromBattle(enum BattlerId battler)
 }
 
 static void Task_HandleFieldSelection(enum BattlerId battler);
+static void Task_TcgPlayerRetreatPresentation(u8 taskId);
 
 static bool8 TcgPowerSlotAllowed(u16 powerId, u8 slot)
 {
@@ -1281,6 +1283,46 @@ static void TcgPlayer_FullScreenMessageWait(enum BattlerId battler)
 
     TcgUi_ClearWindowWithBattleFill(B_WIN_MSG);
     PlayerHandleChooseAction(battler);
+}
+
+// H3.69: two-line Retreat presentation. TcgForceSwitchSide() swaps the party
+// data and starts the switch transition on hold after its return-to-ball half,
+// so "<old>, that's enough! Come back!" shows only the outgoing Active leaving.
+// This task releases the hold when that line ends, then prints
+// "Go! <new>!" so the incoming sprite, healthbox, name, HP and energies are
+// committed together with the second line.
+static void Task_TcgPlayerRetreatPresentation(u8 taskId)
+{
+    s16 *data = gTasks[taskId].data;
+    enum BattlerId battler = data[0];
+    u8 slot = data[1];
+
+    switch (data[2])
+    {
+    case 0:
+        if (TcgMessage_IsBusy())
+            return;
+
+        TcgBattlerVisual_ReleaseSwitch(B_SIDE_PLAYER);
+        TcgUi_ShowMessageEx(B_WIN_MSG, sTcgRetreatSentOutText, 60);
+        data[2] = 1;
+        break;
+    case 1:
+        if (TcgMessage_IsBusy())
+            return;
+
+        // Retreat triggers keep their original order after both Retreat lines.
+        TcgHandleManualRetreatTriggers(B_SIDE_PLAYER, slot);
+        data[2] = 2;
+        break;
+    case 2:
+        if (TcgMessage_IsBusy())
+            return;
+
+        TcgFlow_ReturnToMainMenu(battler);
+        DestroyTask(taskId);
+        break;
+    }
 }
 
 static void Tcg_SetBattlerSpriteInvisible(enum BattlerId battler, bool8 invisible)
@@ -1976,19 +2018,27 @@ static void Task_HandleFieldSelection(enum BattlerId battler)
             {
                 u8 comeBack[64];
                 u8 go[64];
+
+                // Names are read before the swap: party[0] is still the
+                // outgoing Active and party[slot] the incoming one.
                 TcgMessage_BuildPlayerRetreat(slot, comeBack, go);
+                StringCopy(sTcgRetreatSentOutText, go);
+
+                // H3.69: hold the switch after its return-to-ball half. Phase 1
+                // runs during the "Come back!" line; the presentation task
+                // releases the send-out when "Go! <new>!" starts.
+                TcgBattlerVisual_HoldSwitchAfterReturn(B_SIDE_PLAYER);
                 if (!TcgForceSwitchSide(B_SIDE_PLAYER, slot))
                 {
+                    TcgBattlerVisual_ReleaseSwitch(B_SIDE_PLAYER);
                     PlaySE(SE_FAILURE);
                     TcgFieldSelection_ShowErrorAndPrompt(TCG_TEXT_CANNOT_RETREAT);
                     return;
                 }
                 TcgUi_ShowMessageEx(B_WIN_MSG, comeBack, 60);
-                TcgUi_ShowMessageEx(B_WIN_MSG, go, 60);
             }
 
             gTcgBattleState.retreatedThisTurn = TRUE;
-            TcgHandleManualRetreatTriggers(B_SIDE_PLAYER, slot);
             PlaySE(SE_SELECT);
             sTcgFieldSelectAction = TCG_FIELD_ACTION_NONE;
             sTcgFieldSelectCard = 0;
@@ -1996,13 +2046,30 @@ static void Task_HandleFieldSelection(enum BattlerId battler)
             gTcgBattleState.pendingFieldCard = 0;
             gTcgBattleState.pendingFieldAction = TCG_FIELD_ACTION_NONE;
             gTcgBattleState.fieldTargetBlinkState = 0;
-            Tcg_SetBattlerSpriteInvisible(B_BATTLER_0, FALSE);
             Tcg_SetBattlerSpriteInvisible(B_BATTLER_1, FALSE);
             Tcg_SetTrainerSpriteInvisible(B_BATTLER_0, FALSE);
             TcgBenchUi_HideSelection();
             TcgBenchUi_HideActionCursor();
             UpdateTcgBenchHealthboxes();
-            TcgFlow_ReturnToMainMenu(battler);
+
+            {
+                u8 taskId = CreateTask(Task_TcgPlayerRetreatPresentation, 1);
+
+                if (taskId >= NUM_TASKS
+                 || !gTasks[taskId].isActive
+                 || gTasks[taskId].func != Task_TcgPlayerRetreatPresentation)
+                {
+                    // Never leave the switch held if the task table is full.
+                    TcgBattlerVisual_ReleaseSwitch(B_SIDE_PLAYER);
+                    TcgHandleManualRetreatTriggers(B_SIDE_PLAYER, slot);
+                    TcgFlow_ReturnToMainMenu(battler);
+                    return;
+                }
+                gTasks[taskId].data[0] = battler;
+                gTasks[taskId].data[1] = slot;
+                gTasks[taskId].data[2] = 0;
+                gBattlerControllerFuncs[battler] = BattleControllerDummy;
+            }
             return;
         }
 

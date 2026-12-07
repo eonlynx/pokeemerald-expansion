@@ -1292,3 +1292,17 @@ of `tools/run_tcg_audits.py`.
 
 `tools/run_tcg_audits.py` now runs the single-source, turn/message and render
 lifecycle gates in addition to the earlier audits.
+
+### 12.2 H3.69 party indicators and Retreat presentation
+
+- **No vanilla party balls in TCG:** `CreateIndicatorSprite()` starts the
+  indicator hidden under `BATTLE_TYPE_TCG`, and
+  `UpdateIndicatorVisibilityAndType()` forces it hidden on every refresh.
+  Prizes and both Bench containers remain visible.
+- **Two-phase Retreat:** `TcgBattlerVisual_HoldSwitchAfterReturn()` stops the
+  switch transition after the outgoing return-to-ball half.
+  `Task_TcgPlayerRetreatPresentation()` shows
+  `"<old>, that's enough! Come back!"`, releases the send-out when that line
+  drains, prints `"Go! <new>!"`, and only then runs the retreat triggers and
+  returns to the action menu. Other switch paths do not set the hold and keep
+  the original single-shot transition.

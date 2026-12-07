@@ -25,6 +25,13 @@ void TcgBattlerVisual_SwitchChange(u8 side);
 // commit; the switch is already correct if this is interrupted or reset.
 void TcgBattlerVisual_PlaySwitchTransition(u8 side);
 
+// H3.69: two-half switch for Retreat. Hold after the return-to-ball animation
+// so the outgoing Active is the only visible change during "Come back!", then
+// release when the caller prints "Go! <new>!" to run the send-out half.
+void TcgBattlerVisual_HoldSwitchAfterReturn(u8 side);
+void TcgBattlerVisual_ReleaseSwitch(u8 side);
+bool32 TcgBattlerVisual_IsSwitchHeld(u8 side);
+
 // Deferred palette/sprite settle. Call after a Trainer/Power animation or a
 // direct Active change so the new battler palette is reloaded once the old
 // animation has released its palette tags.
