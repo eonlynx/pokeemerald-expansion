@@ -3526,6 +3526,21 @@ static void DoBattleIntro(void)
              && (gPaletteFade.active || gAnimScriptActive))
                 break;
 
+            // H3.71: the opening Turn 1 card and its "drew 1 card!" line must
+            // finish before "Choose a Basic Pok�mon!" starts the fade into the
+            // hand. This state is re-entered every frame while the message
+            // queue is busy, then falls through to the choose prompt.
+            if ((gBattleTypeFlags & BATTLE_TYPE_TCG)
+             && !gTcgBattleState.openingTurnDrawDone)
+            {
+                gTcgBattleState.openingTurnDrawDone = TRUE;
+                DrawCardForPlayer();
+                TcgEffect_ShowDraw(B_SIDE_PLAYER, 1, FALSE);
+                break;
+            }
+            if ((gBattleTypeFlags & BATTLE_TYPE_TCG) && TcgMessage_IsBusy())
+                break;
+
             battler = GetBattlerAtPosition(B_POSITION_PLAYER_LEFT);
             PrepareStringBattle(STRINGID_TCG_CHOOSE_INITIAL, battler);
             gBattleStruct->eventState.battleIntro = BATTLE_INTRO_STATE_TCG_CHOOSE_ACTIVE;

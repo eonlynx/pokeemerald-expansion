@@ -1699,10 +1699,12 @@ static void Task_TcgOpponentFieldAction(u8 taskId)
     case 1:
         if (action == OPP_FIELD_ATTACH_ENERGY)
         {
-            // Give the attachment line a fixed reading time, then release the
-            // message owner unconditionally and continue the AI turn. This
-            // uses its own timer: data[6] is the previous-message wait and is
-            // reset every frame above, so reusing it would never reach 60.
+            // H3.71: wait for the printer and its minimum hold before clearing
+            // B_WIN_MSG. The old fixed 60-frame timer could cut a longer line
+            // such as "Rival Terry attached\nan Energy card!" mid-print and
+            // leave the textbox empty for several seconds.
+            if (TcgMessage_IsBusy())
+                return;
             if (++data[8] < 60)
                 return;
             data[8] = 0;

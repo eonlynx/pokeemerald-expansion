@@ -478,16 +478,20 @@ void PlayerOpenInitialActiveHand(enum BattlerId battler)
         return;
 
     sPlayerInitialHandOpening = TRUE;
-    gTcgBattleState.phase = TCG_PHASE_CHOOSE_ACTIVE;
-    // Opening order: draw the five-card hand, draw the Turn 1 card (six total),
-    // then choose the Active (five cards remain in hand). The first BeginTcgTurn
-    // still skips its draw so this card is not drawn twice.
+    // Opening order: draw the five-card hand, draw the Turn 1 card (six
+    // total), print "drew 1 card!", then choose the Active. The intro state
+    // normally performs this draw before "Choose a Basic Pok�mon!"; this
+    // branch is the fail-safe. Never start the fade while that line prints.
     if (!gTcgBattleState.openingTurnDrawDone)
     {
         gTcgBattleState.openingTurnDrawDone = TRUE;
         DrawCardForPlayer();
         TcgEffect_ShowDraw(B_SIDE_PLAYER, 1, FALSE);
     }
+    if (TcgMessage_IsBusy())
+        return;
+
+    gTcgBattleState.phase = TCG_PHASE_CHOOSE_ACTIVE;
     gBattlerInMenuId = battler;
     BeginNormalPaletteFade(PALETTES_ALL, 0, 0, 0x10, RGB_BLACK);
     gBattlerControllerFuncs[battler] = Task_OpenInitialHandAfterFade;
@@ -5129,6 +5133,9 @@ static void Tcg_FormatPrizeMessage(u8 *line)
 {
     u8 *ptr = line;
 
+    // H3.71: individual Prize draws are silent. Only the "took all the Prizes"
+    // outcome line remains; the counters still reset here so the internal
+    // prize race and victory check are untouched.
     if (gTcgBattleState.pendingPlayerAllPrizes)
     {
         ptr = StringCopy(ptr, gSaveBlock2Ptr->playerName);
@@ -5140,39 +5147,9 @@ static void Tcg_FormatPrizeMessage(u8 *line)
         ptr = line + StringLength(line);
         ptr = StringCopy(ptr, COMPOUND_STRING(" took all\nthe Prizes!"));
     }
-    else if (gTcgBattleState.pendingPlayerPrizes)
-    {
-        ptr = StringCopy(ptr, gSaveBlock2Ptr->playerName);
-        if (gTcgBattleState.pendingPlayerPrizes == 1)
-        {
-            ptr = StringCopy(ptr, TCG_TEXT_PRIZE_DREW);
-        }
-        else
-        {
-            ptr = StringCopy(ptr, TCG_TEXT_PRIZE_DREW_MULTI_PREFIX);
-            ptr = ConvertIntToDecimalStringN(ptr, gTcgBattleState.pendingPlayerPrizes, STR_CONV_MODE_LEFT_ALIGN, 2);
-            ptr = StringCopy(ptr, TCG_TEXT_PRIZES_SUFFIX);
-        }
-    }
-    else if (gTcgBattleState.pendingOpponentPrizes)
-    {
-        TcgMessage_GetSideName(B_SIDE_OPPONENT, line);
-        ptr = line + StringLength(line);
-        if (gTcgBattleState.pendingOpponentPrizes == 1)
-        {
-            ptr = StringCopy(ptr, COMPOUND_STRING(" drew\na Prize!"));
-        }
-        else
-        {
-            ptr = StringCopy(ptr, COMPOUND_STRING(" drew\n"));
-            ptr = ConvertIntToDecimalStringN(ptr, gTcgBattleState.pendingOpponentPrizes, STR_CONV_MODE_LEFT_ALIGN, 2);
-            ptr = StringCopy(ptr, TCG_TEXT_PRIZES_SUFFIX);
-        }
-    }
     else
     {
         *ptr = EOS;
-        return;
     }
 
     *ptr = EOS;
@@ -5192,16 +5169,14 @@ static void Task_TcgTurnStartMessage(u8 taskId)
     switch (data[0])
     {
     case 0:
-        // The turn banner is queued by PlayerHandleChooseAction().
+        // The turn banner is queued by PlayerHandleChooseAction() before
+        // TcgTurn_Begin() queues the draw line, so this wait covers both.
         if (TcgMessage_IsBusy())
             return;
 
-        if (gTcgBattleState.pendingPlayerPrizes
-         || gTcgBattleState.pendingOpponentPrizes
-         || gTcgBattleState.pendingPlayerAllPrizes
-         || gTcgBattleState.pendingOpponentAllPrizes)
+        Tcg_FormatPrizeMessage(line);
+        if (line[0] != EOS)
         {
-            Tcg_FormatPrizeMessage(line);
             TcgUi_ShowMessageEx(B_WIN_MSG, line, 70);
             data[6] = 1;
             data[0] = 1;
@@ -5268,32 +5243,11 @@ static void Task_TcgTurnStartMessage(u8 taskId)
         }
         else
         {
-            data[0] = 2;
-        }
-        break;
-    case 2:
-        if (gTcgBattleState.lastAttachedEnergyType[B_SIDE_OPPONENT] < NUM_ENERGY_TYPES)
-        {
-            u8 *ptr;
-            TcgMessage_GetSideName(B_SIDE_OPPONENT, line);
-            ptr = line + StringLength(line);
-            ptr = StringCopy(ptr, COMPOUND_STRING(" attached\n"));
-            ptr = StringCopy(ptr, sTcgEnergyNames[gTcgBattleState.lastAttachedEnergyType[B_SIDE_OPPONENT]]);
-            ptr = StringCopy(ptr, COMPOUND_STRING(" Energy!"));
-            *ptr = EOS;
-            TcgUi_ShowMessageEx(B_WIN_MSG, line, 70);
-            gTcgBattleState.lastAttachedEnergyType[B_SIDE_OPPONENT] = NUM_ENERGY_TYPES;
-            data[0] = 3;
-        }
-        else
-        {
+            // H3.71: the opponent's Energy attachment is announced during the
+            // opponent's own turn. Replaying it at the start of the player's
+            // turn was the "Rival attached ... Energy!" leak.
             data[0] = 4;
         }
-        break;
-    case 3:
-        if (TcgMessage_IsBusy())
-            return;
-        data[0] = 4;
         break;
     case 4:
         TcgFlow_ReturnToMainMenu(battler);
@@ -5409,13 +5363,19 @@ static void PlayerHandleChooseAction(enum BattlerId battler)
     }
 
     // Show the turn banner and the Energy Zone / opponent attachment as their
-    // own sequential messages before the action menu.
-    bool8 turnJustStarted = TcgTurn_Begin(B_SIDE_PLAYER);
+    // own sequential messages before the action menu. H3.71: the banner must
+    // be queued before TcgTurn_Begin() (which queues the draw line) so every
+    // turn reads "<side>'s turn!" -> "<side> drew 1 card!".
+    bool8 turnWillStart = !gTcgBattleState.turnStarted;
+    bool8 turnJustStarted;
+
+    if (turnWillStart)
+        TcgTurn_ShowBanner(B_SIDE_PLAYER);
+    turnJustStarted = TcgTurn_Begin(B_SIDE_PLAYER);
     if (turnJustStarted)
     {
         u8 task;
 
-        TcgTurn_ShowBanner(B_SIDE_PLAYER);
         task = CreateTask(Task_TcgTurnStartMessage, 1);
         if (task < NUM_TASKS && gTasks[task].isActive && gTasks[task].func == Task_TcgTurnStartMessage)
         {

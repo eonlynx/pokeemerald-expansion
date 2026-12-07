@@ -18,6 +18,8 @@ tcg = read(ROOT / "src/tcg.c")
 scripts = read(ROOT / "src/battle_script_commands.c")
 iface = read(ROOT / "src/battle_interface.c")
 player = read(ROOT / "src/battle_controller_player.c")
+main = read(ROOT / "src/battle_main.c")
+msg_h = read(ROOT / "include/tcg_message.h")
 
 # H3.61 turn ownership.
 if "TcgOpponent_CancelPendingTasks()" not in turn:
@@ -62,10 +64,28 @@ if "opponentOpeningTurnActive" not in iface or "BATTLE_TYPE_TCG) ? TRUE" not in 
 if "Energy unused! Attach" not in player or "TcgPlayer_ShowEnergyFightPrompt" not in player:
     errors.append("H3.68: FIGHT does not prompt for unused Energy")
 
-print("TCG flow/rule/UX invariant audit (H3.61-H3.68)")
+# H3.71 turn/message ordering and message suppression.
+if ("if (turnWillStart)\n        TcgTurn_ShowBanner(B_SIDE_PLAYER);\n"
+    "    turnJustStarted = TcgTurn_Begin(B_SIDE_PLAYER);") not in player:
+    errors.append("H3.71: player banner is not queued before the draw")
+if "TcgTurn_ShowBanner(B_SIDE_OPPONENT);" not in opp:
+    errors.append("H3.71: opponent banner is missing")
+if "lastAttachedEnergyType[B_SIDE_OPPONENT]" in player:
+    errors.append("H3.71: rival attachment is replayed during the player turn")
+for marker in ("drew a Prize", "drew\\na Prize", "TCG_TEXT_PRIZE_DREW", "TCG_TEXT_PRIZES_SUFFIX"):
+    if marker in player or marker in msg_h:
+        errors.append(f"H3.71: Prize-draw text still present ({marker})")
+draw = main.find("TcgEffect_ShowDraw(B_SIDE_PLAYER, 1, FALSE);")
+choose = main.find("PrepareStringBattle(STRINGID_TCG_CHOOSE_INITIAL")
+if draw < 0 or choose < 0 or draw > choose:
+    errors.append("H3.71: intro draw is not before Choose a Basic Pok?mon")
+if "if (TcgMessage_IsBusy())\n                return;\n            if (++data[8] < 60)" not in opp:
+    errors.append("H3.71: opponent attach message is not printer-gated")
+
+print("TCG flow/rule/UX invariant audit (H3.61-H3.71)")
 if errors:
     for error in errors:
         print(f"  ERROR {error}")
     sys.exit(1)
 
-print("OK: H3.61-H3.68 invariants are present")
+print("OK: H3.61-H3.71 invariants are present")

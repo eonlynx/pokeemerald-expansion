@@ -1306,3 +1306,23 @@ lifecycle gates in addition to the earlier audits.
   drains, prints `"Go! <new>!"`, and only then runs the retreat triggers and
   returns to the action menu. Other switch paths do not set the hold and keep
   the original single-shot transition.
+
+### 12.3 H3.71 message order and ownership
+
+- **Opening order:** the intro prints the five-card hand, then the Turn 1
+  `+1` draw and `"<player> drew 1 card!"`, waits for the queue to drain, then
+  prints `"Choose a Basic Pok�mon!"` and starts the hand fade.
+- **Turn order:** every side queues `"<side>'s turn!"` before
+  `TcgTurn_Begin()`; `BeginTcgTurn()` queues the draw immediately afterwards,
+  so the banner always precedes `"<side> drew 1 card!"`.
+- **No cross-turn rival text:** the player turn-start task no longer replays
+  the rival's previous attachment. The rival announces its attachment only in
+  its own field action.
+- **Printer-safe clears:** the opponent attachment line waits for
+  `TcgMessage_IsBusy()` before the reading hold and
+  `TcgUi_ClearWindowWithBattleFill(B_WIN_MSG)`.
+- **Silent Prize draws:** no `"drew ... Prize"` lines are emitted; the pending
+  counters and the prize victory check remain intact.
+
+`tools/audit_tcg_turn_messages.py` and `tools/audit_tcg_flow_invariants.py`
+gate these contracts.

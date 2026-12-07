@@ -8848,3 +8848,88 @@ task exit so an interrupted presentation cannot leave the switch stuck.
   `591EC7C1F0DA3958017ABAE07EF11225DEDB68C8C875713DE231098D87179B1D`.
 - EWRAM 93.89% (246,128 B / 256 KiB), IWRAM 87.83% (28,780 B / 32 KiB),
   ROM 46.46%.
+
+## 74. H3.71: intro/turn order, cross-turn attach leak, printer-safe clears and silent Prizes
+
+### 74.1 Opening draw before "Choose a Basic Pok�mon!"
+
+The intro used to print `"Choose a Basic Pok�mon!"`, then
+`PlayerOpenInitialActiveHand()` drew the Turn 1 card and immediately started
+the fade to the hand. The draw line therefore printed while the screen was
+already fading to black.
+
+The Turn 1 draw now happens in `BATTLE_INTRO_STATE_PRINT_PLAYER_SEND_OUT_TEXT`
+before `STRINGID_TCG_CHOOSE_INITIAL` is prepared. The state re-enters until
+`TcgMessage_IsBusy()` clears, so the intro order is:
+
+1. five-card opening hand,
+2. the Turn 1 `+1` draw,
+3. `"<player> drew 1 card!"` printed and held,
+4. `"Choose a Basic Pok�mon!"`,
+5. fade and hand selection.
+
+`PlayerOpenInitialActiveHand()` keeps a fail-safe draw for any recovery path
+but also returns while the draw message is still busy, so the fade can never
+start over an incomplete line.
+
+### 74.2 Turn banner before the draw
+
+`PlayerHandleChooseAction()` called `TcgTurn_Begin()` first (which queues
+`"<side> drew 1 card!"` inside `BeginTcgTurn()`) and only then queued the turn
+banner. The queue is FIFO, so the draw appeared before `"<side>'s turn!"`.
+
+The banner is now queued before `TcgTurn_Begin()`. Both the player controller
+and the opponent controller already wait for the banner message before calling
+`TcgTurn_Begin()`, so every normal turn reads:
+
+`"<side>'s turn!"` -> `"<side> drew 1 card!"` -> generated-Energy line/menu.
+
+### 74.3 Why the rival attachment appeared during the player's turn
+
+`Task_TcgTurnStartMessage()` case 2 replayed the rival's last attachment at the
+start of every player turn using
+`gTcgBattleState.lastAttachedEnergyType[B_SIDE_OPPONENT]` and
+`TcgMessage_GetSideName(B_SIDE_OPPONENT)`. `AttachTurnEnergyToSlot()` refreshes
+that field on each rival turn, so the player's next turn printed
+`"<rival> attached <type> Energy!"` right after the player's generated-Energy
+line. It was not a stale queue entry: the line was rebuilt from the previous
+rival turn's state.
+
+That case is removed. The rival's attachment is announced only by the rival
+field action during its own turn; the player turn-start task now goes directly
+from the generated-Energy line to the action menu. The opponent side guard in
+`AttachTurnEnergyToSlot()` (H3.61) still rejects any real cross-turn attach.
+
+### 74.4 Rival attachment line cut mid-print
+
+`Task_TcgOpponentFieldAction()` case 1 used a fixed 60-frame timer and then
+called `TcgMessage_Reset()` plus `TcgUi_ClearWindowWithBattleFill(B_WIN_MSG)`
+unconditionally. A longer line such as
+`"<rival> attached\nan Energy card!"` needs more than 60 frames to print, so
+the clear interrupted the printer and left the textbox empty until the next
+step.
+
+The case now waits for `TcgMessage_IsBusy()` (printer completion plus the
+message owner's minimum hold) before starting the 60-frame reading hold and
+clearing the window. No AI step can clear `B_WIN_MSG` while its printer is
+active.
+
+### 74.5 Prize draw messages removed
+
+`Tcg_FormatPrizeMessage()` no longer builds the per-draw
+`"<side> drew N Prizes!"` lines, and the related text macros were removed.
+The pending prize counters are still cleared at the same point, and only the
+`"took all the Prizes!"` outcome line remains. Prize counting, prize targets
+and the victory check are unchanged.
+
+### 74.6 H3.71 validation
+
+- `py -3 tools/run_tcg_audits.py`: **PASS** (13 scripts; the turn/message and
+  flow audits now cover banner/draw order, intro draw order, the cross-turn
+  attach leak, printer-gated clears and Prize-draw suppression).
+- `git diff --check`: **PASS**.
+- Clean `make firered -j12` with `TCG_DEBUG_LOGS=0`: **EXIT 0**, ROM
+  15,589,720 B, SHA-256
+  `3104E7197033B6FADF59711055EA1B53731531D4EE251CFE2C03ECA4552C7E28`.
+- EWRAM 93.89% (246,128 B / 256 KiB), IWRAM 87.83% (28,780 B / 32 KiB),
+  ROM 46.46%.

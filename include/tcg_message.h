@@ -152,9 +152,6 @@
 #define TCG_TEXT_COIN_MULTI_SUFFIX          COMPOUND_STRING("/3 heads!")
 
 // --- Prizes / Bench Out ------------------------------------------------------
-#define TCG_TEXT_PRIZE_DREW                 COMPOUND_STRING(" drew a Prize!")
-#define TCG_TEXT_PRIZE_DREW_MULTI_PREFIX    COMPOUND_STRING(" drew\n")
-#define TCG_TEXT_PRIZES_SUFFIX              COMPOUND_STRING(" Prizes!")
 #define TCG_TEXT_ALL_PRIZES                 COMPOUND_STRING(" took all\nthe Prizes!")
 #define TCG_TEXT_SINKHOLE                   COMPOUND_STRING("Sinkhole: 20 damage!")
 #define TCG_TEXT_PLAYER_BENCH_OUT           COMPOUND_STRING("No Benched POKéMON!\nYou lose!")
