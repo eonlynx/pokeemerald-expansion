@@ -265,6 +265,12 @@ static void SpriteCb_GimmickTrigger(struct Sprite *sprite)
 
 void LoadIndicatorSpritesGfx(void)
 {
+    // H3.79: TCG hides every gimmick/party-ball indicator (H3.69). Loading the
+    // three shared indicator palettes there only consumes OBJ palette slots
+    // needed by the Move Info window and animations.
+    if (gBattleTypeFlags & BATTLE_TYPE_TCG)
+        return;
+
     LoadSpritePalette(&sSpritePalette_MiscIndicator);
     LoadSpritePalette(&sSpritePalette_MegaIndicator);
     LoadSpritePalette(&sSpritePalette_TeraIndicator);

@@ -207,6 +207,7 @@ static bool32 ShouldShowHealthbar(enum BattlerId battler);
 
 static void SpriteCb_AbilityPopUp(struct Sprite *);
 static void Task_FreeAbilityPopUpGfx(u8);
+static u32 EnsureAbilityPopUpPalette(void);
 
 static void SpriteCB_LastUsedBall(struct Sprite *);
 static void SpriteCB_LastUsedBallWin(struct Sprite *);
@@ -3591,7 +3592,11 @@ static void Task_FreeAbilityPopUpGfx(u8 taskId)
             if (IndexOfSpriteTileTag(TAG_ABILITY_POP_UP_PLAYER1 + battler) != 0xFF)
                 FreeSpriteTilesByTag(TAG_ABILITY_POP_UP_PLAYER1 + battler);
         }
-        FreeSpritePaletteByTag(TAG_ABILITY_POP_UP);
+        // H3.79: the palette is shared with the Move Info and Last Ball
+        // windows. Never release it while one of those sprites still exists.
+        if (gBattleStruct->moveInfoSpriteId == MAX_SPRITES
+         && GetSpriteTileStartByTag(TAG_LAST_BALL_WINDOW) == 0xFFFF)
+            FreeSpritePaletteByTag(TAG_ABILITY_POP_UP);
         DestroyTask(taskId);
     }
 }
@@ -3822,18 +3827,25 @@ void TryAddLastUsedBallItemSprites(void)
     }
 
     // window
-    LoadSpritePalette(&sSpritePalette_AbilityPopUp);
-    if (GetSpriteTileStartByTag(TAG_LAST_BALL_WINDOW) == 0xFFFF)
-        LoadSpriteSheet(&sSpriteSheet_LastUsedBallWindow);
-
-    if (gBattleStruct->ballSpriteIds[1] == MAX_SPRITES)
     {
-        gBattleStruct->ballSpriteIds[1] = CreateSprite(&sSpriteTemplate_LastUsedBallWindow,
-                                                       LAST_BALL_WIN_X_0,
-                                                       LAST_USED_WIN_Y, 5);
-        gSprites[gBattleStruct->ballSpriteIds[1]].sHide = FALSE;
-        gSprites[gBattleStruct->moveInfoSpriteId].sHide = TRUE;
-        gLastUsedBallMenuPresent = TRUE;
+        u32 paletteIndex = EnsureAbilityPopUpPalette();
+
+        if (paletteIndex == 0xFF)
+            return;
+
+        if (GetSpriteTileStartByTag(TAG_LAST_BALL_WINDOW) == 0xFFFF)
+            LoadSpriteSheet(&sSpriteSheet_LastUsedBallWindow);
+
+        if (gBattleStruct->ballSpriteIds[1] == MAX_SPRITES)
+        {
+            gBattleStruct->ballSpriteIds[1] = CreateSprite(&sSpriteTemplate_LastUsedBallWindow,
+                                                           LAST_BALL_WIN_X_0,
+                                                           LAST_USED_WIN_Y, 5);
+            gSprites[gBattleStruct->ballSpriteIds[1]].sHide = FALSE;
+            gSprites[gBattleStruct->moveInfoSpriteId].sHide = TRUE;
+            gLastUsedBallMenuPresent = TRUE;
+        }
+        gSprites[gBattleStruct->ballSpriteIds[1]].oam.paletteNum = paletteIndex;
     }
     if (B_LAST_USED_BALL_CYCLE == TRUE)
         ArrowsChangeColorLastBallCycle(0); //Default the arrows to be invisible
@@ -3856,15 +3868,45 @@ static void DestroyLastUsedBallGfx(struct Sprite *sprite)
     gBattleStruct->ballSpriteIds[0] = MAX_SPRITES;
 }
 
+static u32 EnsureAbilityPopUpPalette(void)
+{
+    u32 index = IndexOfSpritePaletteTag(TAG_ABILITY_POP_UP);
+
+    if (index != 0xFF)
+        return index;
+
+    index = LoadSpritePalette(&sSpritePalette_AbilityPopUp);
+    if (index != 0xFF)
+        return index;
+
+    // H3.79: TCG keeps three gimmick-indicator palettes resident even though
+    // H3.69 hides every indicator. Reclaim them before failing closed on the
+    // shared Move Info / Last Ball window palette.
+    if (gBattleTypeFlags & BATTLE_TYPE_TCG)
+    {
+        FreeSpritePaletteByTag(TAG_MEGA_INDICATOR_PAL);
+        FreeSpritePaletteByTag(TAG_MISC_INDICATOR_PAL);
+        FreeSpritePaletteByTag(TAG_TERA_INDICATOR_PAL);
+        index = LoadSpritePalette(&sSpritePalette_AbilityPopUp);
+    }
+
+    return index;
+}
+
 void TryToAddMoveInfoWindow(void)
 {
+    u32 paletteIndex;
+
     if (!B_SHOW_MOVE_DESCRIPTION)
         return;
 
     if (B_MOVE_DESCRIPTION_BUTTON == L_BUTTON && gSaveBlock2Ptr->optionsButtonMode == OPTIONS_BUTTON_MODE_L_EQUALS_A)
         return;
 
-    LoadSpritePalette(&sSpritePalette_AbilityPopUp);
+    paletteIndex = EnsureAbilityPopUpPalette();
+    if (paletteIndex == 0xFF)
+        return;
+
     if (GetSpriteTileStartByTag(MOVE_INFO_WINDOW_TAG) == 0xFFFF)
         LoadSpriteSheet(&sSpriteSheet_MoveInfoWindow);
 
@@ -3873,6 +3915,11 @@ void TryToAddMoveInfoWindow(void)
         gBattleStruct->moveInfoSpriteId = CreateSprite(&sSpriteTemplate_MoveInfoWindow, LAST_BALL_WIN_X_0, LAST_USED_WIN_Y + 32, 6);
         gSprites[gBattleStruct->moveInfoSpriteId].sHide = FALSE;
     }
+    else
+    {
+        gSprites[gBattleStruct->moveInfoSpriteId].sHide = FALSE;
+    }
+    gSprites[gBattleStruct->moveInfoSpriteId].oam.paletteNum = paletteIndex;
 }
 
 void TryToHideMoveInfoWindow(void)

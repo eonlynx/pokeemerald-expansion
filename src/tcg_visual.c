@@ -4,6 +4,7 @@
 #include "battle.h"
 #include "battle_anim.h"
 #include "battle_gfx_sfx_util.h"
+#include "battle_bg.h"
 #include "battle_interface.h"
 #include "main.h"
 #include "pokemon.h"
@@ -170,6 +171,18 @@ void TcgAnim_RestoreBattleVisuals(void)
     // move animation may have hidden or freed its icons/palettes; rebuild the
     // complete group as soon as the animation layer is idle.
     UpdateTcgBenchHealthboxes();
+}
+
+// H3.79: the single owner for restoring the interactive battle layer after an
+// animation. Call only when the message queue/printer is idle and a menu is
+// about to be built; it intentionally rebuilds BG0, its palette and the
+// surrounding window fill so freshly printed move/trainer windows cannot be
+// left black by a late animation cleanup.
+void TcgAnim_RestoreBattleLayer(void)
+{
+    TcgAnim_RestoreBattleVisuals();
+    LoadBattleTextboxAndBackground();
+    FillAroundBattleWindows();
 }
 
 bool32 TcgAnim_IsBusy(void)

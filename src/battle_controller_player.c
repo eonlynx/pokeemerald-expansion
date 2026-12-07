@@ -2527,12 +2527,11 @@ static void Task_TcgPlayerAttachEnergyThenFight(u8 taskId)
             data[2] = 0;
             TcgAnim_Reset();
         }
-        TcgAnim_RestoreBattleVisuals();
-        // Rebuild the BG0 textbox/window layer after the attach animation. The
-        // move-name windows are filled by the engine immediately after
-        // TcgPlayer_OpenFightMenu(), so their palette/tilemap must be pristine.
-        LoadBattleTextboxAndBackground();
-        FillAroundBattleWindows();
+        // H3.75/H3.79: rebuild the BG0 textbox/window layer after the attach
+        // animation. The move-name windows are filled by the engine
+        // immediately after TcgPlayer_OpenFightMenu(), so their palette and
+        // tilemap must be pristine and the animation owner must be idle.
+        TcgAnim_RestoreBattleLayer();
         TcgPlayer_OpenFightMenu(data[1]);
         DestroyTask(taskId);
         break;

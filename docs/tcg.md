@@ -1381,3 +1381,36 @@ monster-gfx pointer that `AllocateMonSpritesGfx()` reuses after the heap reset;
 the first rival send-out loads valid gfx instead of DMA-copying from `0`. The
 diagnostic `[TCG-BOOT]` / `[TCG-INTRO]` traces remain available under
 `TCG_DEBUG_LOGS=1`.
+
+## 13. Post-hotfix invariants and regression checklist
+
+### 13.1 Invariants I20-I24
+
+- **I20 render restore:** `TcgAnim_RestoreBattleLayer()` is the only owner for
+  BG0/textbox/window-palette restore before an interactive menu. It runs only
+  when the message and animation owners are idle.
+- **I21 battle entry reset:** `CB2_InitBattle()` frees monster gfx, battle
+  sprite data and battle resources before `MoveSaveBlocks_ResetHeap()`.
+- **I22 intro/turn order:** five-card draw -> `+1` draw message -> Choose a
+  Basic -> send-out text -> turn banner -> turn draw. Both party trays must be
+  hidden before any Bench container appears.
+- **I23 hand/summary bounds:** no `count - 1` without an empty-hand check, no
+  start index above the last real slot, and no navigation into `SPECIES_NONE`.
+- **I24 shared popup palette:** `EnsureAbilityPopUpPalette()` owns
+  `TAG_ABILITY_POP_UP`; it is never freed while Move Info or Last Ball exists,
+  and TCG never loads the hidden gimmick-indicator palettes.
+
+### 13.2 Mandatory regression matrix
+
+| Scenario | Minimum checks before closing |
+|:--|:--|
+| Player starts, trainer battle | 5-card draw, +1 draw, send-out text, banner, draw, first menu |
+| Rival starts, trainer battle | sent-out text, banner, draw, rival Turn 1 actions, Bench visible, player hand opens |
+| Wild encounter declined | no stale gfx/resources; next trainer battle reaches rival send-out without reset |
+| Wild encounter accepted | intro, hand, draw, Bench/trays, first menu |
+| Energy prompt YES | attach animation completes, message completes, move names visible, cursor/Move Info/COST panel correct |
+| Energy prompt NO | move menu opens without animation residue |
+| Pokemon KO | outcome first, promotion, Hand summary up/down after KO does not reset |
+| Retreat | withdrawal only during "Come back!", incoming sprite/healthbox at "Go!" |
+| Victory | no Prize text, vanilla "Player defeated <trainer>!" line |
+| Trainer/Power animation | printer waits, BG0/palette restored, next menu readable |

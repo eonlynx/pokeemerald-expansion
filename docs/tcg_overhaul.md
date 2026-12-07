@@ -9212,3 +9212,72 @@ compiled out under `TCG_DEBUG_LOGS=0`.
   `5CF948FE53E96AB2A84DF184967CB4B512E9DCB9217D117D98400916F4E1E8CC`.
 - EWRAM 93.89% (246,128 B / 256 KiB), IWRAM 87.83% (28,780 B / 32 KiB),
   ROM 46.48%.
+
+## 79. H3.79: retrospective audit of H3.61-H3.78
+
+### 79.1 Evaluation table
+
+| Fix | Status | Residual risk / contract owner |
+|:--|:--|:--|
+| H3.61 turn ownership | Clean | `tcg_turn.c` owner guard + `AttachTurnEnergyToSlot()` side guard |
+| H3.62 draw feedback | Clean | `BeginTcgTurn()` single draw/message path |
+| H3.63 effectiveness | Clean | battle-script suppression gate |
+| H3.64 printer waits | Clean | `TcgMessage_IsBusy()` in script commands |
+| H3.65 checkup gating | Clean | `TcgHasBetweenTurnEffects()` |
+| H3.66 outcome first | Clean | `TcgResolveFaints()` gameDecided order |
+| H3.67 permanent Bench | Clean | `TcgBench_IsVisible()` + tray predicate |
+| H3.68 Active-name prompt | Clean | `TcgPlayer_ShowEnergyFightPrompt()` |
+| H3.69 indicators / Retreat | Clean | `UpdateIndicatorVisibilityAndType()` + switch hold masks |
+| H3.70 OBJ palette ownership | **Consolidated** | `EnsureAbilityPopUpPalette()`; hidden indicator palettes are no longer loaded in TCG |
+| H3.71 message order / Prize text | Clean | banner-before-draw, printer-gated clear, silent counters |
+| H3.72 send-out / cursor / wording | Clean | shared send-out strings, `TcgOpponentFieldIsSelectable()` |
+| H3.73 Hand/Summary bounds | Clean | hand-count clamp, `AdvanceMonIndex()` empty-slot skip |
+| H3.74 party-tray ordering | **Consolidated** | `PartyStatusSummary_IsActive()` + `BtlController_HideAllPartyStatusSummaries()` |
+| H3.75 attach-then-FIGHT restore | **Consolidated** | `TcgAnim_RestoreBattleLayer()` |
+| H3.76 rival-first trays | Clean | both-side hide helper in `StartOpeningTurn()` |
+| H3.77 intro send-out order | Clean | vanilla `STRINGID_INTROSENDOUT` path restored |
+| H3.78 cancelled-wild cleanup | Clean | gfx/resources freed before `MoveSaveBlocks_ResetHeap()` |
+
+### 79.2 Structural changes in H3.79
+
+- `TcgAnim_RestoreBattleLayer()` is the single owner for the BG0/textbox/
+  window-palette restore before an interactive menu opens. The attach-then-
+  FIGHT path no longer duplicates `LoadBattleTextboxAndBackground()` /
+  `FillAroundBattleWindows()` inline.
+- `EnsureAbilityPopUpPalette()` owns the shared `TAG_ABILITY_POP_UP` lookup,
+  load, failure fallback and slot rebinding. `TryToAddMoveInfoWindow()` and the
+  Last Ball window use it and rebind `oam.paletteNum` if the palette moved.
+- `Task_FreeAbilityPopUpGfx()` refuses to release the shared palette while the
+  Move Info or Last Ball sprite exists.
+- `LoadIndicatorSpritesGfx()` is a no-op in TCG: all gimmick/party-ball
+  indicators are permanently hidden, so their three palettes must not consume
+  OBJ slots needed by Move Info and animations.
+- H3.78's diagnostic `[TCG-BOOT]` / `[TCG-INTRO]` traces remain, compiled out
+  under `TCG_DEBUG_LOGS=0`.
+
+### 79.3 New invariants
+
+| Id | Invariant |
+|:--|:--|
+| **I20** | After a TCG animation, only `TcgAnim_RestoreBattleLayer()` may rebuild BG0/palette/window fill before opening a menu, and only when the message and animation owners are idle. |
+| **I21** | Every battle entry frees monster gfx, battle sprite data and battle resources before `MoveSaveBlocks_ResetHeap()`; a cancelled wild encounter leaves no heap pointer behind. |
+| **I22** | Intro -> Turn 1 -> menu follows the fixed order five-card draw, +1 draw message, Choose Basic, send-out text, banner, draw message. Both party trays must be hidden before the Bench becomes visible. |
+| **I23** | Hand/Summary operations never use `count - 1` without an empty check, never start above the real last slot, and never navigate to a `SPECIES_NONE` entry. |
+| **I24** | `TAG_ABILITY_POP_UP` is owned by `EnsureAbilityPopUpPalette()`; it is never freed while Move Info or Last Ball exists, and TCG never loads the three hidden gimmick-indicator palettes. |
+
+### 79.4 Automated gates
+
+`tools/audit_tcg_render_lifecycle.py`, `tools/audit_tcg_flow_invariants.py`
+and `tools/audit_tcg_hand_anim.py` now enforce I20-I24 in addition to the
+existing H3.61-H3.78 checks. `tools/run_tcg_audits.py` remains the single
+13-script gate.
+
+### 79.5 H3.79 validation
+
+- `py -3 tools/run_tcg_audits.py`: **PASS** (13 scripts).
+- `git diff --check`: **PASS**.
+- Clean `make firered -j12` with `TCG_DEBUG_LOGS=0`: **EXIT 0**, ROM
+  15,593,496 B, SHA-256
+  `F7483615D0672A145D34AFAC299AC00F89AF299D4056A0FA3DEE55DFDA569E93`.
+- EWRAM 93.89% (246,128 B / 256 KiB), IWRAM 87.83% (28,780 B / 32 KiB),
+  ROM 46.47%.

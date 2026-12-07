@@ -73,7 +73,20 @@ if "TcgAnim_RestoreBattleVisuals();" not in player:
 if "BtlController_HideAllPartyStatusSummaries" not in controllers:
     errors.append("H3.76: missing both-sides party-tray hide helper")
 
-print("TCG render lifecycle audit (Phase F + H3.69/H3.74/H3.75/H3.76)")
+# H3.79: one owner for the interactive battle layer and the shared popup palette.
+if "void TcgAnim_RestoreBattleLayer(void)" not in visual or "TcgAnim_RestoreBattleLayer" not in visual_h:
+    errors.append("H3.79: missing TcgAnim_RestoreBattleLayer contract")
+if "TcgAnim_RestoreBattleLayer();" not in player:
+    errors.append("H3.79: attach-then-FIGHT does not use the restore helper")
+if "EnsureAbilityPopUpPalette" not in iface:
+    errors.append("H3.79: shared popup palette has no single owner")
+if "moveInfoSpriteId == MAX_SPRITES\n         && GetSpriteTileStartByTag(TAG_LAST_BALL_WINDOW)" not in iface:
+    errors.append("H3.79: ability popup palette can still be freed under a window")
+gimmick = read(ROOT / "src/battle_gimmick.c")
+if "if (gBattleTypeFlags & BATTLE_TYPE_TCG)\n        return;" not in gimmick:
+    errors.append("H3.79: TCG still reserves unused gimmick-indicator palettes")
+
+print("TCG render lifecycle audit (Phase F + H3.69/H3.74/H3.75/H3.76/H3.79)")
 if errors:
     for error in errors:
         print(f"  ERROR {error}")

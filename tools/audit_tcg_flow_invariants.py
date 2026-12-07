@@ -136,10 +136,21 @@ if main_free < 0 or main_reset < 0 or main_free > main_reset:
 if "FreeBattleResources();" not in main[:main_reset]:
     errors.append("H3.78: battle resources are not released before the heap reset")
 
-print("TCG flow/rule/UX invariant audit (H3.61-H3.78)")
+# H3.79: render/palette ownership and lifecycle invariants.
+visual = read(ROOT / "src/tcg_visual.c")
+visual_h = read(ROOT / "include/tcg_visual.h")
+gimmick = read(ROOT / "src/battle_gimmick.c")
+if "void TcgAnim_RestoreBattleLayer(void)" not in visual or "TcgAnim_RestoreBattleLayer" not in visual_h:
+    errors.append("H3.79: TcgAnim_RestoreBattleLayer single owner is missing")
+if "EnsureAbilityPopUpPalette" not in iface:
+    errors.append("H3.79: shared popup palette owner is missing")
+if "if (gBattleTypeFlags & BATTLE_TYPE_TCG)\n        return;" not in gimmick:
+    errors.append("H3.79: TCG still reserves the hidden gimmick-indicator palettes")
+
+print("TCG flow/rule/UX invariant audit (H3.61-H3.79)")
 if errors:
     for error in errors:
         print(f"  ERROR {error}")
     sys.exit(1)
 
-print("OK: H3.61-H3.78 invariants are present")
+print("OK: H3.61-H3.79 invariants are present")

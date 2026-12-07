@@ -62,5 +62,8 @@ void TcgAnim_Reset(void);
 // does not depend on an animation whitelist: any custom/general animation may
 // leave a palette or blend tint behind.
 void TcgAnim_RestoreBattleVisuals(void);
+// Full interactive-layer restore (BG0 + textbox palette + surrounding window
+// fill). Use before opening a menu once the message/animation owner is idle.
+void TcgAnim_RestoreBattleLayer(void);
 
 #endif // GUARD_TCG_VISUAL_H
