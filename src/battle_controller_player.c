@@ -101,6 +101,12 @@ static void TcgPlayer_FullScreenMessageWait(enum BattlerId battler);
 static void TcgPlayer_ShowMainPrompt(enum BattlerId battler);
 static void TcgFieldSelection_ShowStaticPrompt(void);
 static bool8 TcgPlayer_PowerUsableAtSlot(u8 slot);
+static bool8 TcgPlayer_CanAttachEnergyNow(void);
+static void TcgPlayer_ShowEnergyFightPrompt(enum BattlerId battler);
+static void TcgPlayer_EnergyFightPromptInput(enum BattlerId battler);
+static void Task_TcgPlayerAttachEnergyThenFight(u8 taskId);
+static void TcgPlayer_OpenFightMenu(enum BattlerId battler);
+static void TcgPlayer_AttachEnergyToActive(enum BattlerId battler);
 static void MoveSelectionDisplayPPNumber(enum BattlerId battler);
 static void MoveSelectionDisplayPPString(enum BattlerId battler);
 static void MoveSelectionDisplayMoveType(enum BattlerId battler);
@@ -450,6 +456,8 @@ static void Task_OpenInitialHandAfterFade(enum BattlerId battler)
 {
     if (!gPaletteFade.active)
     {
+        if (TcgMessage_IsBusy())
+            return;
         sPlayerInitialHandOpening = FALSE;
         gBattlerControllerFuncs[battler] = CompleteInitialActiveSelection;
         // The opening Active choice must always show the five cards drawn at
@@ -478,6 +486,7 @@ void PlayerOpenInitialActiveHand(enum BattlerId battler)
     {
         gTcgBattleState.openingTurnDrawDone = TRUE;
         DrawCardForPlayer();
+        TcgEffect_ShowDraw(B_SIDE_PLAYER, 1, FALSE);
     }
     gBattlerInMenuId = battler;
     BeginNormalPaletteFade(PALETTES_ALL, 0, 0, 0x10, RGB_BLACK);
@@ -1056,11 +1065,13 @@ static void Task_HandlePokemonActionSubMenu(enum BattlerId battler)
                 TcgPlayer_ShowFullScreenMessage(battler, TCG_TEXT_TURN1_NO_ATTACK);
                 return;
             }
-            PlaySE(SE_SELECT);
-            ActionSelectionDestroyCursorAt(gActionSelectionCursor[battler]);
-            TcgBenchUi_HideSelection();
-            BtlController_EmitTwoReturnValues(battler, B_COMM_TO_ENGINE, B_ACTION_USE_MOVE, 0);
-            BtlController_Complete(battler);
+            if (gTcgBattleState.energyAvailable[B_SIDE_PLAYER]
+             && gTcgBattleState.energyAttachedSide != B_SIDE_PLAYER)
+            {
+                TcgPlayer_ShowEnergyFightPrompt(battler);
+                return;
+            }
+            TcgPlayer_OpenFightMenu(battler);
             return;
 
         case 1: // ENERGY
@@ -2344,6 +2355,148 @@ static void TcgPlayer_EndTurnConfirmInput(enum BattlerId battler)
         TcgMessage_Reset();
         TcgUi_ClearWindowWithBattleFill(B_WIN_MSG);
         TcgFlow_ReturnToMainMenu(battler);
+    }
+}
+
+static void TcgPlayer_OpenFightMenu(enum BattlerId battler)
+{
+    PlaySE(SE_SELECT);
+    ActionSelectionDestroyCursorAt(gActionSelectionCursor[battler]);
+    TcgBenchUi_HideSelection();
+    BtlController_EmitTwoReturnValues(battler, B_COMM_TO_ENGINE, B_ACTION_USE_MOVE, 0);
+    BtlController_Complete(battler);
+}
+
+static void TcgPlayer_AttachEnergyToActive(enum BattlerId battler)
+{
+    u8 energyType;
+    u8 nick[POKEMON_NAME_LENGTH + 1];
+    u8 line[48];
+    u8 *ptr;
+
+    AttachTurnEnergyToSlot(B_SIDE_PLAYER, 0);
+    TcgEnergy_PlayAttachAnimation(B_SIDE_PLAYER, 0,
+        gTcgBattleState.lastAttachedEnergyType[B_SIDE_PLAYER]);
+    PlaySE(SE_M_STAT_INCREASE);
+    DoBounceEffect(0, BOUNCE_MON, 7, 1);
+    UpdateTcgBenchHealthboxes();
+
+    energyType = gTcgBattleState.lastGeneratedEnergyType[B_SIDE_PLAYER];
+    if (energyType >= NUM_ENERGY_TYPES)
+        energyType = ENERGY_COLORLESS;
+    GetMonData(&gParties[B_TRAINER_PLAYER][0], MON_DATA_NICKNAME, nick);
+    StringGet_Nickname(nick);
+    ptr = StringCopy(line, TCG_TEXT_ATTACHED);
+    ptr = StringCopy(ptr, sTcgEnergyNames[energyType]);
+    ptr = StringCopy(ptr, TCG_TEXT_ENERGY_TO);
+    ptr = StringCopy(ptr, nick);
+    *ptr++ = CHAR_EXCL_MARK;
+    *ptr = EOS;
+    TcgUi_ShowMessageEx(B_WIN_MSG, line, 70);
+}
+
+static void Task_TcgPlayerAttachEnergyThenFight(u8 taskId)
+{
+    s16 *data = gTasks[taskId].data;
+
+    switch (data[0])
+    {
+    case 0:
+        TcgPlayer_AttachEnergyToActive(data[1]);
+        data[0] = 1;
+        break;
+    case 1:
+        if (!TcgMessage_IsBusy())
+        {
+            TcgPlayer_OpenFightMenu(data[1]);
+            DestroyTask(taskId);
+        }
+        break;
+    }
+}
+
+static void TcgPlayer_ShowEnergyFightPrompt(enum BattlerId battler)
+{
+    TcgBenchUi_HideActionCursor();
+    ActionSelectionDestroyCursorAt(gActionSelectionCursor[battler]);
+    TcgBenchUi_HideSelection();
+    TcgBench_SetGroupPriority(1);
+
+    gBattle_BG0_X = 0;
+    gBattle_BG0_Y = 0;
+    TcgMessage_PrepareWindow(B_WIN_YESNO);
+    TcgCursor_LoadPalette();
+    TcgMessage_Show(B_WIN_MSG,
+        COMPOUND_STRING("Energy unused! Attach\nto Active first?"));
+
+    HandleBattleWindow(YESNOBOX_X_Y, 0);
+    BattlePutTextOnWindow(gText_BattleYesNoChoice, B_WIN_YESNO);
+    gMultiUsePlayerCursor = 1;
+    BattleCreateYesNoCursorAt(1);
+
+    gBattlerControllerFuncs[battler] = TcgPlayer_EnergyFightPromptInput;
+}
+
+static void TcgPlayer_EnergyFightPromptInput(enum BattlerId battler)
+{
+    if (TcgMessage_IsBusy())
+        return;
+
+    if (JOY_NEW(DPAD_UP) && gMultiUsePlayerCursor != 0)
+    {
+        PlaySE(SE_SELECT);
+        BattleDestroyYesNoCursorAt(gMultiUsePlayerCursor);
+        gMultiUsePlayerCursor = 0;
+        BattleCreateYesNoCursorAt(0);
+    }
+    if (JOY_NEW(DPAD_DOWN) && gMultiUsePlayerCursor == 0)
+    {
+        PlaySE(SE_SELECT);
+        BattleDestroyYesNoCursorAt(gMultiUsePlayerCursor);
+        gMultiUsePlayerCursor = 1;
+        BattleCreateYesNoCursorAt(1);
+    }
+    if (JOY_NEW(A_BUTTON))
+    {
+        u8 choice = gMultiUsePlayerCursor;
+
+        TcgBench_RestoreGroupPriority();
+        HandleBattleWindow(YESNOBOX_X_Y, WINDOW_CLEAR);
+        PlaySE(SE_SELECT);
+        TcgMessage_Reset();
+
+        if (choice == 0)
+        {
+            u8 task = CreateTask(Task_TcgPlayerAttachEnergyThenFight, 1);
+
+            if (task < NUM_TASKS && gTasks[task].isActive
+             && gTasks[task].func == Task_TcgPlayerAttachEnergyThenFight)
+            {
+                gBattlerControllerFuncs[battler] = BattleControllerDummy;
+                gTasks[task].data[0] = 0;
+                gTasks[task].data[1] = battler;
+            }
+            else
+            {
+                TcgPlayer_AttachEnergyToActive(battler);
+                TcgPlayer_OpenFightMenu(battler);
+            }
+        }
+        else
+        {
+            TcgUi_ClearWindowWithBattleFill(B_WIN_MSG);
+            TcgPlayer_OpenFightMenu(battler);
+        }
+        return;
+    }
+    if (JOY_NEW(B_BUTTON))
+    {
+        TcgBench_RestoreGroupPriority();
+        HandleBattleWindow(YESNOBOX_X_Y, WINDOW_CLEAR);
+        PlaySE(SE_SELECT);
+        TcgMessage_Reset();
+        TcgUi_ClearWindowWithBattleFill(B_WIN_MSG);
+        TcgPlayer_OpenFightMenu(battler);
     }
 }
 

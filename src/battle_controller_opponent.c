@@ -155,6 +155,8 @@ static void OpponentBufferRunCommand(enum BattlerId battler);
 static void TcgOpponent_FinishOpeningTurn(enum BattlerId battler);
 static void TcgOpponent_ArmMonitor(enum BattlerId battler);
 static void Task_TcgOpponentTurn(u8 taskId);
+static void Task_TcgOpponentFieldAction(u8 taskId);
+static void Task_OpponentTrainerCard(u8 taskId);
 
 static void (*const sOpponentBufferCommands[CONTROLLER_CMDS_COUNT])(enum BattlerId battler) =
 {
@@ -556,6 +558,21 @@ void TcgOpponent_EngineActionConsumed(void)
     sTcgOpponentActionSubmitted = FALSE;
 }
 
+void TcgOpponent_CancelPendingTasks(void)
+{
+    for (u8 t = 0; t < NUM_TASKS; t++)
+    {
+        if (gTasks[t].isActive
+         && (gTasks[t].func == Task_TcgOpponentTurn
+          || gTasks[t].func == Task_TcgOpponentFieldAction
+          || gTasks[t].func == Task_OpponentTrainerCard))
+            DestroyTask(t);
+    }
+    sTcgOpponentTurnTaskId = TASK_NONE;
+    sTcgOpponentActionFinished = FALSE;
+    sTcgOpponentActionSubmitted = FALSE;
+}
+
 static void TcgOpponent_JoinAndFinish(enum BattlerId battler)
 {
     TcgOpponent_LogState(15);
@@ -939,6 +956,11 @@ static s8 FindOpponentTrainerCard(void)
 
 static void Task_OpponentTrainerCard(u8 taskId)
 {
+    if (gTcgBattleState.currentTurnSide != B_SIDE_OPPONENT)
+    {
+        DestroyTask(taskId);
+        return;
+    }
     s16 *data = gTasks[taskId].data;
     u16 cardId = data[3];
     u8 line[64];
@@ -1456,6 +1478,11 @@ static bool8 TcgOpponent_TryPower(enum BattlerId battler, u8 *outSlot, u16 *outC
 
 static void Task_TcgOpponentFieldAction(u8 taskId)
 {
+    if (gTcgBattleState.currentTurnSide != B_SIDE_OPPONENT)
+    {
+        DestroyTask(taskId);
+        return;
+    }
     s16 *data = gTasks[taskId].data;
     enum BattlerId battler = data[2];
     u8 action = data[1];
@@ -1824,6 +1851,11 @@ static void TcgOpponent_FinishTurnTask(u8 taskId)
 
 static void Task_TcgOpponentTurn(u8 taskId)
 {
+    if (gTcgBattleState.currentTurnSide != B_SIDE_OPPONENT)
+    {
+        TcgOpponent_CancelPendingTasks();
+        return;
+    }
     s16 *data = gTasks[taskId].data;
     enum BattlerId battler = data[0];
     u16 cardId;

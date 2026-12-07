@@ -1253,3 +1253,30 @@ per-phase validation records live in `docs/tcg_overhaul.md`. This
 reference manual keeps only the architecture, data contracts and current
 invariants; consult the overhaul log for the chronology and commit
 evidence.
+
+## 12. H3.61-H3.68 flow invariants
+
+The full analysis is in `docs/tcg_overhaul.md` section 69. The current
+contracts are:
+
+- **Turn ownership (H3.61):** opponent tasks abort when
+  `currentTurnSide != B_SIDE_OPPONENT`; `TcgTurn_End()` cancels pending
+  opponent tasks; `AttachTurnEnergyToSlot()` rejects the non-active side.
+- **Draw feedback (H3.62):** every turn draw announces
+  `"<side> drew 1 card!"` and the next menu/AI step waits for the message.
+- **One effectiveness message (H3.63):** TCG Weakness/Resistance text replaces
+  the vanilla `"super effective"`/`"not very effective"` strings.
+- **Printer completion (H3.64):** result/critical/print battle-script commands
+  wait for the TCG message queue to finish printing before advancing.
+- **Checkup gating (H3.65):** `"Between Turns."` is printed only when a real
+  status, disabled move or timed modifier will resolve.
+- **Outcome before promotion (H3.66):** prize victory/defeat is evaluated
+  before any Bench Pok�mon is promoted.
+- **Permanent Bench frame (H3.67):** both TCG bench containers and prize
+  displays stay visible; only the vanilla party-ball indicator is hidden.
+- **Unused Energy prompt (H3.68):** FIGHT asks
+  `"Energy unused! Attach to Active first?"` when the turn Energy is still
+  unspent.
+
+`tools/audit_tcg_flow_invariants.py` gates these source contracts; it is part
+of `tools/run_tcg_audits.py`.

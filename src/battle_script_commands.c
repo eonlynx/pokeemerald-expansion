@@ -78,6 +78,7 @@
 #include "test/battle.h"
 #include "follower_npc.h"
 #include "load_save.h"
+#include "tcg_message.h"
 
 // Helper for accessing command arguments and advancing gBattlescriptCurrInstr.
 //
@@ -1262,6 +1263,9 @@ static void Cmd_critmessage(void)
 {
     CMD_ARGS();
 
+    if ((gBattleTypeFlags & BATTLE_TYPE_TCG) && TcgMessage_IsBusy())
+        return;
+
     if (gBattleControllerExecFlags == 0)
     {
         if (gSpecialStatuses[gBattlerTarget].criticalHit && !IsBattlerUnaffectedByMove(gBattlerTarget))
@@ -1316,6 +1320,9 @@ static void Cmd_resultmessage(void)
 {
     CMD_ARGS();
 
+    if ((gBattleTypeFlags & BATTLE_TYPE_TCG) && TcgMessage_IsBusy())
+        return;
+
     enum StringID stringId = 0;
     u32 *moveResultFlags = &gBattleStruct->moveResultFlags[gBattlerTarget];
     enum MoveTarget target = GetBattlerMoveTargetType(gBattlerAttacker, gCurrentMove);
@@ -1334,6 +1341,8 @@ static void Cmd_resultmessage(void)
         switch (*moveResultFlags & ~MOVE_RESULT_MISSED)
         {
         case MOVE_RESULT_EXTREMELY_EFFECTIVE:
+            if (gBattleTypeFlags & BATTLE_TYPE_TCG)
+                break;
             if (IsDoubleSpreadMove())
             {
                 if (ShouldPrintTwoFoesMessage(MOVE_RESULT_EXTREMELY_EFFECTIVE))
@@ -1355,6 +1364,8 @@ static void Cmd_resultmessage(void)
                 TryInitializeTrainerSlideLandsFirstSuperEffectiveHit(GetPartnerBattler(gBattlerTarget), gBattlerAttacker);
             break;
         case MOVE_RESULT_SUPER_EFFECTIVE:
+            if (gBattleTypeFlags & BATTLE_TYPE_TCG)
+                break;
             if (IsDoubleSpreadMove())
             {
                 if (ShouldPrintTwoFoesMessage(MOVE_RESULT_SUPER_EFFECTIVE))
@@ -1376,6 +1387,8 @@ static void Cmd_resultmessage(void)
                 TryInitializeTrainerSlideLandsFirstSuperEffectiveHit(GetPartnerBattler(gBattlerTarget),gBattlerAttacker);
             break;
         case MOVE_RESULT_MOSTLY_INEFFECTIVE:
+            if (gBattleTypeFlags & BATTLE_TYPE_TCG)
+                break;
             if (IsDoubleSpreadMove())
             {
                 if (ShouldPrintTwoFoesMessage(MOVE_RESULT_MOSTLY_INEFFECTIVE))
@@ -1391,6 +1404,8 @@ static void Cmd_resultmessage(void)
             }
             break;
         case MOVE_RESULT_NOT_VERY_EFFECTIVE:
+            if (gBattleTypeFlags & BATTLE_TYPE_TCG)
+                break;
             if (IsDoubleSpreadMove())
             {
                 if (ShouldPrintTwoFoesMessage(MOVE_RESULT_NOT_VERY_EFFECTIVE))
@@ -1479,6 +1494,9 @@ static void Cmd_printstring(void)
 {
     CMD_ARGS(u16 id);
 
+    if ((gBattleTypeFlags & BATTLE_TYPE_TCG) && TcgMessage_IsBusy())
+        return;
+
     if (gBattleControllerExecFlags == 0)
     {
         u16 id = (cmd->id == 0 ? gBattleScripting.savedStringId : cmd->id);
@@ -1529,6 +1547,9 @@ static void Cmd_waitmessage(void)
 static void Cmd_printfromtable(void)
 {
     CMD_ARGS(const u16 *ptr);
+
+    if ((gBattleTypeFlags & BATTLE_TYPE_TCG) && TcgMessage_IsBusy())
+        return;
 
     if (gBattleControllerExecFlags == 0)
     {

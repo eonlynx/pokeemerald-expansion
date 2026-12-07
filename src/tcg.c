@@ -1380,6 +1380,7 @@ void BeginTcgTurn(u8 side)
             DrawCardForPlayer();
         else
             DrawCardForOpponent();
+        TcgEffect_ShowDraw(side, 1, FALSE);
     }
 
     GenerateTurnEnergy(side);
@@ -1473,6 +1474,10 @@ void AttachTurnEnergyToSlot(u8 side, u8 slot)
     if (side >= NUM_BATTLE_SIDES || slot >= PARTY_SIZE)
         return;
     if (!gTcgBattleState.energyAvailable[side])
+        return;
+    // Once a side turn is active, only that side may attach. This is the
+    // engine-level guard for the H3.61 cross-turn attachment.
+    if (gTcgBattleState.turnStarted && side != gTcgBattleState.currentTurnSide)
         return;
 
     u8 energyType = gTcgBattleState.lastGeneratedEnergyType[side];
@@ -2234,6 +2239,29 @@ static bool8 TcgResolveFaintSlot(u8 side, u8 slot, bool8 queueAnimation)
     enum BattlerId activeBattler = (side == B_SIDE_PLAYER)
         ? GetBattlerAtPosition(B_POSITION_PLAYER_LEFT)
         : GetBattlerAtPosition(B_POSITION_OPPONENT_LEFT);
+
+    // Victory/defeat is evaluated before any replacement. If this KO took the
+    // last Prize (or completed the opponent's prize race), the duel is over:
+    // do not pull a Bench Pok�mon into the empty Active first (H3.66).
+    bool32 gameDecided = FALSE;
+    if (side == B_SIDE_OPPONENT
+     && gTcgBattleState.playerPrizePoints >= gTcgBattleState.playerPrizeTarget)
+        gameDecided = TRUE;
+    if (side == B_SIDE_PLAYER
+     && gTcgBattleState.opponentPrizePoints >= gTcgBattleState.opponentPrizeTarget)
+        gameDecided = TRUE;
+
+    if (gameDecided)
+    {
+        if (activeBattler < gBattlersCount)
+        {
+            gBattleMons[activeBattler].species = SPECIES_NONE;
+            gBattleMons[activeBattler].hp = 0;
+            gBattleStruct->monToSwitchIntoId[activeBattler] = PARTY_SIZE;
+            gAbsentBattlerFlags |= (1u << activeBattler);
+        }
+        return TRUE;
+    }
 
     if (promote != 0xFF)
     {
@@ -4827,9 +4855,28 @@ void TcgEffect_ShowNoEffect(u8 side, u8 slot, bool8 deferred)
     TcgEffect_ShowText(line, deferred);
 }
 
+static bool32 TcgHasBetweenTurnEffects(void)
+{
+    for (u8 battler = 0; battler < gBattlersCount; battler++)
+    {
+        if (!IsBattlerAlive(battler))
+            continue;
+        if (gBattleMons[battler].status1 & (STATUS1_POISON | STATUS1_BURN | STATUS1_SLEEP | STATUS1_PARALYSIS))
+            return TRUE;
+        if (gBattleMons[battler].volatiles.disabledMove != MOVE_NONE)
+            return TRUE;
+        if (gTcgBattleState.defenderBonus[battler] != 0
+         || gTcgBattleState.plusPowerBonus[battler] != 0
+         || gTcgBattleState.blindTarget[battler] != 0)
+            return TRUE;
+    }
+    return FALSE;
+}
+
 void RunPokemonCheckup(void)
 {
-    TcgUi_ShowMessage(B_WIN_MSG, TCG_TEXT_BETWEEN_TURNS);
+    if (TcgHasBetweenTurnEffects())
+        TcgUi_ShowMessage(B_WIN_MSG, TCG_TEXT_BETWEEN_TURNS);
 
     for (u8 battler = 0; battler < gBattlersCount; battler++)
         TcgStatus_SyncFromParty(battler);

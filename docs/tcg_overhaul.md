@@ -8543,3 +8543,113 @@ fails on any new resolution-path comparison.
   `96CB16F0B4C7277A309F6430037A54E41490E5135EC64814B57790B845B9222A`.
 - EWRAM 93.86% (246,056 B / 256 KiB), IWRAM 87.83% (28,780 B / 32 KiB),
   ROM 46.46%.
+
+## 69. H3.61-H3.68: turn ownership, draw feedback, messages, checkup and UX
+
+### 69.1 H3.61 - opponent acts during the player turn
+
+Pattern: **P7 (multi-owner continuation)** with P1 as the source of stale side
+state.
+
+- `Task_TcgOpponentTurn`, `Task_TcgOpponentFieldAction` and
+  `Task_OpponentTrainerCard` now abort immediately when
+  `currentTurnSide != B_SIDE_OPPONENT`.
+- `AttachTurnEnergyToSlot()` rejects an attachment from the non-active side
+  once `turnStarted` is set.
+- `TcgTurn_End()` calls `TcgOpponent_CancelPendingTasks()` before returning
+  control, so a late AI task cannot attach Energy or play a card in the
+  player's turn.
+
+### 69.2 H3.62 - draw message
+
+Pattern: **P3 (message ownership)**.
+
+`BeginTcgTurn()` now queues `TcgEffect_ShowDraw(side, 1, FALSE)` for every
+normal turn draw; the opening Turn 1 draw does the same before the initial hand
+is opened. The player controller and opponent task already wait for
+`TcgMessage_IsBusy()` before opening the menu or running the next AI step, so
+the line is read before the next state.
+
+### 69.3 H3.63 - duplicate vanilla effectiveness message
+
+Pattern: **P9 (vanilla script leakage)**.
+
+`Cmd_resultmessage()` suppresses the vanilla
+`MOVE_RESULT_SUPER_EFFECTIVE`, `NOT_VERY`, `EXTREMELY` and `MOSTLY` strings in
+TCG battles. TCG Weakness/Resistance text is the authoritative message; the
+effectiveness sound is unchanged.
+
+### 69.4 H3.64 - messages cut before the printer finishes
+
+Pattern: **P3 (printer/queue ownership)**.
+
+`Cmd_critmessage()`, `Cmd_resultmessage()`, `Cmd_printstring()` and
+`Cmd_printfromtable()` now wait while `TcgMessage_IsBusy()` in TCG battles. The
+TCG queue already waits for `IsTextPrinterActiveOnWindow` and applies its hold
+delay; the script can no longer overwrite a still-printing TCG line such as
+`"Weakness added 20 damage!"`.
+
+### 69.5 H3.65 - empty checkup message
+
+Pattern: **P6 (state-driven UI)**.
+
+`TcgHasBetweenTurnEffects()` gates `"Between Turns."`. The line is shown only
+when a living battler has Poison/Burn/Sleep/Paralysis, a disabled move, or an
+active Defender/PlusPower/blind effect. With no effect the checkup still resets
+turn state, but no empty message is printed.
+
+### 69.6 H3.66 - prize victory before Bench promotion
+
+Pattern: **P1/P10 (single outcome owner)**.
+
+`TcgResolveFaintSlot()` evaluates the prize target immediately after
+`TcgDiscardFaintedSlot()` and before `TcgPromoteBenchToActive()`. If the KO
+completed the player's or opponent's prize race, the Active slot is marked
+empty and the resolver returns; no Bench Pok�mon is removed or promoted. Only a
+continuing duel reaches the promotion branch.
+
+### 69.7 H3.67 - permanent player Bench frame
+
+Pattern: **P8/P13 (UI lifecycle)**.
+
+`UpdateTcgBenchHealthboxes()` keeps the bench visible during the rival's
+opening turn (`TCG_PHASE_INTRO` with `opponentOpeningTurnActive` or
+`opponentActiveRevealed`) as well as during `CHOOSE_ACTIVE` and `BATTLE`.
+`SetHealthboxSpriteVisible()` no longer hides a TCG bench on an Active refresh;
+it hides only the vanilla party-ball indicator. Both bench containers and both
+prize displays remain visible for the whole duel.
+
+### 69.8 H3.68 - unused Energy prompt before FIGHT
+
+Pattern: **P15/UX**.
+
+Selecting FIGHT with `energyAvailable[player]` and
+`energyAttachedSide != B_SIDE_PLAYER` opens
+`"Energy unused! Attach to Active first?"` with Yes/No:
+
+- **Yes:** attaches the generated Energy to the Active, plays the normal
+  attach animation/message, waits for the message, then opens the move menu.
+- **No/B:** opens the move menu directly.
+- If Energy was already attached or is unavailable, FIGHT behaves exactly as
+  before.
+
+### 69.9 Roadmap coverage
+
+| Phase | Covers | Missing contract added before execution |
+|:--|:--|:--|
+| **D (single source)** | H3.61 energy/side, H3.66 card/faint identity, H3.67 bench/card identity | `turnOwner`/`energyOwner` enum; `TcgTurn_AssertOwnership()`; one `TcgCard_SetHp/Faint` path that returns an outcome before promotion |
+| **E (turn/messages)** | H3.61, H3.62, H3.64, H3.65, H3.68 | one message owner tag with printer-complete + minimum-hold; a turn-boundary task cancel; a side-aware action gate for player and AI |
+| **F (renderer/tests)** | H3.63, H3.67 | permanent `TcgBench_IsVisible()` predicate; TCG result-message suppression test; draw/message ordering test |
+
+The new `tools/audit_tcg_flow_invariants.py` gates the H3.61-H3.68 source
+invariants and is executed by `tools/run_tcg_audits.py`.
+
+### 69.10 H3.68 validation
+
+- `py -3 tools/run_tcg_audits.py`: **PASS** (10 scripts).
+- `git diff --check`: **PASS**.
+- Clean `make firered -j12` with `TCG_DEBUG_LOGS=0`: **EXIT 0**, ROM
+  15,589,560 B, SHA-256
+  `FCB4E3EE2BBA99983C082231EC00A4362795FC1BD6EFCC3BD90A1F135D9C5527`.
+- EWRAM 93.86% (246,056 B / 256 KiB), IWRAM 87.83% (28,780 B / 32 KiB),
+  ROM 46.46%.

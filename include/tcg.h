@@ -312,6 +312,7 @@ bool8 TcgForceSwitchSide(u8 side, u8 benchSlot);
 void TcgPlayer_ResumeController(enum BattlerId battler);
 void TcgOpponent_StartOpeningTurn(enum BattlerId battler);
 bool32 TcgOpponent_OpeningTurnDone(void);
+void TcgOpponent_CancelPendingTasks(void);
 void TcgOpponent_EngineActionConsumed(void);
 bool8 TcgReturnSlotToHand(u8 side, u8 slot);
 void TcgField_CompleteSwitch(u8 side);

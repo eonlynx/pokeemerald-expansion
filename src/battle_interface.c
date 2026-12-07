@@ -1106,7 +1106,10 @@ void UpdateTcgBenchHealthboxes(void)
         // Active healthbox appears. The active healthbox visibility belongs to
         // the move/animation layer and must never destroy or hide the bench.
         bool32 showBench = gTcgBattleState.phase == TCG_PHASE_CHOOSE_ACTIVE
-                        || gTcgBattleState.phase == TCG_PHASE_BATTLE;
+                        || gTcgBattleState.phase == TCG_PHASE_BATTLE
+                        || (gTcgBattleState.phase == TCG_PHASE_INTRO
+                         && (gTcgBattleState.opponentOpeningTurnActive
+                          || gTcgBattleState.opponentActiveRevealed));
         u8 leftId = gHealthboxSpriteIds[benchIdx];
 
         (void)activeHealthboxId;
@@ -1442,7 +1445,7 @@ void SetHealthboxSpriteVisible(u8 healthboxSpriteId)
     if (gSprites[healthboxSpriteId].hMain_HealthBarSpriteId != SPRITE_NONE)
         gSprites[gSprites[healthboxSpriteId].hMain_HealthBarSpriteId].invisible = FALSE;
     gSprites[gSprites[healthboxSpriteId].oam.affineParam].invisible = FALSE;
-    UpdateIndicatorVisibilityAndType(healthboxSpriteId, FALSE);
+    UpdateIndicatorVisibilityAndType(healthboxSpriteId, (gBattleTypeFlags & BATTLE_TYPE_TCG) ? TRUE : FALSE);
 
     if (!IsDoubleBattle() && !(gBattleTypeFlags & BATTLE_TYPE_SAFARI))
     {
@@ -1451,7 +1454,11 @@ void SetHealthboxSpriteVisible(u8 healthboxSpriteId)
         {
             u8 side = GetBattlerSide(battler);
             u8 benchId = gHealthboxSpriteIds[2 + side];
-            bool32 showBench = gTcgBattleState.phase == TCG_PHASE_BATTLE;
+            // The TCG bench container is permanent; only the vanilla party-ball
+            // indicator is hidden. Never let an Active healthbox refresh hide
+            // the player's empty Bench frame during the rival opening.
+            bool32 showBench = (gBattleTypeFlags & BATTLE_TYPE_TCG)
+                             ? TRUE : (gTcgBattleState.phase == TCG_PHASE_BATTLE);
 
             if (benchId < MAX_SPRITES && gSprites[benchId].inUse)
             {
