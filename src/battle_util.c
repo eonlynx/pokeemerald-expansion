@@ -7800,12 +7800,14 @@ static bool8 TcgTextContains(const u8 *text, const u8 *needle)
 static s8 TcgMoveCoinRequirement(struct DamageContext *ctx, const struct TcgCardInfo *info)
 {
     const u8 *desc = NULL;
+    u8 slot;
 
     if (info == NULL)
         return -1;
-    if (ctx->move == info->move1 && info->move1Description != NULL)
+    slot = TcgMove_GetCardMoveSlot(ctx->battlerAtk, ctx->move);
+    if (slot == 0 && info->move1Description != NULL)
         desc = info->move1Description;
-    else if (ctx->move == info->move2 && info->move2Description != NULL)
+    else if (slot == 1 && info->move2Description != NULL)
         desc = info->move2Description;
 
     if (desc == NULL || desc[0] == EOS)

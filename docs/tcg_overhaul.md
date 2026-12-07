@@ -8485,3 +8485,61 @@ build.
   `FFA61BF87D21EBD0124B5F423D3D9BBFA7062A0DC4B5E22BDE39A2B77BE15118`.
 - EWRAM 94.30% (247,204 B / 256 KiB), IWRAM 87.83% (28,780 B / 32 KiB),
   ROM 46.46%.
+
+## 68. Refactor Phase B: dormant bench panels and duplicated battle helpers
+
+### 68.1 Dormant `TcgBenchUi` panel layer removed
+
+`TcgBenchUi_Update()` had no caller. It was the only path that created the
+panel, HP and card-icon sprites in `src/tcg_bench_ui.c`; the visible 32x32 bench
+icons and HP labels are owned by `battle_interface.c`. Phase B keeps only the
+live surface:
+
+- `TcgBenchUi_GetSlotLayout()`,
+- `TcgBenchUi_Reset()`,
+- `TcgBenchUi_SetSelection()`, `HideSelection()`, `HideActionCursor()`,
+- the private arrow sheet/palette and `UpdateArrow()`.
+
+The panel OAM/templates, panel/HP graphics, palettes, sprite-ID tables and the
+`BuildPanelGfx/CreateSide/DrawHp/UpdateSide/Update` chain are gone. EWRAM drops
+from 247,204 B to 246,056 B; the 32x32 icon layer, HP labels and selection arrow
+are unchanged.
+
+### 68.2 One animation-table helper
+
+`TcgStartTableAnimationPair()` was duplicated byte-for-byte in the player and
+opponent controllers. It now lives in `src/tcg_visual.c` as
+`TcgAnim_StartTablePair()` and both controllers call it. The `StatsChange`
+argument and the target fallback remain identical.
+
+### 68.3 One field refresh helper
+
+`TcgPlayer_RefreshFieldGraphics()` and `TcgOpponent_RefreshField()` are replaced
+by `TcgField_RefreshVisuals()` in `src/tcg_visual.c`. The shared implementation:
+
+1. sanitizes battle species,
+2. skips the `PARTY_SIZE` promotion sentinel,
+3. syncs `gBattleMons` from the party,
+4. restores sprite visibility/position and the healthbox,
+5. defers palette settle,
+6. refreshes the bench group.
+
+The opponent-reveal gate is preserved, so the rival's Active stays hidden until
+its send-out.
+
+### 68.4 Last ad-hoc slot lookup removed
+
+`TcgMoveCoinRequirement()` now resolves the description with
+`TcgMove_GetCardMoveSlot()` instead of comparing `ctx->move` to
+`info->move1/2`. `audit_tcg_slots.py` no longer needs the Phase-C exception and
+fails on any new resolution-path comparison.
+
+### 68.5 Phase B validation
+
+- `py -3 tools/run_tcg_audits.py`: **PASS** (9 scripts).
+- `git diff --check`: **PASS**.
+- Clean `make firered -j12` with `TCG_DEBUG_LOGS=0`: **EXIT 0**, ROM
+  15,588,056 B, SHA-256
+  `96CB16F0B4C7277A309F6430037A54E41490E5135EC64814B57790B845B9222A`.
+- EWRAM 93.86% (246,056 B / 256 KiB), IWRAM 87.83% (28,780 B / 32 KiB),
+  ROM 46.46%.

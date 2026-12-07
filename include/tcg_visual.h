@@ -36,11 +36,16 @@ u8 TcgEnergy_GetAnimation(u8 energyType);
 void TcgEnergy_PlayAttachAnimation(u8 side, u8 slot, u8 energyType);
 void TcgEnergy_PlayGenerateAnimation(u8 side, u8 energyType);
 
+// Refreshes both Active battlers' data, sprites, healthboxes and the bench
+// group after a Trainer/Power/menu path. Shared by both controllers.
+void TcgField_RefreshVisuals(void);
+
 // One-at-a-time animation queue. It never launches an animation while another
 // script is active or while the battle animation call depth is non-zero.
 bool32 TcgAnim_IsBusy(void);
 bool32 TcgAnim_Request(enum BattlerId battler, u16 animId);
 bool32 TcgAnim_RequestPairWithArg(enum BattlerId attacker, enum BattlerId target, u16 animId, u16 argument);
+void TcgAnim_StartTablePair(enum BattlerId attacker, enum BattlerId target, u16 animationId);
 bool32 TcgAnim_ChangesBackground(u16 animId);
 void TcgAnim_Reset(void);
 // Universal post-animation cleanup. Always restores BG scroll, blend/window

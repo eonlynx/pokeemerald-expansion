@@ -101,19 +101,6 @@ static bool32 TcgTableAnimationActive(enum BattlerId battler)
     return gBattleSpritesDataPtr->healthBoxesData[battler].animFromTableActive;
 }
 
-static void TcgStartTableAnimationPair(enum BattlerId attacker, enum BattlerId target, u16 animationId)
-{
-    u16 argument = 0;
-
-    if (target >= gBattlersCount)
-        target = attacker;
-
-    if (animationId == B_ANIM_STATS_CHANGE)
-        argument = STAT_ANIM_PLUS1 + STAT_ATK;
-
-    TryHandleLaunchBattleTableAnimation(target, attacker, target, animationId, argument);
-}
-
 #if TCG_DEBUG_LOGS
 static void TcgOpponent_LogState(u32 tag)
 {
@@ -168,7 +155,6 @@ static void OpponentBufferRunCommand(enum BattlerId battler);
 static void TcgOpponent_FinishOpeningTurn(enum BattlerId battler);
 static void TcgOpponent_ArmMonitor(enum BattlerId battler);
 static void Task_TcgOpponentTurn(u8 taskId);
-static void TcgOpponent_RefreshField(void);
 
 static void (*const sOpponentBufferCommands[CONTROLLER_CMDS_COUNT])(enum BattlerId battler) =
 {
@@ -1025,7 +1011,7 @@ static void Task_OpponentTrainerCard(u8 taskId)
                 break;
             }
             gBattlerControllerFuncs[0] = BattleControllerDummy;
-            TcgStartTableAnimationPair(B_BATTLER_1, animTarget,
+            TcgAnim_StartTablePair(B_BATTLER_1, animTarget,
                                        TcgTrainerRules_GetAnimation(cardId));
             data[4] = 0;
             data[0] = 5;
@@ -1057,7 +1043,7 @@ static void Task_OpponentTrainerCard(u8 taskId)
             TcgClampHandState();
             TcgSanitizeBattleSpecies();
             TcgHandleDirectFaints();
-            TcgOpponent_RefreshField();
+            TcgField_RefreshVisuals();
 
             if (data[5] == B_BATTLER_1)
                 DoBounceEffect(B_BATTLER_1, BOUNCE_MON, 7, 1);
@@ -1136,50 +1122,6 @@ enum OpponentFieldAction
     OPP_FIELD_RETREAT,
     OPP_FIELD_POWER,
 };
-
-static void TcgOpponent_RefreshField(void)
-{
-    TcgSanitizeBattleSpecies();
-
-    for (u8 b = 0; b < gBattlersCount; b++)
-    {
-        struct Pokemon *mon;
-        u16 species, hp;
-
-        // Never dereference a battler that is between promotion slots.
-        if (gBattlerPartyIndexes[b] >= PARTY_SIZE)
-            continue;
-
-        mon = GetBattlerMon(b);
-        species = GetMonData(mon, MON_DATA_SPECIES);
-        hp = GetMonData(mon, MON_DATA_HP);
-
-        SyncBattlerStructFromPartyMon(b);
-
-        // During the rival's pre-setup Turn 1 the player has no Active yet.
-        // Never try to load a monster sprite for an empty/fainted party slot.
-        if (species == SPECIES_NONE || hp == 0)
-            continue;
-
-        if (gBattlerSpriteIds[b] < MAX_SPRITES && gSprites[gBattlerSpriteIds[b]].inUse)
-        {
-            gSprites[gBattlerSpriteIds[b]].invisible = FALSE;
-            gSprites[gBattlerSpriteIds[b]].x2 = 0;
-            gSprites[gBattlerSpriteIds[b]].y2 = 0;
-        }
-        if (gHealthboxSpriteIds[b] < MAX_SPRITES && gSprites[gHealthboxSpriteIds[b]].inUse)
-        {
-            UpdateHealthboxAttribute(gHealthboxSpriteIds[b], mon, HEALTHBOX_ALL);
-            SetHealthboxSpriteVisible(gHealthboxSpriteIds[b]);
-        }
-    }
-
-    // Let the animation release its palette tags before reloading battler
-    // palettes. This avoids the Gust of Wind palette/invisible-sprite race.
-    TcgBattlerVisual_Settle(B_SIDE_PLAYER);
-    TcgBattlerVisual_Settle(B_SIDE_OPPONENT);
-    UpdateTcgBenchHealthboxes();
-}
 
 static void TcgOpponent_BeginActiveReveal(enum BattlerId battler)
 {
@@ -1608,7 +1550,7 @@ static void Task_TcgOpponentFieldAction(u8 taskId)
                     if (slot == 0)
                     {
                         gBattlerControllerFuncs[0] = BattleControllerDummy;
-                        TcgStartTableAnimationPair(B_BATTLER_1, B_BATTLER_1,
+                        TcgAnim_StartTablePair(B_BATTLER_1, B_BATTLER_1,
                                                    TcgPowerAnimation(info ? info->pokemonPowerId : 0));
                     }
                     else if (gHealthboxSpriteIds[3] < MAX_SPRITES
@@ -1696,7 +1638,7 @@ static void Task_TcgOpponentFieldAction(u8 taskId)
                 FillAroundBattleWindows();
             }
             gBattlerControllerFuncs[0] = Tcg_PlayerBufferRunCommand;
-            TcgOpponent_RefreshField();
+            TcgField_RefreshVisuals();
 
             // Announce before resolving so coin flips and results append after
             // the Power name in the message queue.
@@ -1716,7 +1658,7 @@ static void Task_TcgOpponentFieldAction(u8 taskId)
             if (powerSuccess)
             {
                 TcgHandleDirectFaints();
-                TcgOpponent_RefreshField();
+                TcgField_RefreshVisuals();
                 data[5] = 1;
                 data[0] = 1;
             }
@@ -1756,7 +1698,7 @@ static void Task_TcgOpponentFieldAction(u8 taskId)
             TcgAnim_Reset();
             data[9] = 0;
         }
-        TcgOpponent_RefreshField();
+        TcgField_RefreshVisuals();
         sTcgOpponentActionFinished = TRUE;
         DestroyTask(taskId);
         break;

@@ -39,8 +39,6 @@ for path in resolution_files:
         # TcgMoveCoinRequirement is a display/description lookup and is removed
         # in Phase B; keep the audit's intent explicit until then.
         window = text[max(0, match.start() - 600):match.start()]
-        if path.name == "battle_util.c" and "TcgMoveCoinRequirement" in window:
-            continue
         line_text = text.splitlines()[line - 1]
         if "? 1 : 0" in line_text:
             continue

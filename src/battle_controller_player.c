@@ -90,7 +90,6 @@ static void PlayerHandleEndLinkBattle(enum BattlerId battler);
 static void PlayerHandleBattleDebug(enum BattlerId battler);
 
 static void PlayerBufferRunCommand(enum BattlerId battler);
-static void TcgPlayer_RefreshFieldGraphics(void);
 static bool8 TcgPlayer_HasUsefulActions(enum BattlerId battler);
 static void TcgPlayer_ShowEndTurnConfirm(enum BattlerId battler);
 static void TcgPlayer_EndTurnConfirmInput(enum BattlerId battler);
@@ -287,21 +286,6 @@ static bool32 TcgTableAnimationActive(enum BattlerId battler)
     if (gBattleSpritesDataPtr == NULL)
         return FALSE;
     return gBattleSpritesDataPtr->healthBoxesData[battler].animFromTableActive;
-}
-
-static void TcgStartTableAnimationPair(enum BattlerId attacker, enum BattlerId target, u16 animationId)
-{
-    u16 argument = 0;
-
-    if (target >= gBattlersCount)
-        target = attacker;
-
-    // StatsChange is a no-op with argument 0. Use the standard attack-up
-    // sparkle for generic Trainer/Power visuals that request it.
-    if (animationId == B_ANIM_STATS_CHANGE)
-        argument = STAT_ANIM_PLUS1 + STAT_ATK;
-
-    TryHandleLaunchBattleTableAnimation(target, attacker, target, animationId, argument);
 }
 
 static void TcgFlow_ReturnToMainMenu(enum BattlerId battler);
@@ -618,7 +602,7 @@ static void Task_TcgTrainerActivate(u8 taskId)
             u8 targetBattler = Tcg_TrainerAnimationTarget(cardId, battler, target);
 
             if (targetBattler != 0xFF)
-                TcgStartTableAnimationPair(battler, targetBattler,
+                TcgAnim_StartTablePair(battler, targetBattler,
                                            TcgTrainerRules_GetAnimation(cardId));
         }
         data[3] = 0;
@@ -655,7 +639,7 @@ static void Task_TcgTrainerActivate(u8 taskId)
             TcgClampHandState();
             TcgSanitizeBattleSpecies();
             TcgHandleDirectFaints();
-            TcgPlayer_RefreshFieldGraphics();
+            TcgField_RefreshVisuals();
             CalculatePlayerPartyCount();
 
             enum BattlerId targetBattler = (targetSide == B_SIDE_PLAYER)
@@ -829,37 +813,6 @@ static bool8 TcgPowerSlotAllowed(u16 powerId, u8 slot)
 static bool8 TcgPlayer_TryUsePower(enum BattlerId battler, u8 slot);
 static EWRAM_DATA bool8 sTcgPowerAnimationRunning = FALSE;
 
-static void TcgPlayer_RefreshFieldGraphics(void)
-{
-    TcgSanitizeBattleSpecies();
-    for (u8 b = 0; b < gBattlersCount; b++)
-    {
-        SyncBattlerStructFromPartyMon(b);
-        if (gBattlerSpriteIds[b] < MAX_SPRITES && gSprites[gBattlerSpriteIds[b]].inUse)
-        {
-            gSprites[gBattlerSpriteIds[b]].invisible = FALSE;
-            gSprites[gBattlerSpriteIds[b]].x2 = 0;
-            gSprites[gBattlerSpriteIds[b]].y2 = 0;
-        }
-        if (gHealthboxSpriteIds[b] < MAX_SPRITES && gSprites[gHealthboxSpriteIds[b]].inUse)
-        {
-            UpdateHealthboxAttribute(gHealthboxSpriteIds[b], GetBattlerMon(b), HEALTHBOX_ALL);
-            // Opening the Bag/PC/hand tears the battle screen down and hides
-            // the healthboxes. Returning from a Trainer Item must explicitly
-            // restore the Active box; otherwise the bench pairing stays hidden
-            // because it is gated on the Active box being visible.
-            if (IsBattlerAlive(b)
-             && (GetBattlerSide(b) == B_SIDE_PLAYER || gTcgBattleState.opponentActiveRevealed))
-                SetHealthboxSpriteVisible(gHealthboxSpriteIds[b]);
-        }
-    }
-
-    // Palette reload is deferred until the animation's tags are released.
-    TcgBattlerVisual_Settle(B_SIDE_PLAYER);
-    TcgBattlerVisual_Settle(B_SIDE_OPPONENT);
-    UpdateTcgBenchHealthboxes();
-}
-
 static void Task_TcgPlayerPowerAnimation(u8 taskId)
 {
     s16 *data = gTasks[taskId].data;
@@ -872,7 +825,7 @@ static void Task_TcgPlayerPowerAnimation(u8 taskId)
         gBattlerControllerFuncs[battler] = BattleControllerDummy;
         if (slot == 0)
         {
-            TcgStartTableAnimationPair(battler, battler, TcgPowerAnimation(data[4]));
+            TcgAnim_StartTablePair(battler, battler, TcgPowerAnimation(data[4]));
         }
         else
         {
@@ -897,7 +850,7 @@ static void Task_TcgPlayerPowerAnimation(u8 taskId)
             LoadBattleTextboxAndBackground();
             FillAroundBattleWindows();
         }
-        TcgPlayer_RefreshFieldGraphics();
+        TcgField_RefreshVisuals();
         data[0] = 2;
         break;
     case 2:
@@ -1011,7 +964,7 @@ static bool8 TcgPlayer_TryUsePower(enum BattlerId battler, u8 slot)
         return TRUE;
     }
 
-    TcgPlayer_RefreshFieldGraphics();
+    TcgField_RefreshVisuals();
     return TRUE;
 }
 

@@ -193,6 +193,62 @@ bool32 TcgAnim_Request(enum BattlerId battler, u16 animId)
     return TcgAnim_RequestPairWithArg(battler, battler, animId, 0);
 }
 
+void TcgAnim_StartTablePair(enum BattlerId attacker, enum BattlerId target, u16 animationId)
+{
+    u16 argument = 0;
+
+    if (target >= gBattlersCount)
+        target = attacker;
+
+    // StatsChange is a no-op with argument 0. Use the standard attack-up
+    // sparkle for generic Trainer/Power visuals that request it.
+    if (animationId == B_ANIM_STATS_CHANGE)
+        argument = STAT_ANIM_PLUS1 + STAT_ATK;
+
+    TryHandleLaunchBattleTableAnimation(target, attacker, target, animationId, argument);
+}
+
+void TcgField_RefreshVisuals(void)
+{
+    TcgSanitizeBattleSpecies();
+
+    for (u8 b = 0; b < gBattlersCount; b++)
+    {
+        struct Pokemon *mon;
+        u16 species, hp;
+
+        if (gBattlerPartyIndexes[b] >= PARTY_SIZE)
+            continue;
+
+        mon = GetBattlerMon(b);
+        species = GetMonData(mon, MON_DATA_SPECIES);
+        hp = GetMonData(mon, MON_DATA_HP);
+
+        SyncBattlerStructFromPartyMon(b);
+
+        if (species == SPECIES_NONE || hp == 0)
+            continue;
+
+        if (gBattlerSpriteIds[b] < MAX_SPRITES && gSprites[gBattlerSpriteIds[b]].inUse)
+        {
+            gSprites[gBattlerSpriteIds[b]].invisible = FALSE;
+            gSprites[gBattlerSpriteIds[b]].x2 = 0;
+            gSprites[gBattlerSpriteIds[b]].y2 = 0;
+        }
+        if (gHealthboxSpriteIds[b] < MAX_SPRITES && gSprites[gHealthboxSpriteIds[b]].inUse)
+        {
+            UpdateHealthboxAttribute(gHealthboxSpriteIds[b], mon, HEALTHBOX_ALL);
+            if (GetBattlerSide(b) == B_SIDE_PLAYER || gTcgBattleState.opponentActiveRevealed)
+                SetHealthboxSpriteVisible(gHealthboxSpriteIds[b]);
+        }
+    }
+
+    // Palette reload is deferred until the animation's tags are released.
+    TcgBattlerVisual_Settle(B_SIDE_PLAYER);
+    TcgBattlerVisual_Settle(B_SIDE_OPPONENT);
+    UpdateTcgBenchHealthboxes();
+}
+
 bool32 TcgAnim_RequestPairWithArg(enum BattlerId attacker, enum BattlerId target, u16 animId, u16 argument)
 {
     struct TcgAnimRequest *request;
