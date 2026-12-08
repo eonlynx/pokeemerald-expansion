@@ -9903,3 +9903,61 @@ stale-move fix.
   ROM 46.47%.
 - Runtime confirmation pending mGBA: select a Bench Pokemon after a KO, see it
   promoted once and the action menu return.
+
+## 92. H3.89c: promotion diagnostics and window-priority scope
+
+### 92.1 Remaining symptom
+
+The promotion loop persisted after H3.89b, so another line from the
+H3.82-H3.87 block still ran during the promotion handshake.
+
+### 92.2 Remaining regression line
+
+Commit `8da46fc2a6` added this to `HandleBattleWindow()`:
+
+```c
+if ((gBattleTypeFlags & BATTLE_TYPE_TCG) && !(flags & WINDOW_CLEAR))
+    TcgBattle_EnsureHealthboxPriority();
+```
+
+`HandleBattleWindow()` is a low-level battle-script helper used by the faint/
+switch-in and party-status presentation, not only by the YES/NO prompt. Running
+the healthbox priority sweep for every window during the KO promotion
+handshake could disturb the presentation/controller state before
+`TcgPromotion_SelectBenchSlot()` committed the replacement.
+
+### 92.3 Fix
+
+The priority sweep is now restricted to the YES/NO box coordinates
+(`24,8,29,13`), which is the only window that actually needs to sit above the
+healthbox group. Other battle windows no longer trigger it.
+
+`[TCG-PROMO]` diagnostics were added at:
+- `TcgPlayer_StartFaintPromotionSelection()` entry (pending side, action, slot,
+  outcome);
+- the `TCG_FIELD_ACTION_PROMOTE_ACTIVE` confirm (side, slot, pending side,
+  action, outcome, species, HP);
+- `TcgPromotion_SelectBenchSlot()` entry and every rejection reason;
+- the failed-slot fallback;
+- `TcgPromotion_ContinueFaint()` (outcome, mask, pending side).
+
+They are compiled out at `TCG_DEBUG_LOGS=0` and visible in mGBA's error log at
+`TCG_DEBUG_LOGS=1`.
+
+### 92.4 New invariant
+
+| Id | Invariant |
+|:--|:--|
+| **I37** | Only the YES/NO battle window may force the healthbox/bench OAM group priority; faint, promotion and other script windows never run the priority sweep. |
+
+### 92.5 H3.89c validation
+
+- `py -3 tools/run_tcg_audits.py`: **PASS** (13 scripts).
+- `git diff --check`: **PASS**.
+- `make firered -j12 TCG_DEBUG_LOGS=1`: **EXIT 0**, diagnostic ROM
+  15,600,824 B, SHA-256
+  `79FCBF6151FA69B3B1F11150DF66C2CB6F0B2FE053730A09CC06AEC968C8CB0B`.
+- EWRAM 93.92% (246,200 B / 256 KiB), IWRAM 87.83% (28,780 B / 32 KiB),
+  ROM 46.49%.
+- Runtime confirmation pending mGBA: the `[TCG-PROMO]` sequence must show
+  `confirm -> select -> continue` and the selector must not reopen.

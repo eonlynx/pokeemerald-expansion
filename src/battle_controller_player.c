@@ -1638,12 +1638,17 @@ bool8 TcgPlayer_StartFaintPromotionSelection(void)
     u8 slot;
 
     if (gTcgBattleState.pendingPromotionSide != B_SIDE_PLAYER)
+    {
+        TCG_LOG("[TCG-PROMO] open-reject pending=%d", gTcgBattleState.pendingPromotionSide);
         return FALSE;
+    }
 
     if (sTcgFieldSelectAction == TCG_FIELD_ACTION_PROMOTE_ACTIVE)
         return TRUE;
 
     slot = TcgPlayer_FindFirstLivingBench();
+    TCG_LOG("[TCG-PROMO] open pending=%d action=%d slot=%d outcome=%d",
+            gTcgBattleState.pendingPromotionSide, sTcgFieldSelectAction, slot, gBattleOutcome);
     if (slot == 0xFF)
         return FALSE;
 
@@ -2254,6 +2259,10 @@ static void Task_HandleFieldSelection(enum BattlerId battler)
         {
             struct Pokemon *mon = &gParties[B_TRAINER_PLAYER][slot];
 
+            TCG_LOG("[TCG-PROMO] confirm side=%d slot=%d pending=%d action=%d outcome=%d species=%d hp=%d",
+                    side, slot, gTcgBattleState.pendingPromotionSide, sTcgFieldSelectAction,
+                    gBattleOutcome, GetMonData(mon, MON_DATA_SPECIES), GetMonData(mon, MON_DATA_HP));
+
             if (side != B_SIDE_PLAYER
              || slot < 1 || slot >= MAX_FIELD_POKEMON
              || GetMonData(mon, MON_DATA_SPECIES) == SPECIES_NONE
@@ -2278,8 +2287,10 @@ static void Task_HandleFieldSelection(enum BattlerId battler)
                 // Bench slot before showing the error.
                 u8 fallback = TcgPlayer_FindFirstLivingBench();
 
+                TCG_LOG("[TCG-PROMO] select-failed slot=%d fallback=%d", slot, fallback);
                 if (fallback == 0xFF || !TcgPromotion_SelectBenchSlot(fallback))
                 {
+                    TCG_LOG("[TCG-PROMO] select-failed-all slot=%d fallback=%d", slot, fallback);
                     PlaySE(SE_FAILURE);
                     TcgFieldSelection_ShowErrorAndPrompt(TCG_TEXT_MUST_CHOOSE_ACTIVE);
                     return;

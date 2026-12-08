@@ -1553,6 +1553,15 @@ cleanup now runs from `PlayerHandleChooseAction()` only after the
 `TcgPromotion_IsPending()` check, and it no longer touches `bufferB`; the H3.89
 pending-side restore and legal-Bench fallback remain.
 
+### 12.20 H3.89c promotion diagnostics and window scope
+
+`HandleBattleWindow()` is also used by the faint/switch-in presentation, so
+running the H3.86 healthbox priority sweep for every window could disturb the
+KO promotion handshake. The sweep is now limited to the YES/NO box
+coordinates. `[TCG-PROMO]` traces were added at selector open, A confirm,
+`TcgPromotion_SelectBenchSlot()` and `TcgPromotion_ContinueFaint()`; they are
+visible only with `TCG_DEBUG_LOGS=1`.
+
 ## 13. Post-hotfix invariants and regression checklist
 
 ### 13.1 Invariants I20-I24
@@ -1610,6 +1619,9 @@ pending-side restore and legal-Bench fallback remain.
 - **I36 promotion-safe cleanup:** pending move cleanup never runs while a KO
   promotion is pending and never rewrites `bufferB`; it runs only after the
   promotion check, when the normal action menu is built.
+- **I37 YES/NO-only priority sweep:** only the YES/NO battle window may force
+  the healthbox/bench OAM group priority; faint, promotion and other script
+  windows never run the sweep.
 
 ### 13.2 Mandatory regression matrix
 
@@ -1634,6 +1646,7 @@ pending-side restore and legal-Bench fallback remain.
 | Rival send-out | `"<Trainer> sent out Charmander!"`, never `sent out Foe Charmander!` |
 | KO promotion | selecting a Bench card promotes it once and returns to the turn |
 | KO promotion after a Power/item | cleanup does not intercept the selector; promotion still commits once |
+| Promotion diagnostics | `[TCG-PROMO] open -> confirm -> select -> continue` appears once and the selector closes |
 | Wild encounter accepted | intro, hand, draw, Bench/trays, first menu |
 | Energy prompt YES | attach animation completes, message completes, move names visible, cursor/Move Info/COST panel correct |
 | Energy prompt NO | move menu opens without animation residue |

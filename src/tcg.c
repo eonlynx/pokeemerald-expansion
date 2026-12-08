@@ -2179,13 +2179,23 @@ bool8 TcgPromotion_SelectBenchSlot(u8 slot)
     struct Pokemon *party;
     enum BattlerId activeBattler;
 
+    TCG_LOG("[TCG-PROMO] select slot=%d side=%d outcome=%d", slot, side, gBattleOutcome);
+
     if (side != B_SIDE_PLAYER || slot < 1 || slot >= MAX_FIELD_POKEMON)
+    {
+        TCG_LOG("[TCG-PROMO] select-reject-side slot=%d side=%d", slot, side);
         return FALSE;
+    }
 
     party = gParties[B_TRAINER_PLAYER];
     if (GetMonData(&party[slot], MON_DATA_SPECIES) == SPECIES_NONE
      || GetMonData(&party[slot], MON_DATA_HP) == 0)
+    {
+        TCG_LOG("[TCG-PROMO] select-reject-mon slot=%d species=%d hp=%d", slot,
+                GetMonData(&party[slot], MON_DATA_SPECIES),
+                GetMonData(&party[slot], MON_DATA_HP));
         return FALSE;
+    }
 
     TcgPromoteBenchToActive(side, slot);
     gTcgBattleState.pendingPromotionSide = 0xFF;
@@ -2201,6 +2211,10 @@ bool8 TcgPromotion_SelectBenchSlot(u8 slot)
 
 bool8 TcgPromotion_ContinueFaint(void)
 {
+    TCG_LOG("[TCG-PROMO] continue outcome=%d mask=%02X pending=%d",
+            gBattleOutcome, gTcgBattleState.pendingFaintAnimMask,
+            gTcgBattleState.pendingPromotionSide);
+
     if (gBattleOutcome != 0)
     {
         gTcgBattleState.pendingFaintAnimMask = 0;

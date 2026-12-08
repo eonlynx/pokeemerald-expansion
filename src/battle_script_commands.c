@@ -8623,10 +8623,11 @@ void HandleBattleWindow(u8 xStart, u8 yStart, u8 xEnd, u8 yEnd, u8 flags)
     s32 destY, destX, bgId;
     u16 var = 0;
 
-    // H3.86: every battle dialogue window is BG0. Opening one must push the
-    // TCG healthbox/bench OAM group behind it, including YES/NO prompts opened
-    // after an animation that left a stale priority 0.
-    if ((gBattleTypeFlags & BATTLE_TYPE_TCG) && !(flags & WINDOW_CLEAR))
+    // H3.86/H3.89c: only the YES/NO box needs the healthbox group pushed
+    // behind BG0. Running this for every battle window (including the faint/
+    // promotion message windows) interfered with the KO promotion handshake.
+    if ((gBattleTypeFlags & BATTLE_TYPE_TCG) && !(flags & WINDOW_CLEAR)
+     && xStart == 24 && yStart == 8 && xEnd == 29 && yEnd == 13)
         TcgBattle_EnsureHealthboxPriority();
 
     for (destY = yStart; destY <= yEnd; destY++)
