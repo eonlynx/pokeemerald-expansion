@@ -2263,11 +2263,26 @@ static void Task_HandleFieldSelection(enum BattlerId battler)
                 return;
             }
 
+            // H3.89: the selector only opens for the player's own KO
+            // promotion. If a stale cleanup cleared the pending side, restore
+            // it before the confirm so a valid Bench pick cannot bounce back
+            // into "Choose your new Active Pokemon!" forever.
+            if (gTcgBattleState.pendingPromotionSide == 0xFF && gBattleOutcome == 0)
+                gTcgBattleState.pendingPromotionSide = B_SIDE_PLAYER;
+            gTcgBattleState.pendingPromotionSlot = slot;
+
             if (!TcgPromotion_SelectBenchSlot(slot))
             {
-                PlaySE(SE_FAILURE);
-                TcgFieldSelection_ShowErrorAndPrompt(TCG_TEXT_MUST_CHOOSE_ACTIVE);
-                return;
+                // Never loop on a failed promotion: retry with the first legal
+                // Bench slot before showing the error.
+                u8 fallback = TcgPlayer_FindFirstLivingBench();
+
+                if (fallback == 0xFF || !TcgPromotion_SelectBenchSlot(fallback))
+                {
+                    PlaySE(SE_FAILURE);
+                    TcgFieldSelection_ShowErrorAndPrompt(TCG_TEXT_MUST_CHOOSE_ACTIVE);
+                    return;
+                }
             }
 
             PlaySE(SE_SELECT);

@@ -183,6 +183,7 @@
 void TcgMessage_GetSideName(u8 side, u8 *out);
 void TcgMessage_GetSlotName(u8 side, u8 slot, u8 *out);
 void TcgMessage_GetSlotNameMid(u8 side, u8 slot, u8 *out);
+void TcgMessage_GetSlotNameEx(u8 side, u8 slot, u8 *out, bool8 capitalizePrefix);
 void TcgMessage_LowercaseSidePrefix(u8 *name);
 void TcgMessage_GetBattlerName(u8 battler, u8 *out);
 void TcgMessage_BuildPlayerRetreat(u8 benchSlot, u8 *comeBack, u8 *go);

@@ -9605,9 +9605,9 @@ result builders reused that string inside sentences. That produced
   strings, rejects uppercase ` Foe ` inside a string, and requires the
   mid-sentence helper).
 - `git diff --check`: **PASS**.
-- `make firered -j12` with `TCG_DEBUG_LOGS=0`: **EXIT 0**, ROM 15,594,264 B,
+- `make firered -j12` with `TCG_DEBUG_LOGS=0`: **EXIT 0**, ROM 15,594,296 B,
   SHA-256
-  `A1BA12FCD9D21A4B1145F68D83E1041E8192ADAEDC44FCF41B5D9C703517C435`.
+  `7DDA48B2D11D15E287ABB8B9446C74383768BF24CCA8E8D2B06CDB749032C8D0`.
 - EWRAM 93.92% (246,200 B / 256 KiB), IWRAM 87.83% (28,780 B / 32 KiB),
   ROM 46.47%.
 - Runtime confirmation pending mGBA: rival attack, long card attack names,
@@ -9749,10 +9749,92 @@ Weakness, resistance and protection messages are unchanged.
 - `py -3 tools/run_tcg_audits.py`: **PASS** (13 scripts; the turn/message,
   render-lifecycle and flow audits now cover H3.82-H3.87).
 - `git diff --check`: **PASS**.
-- `make firered -j12` with `TCG_DEBUG_LOGS=0`: **EXIT 0**, ROM 15,594,264 B,
+- `make firered -j12` with `TCG_DEBUG_LOGS=0`: **EXIT 0**, ROM 15,594,296 B,
   SHA-256
-  `A1BA12FCD9D21A4B1145F68D83E1041E8192ADAEDC44FCF41B5D9C703517C435`.
+  `7DDA48B2D11D15E287ABB8B9446C74383768BF24CCA8E8D2B06CDB749032C8D0`.
 - EWRAM 93.92% (246,200 B / 256 KiB), IWRAM 87.83% (28,780 B / 32 KiB),
   ROM 46.47%.
 - Runtime confirmation pending mGBA: rival Retreat halves, Whirlwind sprite
   return, Rain Dance selector, FIGHT after a Power, and YES/NO priority.
+
+## 89. H3.88: sent-out line uses the bare Pokemon name
+
+### 89.1 Symptom
+
+A rival send-out printed `RIVAL TERRY sent out Foe Charmander!`.
+
+### 89.2 Root cause
+
+`TcgMessage_BuildOpponentSentOut()` built the Pokemon name with
+`TcgMessage_GetSlotName()`, which adds the `Foe `/`Wild ` prefix. Vanilla
+FireRed uses `{B_OPPONENT_MON1_NAME}`, the bare battler nickname, in
+`STRINGID_INTROSENDOUT` and the other sent-out strings; the Trainer name
+already identifies the side.
+
+### 89.3 Fix
+
+`TcgMessage_BuildOpponentSentOut()` reads the opponent nickname directly and
+prints `"<Trainer> sent out <Pokemon>!"`. The same bare-name rule applies to
+the KO replacement script and to `TcgMessage_BuildOpponentRetreat()`, which
+already used the raw nickname.
+
+### 89.4 FireRed comparison table
+
+| Category | FireRed vanilla (`src/battle_message.c`) | TCG after H3.88 |
+|:--|:--|:--|
+| Trainer send-out | `{B_TRAINER1_NAME_WITH_CLASS} sent out {B_OPPONENT_MON1_NAME}!` | `"<Trainer> sent out <Pokemon>!"` (bare name) |
+| Rival/wild at sentence start | `sText_FoePkmnPrefix` = `Foe `, `sText_WildPkmnPrefix` = `Wild ` | `Foe <name>` / `Wild <name>` |
+| Rival/wild mid-sentence | `sText_FoePkmnPrefixLower` = `foe `, `sText_WildPkmnPrefixLower` = `wild ` | `foe <name>` / `wild <name>` (e.g. `Full Heal cured foe Charmander!`) |
+| Player Pokemon | bare nickname, no prefix | bare nickname, no prefix |
+
+### 89.5 H3.88 validation
+
+- The turn/message audit rejects a prefixed slot-name helper inside
+  `TcgMessage_BuildOpponentSentOut()` and any `sent out Foe `/`sent out foe `
+  literal.
+- Combined build: **EXIT 0**, ROM 15,594,296 B, SHA-256
+  `7DDA48B2D11D15E287ABB8B9446C74383768BF24CCA8E8D2B06CDB749032C8D0`.
+
+## 90. H3.89: KO promotion cannot loop
+
+### 90.1 Symptom
+
+After the player's Active fainted, selecting a Benched Pokemon at
+`"Choose your new Active Pokemon!"` did nothing and the selector reopened
+forever.
+
+### 90.2 Root cause
+
+The promotion confirm branch called `TcgPromotion_SelectBenchSlot(slot)` and,
+on failure, only reprinted the prompt. If the pending promotion side had been
+cleared by a stale cleanup (or the selected slot had become invalid), the
+confirm returned to the same selector without committing a replacement.
+
+### 90.3 Fix
+
+The confirm branch now:
+- restores `pendingPromotionSide = B_SIDE_PLAYER` when the battle is still live
+  and the side was cleared;
+- stores the selected slot in `pendingPromotionSlot`;
+- retries with the first legal living Bench slot if the selected one is
+  rejected;
+- calls `TcgPromotion_SelectBenchSlot()`, which promotes the card, clears the
+  pending side/slot and queues the faint animation mask;
+- then hands the controller to `PlayerBufferRunCommand` and calls
+  `TcgPromotion_ContinueFaint()`.
+
+A successful promotion always clears the pending KO state, so the selector
+cannot reopen for the same KO.
+
+### 90.4 New invariant
+
+| Id | Invariant |
+|:--|:--|
+| **I35** | A confirmed KO promotion always commits a living Bench card to `party[0]`, clears `pendingPromotionSide`/`pendingPromotionSlot` and queues the faint animation mask; a rejected slot falls back to the first legal Bench card instead of reopening the prompt. |
+
+### 90.5 H3.89 validation
+
+- The flow audit requires the pending-side restore, the legal-Bench fallback,
+  the fallback commit and the successful-promotion clear.
+- Combined build: **EXIT 0**, ROM 15,594,296 B, SHA-256
+  `7DDA48B2D11D15E287ABB8B9446C74383768BF24CCA8E8D2B06CDB749032C8D0`.

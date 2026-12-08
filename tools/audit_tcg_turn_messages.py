@@ -128,8 +128,25 @@ if bad_prefix:
 mid_foe = re.search(r'"[^"\n]* Foe [^"\n]*"', tcg_sources)
 if mid_foe:
     errors.append(f"H3.82: uppercased 'Foe' appears mid-sentence in {mid_foe.group(0)}")
+
+# H3.88: "<Trainer> sent out <Pokemon>!" uses the bare Pokemon name. The
+# Trainer already identifies the side, so no Foe/foe prefix belongs there.
+sentout = msg[msg.find("void TcgMessage_BuildOpponentSentOut("):]
+sentout = sentout[:sentout.find("\n}")]
+if "TcgMessage_GetSlotName(" in sentout:
+    errors.append("H3.88: sent-out line still uses a prefixed slot name")
+if "sent out Foe " in tcg_sources or "sent out foe " in tcg_sources:
+    errors.append("H3.88: sent-out string still embeds a Foe prefix")
+if "{B_OPPONENT_MON1_NAME}" not in battle_message:
+    errors.append("H3.88: vanilla trainer sent-out text does not use the bare mon name")
 if "TcgMessage_GetSlotNameMid" not in msg_h or "TcgMessage_GetSlotNameMid" not in msg:
     errors.append("H3.82: mid-sentence slot-name helper is missing")
+if "TcgMessage_GetSlotNameEx" not in msg_h or "TcgMessage_GetSlotNameEx" not in msg:
+    errors.append("H3.82: explicit capitalizePrefix slot-name helper is missing")
+if "TcgMessage_GetSlotNameEx(side, slot, out, TRUE)" not in msg:
+    errors.append("H3.82: sentence-start slot-name helper does not capitalize")
+if "TcgMessage_GetSlotNameEx(side, slot, out, FALSE)" not in msg:
+    errors.append("H3.82: mid-sentence slot-name helper does not lower the prefix")
 if "TcgMessage_LowercaseSidePrefix" not in msg_h or "TcgMessage_LowercaseSidePrefix" not in msg:
     errors.append("H3.82: mid-sentence prefix lowering helper is missing")
 tcg_c = read(ROOT / "src/tcg.c")

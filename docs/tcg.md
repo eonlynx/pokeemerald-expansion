@@ -1517,6 +1517,32 @@ opens. Every YES/NO prompt therefore stays above the box group.
 `STRINGID_CRITICALHIT`. Only the TCG damage-bonus, Weakness, resistance and
 protection lines remain.
 
+### 12.17 H3.88 sent-out uses the bare Pokemon name
+
+`TcgMessage_BuildOpponentSentOut()` used `TcgMessage_GetSlotName()` and printed
+`"<Trainer> sent out Foe Charmander!"`. Vanilla FireRed uses the bare
+`{B_OPPONENT_MON1_NAME}` in `STRINGID_INTROSENDOUT`, because the Trainer name
+already identifies the side. The helper now reads the opponent nickname
+directly and prints `"<Trainer> sent out Charmander!"`. The KO replacement
+script and `TcgMessage_BuildOpponentRetreat()` already use the bare name.
+
+| Category | FireRed vanilla | TCG after H3.88 |
+|:--|:--|:--|
+| Trainer send-out | `{B_TRAINER1_NAME_WITH_CLASS} sent out {B_OPPONENT_MON1_NAME}!` | `"<Trainer> sent out <Pokemon>!"` |
+| Rival/wild sentence start | `Foe ` / `Wild ` | `Foe <name>` / `Wild <name>` |
+| Rival/wild mid-sentence | `foe ` / `wild ` | `foe <name>` / `wild <name>` |
+| Player Pokemon | bare nickname | bare nickname |
+
+### 12.18 H3.89 KO promotion commit
+
+A failed `TcgPromotion_SelectBenchSlot()` used to reprint
+`"Choose your new Active Pokemon!"` without committing a replacement. The
+confirm branch now restores a cleared `pendingPromotionSide`, stores the
+selected slot, retries the first legal Bench slot, and calls
+`TcgPromotion_SelectBenchSlot()`; success clears
+`pendingPromotionSide`/`pendingPromotionSlot` and queues the faint animation
+mask before `TcgPromotion_ContinueFaint()` runs the switch-in script.
+
 ## 13. Post-hotfix invariants and regression checklist
 
 ### 13.1 Invariants I20-I24
@@ -1565,6 +1591,12 @@ protection lines remain.
   stays at OAM priority 1, and every opened battle window reasserts it.
 - **I33 no vanilla criticals:** TCG battles never roll or print a vanilla
   critical hit; only card effect lines describe damage bonuses.
+- **I34 bare send-out name:** `"<Trainer> sent out <Pokemon>!"` uses the bare
+  nickname; `Foe `/`Wild ` belong only to standalone rival/wild mentions.
+- **I35 promotion commit:** a confirmed KO promotion always commits a living
+  Bench card to `party[0]`, clears the pending promotion state and queues the
+  faint animation mask; a rejected slot falls back to the first legal Bench
+  card instead of reopening the prompt.
 
 ### 13.2 Mandatory regression matrix
 
@@ -1586,6 +1618,8 @@ protection lines remain.
 | Rain Dance | selector lists only Water Pokemon; next FIGHT opens the move menu |
 | YES/NO prompt | healthbox group never covers the box in any prompt |
 | Damage bonus | no vanilla `A critical hit!` line after the TCG bonus message |
+| Rival send-out | `"<Trainer> sent out Charmander!"`, never `sent out Foe Charmander!` |
+| KO promotion | selecting a Bench card promotes it once and returns to the turn |
 | Wild encounter accepted | intro, hand, draw, Bench/trays, first menu |
 | Energy prompt YES | attach animation completes, message completes, move names visible, cursor/Move Info/COST panel correct |
 | Energy prompt NO | move menu opens without animation residue |

@@ -195,6 +195,17 @@ if "TcgPlayer_ClearPendingMoveCommand" not in player:
 if "TcgPlayer_ClearPendingMoveCommand(battler);" not in player:
     errors.append("H3.85: return-to-menu does not clear the pending move command")
 
+# H3.89: a confirmed Bench promotion must always commit and clear the pending
+# KO state, never bounce back into the selector.
+if "pendingPromotionSide == 0xFF && gBattleOutcome == 0" not in player:
+    errors.append("H3.89: promotion confirm does not restore a cleared pending side")
+if "TcgPlayer_FindFirstLivingBench()" not in player:
+    errors.append("H3.89: promotion confirm has no legal-Bench fallback")
+if "TcgPromotion_SelectBenchSlot(fallback)" not in player:
+    errors.append("H3.89: promotion fallback does not commit the promotion")
+if "gTcgBattleState.pendingPromotionSide = 0xFF;" not in tcg:
+    errors.append("H3.89: successful promotion does not clear the pending side")
+
 # H3.80c: a healthbox is two linked OAM halves. Both must be destroyed before
 # the id is invalidated, otherwise half a box can stay on screen.
 if "static void DestroyTcgHealthboxPair(u8 *spriteIdPtr)" not in iface:

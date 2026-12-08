@@ -572,7 +572,7 @@ void TcgMessage_GetSideName(u8 side, u8 *out)
     }
 }
 
-static void TcgMessage_GetSlotNameInternal(u8 side, u8 slot, u8 *out, bool8 midSentence)
+void TcgMessage_GetSlotNameEx(u8 side, u8 slot, u8 *out, bool8 capitalizePrefix)
 {
     struct Pokemon *party = (side == B_SIDE_PLAYER) ? gParties[B_TRAINER_PLAYER] : gParties[B_TRAINER_OPPONENT_A];
     u8 nickname[POKEMON_NAME_LENGTH + 1];
@@ -591,22 +591,22 @@ static void TcgMessage_GetSlotNameInternal(u8 side, u8 slot, u8 *out, bool8 midS
     }
 
     if (Tcg_IsWildBattle())
-        StringCopy(out, midSentence ? COMPOUND_STRING("wild ") : COMPOUND_STRING("Wild "));
+        StringCopy(out, capitalizePrefix ? COMPOUND_STRING("Wild ") : COMPOUND_STRING("wild "));
     else
-        StringCopy(out, midSentence ? COMPOUND_STRING("foe ") : COMPOUND_STRING("Foe "));
+        StringCopy(out, capitalizePrefix ? COMPOUND_STRING("Foe ") : COMPOUND_STRING("foe "));
     StringCopy(out + StringLength(out), nickname);
 }
 
 void TcgMessage_GetSlotName(u8 side, u8 slot, u8 *out)
 {
-    TcgMessage_GetSlotNameInternal(side, slot, out, FALSE);
+    TcgMessage_GetSlotNameEx(side, slot, out, TRUE);
 }
 
 // Mid-sentence form: "foe Wartortle" / "wild Caterpie". Only the sentence-start
 // form capitalizes the prefix.
 void TcgMessage_GetSlotNameMid(u8 side, u8 slot, u8 *out)
 {
-    TcgMessage_GetSlotNameInternal(side, slot, out, TRUE);
+    TcgMessage_GetSlotNameEx(side, slot, out, FALSE);
 }
 
 void TcgMessage_LowercaseSidePrefix(u8 *name)
@@ -1128,7 +1128,10 @@ void TcgMessage_BuildOpponentSentOut(u8 *line)
     u8 *ptr = line;
 
     TcgMessage_GetSideName(B_SIDE_OPPONENT, sideName);
-    TcgMessage_GetSlotName(B_SIDE_OPPONENT, 0, nick);
+    // H3.88: after "<Trainer> sent out" the Pokemon name is bare. The Trainer
+    // already identifies the side, so the sent-out line must not add a prefix.
+    GetMonData(&gParties[B_TRAINER_OPPONENT_A][0], MON_DATA_NICKNAME, nick);
+    StringGet_Nickname(nick);
     ptr = StringCopy(ptr, sideName);
     ptr = StringCopy(ptr, COMPOUND_STRING(" sent out\n"));
     ptr = StringCopy(ptr, nick);
