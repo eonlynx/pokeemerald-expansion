@@ -553,9 +553,7 @@ void TcgMessage_GetSideName(u8 side, u8 *out)
 
     if (Tcg_IsWildBattle())
     {
-        u8 *ptr = StringCopy(out, COMPOUND_STRING("Wild "));
-        GetMonData(&gParties[B_TRAINER_OPPONENT_A][0], MON_DATA_NICKNAME, ptr);
-        StringGet_Nickname(ptr);
+        TcgMessage_GetSlotNameEx(B_SIDE_OPPONENT, 0, out, TRUE);
         return;
     }
 
@@ -623,18 +621,23 @@ void TcgMessage_GetBattlerName(u8 battler, u8 *out)
 {
     u8 nickname[POKEMON_NAME_LENGTH + 1];
     u8 side = GetBattlerSide(battler);
+    u8 slot = gBattlerPartyIndexes[battler];
+    struct Pokemon *party = (side == B_SIDE_PLAYER)
+        ? gParties[B_TRAINER_PLAYER] : gParties[B_TRAINER_OPPONENT_A];
 
-    GetMonData(GetBattlerMon(battler), MON_DATA_NICKNAME, nickname);
-    StringGet_Nickname(nickname);
-
-    if (side == B_SIDE_PLAYER)
+    // Single prefix owner: use the shared slot-name formatter whenever the
+    // battler still maps to a real party slot. The raw fallback only covers a
+    // promotion/transition where the slot is already PARTY_SIZE.
+    if (slot < PARTY_SIZE
+     && GetMonData(&party[slot], MON_DATA_SPECIES) != SPECIES_NONE)
     {
-        StringCopy(out, nickname);
+        TcgMessage_GetSlotNameEx(side, slot, out, TRUE);
         return;
     }
 
-    StringCopy(out, Tcg_IsWildBattle() ? COMPOUND_STRING("Wild ") : COMPOUND_STRING("Foe "));
-    StringCopy(out + StringLength(out), nickname);
+    GetMonData(GetBattlerMon(battler), MON_DATA_NICKNAME, nickname);
+    StringGet_Nickname(nickname);
+    StringCopy(out, nickname);
 }
 
 void TcgMessage_BuildPlayerRetreat(u8 benchSlot, u8 *comeBack, u8 *go)
@@ -675,13 +678,14 @@ void TcgMessage_BuildOpponentRetreat(u8 benchSlot, u8 *withdrew, u8 *sentOut)
 
     if (Tcg_IsWildBattle())
     {
-        ptr = StringCopy(withdrew, COMPOUND_STRING("Wild "));
-        ptr = StringCopy(ptr, oldName);
+        // Use the shared prefix formatter instead of rebuilding "Wild " here.
+        TcgMessage_GetSlotName(B_SIDE_OPPONENT, benchSlot, withdrew);
+        ptr = withdrew + StringLength(withdrew);
         ptr = StringCopy(ptr, COMPOUND_STRING("\nwas switched out!"));
         *ptr = EOS;
 
-        ptr = StringCopy(sentOut, COMPOUND_STRING("Wild "));
-        ptr = StringCopy(ptr, newName);
+        TcgMessage_GetSlotName(B_SIDE_OPPONENT, 0, sentOut);
+        ptr = sentOut + StringLength(sentOut);
         ptr = StringCopy(ptr, COMPOUND_STRING("\nstepped in!"));
         *ptr = EOS;
         return;

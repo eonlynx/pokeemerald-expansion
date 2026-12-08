@@ -10072,3 +10072,62 @@ boxes and the slot count.
   ROM 46.48%.
 - Runtime confirmation pending mGBA: 1, 6, 7, 8, 9 and 10 cards navigate and
   highlight every slot; A is safe on every valid card.
+
+## 95. H3.90: architecture hygiene and dead-code audit
+
+### 95.1 Scope
+
+The audit covered every change from the H3.79 close-out through H3.91:
+healthbox lifecycle, rival-first intro, Bench sniper, FireRed text, rival
+Retreat, animation restore, Rain Dance and the KO promotion sequence.
+
+### 95.2 Dead code and failed-attempt residue removed
+
+| Item | File | Reason |
+|:--|:--|:--|
+| `pendingPromotionSlot` state field and all writes | `include/tcg.h`, `src/tcg.c`, `src/battle_controller_player.c` | Written during the H3.89 attempts but never read; `TcgPromotion_SelectBenchSlot()` uses its argument. |
+| Duplicate `Wild ` prefix in `TcgMessage_GetBattlerName()` | `src/tcg_message.c` | Replaced by the shared `TcgMessage_GetSlotNameEx()` path. |
+| Duplicate `Wild ` prefix in `TcgMessage_GetSideName()` | `src/tcg_message.c` | Wild side names now use the shared slot-name formatter. |
+| Duplicate `Wild ` prefix in the wild branch of `TcgMessage_BuildOpponentRetreat()` | `src/tcg_message.c` | Both lines now use the shared formatter. |
+| Per-sprite priority writes in `SetHealthboxSpriteVisible()` | `src/battle_interface.c` | Replaced by the single `TcgBattle_EnsureHealthboxPriority()` owner. |
+
+The H3.89b `bufferB` writes and the H3.89c every-window priority sweep were
+already removed in their respective fixes; no other failed guard remains.
+
+### 95.3 Structural consolidations
+
+- **Prefix ownership:** the only `Foe `/`foe `/`Wild `/`wild ` literals now live
+  in `TcgMessage_GetSlotNameEx()`. All side, slot, battler and wild-retreat
+  names flow through it.
+- **Healthbox priority ownership:** `TcgBattle_EnsureHealthboxPriority()` is the
+  only function that writes the group's BG0-relative priority. Visibility
+  helpers only change `invisible` and then call it.
+- **Promotion ownership:** `pendingPromotionSide` is the only promotion state;
+  the dead selected-slot field is gone.
+- **Diagnostics:** all `[TCG-PROMO]` traces use `TCG_LOG()` and are compiled out
+  at `TCG_DEBUG_LOGS=0`.
+
+### 95.4 New automated gate
+
+`tools/audit_tcg_dead_code.py` is now part of `run_tcg_audits.py` (the runner
+globs `audit_*.py`). It fails when:
+- a static `Tcg*` helper has no caller besides its definition;
+- an exported `Tcg*` helper has no caller;
+- the orphaned `pendingPromotionSlot` flag reappears;
+- a `[TCG-PROMO]` trace is emitted outside `TCG_LOG()`.
+
+### 95.5 New invariant
+
+| Id | Invariant |
+|:--|:--|
+| **I40** | TCG modules contain no unreferenced `Tcg*` helper and no write-only state flag. Prefix formatting, healthbox priority and KO promotion each have one owner. |
+
+### 95.6 H3.90 validation
+
+- `py -3 tools/run_tcg_audits.py`: **PASS** (14 scripts).
+- `git diff --check`: **PASS**.
+- `make firered -j12` with `TCG_DEBUG_LOGS=0`: **EXIT 0**, ROM 15,594,616 B
+  (32 B smaller than H3.91), SHA-256
+  `8980EB1E1B9159B7C0569AC1ABF3E8F70AE5470905A916428280E60E5C035C53`.
+- EWRAM 93.92% (246,204 B / 256 KiB), IWRAM 87.83% (28,780 B / 32 KiB),
+  ROM 46.48%.

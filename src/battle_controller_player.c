@@ -2279,7 +2279,6 @@ static void Task_HandleFieldSelection(enum BattlerId battler)
             // into "Choose your new Active Pokemon!" forever.
             if (gTcgBattleState.pendingPromotionSide == 0xFF && gBattleOutcome == 0)
                 gTcgBattleState.pendingPromotionSide = B_SIDE_PLAYER;
-            gTcgBattleState.pendingPromotionSlot = slot;
 
             if (!TcgPromotion_SelectBenchSlot(slot))
             {

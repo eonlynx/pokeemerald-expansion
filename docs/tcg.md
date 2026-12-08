@@ -1581,6 +1581,23 @@ state. The table is now `TCG_HAND_WINDOW_COUNT` (`TCG_HAND_MAX + 1`) and its
 reset/lookup loops use the same count. HAND projection, boxes, slot count and
 window count already use `TCG_HAND_MAX`.
 
+### 12.23 H3.90 architecture hygiene
+
+The H3.79-H3.91 audit removed the write-only `pendingPromotionSlot` state and
+consolidated three duplicate paths:
+
+- `TcgMessage_GetBattlerName()`, the wild `TcgMessage_GetSideName()` path and
+  the wild `TcgMessage_BuildOpponentRetreat()` branch now use
+  `TcgMessage_GetSlotNameEx()`; only that function owns the prefix literals.
+- `SetHealthboxSpriteVisible()` now calls
+  `TcgBattle_EnsureHealthboxPriority()` instead of writing per-sprite
+  priorities, keeping one owner for the BG0-relative group priority.
+- `pendingPromotionSide` is the only KO promotion state.
+
+`tools/audit_tcg_dead_code.py` was added to the audit runner. It rejects
+unreferenced `Tcg*` helpers, the orphaned promotion flag and any `[TCG-PROMO]`
+trace outside `TCG_LOG()`.
+
 ## 13. Post-hotfix invariants and regression checklist
 
 ### 13.1 Invariants I20-I24
@@ -1646,6 +1663,9 @@ window count already use `TCG_HAND_MAX`.
 - **I39 hand bounds:** every HAND per-slot or per-window table covers
   `TCG_HAND_MAX` cards and `TCG_HAND_MAX + 1` windows; no `PARTY_SIZE`-sized
   table is indexed by a hand slot or hand window id.
+- **I40 no dead TCG state:** TCG modules contain no unreferenced `Tcg*` helper
+  and no write-only state flag. Prefix formatting, healthbox priority and KO
+  promotion each have one owner.
 
 ### 13.2 Mandatory regression matrix
 
@@ -1673,6 +1693,7 @@ window count already use `TCG_HAND_MAX`.
 | Promotion diagnostics | `[TCG-PROMO] open -> confirm -> select -> continue` appears once and the selector closes |
 | Field-action ids | PROMOTE, RETREAT and POWER_TARGET are distinct values |
 | HAND 7-10 cards | every slot highlights and A confirms without reset |
+| Hygiene | `audit_tcg_dead_code.py` passes; no orphaned promotion flag or unreferenced Tcg helper |
 | Wild encounter accepted | intro, hand, draw, Bench/trays, first menu |
 | Energy prompt YES | attach animation completes, message completes, move names visible, cursor/Move Info/COST panel correct |
 | Energy prompt NO | move menu opens without animation residue |

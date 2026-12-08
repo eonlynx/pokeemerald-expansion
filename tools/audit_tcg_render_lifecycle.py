@@ -113,8 +113,10 @@ if "TcgBattle_EnsureHealthboxPriority();" not in visual:
 scripts = read(ROOT / "src/battle_script_commands.c")
 if "TcgBattle_EnsureHealthboxPriority();" not in scripts:
     errors.append("H3.86: opening a battle window does not push the boxes behind BG0")
-if "gSprites[healthboxSpriteId].oam.priority = 1;" not in iface:
-    errors.append("H3.86: SetHealthboxSpriteVisible does not force priority 1")
+visible_body = iface[iface.find("void SetHealthboxSpriteVisible"):]
+visible_body = visible_body[:visible_body.find("\n}")]
+if "TcgBattle_EnsureHealthboxPriority();" not in visible_body:
+    errors.append("H3.86: SetHealthboxSpriteVisible does not reassert group priority")
 
 # H3.91: the HAND view supports TCG_HAND_MAX cards. Every per-slot or
 # per-window table must cover all hand slots/windows, never a hardcoded 6.

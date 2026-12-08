@@ -182,7 +182,6 @@ struct TcgBattleState {
     u8 phase;                       // enum TcgBattlePhase
     u8 pendingFaintAnimMask;        // Battlers awaiting the TCG switch-in script
     u8 pendingPromotionSide;        // Player awaiting manual KO promotion, 0xFF if none
-    u8 pendingPromotionSlot;        // Selected Bench slot, 0xFF until confirmed
     u8 pendingPowerId;              // Power awaiting a field target, 0 if none
     u8 pendingPowerSourceSlot;      // Slot that activated the Power
     u8 pendingPowerTargetSlot;      // Selected target slot, 0xFF until confirmed

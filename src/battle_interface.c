@@ -1545,21 +1545,14 @@ void SetHealthboxSpriteVisible(u8 healthboxSpriteId)
         return;
 
     gSprites[healthboxSpriteId].invisible = FALSE;
-    // H3.86: a visible healthbox always sits behind BG0. Never let a stale
-    // priority-0 write from an animation put it in front of a dialogue window.
-    gSprites[healthboxSpriteId].oam.priority = 1;
     rightId = gSprites[healthboxSpriteId].oam.affineParam;
     barId = gSprites[healthboxSpriteId].hMain_HealthBarSpriteId;
     if (barId < MAX_SPRITES && gSprites[barId].inUse)
-    {
         gSprites[barId].invisible = FALSE;
-        gSprites[barId].oam.priority = 1;
-    }
     if (rightId < MAX_SPRITES && gSprites[rightId].inUse)
-    {
         gSprites[rightId].invisible = FALSE;
-        gSprites[rightId].oam.priority = 1;
-    }
+    // H3.86/H3.90: one owner for the whole group's BG0-relative priority.
+    TcgBattle_EnsureHealthboxPriority();
     UpdateIndicatorVisibilityAndType(healthboxSpriteId, (gBattleTypeFlags & BATTLE_TYPE_TCG) ? TRUE : FALSE);
 
     if (!IsDoubleBattle() && !(gBattleTypeFlags & BATTLE_TYPE_SAFARI))

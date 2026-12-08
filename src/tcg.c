@@ -988,7 +988,6 @@ void InitTcgBattleState(void)
     memset(&gTcgBattleState, 0, sizeof(gTcgBattleState));
     gTcgBattleState.phase = TCG_PHASE_INTRO;
     gTcgBattleState.pendingPromotionSide = 0xFF;
-    gTcgBattleState.pendingPromotionSlot = 0xFF;
     TcgTurn_Reset();
     TcgStatus_Reset();
     TcgMessage_Reset();
@@ -2199,7 +2198,6 @@ bool8 TcgPromotion_SelectBenchSlot(u8 slot)
 
     TcgPromoteBenchToActive(side, slot);
     gTcgBattleState.pendingPromotionSide = 0xFF;
-    gTcgBattleState.pendingPromotionSlot = 0xFF;
     gPartiesCount[B_TRAINER_PLAYER] = TcgField_GetCount(B_SIDE_PLAYER);
 
     activeBattler = GetBattlerAtPosition(B_POSITION_PLAYER_LEFT);
@@ -2298,8 +2296,7 @@ static bool8 TcgResolveFaintSlot(u8 side, u8 slot, bool8 queueAnimation)
         if (side == B_SIDE_PLAYER && gTcgBattleState.phase == TCG_PHASE_BATTLE)
         {
             gTcgBattleState.pendingPromotionSide = side;
-            gTcgBattleState.pendingPromotionSlot = 0xFF;
-            return TRUE;
+                    return TRUE;
         }
 
         TcgPromoteBenchToActive(side, promote);
@@ -2475,8 +2472,7 @@ static bool32 TcgHandlePendingPromotion(void)
         if (fallback == 0xFF || !TcgPromotion_SelectBenchSlot(fallback))
         {
             gTcgBattleState.pendingPromotionSide = 0xFF;
-            gTcgBattleState.pendingPromotionSlot = 0xFF;
-        }
+                }
     }
 
     return TRUE;
@@ -2491,8 +2487,7 @@ bool32 Tcg_HandleFaintedMonActions(void)
     {
         gTcgBattleState.pendingFaintAnimMask = 0;
         gTcgBattleState.pendingPromotionSide = 0xFF;
-        gTcgBattleState.pendingPromotionSlot = 0xFF;
-        return FALSE;
+            return FALSE;
     }
 
     if (TcgHandlePendingPromotion())
@@ -2506,8 +2501,7 @@ bool32 Tcg_HandleFaintedMonActions(void)
         {
             gTcgBattleState.pendingFaintAnimMask = 0;
             gTcgBattleState.pendingPromotionSide = 0xFF;
-            gTcgBattleState.pendingPromotionSlot = 0xFF;
-            return FALSE;
+                    return FALSE;
         }
         if (TcgHandlePendingPromotion())
             return TRUE;
