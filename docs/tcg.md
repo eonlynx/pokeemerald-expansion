@@ -1543,6 +1543,16 @@ selected slot, retries the first legal Bench slot, and calls
 `pendingPromotionSide`/`pendingPromotionSlot` and queues the faint animation
 mask before `TcgPromotion_ContinueFaint()` runs the switch-in script.
 
+### 12.19 H3.89b promotion cleanup regression
+
+The H3.85 cleanup was initially called from `TcgFlow_ReturnToMainMenu()`, the
+shared path that runs before `PlayerHandleChooseAction()` opens the KO
+promotion selector, and it rewrote `bufferB`. That corrupted the pending
+faint/switch-in handshake, so the promotion confirm could not commit. The
+cleanup now runs from `PlayerHandleChooseAction()` only after the
+`TcgPromotion_IsPending()` check, and it no longer touches `bufferB`; the H3.89
+pending-side restore and legal-Bench fallback remain.
+
 ## 13. Post-hotfix invariants and regression checklist
 
 ### 13.1 Invariants I20-I24
@@ -1597,6 +1607,9 @@ mask before `TcgPromotion_ContinueFaint()` runs the switch-in script.
   Bench card to `party[0]`, clears the pending promotion state and queues the
   faint animation mask; a rejected slot falls back to the first legal Bench
   card instead of reopening the prompt.
+- **I36 promotion-safe cleanup:** pending move cleanup never runs while a KO
+  promotion is pending and never rewrites `bufferB`; it runs only after the
+  promotion check, when the normal action menu is built.
 
 ### 13.2 Mandatory regression matrix
 
@@ -1620,6 +1633,7 @@ mask before `TcgPromotion_ContinueFaint()` runs the switch-in script.
 | Damage bonus | no vanilla `A critical hit!` line after the TCG bonus message |
 | Rival send-out | `"<Trainer> sent out Charmander!"`, never `sent out Foe Charmander!` |
 | KO promotion | selecting a Bench card promotes it once and returns to the turn |
+| KO promotion after a Power/item | cleanup does not intercept the selector; promotion still commits once |
 | Wild encounter accepted | intro, hand, draw, Bench/trays, first menu |
 | Energy prompt YES | attach animation completes, message completes, move names visible, cursor/Move Info/COST panel correct |
 | Energy prompt NO | move menu opens without animation residue |

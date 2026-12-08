@@ -9605,9 +9605,9 @@ result builders reused that string inside sentences. That produced
   strings, rejects uppercase ` Foe ` inside a string, and requires the
   mid-sentence helper).
 - `git diff --check`: **PASS**.
-- `make firered -j12` with `TCG_DEBUG_LOGS=0`: **EXIT 0**, ROM 15,594,296 B,
+- `make firered -j12` with `TCG_DEBUG_LOGS=0`: **EXIT 0**, ROM 15,594,328 B,
   SHA-256
-  `7DDA48B2D11D15E287ABB8B9446C74383768BF24CCA8E8D2B06CDB749032C8D0`.
+  `D6D6A3092AC490E175CFE0337530473F730E2EC093EA631255D6ACB5ADE1B994`.
 - EWRAM 93.92% (246,200 B / 256 KiB), IWRAM 87.83% (28,780 B / 32 KiB),
   ROM 46.47%.
 - Runtime confirmation pending mGBA: rival attack, long card attack names,
@@ -9749,9 +9749,9 @@ Weakness, resistance and protection messages are unchanged.
 - `py -3 tools/run_tcg_audits.py`: **PASS** (13 scripts; the turn/message,
   render-lifecycle and flow audits now cover H3.82-H3.87).
 - `git diff --check`: **PASS**.
-- `make firered -j12` with `TCG_DEBUG_LOGS=0`: **EXIT 0**, ROM 15,594,296 B,
+- `make firered -j12` with `TCG_DEBUG_LOGS=0`: **EXIT 0**, ROM 15,594,328 B,
   SHA-256
-  `7DDA48B2D11D15E287ABB8B9446C74383768BF24CCA8E8D2B06CDB749032C8D0`.
+  `D6D6A3092AC490E175CFE0337530473F730E2EC093EA631255D6ACB5ADE1B994`.
 - EWRAM 93.92% (246,200 B / 256 KiB), IWRAM 87.83% (28,780 B / 32 KiB),
   ROM 46.47%.
 - Runtime confirmation pending mGBA: rival Retreat halves, Whirlwind sprite
@@ -9792,8 +9792,8 @@ already used the raw nickname.
 - The turn/message audit rejects a prefixed slot-name helper inside
   `TcgMessage_BuildOpponentSentOut()` and any `sent out Foe `/`sent out foe `
   literal.
-- Combined build: **EXIT 0**, ROM 15,594,296 B, SHA-256
-  `7DDA48B2D11D15E287ABB8B9446C74383768BF24CCA8E8D2B06CDB749032C8D0`.
+- Combined build: **EXIT 0**, ROM 15,594,328 B, SHA-256
+  `D6D6A3092AC490E175CFE0337530473F730E2EC093EA631255D6ACB5ADE1B994`.
 
 ## 90. H3.89: KO promotion cannot loop
 
@@ -9836,5 +9836,70 @@ cannot reopen for the same KO.
 
 - The flow audit requires the pending-side restore, the legal-Bench fallback,
   the fallback commit and the successful-promotion clear.
-- Combined build: **EXIT 0**, ROM 15,594,296 B, SHA-256
-  `7DDA48B2D11D15E287ABB8B9446C74383768BF24CCA8E8D2B06CDB749032C8D0`.
+- Combined build: **EXIT 0**, ROM 15,594,328 B, SHA-256
+  `D6D6A3092AC490E175CFE0337530473F730E2EC093EA631255D6ACB5ADE1B994`.
+
+## 91. H3.89b: promotion regression from the shared menu cleanup
+
+### 91.1 Symptom
+
+The post-KO promotion still looped after H3.89: selecting a living Bench
+Pokemon at `"Choose your new Active Pokemon!"` did not commit the replacement
+and the prompt reopened.
+
+### 91.2 Exact regression line
+
+Commit `8da46fc2a6` added this call at the top of
+`TcgFlow_ReturnToMainMenu()`:
+
+```c
+TcgPlayer_ClearPendingMoveCommand(battler);
+```
+
+The helper also rewrote the engine action buffer:
+
+```c
+gBattleResources->bufferB[battler][1] = B_ACTION_NOTHING_FAINTED;
+gBattleResources->bufferB[battler][2] = 0;
+gBattleResources->bufferB[battler][3] = 0;
+```
+
+`TcgFlow_ReturnToMainMenu()` is the shared return path that runs before
+`PlayerHandleChooseAction()`, which is also the function that opens the KO
+promotion selector. Clearing `chosenMovePositions` and the `bufferB` action/
+move bytes there ran while the pending faint/switch-in handshake still owned
+the action state, so the promotion confirm could not commit and the selector
+reopened.
+
+### 91.3 Fix
+
+- The shared `TcgFlow_ReturnToMainMenu()` no longer clears the move command.
+- `TcgPlayer_ClearPendingMoveCommand()` no longer touches `bufferB`.
+- The cleanup now runs from `PlayerHandleChooseAction()` only after the
+  `TcgPromotion_IsPending()` check has returned, i.e. only when the normal
+  action menu is actually built.
+- The H3.89 pending-side restore and legal-Bench fallback remain in the
+  promotion confirm.
+
+This restores the `591fdeaf69` promotion behavior while keeping the H3.85
+stale-move fix.
+
+### 91.4 New invariant
+
+| Id | Invariant |
+|:--|:--|
+| **I36** | Pending move cleanup never runs while a KO promotion is pending and never rewrites `bufferB`; it runs only after the promotion check, when the normal action menu is built. |
+
+### 91.5 H3.89b validation
+
+- `py -3 tools/run_tcg_audits.py`: **PASS** (13 scripts; the flow audit now
+  requires the cleanup to appear after the promotion check and the helper to
+  leave `bufferB` untouched).
+- `git diff --check`: **PASS**.
+- `make firered -j12` with `TCG_DEBUG_LOGS=0`: **EXIT 0**, ROM 15,594,328 B,
+  SHA-256
+  `D6D6A3092AC490E175CFE0337530473F730E2EC093EA631255D6ACB5ADE1B994`.
+- EWRAM 93.92% (246,200 B / 256 KiB), IWRAM 87.83% (28,780 B / 32 KiB),
+  ROM 46.47%.
+- Runtime confirmation pending mGBA: select a Bench Pokemon after a KO, see it
+  promoted once and the action menu return.

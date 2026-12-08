@@ -100,6 +100,7 @@ static void TcgPlayer_ShowFullScreenMessage(enum BattlerId battler, const u8 *te
 static void TcgPlayer_FullScreenMessageWait(enum BattlerId battler);
 static void TcgPlayer_ShowMainPrompt(enum BattlerId battler);
 static void TcgFieldSelection_ShowStaticPrompt(void);
+static void TcgPlayer_ClearPendingMoveCommand(enum BattlerId battler);
 static bool8 TcgPlayer_PowerUsableAtSlot(u8 slot);
 static void Tcg_SetBattlerSpriteInvisible(enum BattlerId battler, bool8 invisible);
 static void Tcg_SetTrainerSpriteInvisible(enum BattlerId battler, bool8 invisible);
@@ -5492,12 +5493,9 @@ static void TcgPlayer_ClearPendingMoveCommand(enum BattlerId battler)
     gMoveSelectionCursor[battler] = 0;
     if (gBattleStruct != NULL)
         gBattleStruct->chosenMovePositions[battler] = 0;
-    if (gBattleResources != NULL)
-    {
-        gBattleResources->bufferB[battler][1] = B_ACTION_NOTHING_FAINTED;
-        gBattleResources->bufferB[battler][2] = 0;
-        gBattleResources->bufferB[battler][3] = 0;
-    }
+    // H3.89b: do not rewrite bufferB here. The engine and the faint/switch-in
+    // script still use the pending action handshake; clearing it in the common
+    // menu-return path broke the post-KO promotion confirm.
 }
 
 static void TcgFlow_ReturnToMainMenu(enum BattlerId battler)
@@ -5505,7 +5503,6 @@ static void TcgFlow_ReturnToMainMenu(enum BattlerId battler)
     // Single return point from every TCG submenu/target/Trainer task. The
     // caller owns and destroys its own task; this function only normalizes the
     // presentation and hands control back to the action-menu controller.
-    TcgPlayer_ClearPendingMoveCommand(battler);
     TcgBenchUi_HideSelection();
     TcgBenchUi_HideActionCursor();
     gTcgBattleState.fieldTargetBlinkState = 0;
@@ -5544,6 +5541,11 @@ static void PlayerHandleChooseAction(enum BattlerId battler)
         TcgPlayer_StartFaintPromotionSelection();
         return;
     }
+
+    // H3.89b: clear stale move state only when the normal action menu is
+    // actually built. Doing it in the shared menu-return path ran during the
+    // KO promotion selector and broke the promotion confirm.
+    TcgPlayer_ClearPendingMoveCommand(battler);
 
     // TCG Pocket alternates turns. The inactive side simply passes.
     if (!TcgTurn_IsActiveSide(B_SIDE_PLAYER))

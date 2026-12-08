@@ -194,6 +194,13 @@ if "TcgPlayer_ClearPendingMoveCommand" not in player:
     errors.append("H3.85: pending move command is not cleared")
 if "TcgPlayer_ClearPendingMoveCommand(battler);" not in player:
     errors.append("H3.85: return-to-menu does not clear the pending move command")
+# H3.89b: the cleanup must run only after the promotion check; running it in
+# the shared return path broke the post-KO promotion confirm.
+choose_action = player.find("static void PlayerHandleChooseAction")
+promotion_check = player.find("if (TcgPromotion_IsPending())", choose_action)
+move_clear = player.find("TcgPlayer_ClearPendingMoveCommand(battler);", choose_action)
+if choose_action < 0 or promotion_check < 0 or move_clear < 0 or move_clear < promotion_check:
+    errors.append("H3.89b: pending move cleanup runs before the promotion check")
 
 # H3.89: a confirmed Bench promotion must always commit and clear the pending
 # KO state, never bounce back into the selector.
