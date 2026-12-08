@@ -1572,6 +1572,15 @@ NONE and never promoted. The ids are now PROMOTE `5`, RETREAT `6`,
 POWER_TARGET `7`, and the flow audit rejects duplicate
 `TCG_FIELD_ACTION_*` values.
 
+### 12.22 H3.91 HAND seven-card bounds
+
+`sTcgTrainerIconSpriteIds` was sized `PARTY_SIZE` (6) but indexed by the party
+menu window id. Hand slots 6..9 map to windows 7..10, so the seventh card wrote
+past the array into `sTcgHandMons`, corrupting the projected card and the menu
+state. The table is now `TCG_HAND_WINDOW_COUNT` (`TCG_HAND_MAX + 1`) and its
+reset/lookup loops use the same count. HAND projection, boxes, slot count and
+window count already use `TCG_HAND_MAX`.
+
 ## 13. Post-hotfix invariants and regression checklist
 
 ### 13.1 Invariants I20-I24
@@ -1634,6 +1643,9 @@ POWER_TARGET `7`, and the flow audit rejects duplicate
   windows never run the sweep.
 - **I38 unique field actions:** every `TCG_FIELD_ACTION_*` id is unique; a
   selector branch may never alias another selector action.
+- **I39 hand bounds:** every HAND per-slot or per-window table covers
+  `TCG_HAND_MAX` cards and `TCG_HAND_MAX + 1` windows; no `PARTY_SIZE`-sized
+  table is indexed by a hand slot or hand window id.
 
 ### 13.2 Mandatory regression matrix
 
@@ -1660,6 +1672,7 @@ POWER_TARGET `7`, and the flow audit rejects duplicate
 | KO promotion after a Power/item | cleanup does not intercept the selector; promotion still commits once |
 | Promotion diagnostics | `[TCG-PROMO] open -> confirm -> select -> continue` appears once and the selector closes |
 | Field-action ids | PROMOTE, RETREAT and POWER_TARGET are distinct values |
+| HAND 7-10 cards | every slot highlights and A confirms without reset |
 | Wild encounter accepted | intro, hand, draw, Bench/trays, first menu |
 | Energy prompt YES | attach animation completes, message completes, move names visible, cursor/Move Info/COST panel correct |
 | Energy prompt NO | move menu opens without animation residue |

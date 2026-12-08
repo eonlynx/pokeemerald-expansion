@@ -10016,3 +10016,59 @@ duplicate value.
   ROM 46.48%.
 - Runtime confirmation pending mGBA: select a Bench Pokemon after a KO; it is
   promoted once and the selector closes.
+
+## 94. H3.91: HAND 7th card highlight and confirm crash
+
+### 94.1 Symptom
+
+With seven or more cards in HAND, moving to the seventh card (index 6, row 4
+left) showed no selection highlight, and pressing A reset the game.
+
+### 94.2 Root cause
+
+`src/party_menu.c` tracks Trainer-card icon sprites in:
+
+```c
+static EWRAM_DATA u8 sTcgTrainerIconSpriteIds[PARTY_SIZE];
+```
+
+The table is indexed by `menuBox->windowId`, not by party slot. In the HAND
+layout slots 6..9 map to windows 7..10, so slot 6 wrote `sTcgTrainerIconSpriteIds[7]`
+and the later slots wrote indices 8..10, all past the six-element array. The
+out-of-bounds writes landed in the adjacent EWRAM (`sTcgHandMons`), corrupting
+the projected seventh card and the menu state; the highlight disappeared and
+the A confirm reset the game.
+
+### 94.3 Fix
+
+The table now covers every hand window:
+
+```c
+#define TCG_HAND_WINDOW_COUNT (TCG_HAND_MAX + 1)
+static EWRAM_DATA u8 sTcgTrainerIconSpriteIds[TCG_HAND_WINDOW_COUNT];
+```
+
+`ResetTcgTrainerIconTracking()` and the sprite lookup loop use
+`TCG_HAND_WINDOW_COUNT`, so slots 6..9 (windows 7..10) are valid. The rest of
+the HAND layout already used `TCG_HAND_MAX` for `sTcgHandMons`, the party menu
+boxes and the slot count.
+
+### 94.4 New invariant
+
+| Id | Invariant |
+|:--|:--|
+| **I39** | Every HAND per-slot or per-window table covers `TCG_HAND_MAX` cards and `TCG_HAND_MAX + 1` windows; no `PARTY_SIZE`-sized table is indexed by a hand slot or hand window id. |
+
+### 94.5 H3.91 validation
+
+- `py -3 tools/run_tcg_audits.py`: **PASS** (13 scripts; the render-lifecycle
+  audit now requires the hand-sized sprite table, hand projection, box array,
+  slot count and window count).
+- `git diff --check`: **PASS**.
+- `make firered -j12` with `TCG_DEBUG_LOGS=0`: **EXIT 0**, ROM 15,594,648 B,
+  SHA-256
+  `A5F77829973617E02605B865B4E440F7DFCB2B29407AF08790FF925B014ABF66`.
+- EWRAM 93.92% (246,204 B / 256 KiB), IWRAM 87.83% (28,780 B / 32 KiB),
+  ROM 46.48%.
+- Runtime confirmation pending mGBA: 1, 6, 7, 8, 9 and 10 cards navigate and
+  highlight every slot; A is safe on every valid card.

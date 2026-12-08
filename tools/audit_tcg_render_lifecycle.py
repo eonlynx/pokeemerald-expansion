@@ -116,7 +116,28 @@ if "TcgBattle_EnsureHealthboxPriority();" not in scripts:
 if "gSprites[healthboxSpriteId].oam.priority = 1;" not in iface:
     errors.append("H3.86: SetHealthboxSpriteVisible does not force priority 1")
 
-print("TCG render lifecycle audit (Phase F + H3.69/H3.74/H3.75/H3.76/H3.79/H3.83/H3.84/H3.86)")
+# H3.91: the HAND view supports TCG_HAND_MAX cards. Every per-slot or
+# per-window table must cover all hand slots/windows, never a hardcoded 6.
+party = read(ROOT / "src/party_menu.c")
+party_data = read(ROOT / "src/data/party_menu.h")
+if "static EWRAM_DATA u8 sTcgTrainerIconSpriteIds[TCG_HAND_WINDOW_COUNT];" not in party:
+    errors.append("H3.91: trainer-icon sprite table is not sized for every hand window")
+if "for (i = 0; i < TCG_HAND_WINDOW_COUNT; i++)" not in party:
+    errors.append("H3.91: trainer-icon tracking still clears only PARTY_SIZE entries")
+if "static EWRAM_DATA struct Pokemon sTcgHandMons[TCG_HAND_MAX];" not in party:
+    errors.append("H3.91: hand projection is not sized to TCG_HAND_MAX")
+if "Alloc(sizeof(struct PartyMenuBox[TCG_HAND_MAX]))" not in party:
+    errors.append("H3.91: party menu boxes are not sized to TCG_HAND_MAX")
+if "return sViewingTcgHand ? TCG_HAND_MAX : PARTY_SIZE;" not in party:
+    errors.append("H3.91: hand slot count is not TCG_HAND_MAX")
+if "sTcgHandPartyMenuWindowTemplate[]" not in party_data:
+    errors.append("H3.91: hand window template is missing")
+if "TCG_HAND_MAX + 1" not in party:
+    errors.append("H3.91: hand windows do not cover the message window")
+if "#define TCG_HAND_WINDOW_COUNT (TCG_HAND_MAX + 1)" not in party:
+    errors.append("H3.91: hand window count alias is missing")
+
+print("TCG render lifecycle audit (Phase F + H3.69/H3.74/H3.75/H3.76/H3.79/H3.83/H3.84/H3.86/H3.91)")
 if errors:
     for error in errors:
         print(f"  ERROR {error}")

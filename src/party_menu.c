@@ -239,7 +239,10 @@ static EWRAM_DATA bool8 sViewingTcgHand = FALSE;
 static EWRAM_DATA bool8 sTcgFieldPartyBackedUp = FALSE;
 static EWRAM_DATA struct Pokemon sTcgFieldPartyBackup[PARTY_SIZE];
 static EWRAM_DATA u8 sTcgFieldPartyBackupCount = 0;
-static EWRAM_DATA u8 sTcgTrainerIconSpriteIds[PARTY_SIZE];
+// H3.91: indexed by party-menu window id, not by party slot. Hand slots 6..9
+// map to windows 7..10, so the table must cover every hand window.
+#define TCG_HAND_WINDOW_COUNT (TCG_HAND_MAX + 1)
+static EWRAM_DATA u8 sTcgTrainerIconSpriteIds[TCG_HAND_WINDOW_COUNT];
 static EWRAM_DATA struct Pokemon sTcgHandMons[TCG_HAND_MAX];
 
 static u8 GetPartyMenuSlotCount(void)
@@ -937,7 +940,7 @@ static void ResetTcgTrainerIconTracking(void)
 {
     u8 i;
 
-    for (i = 0; i < PARTY_SIZE; i++)
+    for (i = 0; i < TCG_HAND_WINDOW_COUNT; i++)
         sTcgTrainerIconSpriteIds[i] = MAX_SPRITES;
 }
 
@@ -1042,7 +1045,7 @@ static bool8 IsTcgTrainerIconSprite(u8 spriteId)
     if (gSprites[spriteId].callback != SpriteCallbackDummy)
         return FALSE;
 
-    for (i = 0; i < PARTY_SIZE; i++)
+    for (i = 0; i < TCG_HAND_WINDOW_COUNT; i++)
     {
         if (sTcgTrainerIconSpriteIds[i] == spriteId)
             return TRUE;
