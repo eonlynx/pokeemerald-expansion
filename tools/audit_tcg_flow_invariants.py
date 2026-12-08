@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Audit the H3.61-H3.68 flow/rule/UX invariants."""
 
+import re
 import sys
 from pathlib import Path
 
@@ -176,6 +177,18 @@ if "StartHealthboxSlideIn" in read(ROOT / "src/pokeball.c"):
         errors.append("H3.80: StartHealthboxSlideIn can index an invalid healthbox id")
 if "healthboxId >= MAX_SPRITES" not in opp:
     errors.append("H3.80: rival intro can wait forever on a missing healthbox")
+
+# H3.89d: field-action ids must be unique. TCG_FIELD_ACTION_POWER_TARGET was
+# added as 5 in 8da46fc2a6, colliding with PROMOTE_ACTIVE and hijacking the KO
+# promotion confirm.
+tcg_h = read(ROOT / "include/tcg.h")
+field_actions = re.findall(r"^#define (TCG_FIELD_ACTION_[A-Z_]+)\s+(\d+)", tcg_h, re.M)
+seen_values = {}
+for name, value in field_actions:
+    if value in seen_values:
+        errors.append(f"H3.89d: {name} collides with {seen_values[value]} (value {value})")
+    else:
+        seen_values[value] = name
 
 # H3.85: a Power with a card-text target opens the field selector, and no
 # Power/Trainer/item may leave a stale move command for the next FIGHT press.

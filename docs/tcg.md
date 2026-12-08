@@ -1562,6 +1562,16 @@ coordinates. `[TCG-PROMO]` traces were added at selector open, A confirm,
 `TcgPromotion_SelectBenchSlot()` and `TcgPromotion_ContinueFaint()`; they are
 visible only with `TCG_DEBUG_LOGS=1`.
 
+### 12.21 H3.89d field-action id collision
+
+The real promotion loop was an id collision: `8da46fc2a6` defined
+`TCG_FIELD_ACTION_POWER_TARGET` as `5`, the same value as
+`TCG_FIELD_ACTION_PROMOTE_ACTIVE`. The confirm branch checks POWER_TARGET first,
+so the promotion A press entered the Power-target path, reset the action to
+NONE and never promoted. The ids are now PROMOTE `5`, RETREAT `6`,
+POWER_TARGET `7`, and the flow audit rejects duplicate
+`TCG_FIELD_ACTION_*` values.
+
 ## 13. Post-hotfix invariants and regression checklist
 
 ### 13.1 Invariants I20-I24
@@ -1622,6 +1632,8 @@ visible only with `TCG_DEBUG_LOGS=1`.
 - **I37 YES/NO-only priority sweep:** only the YES/NO battle window may force
   the healthbox/bench OAM group priority; faint, promotion and other script
   windows never run the sweep.
+- **I38 unique field actions:** every `TCG_FIELD_ACTION_*` id is unique; a
+  selector branch may never alias another selector action.
 
 ### 13.2 Mandatory regression matrix
 
@@ -1647,6 +1659,7 @@ visible only with `TCG_DEBUG_LOGS=1`.
 | KO promotion | selecting a Bench card promotes it once and returns to the turn |
 | KO promotion after a Power/item | cleanup does not intercept the selector; promotion still commits once |
 | Promotion diagnostics | `[TCG-PROMO] open -> confirm -> select -> continue` appears once and the selector closes |
+| Field-action ids | PROMOTE, RETREAT and POWER_TARGET are distinct values |
 | Wild encounter accepted | intro, hand, draw, Bench/trays, first menu |
 | Energy prompt YES | attach animation completes, message completes, move names visible, cursor/Move Info/COST panel correct |
 | Energy prompt NO | move menu opens without animation residue |

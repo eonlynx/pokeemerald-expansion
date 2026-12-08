@@ -9961,3 +9961,58 @@ They are compiled out at `TCG_DEBUG_LOGS=0` and visible in mGBA's error log at
   ROM 46.49%.
 - Runtime confirmation pending mGBA: the `[TCG-PROMO]` sequence must show
   `confirm -> select -> continue` and the selector must not reopen.
+
+## 93. H3.89d: field-action id collision broke the KO promotion
+
+### 93.1 Exact cause
+
+The `[TCG-PROMO]` trace showed the selector reopening with `action=0` on every
+frame, never reaching the confirm branch. The reason was the field-action table:
+
+```c
+#define TCG_FIELD_ACTION_TRAINER_TARGET 4
+#define TCG_FIELD_ACTION_POWER_TARGET   5
+#define TCG_FIELD_ACTION_PROMOTE_ACTIVE 5
+#define TCG_FIELD_ACTION_RETREAT        6
+```
+
+`8da46fc2a6` added `TCG_FIELD_ACTION_POWER_TARGET` as `5`, which is also
+`TCG_FIELD_ACTION_PROMOTE_ACTIVE`. The confirm branch checks POWER_TARGET
+before PROMOTE_ACTIVE, so pressing A in `"Choose your new Active Pokemon!"`
+entered the Power-target branch: it validated the slot as a generic Power
+target, set `sTcgFieldSelectAction = TCG_FIELD_ACTION_NONE`, and called the
+Power resolution path with the stale Power source. No promotion was committed,
+so the next frame reopened the promotion selector and reprinted the prompt.
+
+### 93.2 Fix
+
+The action ids are unique again:
+
+```c
+#define TCG_FIELD_ACTION_TRAINER_TARGET 4
+#define TCG_FIELD_ACTION_PROMOTE_ACTIVE 5
+#define TCG_FIELD_ACTION_RETREAT        6
+#define TCG_FIELD_ACTION_POWER_TARGET   7
+```
+
+The flow audit now parses every `TCG_FIELD_ACTION_*` define and fails on any
+duplicate value.
+
+### 93.3 New invariant
+
+| Id | Invariant |
+|:--|:--|
+| **I38** | Every `TCG_FIELD_ACTION_*` id is unique; a selector branch may never alias another selector action. |
+
+### 93.4 H3.89d validation
+
+- `py -3 tools/run_tcg_audits.py`: **PASS** (13 scripts; the flow audit now
+  rejects duplicate field-action ids).
+- `git diff --check`: **PASS**.
+- `make firered -j12` with `TCG_DEBUG_LOGS=0`: **EXIT 0**, ROM 15,594,648 B,
+  SHA-256
+  `15B47535E359D2E1C7357004EC2FFE69B7ACB7C00250C94847B7FC4B4A8C034E`.
+- EWRAM 93.92% (246,200 B / 256 KiB), IWRAM 87.83% (28,780 B / 32 KiB),
+  ROM 46.48%.
+- Runtime confirmation pending mGBA: select a Bench Pokemon after a KO; it is
+  promoted once and the selector closes.
