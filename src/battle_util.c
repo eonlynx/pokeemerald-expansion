@@ -7829,44 +7829,31 @@ static s8 TcgMoveCoinRequirement(struct DamageContext *ctx, const struct TcgCard
 // H3.81: Bench damage belongs to the post-animation phase. Running it inside
 // the damage roll mutated the Bench (and resolved faints) before the active
 // damage was applied, which could leave the move/turn handshake pending.
-static void TcgApplyBenchSniper(enum BattlerId battlerDef)
+static void TcgApplyBenchSniper(enum BattlerId battlerAtk, enum BattlerId battlerDef)
 {
+    u8 atkSide = GetBattlerSide(battlerAtk);
     u8 defSide = GetBattlerSide(battlerDef);
-    struct Pokemon *targetParty = gParties[(defSide == B_SIDE_PLAYER) ? B_TRAINER_PLAYER : B_TRAINER_OPPONENT_A];
-    u8 hitSlot = 0xFF;
 
-    for (u32 b = 1; b < MAX_FIELD_POKEMON; b++)
+    // H3.92b: the player chooses the rival Bench target after the attack. The
+    // selector runs from the action/faint poll, so only queue the request here.
+    if (atkSide == B_SIDE_PLAYER)
     {
-        u16 bHp = GetMonData(&targetParty[b], MON_DATA_HP);
-
-        if (GetMonData(&targetParty[b], MON_DATA_SPECIES) == SPECIES_NONE || bHp == 0)
-            continue;
-
-        const struct TcgCardInfo *bInfo = GetTcgCardInfo(GetMonCardId(&targetParty[b]));
-
-        // Diglett/Dugtrio: Go Underground prevents attack damage while the
-        // card is on the Bench. Articuno: Aurora Veil protects the whole Bench.
-        if (bInfo != NULL && bInfo->pokemonPowerId == 28)
-        {
-            TcgEffect_ShowStatus(defSide, b, COMPOUND_STRING("'s Go Underground prevented damage!"), TRUE);
-            continue;
-        }
-        if (TcgSideHasPowerOnField(defSide, 24))
-        {
-            TcgEffect_ShowText(COMPOUND_STRING("Aurora Veil protected the Bench!"), TRUE);
-            continue;
-        }
-
-        TcgCard_SetHp(&targetParty[b], (bHp > 10) ? bHp - 10 : 0);
-        hitSlot = b;
-        // Queue the result before the normal faint pass can clear the slot and
-        // its nickname.
-        TcgEffect_ShowBenchDamage(defSide, b, 10, TRUE);
-        break;
+        TcgBenchSniper_Queue(atkSide, 10);
+        return;
     }
 
-    if (hitSlot == 0xFF)
-        TcgEffect_ShowNoEffect(defSide, 0, TRUE);
+    // AI keeps its deterministic first-legal-target rule.
+    {
+        u8 target = TcgBenchSniper_FindFirstTarget(defSide);
+
+        if (target == 0xFF)
+        {
+            TcgEffect_ShowNoEffect(defSide, 0, TRUE);
+            return;
+        }
+        TcgBenchSniper_Queue(atkSide, 10);
+        TcgBenchSniper_Apply(defSide, target);
+    }
 }
 
 void TcgMove_ApplyPostAnimationEffect(enum BattlerId battlerAtk, enum BattlerId battlerDef, enum Move move)
@@ -8009,10 +7996,22 @@ void TcgMove_ApplyPostAnimationEffect(enum BattlerId battlerAtk, enum BattlerId 
             u8 energyType = (infoAtk != NULL) ? infoAtk->energyType : NUM_ENERGY_TYPES;
             bool8 discarded;
 
-            if (energyType < NUM_ENERGY_TYPES)
-                discarded = DiscardEnergyTypeFromSlot(atkSide, 0, energyType, 1);
-            else
+            if (TcgSlotHasEnergyBurn(atkSide, 0))
+            {
+                // H3.92a: every attached Energy counts as Fire while Energy
+                // Burn is active, so Fire Spin may discard any one Energy.
                 discarded = (gTcgBattleState.slotEnergyCount[atkSide][0] > 0);
+                if (discarded)
+                    DiscardEnergyFromSlot(atkSide, 0, 1);
+            }
+            else if (energyType < NUM_ENERGY_TYPES)
+            {
+                discarded = DiscardEnergyTypeFromSlot(atkSide, 0, energyType, 1);
+            }
+            else
+            {
+                discarded = (gTcgBattleState.slotEnergyCount[atkSide][0] > 0);
+            }
 
             if (discarded)
                 TcgEffect_ShowEnergyDiscard(atkSide, 0, 1, TRUE);
@@ -8041,7 +8040,7 @@ void TcgMove_ApplyPostAnimationEffect(enum BattlerId battlerAtk, enum BattlerId 
         }
         break;
     case EFFECT_TCG_BENCH_SNIPER:
-        TcgApplyBenchSniper(battlerDef);
+        TcgApplyBenchSniper(battlerAtk, battlerDef);
         break;
     case EFFECT_TCG_FORCE_SWITCH:
         {

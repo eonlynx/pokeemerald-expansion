@@ -10131,3 +10131,78 @@ globs `audit_*.py`). It fails when:
   `8980EB1E1B9159B7C0569AC1ABF3E8F70AE5470905A916428280E60E5C035C53`.
 - EWRAM 93.92% (246,204 B / 256 KiB), IWRAM 87.83% (28,780 B / 32 KiB),
   ROM 46.48%.
+
+## 96. H3.92: Energy Burn and interactive Bench sniping
+
+### 96.1 Energy Burn in the Game Boy games
+
+The `poketcg` and `poketcg2-en` sources implement Energy Burn as a continuous
+Power, not a menu activation. `HandleEnergyBurn` is called automatically by
+`CheckIfEnoughEnergiesToAttack` before any cost check
+(`poketcg/src/engine/duel/core.asm`, `poketcg2-en/src/engine/bank01.asm`). It:
+
+- returns immediately unless the Active card is Charizard;
+- returns if `CheckIsIncapableOfUsingPkmnPower` reports Asleep, Confused,
+  Paralyzed, Toxic Gas or Goop Gas Attack;
+- zeroes every colored attached-energy count and sets the Fire count to the
+  total attached Energy; double colorless Energy remains separate.
+
+There is no "not enough Energy" check for selecting Energy Burn, because the
+Power is never selected manually.
+
+### 96.2 H3.92a implementation
+
+`TcgSlotHasEnergyBurn()` is the single continuous-Power query. It checks the
+card's `pokemonPowerId == 15`, Goop/Toxic suppression and the Active status,
+then makes every attached Energy count as Fire. It is used by:
+
+- `HasEnoughEnergyForAttack()`: all non-colorless requirements are satisfied by
+  the total attached count while Energy Burn is active;
+- `TcgMove_CanUse()` for `EFFECT_TCG_DISCARD_USER_ENERGY`, so Fire Spin is
+  selectable even when no printed Fire Energy is attached;
+- the `EFFECT_TCG_DISCARD_USER_ENERGY` execution, which discards any one
+  attached Energy instead of requiring a printed Fire Energy.
+
+Energy Burn was removed from `TcgPowerIsManuallyActivatable()`; selecting it in
+the PKMN Power menu now uses the standard passive-Power message instead of a
+cost error. The other continuous Powers were checked: Rain Dance, Energy Trans,
+Gather Fire, Strange Behavior, Damage Swap, Strikes Back, Transparency, Thick
+Skinned, Neutralizing Shield and Invisible Wall are already handled by their
+damage/effect queries.
+
+### 96.3 H3.92b interactive Bench sniper
+
+`EFFECT_TCG_BENCH_SNIPER` still runs in the post-animation phase. For the
+player it now queues `pendingBenchSniperSide`/`pendingBenchSniperDamage` and the
+action/faint poll opens `TCG_FIELD_ACTION_BENCH_SNIPER` over the rival Bench.
+The selector only visits legal targets (Go Underground and Aurora Veil are
+excluded), applies the queued damage on A, prints the damage line, and lets the
+normal faint pass resolve a Bench KO and its Prize.
+
+The AI keeps its deterministic first-legal-target rule. With no legal Bench
+target, the effect prints `It had no effect!` and does not open a selector or
+block the turn. Other effects keep their own rules: random Bench damage,
+all-Bench splash, forced switch and self-destruct are unchanged; the 58
+`EFFECT_TCG_BENCH_SNIPER` slots are the only "choose 1 Benched Pokemon" attack
+family.
+
+### 96.4 New invariants
+
+| Id | Invariant |
+|:--|:--|
+| **I41** | Energy Burn is a continuous Power: it is never manually activated, never reports an energy error, and all attached Energy counts as Fire for cost, FIGHT usability and Fire Spin's discard while Charizard is not status/Power-locked. |
+| **I42** | A player Bench-sniper attack queues its target request, opens a selector only when a legal rival Bench target exists, applies damage after confirmation and leaves the faint/Prize pass to the normal resolver. The AI keeps the automatic first-legal-target rule. |
+
+### 96.5 H3.92 validation
+
+- `py -3 tools/run_tcg_audits.py`: **PASS** (14 scripts; the effect-phase audit
+  now requires the queued player/AI Bench-sniper path and the empty-Bench exit).
+- `git diff --check`: **PASS**.
+- `make firered -j12` with `TCG_DEBUG_LOGS=0`: **EXIT 0**, ROM 15,595,896 B,
+  SHA-256
+  `F9F1F30A004BABECB92AA2F101FF5FF8C8138C0A5153C1FC21EBF704A98CDAD8`.
+- EWRAM 93.92% (246,204 B / 256 KiB), IWRAM 87.83% (28,780 B / 32 KiB),
+  ROM 46.48%.
+- Runtime confirmation pending mGBA: Charizard with mixed Energy selects Fire
+  Spin and Energy Burn shows the passive message; Pidgeotto's Whirlwind opens
+  the rival Bench selector and applies the chosen target's damage.

@@ -75,6 +75,7 @@
 #define TCG_TEXT_TRAINER_NO_SWITCH_BENCH    COMPOUND_STRING("No benched POKéMON\navailable to switch!")
 #define TCG_TEXT_CHOOSE_NEW_ACTIVE          COMPOUND_STRING("Choose your new\nActive POKéMON!")
 #define TCG_TEXT_MUST_CHOOSE_ACTIVE         COMPOUND_STRING("You must choose a\nnew Active POKéMON!")
+#define TCG_TEXT_BENCH_SNIPER_PROMPT        COMPOUND_STRING("Choose a Benched\nPOKéMON!")
 #define TCG_TEXT_POWER_TARGET_PROMPT        COMPOUND_STRING("Choose a Water\nPOKéMON!")
 #define TCG_TEXT_POWER_TARGET_INVALID       COMPOUND_STRING("Choose a Water\nPOKéMON!")
 #define TCG_TEXT_DRAGGED_OUT                COMPOUND_STRING(" was dragged\nout!")

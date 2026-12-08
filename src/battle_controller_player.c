@@ -1580,6 +1580,24 @@ static u8 TcgPlayer_FindPowerTargetAway(u8 current, s8 direction, u16 powerId)
     return current;
 }
 
+static u8 TcgPlayer_FindBenchSniperAway(u8 current, s8 direction, u8 side)
+{
+    u8 slot = current;
+
+    for (u8 i = 0; i < MAX_FIELD_POKEMON - 1; i++)
+    {
+        if (direction > 0)
+            slot = (slot >= MAX_FIELD_POKEMON - 1) ? 1 : slot + 1;
+        else
+            slot = (slot <= 1) ? MAX_FIELD_POKEMON - 1 : slot - 1;
+
+        if (TcgBenchSniper_IsValidTarget(side, slot))
+            return slot;
+    }
+
+    return current;
+}
+
 static u8 TcgPlayer_FindLivingBenchAway(u8 current, s8 direction)
 {
     u8 slot = current;
@@ -1673,6 +1691,44 @@ bool8 TcgPlayer_StartFaintPromotionSelection(void)
     TcgFieldSelection_RefreshCursor(B_SIDE_PLAYER, slot);
     gBattlerControllerFuncs[battler] = Task_HandleFieldSelection;
 
+    return TRUE;
+}
+
+bool8 TcgPlayer_StartBenchSniperSelection(void)
+{
+    enum BattlerId battler = GetBattlerAtPosition(B_POSITION_PLAYER_LEFT);
+    u8 side = gTcgBattleState.pendingBenchSniperSide ^ 1;
+    u8 slot;
+
+    if (!TcgBenchSniper_IsPending())
+        return FALSE;
+    if (sTcgFieldSelectAction == TCG_FIELD_ACTION_BENCH_SNIPER)
+        return TRUE;
+
+    slot = TcgBenchSniper_FindFirstTarget(side);
+    if (slot == 0xFF)
+        return FALSE;
+
+    sTcgFieldSelectAction = TCG_FIELD_ACTION_BENCH_SNIPER;
+    sTcgFieldSelectCard = 0;
+    sTcgMainActionMenu = FALSE;
+    sTcgFieldBlinkTimer = 0;
+    gTcgBattleState.selectedFieldSide = side;
+    gTcgBattleState.selectedFieldSlot = slot;
+    gTcgBattleState.fieldTargetBlinkState = 0;
+
+    Tcg_SetTrainerSpriteInvisible(B_BATTLER_0, FALSE);
+    Tcg_SetBattlerSpriteInvisible(B_BATTLER_0, FALSE);
+    Tcg_SetBattlerSpriteInvisible(B_BATTLER_1, FALSE);
+    TcgBenchUi_HideActionCursor();
+    TcgBenchUi_HideSelection();
+    for (u32 i = 0; i < 4; i++)
+        ActionSelectionDestroyCursorAt(i);
+
+    StringCopy(sTcgFieldPrompt, TCG_TEXT_BENCH_SNIPER_PROMPT);
+    TcgFieldSelection_ShowStaticPrompt();
+    TcgFieldSelection_RefreshCursor(side, slot);
+    gBattlerControllerFuncs[battler] = Task_HandleFieldSelection;
     return TRUE;
 }
 
@@ -1846,6 +1902,14 @@ static void Task_HandleFieldSelection(enum BattlerId battler)
             return;
         }
 
+        if (sTcgFieldSelectAction == TCG_FIELD_ACTION_BENCH_SNIPER)
+        {
+            // The Bench-sniper target is mandatory; Cancel would skip the
+            // attack's secondary damage without resolving it.
+            PlaySE(SE_FAILURE);
+            return;
+        }
+
         gTcgBattleState.fieldTargetBlinkState = 0;
         Tcg_SetBattlerSpriteInvisible(B_BATTLER_0, FALSE);
         Tcg_SetBattlerSpriteInvisible(B_BATTLER_1, FALSE);
@@ -1960,6 +2024,24 @@ static void Task_HandleFieldSelection(enum BattlerId battler)
             else if (JOY_NEW(DPAD_UP))
                 newSlot = 0;
         }
+
+        if (newSlot != slot)
+        {
+            gTcgBattleState.selectedFieldSlot = newSlot;
+            sTcgFieldBlinkTimer = 0;
+            gTcgBattleState.fieldTargetBlinkState = 0;
+            Tcg_SetBattlerSpriteInvisible(B_BATTLER_0, FALSE);
+            Tcg_SetBattlerSpriteInvisible(B_BATTLER_1, FALSE);
+            UpdateTcgBenchHealthboxes();
+            TcgFieldSelection_RefreshCursor(side, newSlot);
+            PlaySE(SE_SELECT);
+        }
+    }
+    else if (sTcgFieldSelectAction == TCG_FIELD_ACTION_BENCH_SNIPER
+          && JOY_NEW(DPAD_LEFT | DPAD_RIGHT | DPAD_UP | DPAD_DOWN))
+    {
+        s8 direction = (JOY_NEW(DPAD_LEFT) || JOY_NEW(DPAD_UP)) ? -1 : 1;
+        u8 newSlot = TcgPlayer_FindBenchSniperAway(slot, direction, side);
 
         if (newSlot != slot)
         {
@@ -2121,6 +2203,30 @@ static void Task_HandleFieldSelection(enum BattlerId battler)
     }
     else if (JOY_NEW(A_BUTTON))
     {
+        if (sTcgFieldSelectAction == TCG_FIELD_ACTION_BENCH_SNIPER)
+        {
+            if (side != (gTcgBattleState.pendingBenchSniperSide ^ 1)
+             || !TcgBenchSniper_IsValidTarget(side, slot))
+            {
+                PlaySE(SE_FAILURE);
+                return;
+            }
+
+            PlaySE(SE_SELECT);
+            TcgBenchSniper_Apply(side, slot);
+            sTcgFieldSelectAction = TCG_FIELD_ACTION_NONE;
+            sTcgFieldSelectCard = 0;
+            sTcgMainActionMenu = FALSE;
+            gTcgBattleState.fieldTargetBlinkState = 0;
+            Tcg_SetBattlerSpriteInvisible(B_BATTLER_0, FALSE);
+            Tcg_SetBattlerSpriteInvisible(B_BATTLER_1, FALSE);
+            TcgBenchUi_HideSelection();
+            TcgBenchUi_HideActionCursor();
+            UpdateTcgBenchHealthboxes();
+            gBattlerControllerFuncs[battler] = PlayerBufferRunCommand;
+            return;
+        }
+
         if (sTcgFieldSelectAction == TCG_FIELD_ACTION_NONE
          && Tcg_IsWildBattle()
          && side == B_SIDE_OPPONENT

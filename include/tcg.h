@@ -46,6 +46,7 @@
 #define TCG_FIELD_ACTION_PROMOTE_ACTIVE 5
 #define TCG_FIELD_ACTION_RETREAT        6
 #define TCG_FIELD_ACTION_POWER_TARGET   7
+#define TCG_FIELD_ACTION_BENCH_SNIPER   8
 
 #define TCG_EVOLVE_OK                   0
 #define TCG_EVOLVE_NO_TARGET            1
@@ -185,6 +186,8 @@ struct TcgBattleState {
     u8 pendingPowerId;              // Power awaiting a field target, 0 if none
     u8 pendingPowerSourceSlot;      // Slot that activated the Power
     u8 pendingPowerTargetSlot;      // Selected target slot, 0xFF until confirmed
+    u8 pendingBenchSniperSide;      // Attacker side awaiting a Bench target, 0xFF if none
+    u8 pendingBenchSniperDamage;    // Bench damage to apply after selection
     u8 currentTurnSide;             // B_SIDE_PLAYER or B_SIDE_OPPONENT
     u8 turnStarted;                 // Set once per side turn (draw + energy already done)
     u8 busyOwner;                   // enum TcgBusyOwner
@@ -349,6 +352,15 @@ u8 TcgMove_GetCardMoveSlot(enum BattlerId battler, enum Move move);
 const u8 *TcgMove_GetCardMoveName(enum BattlerId battler, enum Move move);
 bool8 TcgMove_GetCardEffect(enum BattlerId battler, enum Move move, u16 *effect, u16 *damage);
 u8 TcgSlotEnergyCountOfType(u8 side, u8 slot, u8 energyType);
+bool8 TcgSlotHasEnergyBurn(u8 side, u8 slot);
+bool8 TcgBenchSniper_IsPending(void);
+void TcgBenchSniper_Queue(u8 attackerSide, u8 damage);
+bool8 TcgBenchSniper_HasLegalTarget(u8 side);
+u8 TcgBenchSniper_FindFirstTarget(u8 side);
+bool8 TcgBenchSniper_IsValidTarget(u8 side, u8 slot);
+void TcgBenchSniper_Apply(u8 side, u8 slot);
+void TcgBenchSniper_Clear(void);
+bool8 TcgPlayer_StartBenchSniperSelection(void);
 bool8 DiscardEnergyTypeFromSlot(u8 side, u8 slot, u8 energyType, u8 count);
 const u8 *TcgMove_GetBattleScript(enum BattlerId battler, enum Move move);
 void TcgStatus_Reset(void);

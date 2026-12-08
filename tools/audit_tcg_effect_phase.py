@@ -89,8 +89,11 @@ if not bench_body:
 else:
     if "Tcg_ResolveFaints" in bench_body:
         errors.append("TcgApplyBenchSniper must not resolve faints itself")
-    if "hitSlot == 0xFF" not in bench_body or "TcgEffect_ShowNoEffect" not in bench_body:
-        errors.append("TcgApplyBenchSniper does not close cleanly when the Bench is empty")
+    if "TcgBenchSniper_Queue" not in bench_body or "TcgBenchSniper_Apply" not in bench_body:
+        errors.append("TcgApplyBenchSniper does not use the queued player/AI target path")
+    queue_body = function_body(read(ROOT / "src/tcg.c"), "void TcgBenchSniper_Queue(")
+    if "TcgEffect_ShowNoEffect" not in queue_body:
+        errors.append("TcgBenchSniper_Queue does not close cleanly when the Bench is empty")
 
 for effect in sorted(used):
     if effect not in post and effect not in damage:

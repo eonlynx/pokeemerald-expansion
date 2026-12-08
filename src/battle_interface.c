@@ -855,6 +855,8 @@ void TcgBattle_ResetAllRuntimeState(void)
     gTcgBattleState.pendingPowerId = 0;
     gTcgBattleState.pendingPowerSourceSlot = 0xFF;
     gTcgBattleState.pendingPowerTargetSlot = 0xFF;
+    gTcgBattleState.pendingBenchSniperSide = 0xFF;
+    gTcgBattleState.pendingBenchSniperDamage = 0;
 }
 // CreateSprite keeps a pointer to the template, so these must outlive the call.
 static struct SpriteTemplate sTcgBenchHpSpriteTemplates[NUM_BATTLE_SIDES][3];

@@ -1598,6 +1598,27 @@ consolidated three duplicate paths:
 unreferenced `Tcg*` helpers, the orphaned promotion flag and any `[TCG-PROMO]`
 trace outside `TCG_LOG()`.
 
+### 12.24 H3.92a Energy Burn
+
+`poketcg`/`poketcg2-en` call `HandleEnergyBurn` automatically from
+`CheckIfEnoughEnergiesToAttack`: if the Active is Charizard and
+`CheckIsIncapableOfUsingPkmnPower` is false, all colored attached Energy is
+counted as Fire. It is not a manual Power and never reports an energy error.
+`TcgSlotHasEnergyBurn()` is the single query used by
+`HasEnoughEnergyForAttack()`, `TcgMove_CanUse()` and the
+`EFFECT_TCG_DISCARD_USER_ENERGY` execution. Energy Burn was removed from the
+manual Power list, so selecting it shows the standard passive-Power message.
+
+### 12.25 H3.92b interactive Bench sniper
+
+`EFFECT_TCG_BENCH_SNIPER` queues `pendingBenchSniperSide`/`Damage` after the
+attack. For the player, the action/faint poll opens
+`TCG_FIELD_ACTION_BENCH_SNIPER` over the rival Bench, skips Go Underground and
+Aurora Veil targets, applies the chosen damage on A and lets the normal faint
+pass resolve the KO/Prize. The AI keeps its automatic first-legal-target rule.
+With no legal Bench target the effect prints `It had no effect!` and does not
+open a selector.
+
 ## 13. Post-hotfix invariants and regression checklist
 
 ### 13.1 Invariants I20-I24
@@ -1666,6 +1687,14 @@ trace outside `TCG_LOG()`.
 - **I40 no dead TCG state:** TCG modules contain no unreferenced `Tcg*` helper
   and no write-only state flag. Prefix formatting, healthbox priority and KO
   promotion each have one owner.
+- **I41 Energy Burn:** Energy Burn is continuous, never manually activated and
+  never reports an energy error; all attached Energy counts as Fire for cost,
+  FIGHT usability and Fire Spin's discard while Charizard is not status/Power
+  locked.
+- **I42 Bench sniper selection:** a player Bench-sniper attack queues its
+  target request, opens the selector only with a legal rival Bench target,
+  applies damage after confirmation and leaves the faint/Prize pass to the
+  normal resolver; the AI keeps the automatic first-legal-target rule.
 
 ### 13.2 Mandatory regression matrix
 
@@ -1694,6 +1723,8 @@ trace outside `TCG_LOG()`.
 | Field-action ids | PROMOTE, RETREAT and POWER_TARGET are distinct values |
 | HAND 7-10 cards | every slot highlights and A confirms without reset |
 | Hygiene | `audit_tcg_dead_code.py` passes; no orphaned promotion flag or unreferenced Tcg helper |
+| Charizard Energy Burn | Fire Spin selectable with mixed Energy; Energy Burn shows the passive message |
+| Whirlwind / Bench sniper | player chooses the rival Bench target; AI auto-picks; empty Bench shows no effect |
 | Wild encounter accepted | intro, hand, draw, Bench/trays, first menu |
 | Energy prompt YES | attach animation completes, message completes, move names visible, cursor/Move Info/COST panel correct |
 | Energy prompt NO | move menu opens without animation residue |

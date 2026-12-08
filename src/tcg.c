@@ -1558,6 +1558,125 @@ u8 TcgSlotEnergyCountOfType(u8 side, u8 slot, u8 energyType)
     return gTcgBattleState.slotEnergyByType[side][slot][energyType];
 }
 
+// H3.92a: Energy Burn is a continuous Power, not a manual activation. While
+// the card is in play and Powers are not blocked, every attached Energy counts
+// as Fire. This is the single query used by cost checks, FIGHT usability and
+// Fire Spin's discard.
+// H3.92b: player-driven Bench sniper. The post-animation effect queues the
+// target side/damage; the faint/action poll opens the opponent Bench selector
+// and applies the damage after confirmation. The AI keeps its automatic pick.
+bool8 TcgBenchSniper_IsPending(void)
+{
+    return gTcgBattleState.pendingBenchSniperSide != 0xFF;
+}
+
+bool8 TcgBenchSniper_IsValidTarget(u8 side, u8 slot)
+{
+    struct Pokemon *party = (side == B_SIDE_PLAYER)
+        ? gParties[B_TRAINER_PLAYER] : gParties[B_TRAINER_OPPONENT_A];
+    const struct TcgCardInfo *info;
+
+    if (side >= NUM_BATTLE_SIDES || slot < 1 || slot >= MAX_FIELD_POKEMON)
+        return FALSE;
+    if (GetMonData(&party[slot], MON_DATA_SPECIES) == SPECIES_NONE
+     || GetMonData(&party[slot], MON_DATA_HP) == 0)
+        return FALSE;
+
+    info = GetTcgCardInfo(GetMonCardId(&party[slot]));
+    if (info != NULL && info->pokemonPowerId == 28)
+        return FALSE; // Go Underground
+    if (TcgSideHasPowerOnField(side, 24))
+        return FALSE; // Aurora Veil
+    return TRUE;
+}
+
+u8 TcgBenchSniper_FindFirstTarget(u8 side)
+{
+    for (u8 slot = 1; slot < MAX_FIELD_POKEMON; slot++)
+    {
+        if (TcgBenchSniper_IsValidTarget(side, slot))
+            return slot;
+    }
+    return 0xFF;
+}
+
+bool8 TcgBenchSniper_HasLegalTarget(u8 side)
+{
+    return TcgBenchSniper_FindFirstTarget(side) != 0xFF;
+}
+
+void TcgBenchSniper_Clear(void)
+{
+    gTcgBattleState.pendingBenchSniperSide = 0xFF;
+    gTcgBattleState.pendingBenchSniperDamage = 0;
+}
+
+void TcgBenchSniper_Queue(u8 attackerSide, u8 damage)
+{
+    u8 targetSide = attackerSide ^ 1;
+
+    if (!TcgBenchSniper_HasLegalTarget(targetSide))
+    {
+        TcgBenchSniper_Clear();
+        TcgEffect_ShowNoEffect(targetSide, 0, TRUE);
+        TcgEffect_FlushMessages();
+        return;
+    }
+
+    gTcgBattleState.pendingBenchSniperSide = attackerSide;
+    gTcgBattleState.pendingBenchSniperDamage = damage;
+}
+
+void TcgBenchSniper_Apply(u8 side, u8 slot)
+{
+    u16 hp;
+    u16 damage = gTcgBattleState.pendingBenchSniperDamage;
+    struct Pokemon *party = (side == B_SIDE_PLAYER)
+        ? gParties[B_TRAINER_PLAYER] : gParties[B_TRAINER_OPPONENT_A];
+
+    if (!TcgBenchSniper_IsValidTarget(side, slot) || damage == 0)
+    {
+        TcgBenchSniper_Clear();
+        return;
+    }
+
+    hp = GetMonData(&party[slot], MON_DATA_HP);
+    TcgCard_SetHp(&party[slot], (hp > damage) ? hp - damage : 0);
+    TcgEffect_ShowBenchDamage(side, slot, damage, TRUE);
+    TcgEffect_FlushMessages();
+    TcgBenchSniper_Clear();
+}
+
+bool8 TcgSlotHasEnergyBurn(u8 side, u8 slot)
+{
+    struct Pokemon *party = (side == B_SIDE_PLAYER)
+        ? gParties[B_TRAINER_PLAYER] : gParties[B_TRAINER_OPPONENT_A];
+    const struct TcgCardInfo *info;
+
+    if (side >= NUM_BATTLE_SIDES || slot >= PARTY_SIZE)
+        return FALSE;
+
+    info = GetTcgCardInfo(GetMonCardId(&party[slot]));
+    if (info == NULL || info->pokemonPowerId != 15)
+        return FALSE;
+
+    // Goop Gas Attack and Toxic Gas suppress every other Power.
+    if (gTcgBattleState.goopGasActive[side] || gTcgBattleState.goopGasActive[side ^ 1])
+        return FALSE;
+
+    if (slot == 0)
+    {
+        enum BattlerId active = GetBattlerAtPosition(side == B_SIDE_PLAYER
+            ? B_POSITION_PLAYER_LEFT : B_POSITION_OPPONENT_LEFT);
+
+        if (gBattleMons[active].status1 & (STATUS1_SLEEP | STATUS1_PARALYSIS)
+         || gBattleMons[active].volatiles.confusionTimer > 0)
+            return FALSE;
+    }
+
+    return TRUE;
+}
+
 // Discard count units of one specific Energy type. Returns TRUE only when the
 // full amount was present; otherwise nothing is discarded. Cards that require a
 // typed Energy (Recover asks for Water, Ember for Fire, Thunderbolt for
@@ -1863,16 +1982,14 @@ bool8 HasEnoughEnergyForAttack(u8 side, u8 slot, const struct TcgAttackCost *cos
         return TRUE;
 
     u8 totalRequired = 0;
+    bool8 energyBurn = TcgSlotHasEnergyBurn(side, slot);
+
     for (u32 t = 0; t < NUM_ENERGY_TYPES; t++)
     {
         u8 req = cost->energyCount[t];
         totalRequired += req;
-        if (t != ENERGY_COLORLESS && req > 0)
+        if (t != ENERGY_COLORLESS && req > 0 && !energyBurn)
         {
-            // Charizard Energy Burn allows all energies to count as Fire
-            u16 activeCid = (side == B_SIDE_PLAYER) ? GetMonCardId(&gParties[B_TRAINER_PLAYER][slot]) : GetMonCardId(&gParties[B_TRAINER_OPPONENT_A][slot]);
-            if (activeCid == CARD_CHARIZARD && t == ENERGY_FIRE)
-                continue;
             if (gTcgBattleState.slotEnergyByType[side][slot][t] < req)
                 return FALSE;
         }
@@ -1940,6 +2057,8 @@ bool8 TcgMove_CanUse(u8 side, const struct TcgCardInfo *info, u8 moveSlot)
     case EFFECT_TCG_DISCARD_USER_ENERGY:
         if (gTcgBattleState.slotEnergyCount[side][0] == 0)
             return FALSE;
+        if (TcgSlotHasEnergyBurn(side, 0))
+            return TRUE;
         if (info->energyType < NUM_ENERGY_TYPES)
             return TcgSlotEnergyCountOfType(side, 0, info->energyType) > 0;
         return TRUE;
@@ -2488,6 +2607,16 @@ bool32 Tcg_HandleFaintedMonActions(void)
         gTcgBattleState.pendingFaintAnimMask = 0;
         gTcgBattleState.pendingPromotionSide = 0xFF;
             return FALSE;
+    }
+
+    // H3.92b: the player's Bench-sniper target owns input before promotion or
+    // the normal faint pass. The AI applies its target directly and never
+    // queues this state.
+    if (TcgBenchSniper_IsPending())
+    {
+        if (TcgPlayer_StartBenchSniperSelection())
+            return TRUE;
+        TcgBenchSniper_Clear();
     }
 
     if (TcgHandlePendingPromotion())
@@ -3280,7 +3409,6 @@ bool8 TcgPowerIsManuallyActivatable(u16 powerId)
     case 8:  // Heal
     case 13: // Poison Mist
     case 14: // Gather Fire
-    case 15: // Energy Burn
     case 16: // Firegiver
     case 17: // Rain Dance
     case 18: // Cowardice
