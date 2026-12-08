@@ -7833,27 +7833,28 @@ static void TcgApplyBenchSniper(enum BattlerId battlerAtk, enum BattlerId battle
 {
     u8 atkSide = GetBattlerSide(battlerAtk);
     u8 defSide = GetBattlerSide(battlerDef);
+    u8 target;
 
-    // H3.92b: the player chooses the rival Bench target after the attack. The
-    // selector runs from the action/faint poll, so only queue the request here.
-    if (atkSide == B_SIDE_PLAYER)
+    // H3.93/H3.94: the player already chose the rival Bench slot from FIGHT,
+    // before the "used move" line and the animation. Apply that exact slot.
+    if (atkSide == B_SIDE_PLAYER && TcgBenchSniper_IsConfirmed())
+        target = TcgBenchSniper_GetTarget();
+    else
+        target = TcgBenchSniper_FindFirstTarget(defSide); // AI/scripted fallback
+
+    if (target == 0xFF || !TcgBenchSniper_IsValidTarget(defSide, target))
     {
-        TcgBenchSniper_Queue(atkSide, 10);
+        TcgBenchSniper_Clear();
+        TcgEffect_ShowNoEffect(defSide, 0, TRUE);
         return;
     }
 
-    // AI keeps its deterministic first-legal-target rule.
-    {
-        u8 target = TcgBenchSniper_FindFirstTarget(defSide);
-
-        if (target == 0xFF)
-        {
-            TcgEffect_ShowNoEffect(defSide, 0, TRUE);
-            return;
-        }
-        TcgBenchSniper_Queue(atkSide, 10);
-        TcgBenchSniper_Apply(defSide, target);
-    }
+    // Group A (Active + Bench) already applied the Active damage before this
+    // point; Group B (Bench only) has no Active damage. In both cases the Bench
+    // damage is a flat 10 HP and runs after the animation.
+    gTcgBattleState.pendingBenchSniperSide = atkSide;
+    gTcgBattleState.pendingBenchSniperDamage = 10;
+    TcgBenchSniper_Apply(defSide, target);
 }
 
 void TcgMove_ApplyPostAnimationEffect(enum BattlerId battlerAtk, enum BattlerId battlerDef, enum Move move)

@@ -215,6 +215,28 @@ void TcgAnim_RestoreBattleVisuals(void)
     TcgBattle_EnsureHealthboxPriority();
 }
 
+// H3.94: absolute visibility guarantee at the exact end of a vanilla move
+// animation. Whirlwind's script finishes with AnimTask_SlideOffScreen on
+// ANIM_TARGET; that task keeps moving x2 until the target is past the screen.
+// Restoring earlier (while the animation script was still alive) was
+// overwritten by the slide. Controller_DoMoveAnimation calls this only after
+// !gAnimScriptActive, so no later task can displace the Active again.
+void TcgAnim_EnsureActiveVisible(void)
+{
+    if (!(gBattleTypeFlags & BATTLE_TYPE_TCG))
+        return;
+
+    for (u8 b = 0; b < gBattlersCount; b++)
+    {
+        TcgRestoreActiveSprite(b);
+        if (gBattleSpritesDataPtr != NULL && b < MAX_BATTLERS_COUNT)
+            gBattleSpritesDataPtr->battlerData[b].invisible = FALSE;
+    }
+
+    UpdateTcgBenchHealthboxes();
+    TcgBattle_EnsureHealthboxPriority();
+}
+
 // H3.79: the single owner for restoring the interactive battle layer after an
 // animation. Call only when the message queue/printer is idle and a menu is
 // about to be built; it intentionally rebuilds BG0, its palette and the

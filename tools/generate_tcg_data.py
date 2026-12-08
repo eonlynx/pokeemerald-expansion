@@ -391,13 +391,19 @@ def synthesize_attack_effect_and_desc(atk, texts):
             desc = 'Flip a coin. If heads, the\\nDefending mon is Confused.'
         else:
             desc = 'The Defending Pokémon is\\nnow Confused.'
+    elif ('choose 1 of the defending' in raw_low or "can't use that attack" in raw_low
+          or 'amnesia' in atk['name_lbl'].lower() or 'disable' in atk['name_lbl'].lower()):
+        # Amnesia/Disable choose one of the Defending Pokemon's attacks. The
+        # Slowpoke printing uses FLAG_2_BIT_6 instead of NULLIFY_OR_WEAKEN_ATTACK,
+        # so the printed text is the authoritative trigger.
+        eff = 'EFFECT_TCG_DISABLE_MOVE'
+        desc = 'Disables 1 of the foe\'s\\nattacks on their next turn.'
     elif 'NULLIFY_OR_WEAKEN_ATTACK' in flags or 'prevent' in raw_low or 'reduce' in raw_low:
-        if 'flip a coin' in raw_low and ('try to attack' in raw_low or 'smokescreen' in atk['name_lbl'].lower() or 'sand' in atk['name_lbl'].lower()):
+        # "Your opponent flips a coin. If tails, that attack does nothing."
+        # The ASM says "flips a coin" / "tries to attack"; match both forms.
+        if 'flip' in raw_low and 'attack' in raw_low:
             eff = 'EFFECT_TCG_BLIND_TARGET'
             desc = 'Foe must flip a coin to hit\\nduring their next turn.'
-        elif 'choose 1 of the defending' in raw_low or 'amnesia' in atk['name_lbl'].lower() or 'disable' in atk['name_lbl'].lower() or 'trainer' in raw_low:
-            eff = 'EFFECT_TCG_DISABLE_MOVE'
-            desc = 'Disables 1 of the foe\'s\\nattacks on their next turn.'
         else:
             eff = 'EFFECT_TCG_SHIELD_NEXT_TURN'
             desc = 'Reduces damage taken during\\nopponent\'s next turn.'
@@ -1305,7 +1311,7 @@ def main():
             T_OAK, T_BILL, T_RECEIVER, T_POTION, T_SWITCH, T_BREEDER, T_PLUS, T_FHEAL
         ]),
         # 14-15: Sabrina Psychic Decks
-        ('Sabrina's ESP', [
+        ("Sabrina's ESP", [
             sp_card('ABRA', 0), sp_card('ABRA', 1), sp_card('KADABRA', 0), sp_card('ALAKAZAM', 0),
             sp_card('MR_MIME', 0), sp_card('JYNX', 0),
             sp_card('SLOWPOKE', 0), sp_card('SLOWBRO', 0),
@@ -1321,7 +1327,7 @@ def main():
             T_OAK, T_BILL, T_RECEIVER, T_POTION, T_SWITCH, T_SLEEP, T_PLUS, T_TRADER
         ]),
         # 16-17: Giovanni & Team Rocket Decks
-        ('Giovanni's Boss', [
+        ("Giovanni's Boss", [
             sp_card('DIGLETT', 0), sp_card('DIGLETT', 1), sp_card('DUGTRIO', 0), sp_card('DUGTRIO', 1),
             sp_card('RHYHORN', 0), sp_card('RHYDON', 0),
             sp_card('NIDORAN_M', 0), sp_card('NIDORINO', 0), sp_card('NIDOKING', 0),
@@ -1337,7 +1343,7 @@ def main():
             T_OAK, T_BILL, T_BOSS, T_SNEAK, T_RTRAP, T_SWITCH, T_GUST, T_PLUS
         ]),
         # 18-21: Rival Progression Decks
-        ('Rival's Pallet', [
+        ("Rival's Pallet", [
             sp_card('PIDGEY', 0), sp_card('PIDGEOTTO', 0),
             sp_card('RATTATA', 0), sp_card('RATICATE', 0),
             sp_card('SPEAROW', 0), sp_card('FEAROW', 0),
@@ -1345,7 +1351,7 @@ def main():
             sp_card('SANDSHREW', 0), sp_card('DODUO', 0), sp_card('MEOWTH', 0), sp_card('FARFETCHD', 0),
             T_OAK, T_BILL, T_RECEIVER, T_POTION, T_SWITCH, T_GUST, T_PLUS, T_FHEAL
         ]),
-        ('Rival's Cerulean', [
+        ("Rival's Cerulean", [
             sp_card('PIDGEY', 1), sp_card('PIDGEOTTO', 1), sp_card('PIDGEOT', 0),
             sp_card('ABRA', 0), sp_card('KADABRA', 0),
             sp_card('RATTATA', 1), sp_card('RATICATE', 0),
@@ -1370,7 +1376,7 @@ def main():
             T_OAK, T_BILL, T_RECEIVER, T_SPOTION, T_SWITCH, T_GUST, T_PLUS, T_CSEARCH
         ]),
         # 22-23: Lorelei Ice / Water Decks
-        ('Lorelei's Ice', [
+        ("Lorelei's Ice", [
             sp_card('SEEL', 0), sp_card('SEEL', 1), sp_card('DEWGONG', 0), sp_card('DEWGONG', 1),
             sp_card('SHELLDER', 0), sp_card('CLOYSTER', 0),
             sp_card('SLOWPOKE', 0), sp_card('SLOWBRO', 0),
@@ -1387,7 +1393,7 @@ def main():
             T_OAK, T_BILL, T_RECEIVER, T_POTION, T_SWITCH, T_SCOOP, T_PLUS, T_FHEAL
         ]),
         # 24-25: Bruno Fighting Decks
-        ('Bruno's Might', [
+        ("Bruno's Might", [
             sp_card('MACHOP', 0), sp_card('MACHOP', 1), sp_card('MACHOKE', 0), sp_card('MACHAMP', 0),
             sp_card('HITMONLEE', 0), sp_card('HITMONLEE', 1),
             sp_card('HITMONCHAN', 0), sp_card('HITMONCHAN', 1),
@@ -1404,7 +1410,7 @@ def main():
             T_OAK, T_BILL, T_RECEIVER, T_SPOTION, T_SWITCH, T_PLUS, T_DEFEND, T_FHEAL
         ]),
         # 26-27: Agatha Ghost / Poison Decks
-        ('Agatha's Ghost', [
+        ("Agatha's Ghost", [
             sp_card('GASTLY', 0), sp_card('GASTLY', 1), sp_card('HAUNTER', 0), sp_card('GENGAR', 0),
             sp_card('ZUBAT', 0), sp_card('GOLBAT', 0),
             sp_card('EKANS', 0), sp_card('ARBOK', 0),
@@ -1421,7 +1427,7 @@ def main():
             T_OAK, T_BILL, T_BOSS, T_POTION, T_SWITCH, T_SNEAK, T_PLUS, T_FHEAL
         ]),
         # 28-29: Lance Dragon Decks
-        ('Lance's Dragon', [
+        ("Lance's Dragon", [
             sp_card('DRATINI', 0), sp_card('DRATINI', 1), sp_card('DRAGONAIR', 0), sp_card('DRAGONITE', 0),
             sp_card('MAGIKARP', 0), sp_card('GYARADOS', 0),
             sp_card('CHARMANDER', 0), sp_card('CHARMELEON', 0), sp_card('CHARIZARD', 0),

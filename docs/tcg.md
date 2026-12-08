@@ -1619,6 +1619,73 @@ pass resolve the KO/Prize. The AI keeps its automatic first-legal-target rule.
 With no legal Bench target the effect prints `It had no effect!` and does not
 open a selector.
 
+### 12.26 H3.93 catalog audit
+
+The 463-card catalog was audited against `poketcg2-en` (with `poketcg` as the
+fallback) at the data, resolution and UI levels. Seven Powers were in the wrong
+behaviour class and are now split correctly: Sneak Attack, Firegiver,
+Quickfreeze, Peal of Thunder, Reel In and Summon Minions are on-play only, while
+Rebirth is manual only. The resulting classes are 24 manual, 8 on-play and 28
+passive Powers.
+
+Concrete effect fixes: Poison Mist now raises Poison to 20 HP for two checkups
+instead of poisoning the foe; Magnet puts a Basic Magnemite from the deck onto
+the Bench; Heal opens an own-field selector; Gather Fire attaches to
+Charmander's slot; Solar Power no longer clears Burn; Pollen Stench respects
+status immunity; Curse and Damage Swap no longer skip Go Underground targets;
+Strange Behavior accepts any other own Pokémon as the source; Cowardice cannot
+be used the turn Tentacool was played; Rebirth replaces Dark Starmie with a
+Basic Staryu from the deck.
+
+Six attacks were generated as a damage shield despite printed coin-to-hit or
+attack-disable text: Magmar/Horsea Smokescreen, Dark Jolteon Lightning Flash,
+Sandshrew/Eevee Sand-attack and Slowpoke Amnesia. They now use
+`EFFECT_TCG_BLIND_TARGET` or `EFFECT_TCG_DISABLE_MOVE`, with the matching
+`moves_info.h` entries.
+
+The attack-parity audit also reports 21 Bench attacks whose ASM text is
+multi-target, own-Bench or switch-based while the port still uses the
+single-target `EFFECT_TCG_BENCH_SNIPER` model: the Whirlwind/Fling/Gale switch
+family, the all-opposing-Bench family (Blizzard, Gigashock, Surprise Thunder,
+Chain Lightning, Dark Song, ...), and the own-Bench Earthquake family. Whirlwind
+keeps the H3.94 requested Active+Bench behaviour even though the ASM says
+switch. The other 20 remain documented work for a dedicated switch/multi-Bench
+effect block.
+
+The only remaining Power exceptions are documented: Shift and Peek have no
+type/hidden-card viewer, Trickery has no per-card Prize pile, and Matter
+Exchange, Reel In and Special Delivery use deterministic picks instead of a
+hand/discard cursor.
+
+FireRed's UI convention is `POKéMON` (all caps plus é), not mixed-case
+`Pokémon`; the decomp's own strings use `POKéMON INFO`, `POKéMON SKILLS` and
+`RENTAL POKéMON`. The TCG strings already used that form. Only the GBC `PKMN`
+abbreviation was expanded: with the FireRed normal font `POKéMON` is 34 px and
+`PKMN` is 22 px, so the party-menu and retreat messages fit at 88/123 px. The
+9-tile stage label keeps `{PKMN}` because `Stage 1 POKéMON` is 66 px against a
+63 px budget. The Power header becomes `(POKéMON POWER)` at 69 px against 72 px.
+Macro identifiers keep `PKMN` because they are not rendered.
+
+### 12.27 H3.94 Bench-target ordering and visibility
+
+`gBattleAnimMove_Whirlwind` ends with `AnimTask_SlideOffScreen` on the target.
+Restoring the Active before that task finished (or while `gMain.callback2` was
+not `BattleMainCB2`) let the slide move it off-screen again. The restore now
+runs from `Controller_DoMoveAnimation` case 3, after `!gAnimScriptActive` and
+before `BtlController_Complete`, through `TcgAnim_EnsureActiveVisible()`. It
+clears the sprite and engine invisibility flags, `x2`, `y2`, the affine matrix,
+and rebuilds the Bench healthboxes and priority.
+
+A player Bench-sniper attack now chooses its rival Bench target in FIGHT,
+before `"<Mon> used <Move>!"` and the animation. `B` cancels back to FIGHT
+without spending the attack, Energy or turn. Group A attacks (34 slots with
+Active damage, including Pidgeotto Whirlwind at 20) keep the normal Active
+animation and then apply the chosen Bench damage. Group B attacks (24 slots with
+zero Active damage, such as Stretch Kick and Telekinesis) skip the Active
+animation and only show the Bench impact. With no legal Bench target, Group A
+still hits the Active and prints `It had no effect!`; Group B is blocked in
+FIGHT.
+
 ## 13. Post-hotfix invariants and regression checklist
 
 ### 13.1 Invariants I20-I24
@@ -1695,6 +1762,21 @@ open a selector.
   target request, opens the selector only with a legal rival Bench target,
   applies damage after confirmation and leaves the faint/Prize pass to the
   normal resolver; the AI keeps the automatic first-legal-target rule.
+- **I43 Power classification:** every `pokemonPowerId` is exactly one of
+  manual, on-play or passive; every manual Power has an execution and a
+  `CanActivate` case, and no on-play Power is in the manual list.
+- **I44 TCG text width:** every TCG display line fits its FireRed window
+  budget, and no TCG UI string renders `POKéMON` or `{PKMN}`.
+- **I45 Trainer Bench selector:** a Trainer whose text moves a Benched Pokémon
+  uses a Bench/any/discard selector, never the no-target path.
+- **I46 Bench target before the attack:** the player chooses the rival Bench
+  slot in FIGHT before the move line and animation; `B` cancels to FIGHT
+  without spending the attack, Energy or turn.
+- **I47 Group A/B animation split:** Group A (Active damage + Bench) keeps the
+  Active animation; Group B (Bench only) never runs an Active animation.
+- **I48 Active visibility at animation end:** every living Active without a
+  held switch ends the move animation visible, centered and with a normal
+  affine matrix and healthbox.
 
 ### 13.2 Mandatory regression matrix
 
@@ -1732,3 +1814,14 @@ open a selector.
 | Retreat | withdrawal only during "Come back!", incoming sprite/healthbox at "Go!" |
 | Victory | no Prize text, vanilla "Player defeated <trainer>!" line |
 | Trainer/Power animation | printer waits, BG0/palette restored, next menu readable |
+| Power classes | on-play Powers never open the manual menu; Rebirth stays manual |
+| Poison Mist | heads makes the next two Poison checkups deal 20 HP |
+| Magnet | heads puts a Basic Magnemite from the deck onto the Bench |
+| Heal | opens the own-field selector and heals the chosen Pokémon |
+| Rebirth | Dark Starmie is discarded and replaced by a Basic Staryu |
+| TCG text | no rendered `PKMN`; `POKéMON` matches FireRed; every line fits its window |
+| Blind/Disable attacks | Smokescreen, Lightning Flash, Sand-attack and Amnesia use their printed handlers |
+| Attack parity audit | the 21 remaining multi-target/switch Bench cards are reported, not silent |
+| Whirlwind ordering | rival Bench chosen first; `B` returns to FIGHT without attacking |
+| Whirlwind visibility | rival Active visible and centered after the animation |
+| Bench-only attack | Stretch Kick/Telekinesis never animate the Active |

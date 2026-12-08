@@ -188,6 +188,8 @@ struct TcgBattleState {
     u8 pendingPowerTargetSlot;      // Selected target slot, 0xFF until confirmed
     u8 pendingBenchSniperSide;      // Attacker side awaiting a Bench target, 0xFF if none
     u8 pendingBenchSniperDamage;    // Bench damage to apply after selection
+    u8 pendingBenchSniperTarget;    // Bench slot chosen before the attack, 0xFF if none
+    bool8 pendingBenchSniperConfirmed; // Player already chose the Bench target in FIGHT
     u8 currentTurnSide;             // B_SIDE_PLAYER or B_SIDE_OPPONENT
     u8 turnStarted;                 // Set once per side turn (draw + energy already done)
     u8 busyOwner;                   // enum TcgBusyOwner
@@ -204,6 +206,7 @@ struct TcgBattleState {
     bool8 powerUsedThisTurn[PARTY_SIZE * 2];
     bool8 goopGasActive[NUM_BATTLE_SIDES];
     u8 goopGasTurns;
+    u8 poisonMistTurns;             // Weezing Poison Mist: 20 HP poison checkups left
     bool8 wildOpeningEnergyDone;
     u16 opponentHand[10];
     u8 opponentHandCount;
@@ -354,13 +357,17 @@ bool8 TcgMove_GetCardEffect(enum BattlerId battler, enum Move move, u16 *effect,
 u8 TcgSlotEnergyCountOfType(u8 side, u8 slot, u8 energyType);
 bool8 TcgSlotHasEnergyBurn(u8 side, u8 slot);
 bool8 TcgBenchSniper_IsPending(void);
-void TcgBenchSniper_Queue(u8 attackerSide, u8 damage);
+void TcgBenchSniper_Begin(u8 attackerSide, u8 damage);
+void TcgBenchSniper_SetTarget(u8 slot);
+bool8 TcgBenchSniper_IsConfirmed(void);
+u8 TcgBenchSniper_GetTarget(void);
 bool8 TcgBenchSniper_HasLegalTarget(u8 side);
 u8 TcgBenchSniper_FindFirstTarget(u8 side);
 bool8 TcgBenchSniper_IsValidTarget(u8 side, u8 slot);
 void TcgBenchSniper_Apply(u8 side, u8 slot);
 void TcgBenchSniper_Clear(void);
 bool8 TcgPlayer_StartBenchSniperSelection(void);
+void TcgAnim_EnsureActiveVisible(void);
 bool8 DiscardEnergyTypeFromSlot(u8 side, u8 slot, u8 energyType, u8 count);
 const u8 *TcgMove_GetBattleScript(enum BattlerId battler, enum Move move);
 void TcgStatus_Reset(void);

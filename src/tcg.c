@@ -1562,9 +1562,10 @@ u8 TcgSlotEnergyCountOfType(u8 side, u8 slot, u8 energyType)
 // the card is in play and Powers are not blocked, every attached Energy counts
 // as Fire. This is the single query used by cost checks, FIGHT usability and
 // Fire Spin's discard.
-// H3.92b: player-driven Bench sniper. The post-animation effect queues the
-// target side/damage; the faint/action poll opens the opponent Bench selector
-// and applies the damage after confirmation. The AI keeps its automatic pick.
+// H3.93/H3.94: player-driven Bench sniper. The player chooses the rival Bench
+// slot from FIGHT, before the "used move" line and its animation. The chosen
+// slot survives the animation and the post-animation effect applies the damage
+// to it. The AI keeps its deterministic first-legal-target rule.
 bool8 TcgBenchSniper_IsPending(void)
 {
     return gTcgBattleState.pendingBenchSniperSide != 0xFF;
@@ -1609,22 +1610,34 @@ void TcgBenchSniper_Clear(void)
 {
     gTcgBattleState.pendingBenchSniperSide = 0xFF;
     gTcgBattleState.pendingBenchSniperDamage = 0;
+    gTcgBattleState.pendingBenchSniperTarget = 0xFF;
+    gTcgBattleState.pendingBenchSniperConfirmed = FALSE;
 }
 
-void TcgBenchSniper_Queue(u8 attackerSide, u8 damage)
+bool8 TcgBenchSniper_IsConfirmed(void)
 {
-    u8 targetSide = attackerSide ^ 1;
+    return gTcgBattleState.pendingBenchSniperConfirmed;
+}
 
-    if (!TcgBenchSniper_HasLegalTarget(targetSide))
-    {
-        TcgBenchSniper_Clear();
-        TcgEffect_ShowNoEffect(targetSide, 0, TRUE);
-        TcgEffect_FlushMessages();
-        return;
-    }
+u8 TcgBenchSniper_GetTarget(void)
+{
+    return gTcgBattleState.pendingBenchSniperTarget;
+}
 
+// Pre-attack phase: remember the attacker and damage while the FIGHT selector
+// is open. No target is confirmed yet, so B can still cancel the attack.
+void TcgBenchSniper_Begin(u8 attackerSide, u8 damage)
+{
     gTcgBattleState.pendingBenchSniperSide = attackerSide;
     gTcgBattleState.pendingBenchSniperDamage = damage;
+    gTcgBattleState.pendingBenchSniperTarget = 0xFF;
+    gTcgBattleState.pendingBenchSniperConfirmed = FALSE;
+}
+
+void TcgBenchSniper_SetTarget(u8 slot)
+{
+    gTcgBattleState.pendingBenchSniperTarget = slot;
+    gTcgBattleState.pendingBenchSniperConfirmed = TRUE;
 }
 
 void TcgBenchSniper_Apply(u8 side, u8 slot)
@@ -2609,15 +2622,11 @@ bool32 Tcg_HandleFaintedMonActions(void)
             return FALSE;
     }
 
-    // H3.92b: the player's Bench-sniper target owns input before promotion or
-    // the normal faint pass. The AI applies its target directly and never
-    // queues this state.
+    // H3.94: the player Bench target is chosen in FIGHT, before the attack.
+    // Nothing here opens a post-animation selector; a stale request from a
+    // scripted path is cleared so it can never block promotion.
     if (TcgBenchSniper_IsPending())
-    {
-        if (TcgPlayer_StartBenchSniperSelection())
-            return TRUE;
         TcgBenchSniper_Clear();
-    }
 
     if (TcgHandlePendingPromotion())
         return TRUE;
@@ -3404,26 +3413,21 @@ bool8 TcgPowerIsManuallyActivatable(u16 powerId)
     {
     case 2:  // Solar Power
     case 3:  // Energy Trans
-    case 6:  // Sneak Attack
     case 7:  // Pollen Stench
     case 8:  // Heal
     case 13: // Poison Mist
     case 14: // Gather Fire
-    case 16: // Firegiver
     case 17: // Rain Dance
     case 18: // Cowardice
     case 19: // Rebirth
     case 22: // Prehistoric Dream
     case 23: // Fossil Guidance
-    case 25: // Quickfreeze
     case 26: // Magnet
-    case 27: // Peal of Thunder
     case 34: // Fossilize
     case 36: // Matter Exchange
     case 43: // Play Tricks
     case 37: // Damage Swap
     case 38: // Strange Behavior
-    case 39: // Reel In
     case 41: // Curse
     case 44: // Long-Distance Hypnosis
     case 50: // Trickery
@@ -3431,7 +3435,6 @@ bool8 TcgPowerIsManuallyActivatable(u16 powerId)
     case 56: // Evolutionary Light
     case 58: // Special Delivery
     case 59: // Step In
-    case 60: // Summon Minions
         return TRUE;
     default:
         return FALSE;
@@ -3446,7 +3449,8 @@ bool8 TcgPower_NeedsFieldTarget(u16 powerId)
 {
     switch (powerId)
     {
-    case 17: // Rain Dance
+    case 8:  // Heal: choose which of your Pokémon recovers 10 HP
+    case 17: // Rain Dance: choose the Water Pokémon
         return TRUE;
     default:
         return FALSE;
@@ -3467,6 +3471,9 @@ bool8 TcgPower_IsValidTarget(u8 side, u8 slot, u16 powerId)
     info = GetTcgCardInfo(GetMonCardId(&party[slot]));
     switch (powerId)
     {
+    case 8: // Heal: any of your living Pokémon with damage
+        return GetMonData(&party[slot], MON_DATA_HP)
+             < GetMonData(&party[slot], MON_DATA_MAX_HP);
     case 17:
         return info != NULL && info->energyType == ENERGY_WATER
             && gTcgBattleState.slotEnergyCount[side][slot] < 4;
@@ -3532,6 +3539,21 @@ static bool8 TcgPowerDeckHasType(u8 side, u8 cardType)
     {
         const struct TcgCardInfo *info = GetTcgCardInfo(deck[i]);
         if (info != NULL && (cardType == 0xFF || info->cardType == cardType))
+            return TRUE;
+    }
+    return FALSE;
+}
+
+static bool8 TcgPowerDeckHasSpecies(u8 side, u16 species)
+{
+    u8 count = TcgPowerDeckCount(side);
+    u16 *deck = (side == B_SIDE_PLAYER) ? gTcgBattleState.playerDeckRemaining
+                                        : gTcgBattleState.opponentDeckRemaining;
+
+    for (u8 i = 0; i < count; i++)
+    {
+        const struct TcgCardInfo *info = GetTcgCardInfo(deck[i]);
+        if (info != NULL && info->species == species)
             return TRUE;
     }
     return FALSE;
@@ -3629,18 +3651,24 @@ bool8 TcgPower_CanActivate(u8 side, u8 slot, u16 powerId)
     case 7: // Pollen Stench always has a target while the foe Active lives
         return TcgPowerSlotAlive(side ^ 1, 0);
 
-    case 8: // Heal
-        return GetMonData(&party[slot], MON_DATA_HP)
-             < GetMonData(&party[slot], MON_DATA_MAX_HP);
+    case 8: // Heal: any of your Pokémon with damage
+        for (u8 s = 0; s < MAX_FIELD_POKEMON; s++)
+        {
+            if (TcgPowerSlotAlive(side, s)
+             && GetMonData(&party[s], MON_DATA_HP) < GetMonData(&party[s], MON_DATA_MAX_HP))
+                return TRUE;
+        }
+        return FALSE;
 
-    case 13: // Poison Mist
+    case 13: // Poison Mist: raises Poison damage, no target required
+        return TRUE;
     case 25: // Quickfreeze
     case 44: // Long-Distance Hypnosis
         return TcgPowerSlotAlive(side ^ 1, 0) && TcgSideCanReceiveStatus(side ^ 1, 0);
 
-    case 14: // Gather Fire: needs Fire Energy on the Bench
-        for (u8 s = 1; s < MAX_FIELD_POKEMON; s++)
-            if (gTcgBattleState.slotEnergyByType[side][s][ENERGY_FIRE] > 0)
+    case 14: // Gather Fire: needs Fire Energy on another of your Pokémon
+        for (u8 s = 0; s < MAX_FIELD_POKEMON; s++)
+            if (s != slot && gTcgBattleState.slotEnergyByType[side][s][ENERGY_FIRE] > 0)
                 return TRUE;
         return FALSE;
 
@@ -3666,13 +3694,12 @@ bool8 TcgPower_CanActivate(u8 side, u8 slot, u16 powerId)
         }
         return FALSE;
 
-    case 18: // Cowardice is Active-only and needs a replacement
-        return slot == 0 && TcgPowerBenchAlive(side);
+    case 18: // Cowardice is Active-only, needs a replacement and was not just played
+        return slot == 0 && TcgPowerBenchAlive(side)
+            && !gTcgBattleState.turnMonPlaced[side * PARTY_SIZE + slot];
 
-    case 19: // Rebirth needs Energy to discard and damage to heal
-        return gTcgBattleState.slotEnergyCount[side][slot] > 0
-            && GetMonData(&party[slot], MON_DATA_HP)
-             < GetMonData(&party[slot], MON_DATA_MAX_HP);
+    case 19: // Rebirth: needs a Staryu in the deck to replace Dark Starmie
+        return TcgPowerDeckHasSpecies(side, SPECIES_STARYU);
 
     case 22: // Prehistoric Dream is only meaningful on a Fossil Pokémon
         {
@@ -3693,8 +3720,8 @@ bool8 TcgPower_CanActivate(u8 side, u8 slot, u16 powerId)
         }
         return FALSE;
 
-    case 26: // Magnet falls back to a normal draw, so any deck card works
-        return TcgPowerDeckCount(side) > 0;
+    case 26: // Magnet: Basic Magnemite from deck onto the Bench
+        return TcgPowerBenchSpace(side) && TcgPowerDeckHasSpecies(side, SPECIES_MAGNEMITE);
 
     case 34: // Fossilize
         return TcgPowerFieldHasFossilEvolution(side);
@@ -3705,12 +3732,12 @@ bool8 TcgPower_CanActivate(u8 side, u8 slot, u16 powerId)
     case 37: // Damage Swap
         return TcgPowerFieldHasDamage(side) && TcgPowerBenchAlive(side);
 
-    case 38: // Strange Behavior: a damaged Benched Pokémon is the source
-        for (u8 s = 1; s < MAX_FIELD_POKEMON; s++)
+    case 38: // Strange Behavior: a damaged Pokémon other than Slowbro is the source
+        for (u8 s = 0; s < MAX_FIELD_POKEMON; s++)
         {
             u16 hp = GetMonData(&party[s], MON_DATA_HP);
             u16 maxHp = GetMonData(&party[s], MON_DATA_MAX_HP);
-            if (TcgPowerSlotAlive(side, s) && hp < maxHp)
+            if (s != slot && TcgPowerSlotAlive(side, s) && hp < maxHp)
                 return TRUE;
         }
         return FALSE;
@@ -3809,15 +3836,14 @@ void TcgTriggerOnPlayPower(u8 side, u8 slot, u16 cardId)
     // Powers that happen to be printed on the same card.
     switch (info->pokemonPowerId)
     {
-    case 6:
-    case 16:
-    case 19:
-    case 25:
-    case 27:
-    case 39:
-    case 42:
-    case 57:
-    case 60:
+    case 6:  // Dark Golbat: Sneak Attack
+    case 16: // Moltres: Firegiver
+    case 25: // Articuno: Quickfreeze
+    case 27: // Zapdos: Peal of Thunder
+    case 39: // Dark Slowbro: Reel In
+    case 42: // Gengar: Power of Darkness
+    case 57: // Dragonite: Healing Wind
+    case 60: // Dark Dragonite: Summon Minions
         break;
     default:
         return;
@@ -3855,7 +3881,6 @@ void TcgTriggerOnPlayPower(u8 side, u8 slot, u16 cardId)
         return;
     case 6:  // Dark Golbat: Sneak Attack
     case 16: // Moltres: Firegiver
-    case 19: // Dark Starmie: Rebirth
     case 25: // Articuno: Quickfreeze
     case 27: // Zapdos: Peal of Thunder
     case 39: // Dark Slowbro: Reel In
@@ -3970,9 +3995,14 @@ static bool8 ExecutePokemonPowerInternal(u16 cardId, u8 slot, u8 battler)
 
     switch (info->pokemonPowerId)
     {
-    case 2: // Solar Power: remove special conditions from both Active Pokémon
+    case 2: // Solar Power: clear Sleep/Confusion/Paralysis/Poison on both Actives
         for (u8 b = 0; b < gBattlersCount; b++)
-            TcgStatus_ClearAll(b);
+        {
+            TcgStatus_Clear(b, STATUS1_SLEEP | STATUS1_PARALYSIS
+                             | STATUS1_POISON | STATUS1_TOXIC_POISON);
+            gBattleMons[b].volatiles.confusionTimer = 0;
+            TcgStatus_RefreshIcon(b);
+        }
         return TRUE;
     case 3: // Energy Trans: move 1 Grass Energy from the Bench to the Active
         for (u8 b = 1; b < MAX_FIELD_POKEMON; b++)
@@ -4009,29 +4039,54 @@ static bool8 ExecutePokemonPowerInternal(u16 cardId, u8 slot, u8 battler)
         return TRUE;
     case 7: // Pollen Stench: heads confuses the foe, tails confuses this Pokémon
         if (TcgCoinFlip())
-            TcgStatus_SetConfusion(oppBattler, 3);
-        else
-            TcgStatus_SetConfusion(battler, 3);
-        return TRUE;
-    case 8: // Heal: heads heals 10 HP
-        if (TcgCoinFlip())
-            TcgPowerHealSlot(side, slot, 10);
-        return TRUE;
-    case 13: // Poison Mist: heads poisons the Defending Pokémon
-        if (TcgCoinFlip() && TcgSideCanReceiveStatus(otherSide, 0))
-            TcgPowerSetStatus(otherSide, STATUS1_POISON);
-        return TRUE;
-    case 14: // Gather Fire: move 1 Fire Energy from the Bench to the Active
-        for (u8 b = 1; b < MAX_FIELD_POKEMON; b++)
         {
+            if (TcgSideCanReceiveStatus(otherSide, 0))
+                TcgStatus_SetConfusion(oppBattler, 3);
+        }
+        else if (TcgSideCanReceiveStatus(side, slot))
+        {
+            TcgStatus_SetConfusion(battler, 3);
+        }
+        return TRUE;
+    case 8: // Heal: heads removes 1 damage counter from the chosen Pokémon
+        if (TcgCoinFlip())
+        {
+            u8 target = gTcgBattleState.pendingPowerTargetSlot;
+
+            if (target == 0xFF || !TcgPower_IsValidTarget(side, target, 8))
+            {
+                target = 0xFF;
+                for (u8 s = 0; s < MAX_FIELD_POKEMON; s++)
+                {
+                    if (TcgPower_IsValidTarget(side, s, 8))
+                    {
+                        target = s;
+                        break;
+                    }
+                }
+            }
+            gTcgBattleState.pendingPowerTargetSlot = 0xFF;
+            if (target != 0xFF)
+                TcgPowerHealSlot(side, target, 10);
+        }
+        return TRUE;
+    case 13: // Poison Mist: heads, Poisoned Pokémon take 20 HP instead of 10
+        if (TcgCoinFlip())
+            gTcgBattleState.poisonMistTurns = 2;
+        return TRUE;
+    case 14: // Gather Fire: move 1 Fire Energy from another Pokémon to Charmander
+        for (u8 b = 0; b < MAX_FIELD_POKEMON; b++)
+        {
+            if (b == slot)
+                continue;
             if (gTcgBattleState.slotEnergyByType[side][b][ENERGY_FIRE] > 0)
             {
                 gTcgBattleState.slotEnergyByType[side][b][ENERGY_FIRE]--;
                 gTcgBattleState.slotEnergyCount[side][b]--;
-                gTcgBattleState.slotEnergyByType[side][0][ENERGY_FIRE]++;
-                gTcgBattleState.slotEnergyCount[side][0]++;
+                gTcgBattleState.slotEnergyByType[side][slot][ENERGY_FIRE]++;
+                gTcgBattleState.slotEnergyCount[side][slot]++;
                 if (slot == 0)
-                TcgEnergy_PlayAttachAnimation(side, 0, ENERGY_FIRE);
+                    TcgEnergy_PlayAttachAnimation(side, 0, ENERGY_FIRE);
                 return TRUE;
             }
         }
@@ -4079,11 +4134,42 @@ static bool8 ExecutePokemonPowerInternal(u16 cardId, u8 slot, u8 battler)
         if (slot != 0)
             return FALSE;
         return TcgReturnSlotToHand(side, slot);
-    case 19: // Rebirth: heal all damage by discarding attached Energy
-        if (gTcgBattleState.slotEnergyCount[side][slot] == 0)
-            return FALSE;
-        TcgPowerHealSlot(side, slot, 999);
-        DiscardEnergyFromSlot(side, slot, 99);
+    case 19: // Rebirth: discard Dark Starmie, then put a random Staryu in its place
+        {
+            u16 *deck = (side == B_SIDE_PLAYER)
+                ? gTcgBattleState.playerDeckRemaining : gTcgBattleState.opponentDeckRemaining;
+            u8 *deckCount = (side == B_SIDE_PLAYER)
+                ? &gTcgBattleState.playerDeckRemainingCount : &gTcgBattleState.opponentDeckRemainingCount;
+            u8 deckIndex = 0xFF;
+
+            for (u32 i = 0; i < *deckCount; i++)
+            {
+                const struct TcgCardInfo *deckInfo = GetTcgCardInfo(deck[i]);
+                if (deckInfo != NULL && deckInfo->species == SPECIES_STARYU
+                 && deckInfo->cardType == CARD_TYPE_POKEMON_BASIC)
+                {
+                    deckIndex = i;
+                    break;
+                }
+            }
+            if (deckIndex == 0xFF)
+                return FALSE;
+
+            u16 cid = deck[deckIndex];
+            for (u32 i = deckIndex; i + 1 < *deckCount; i++)
+                deck[i] = deck[i + 1];
+            (*deckCount)--;
+
+            RecordDiscardedCard(side, GetMonCardId(&ownParty[slot]));
+            DiscardEnergyFromSlot(side, slot, 99);
+            CreateTempMonFromCardId(&ownParty[slot], cid);
+            TcgSetFieldCardStack(side, slot, cid);
+            MarkMonPlaced(side, slot);
+            TcgField_SyncSlotFromMon(side, slot);
+            if (slot == 0)
+                SyncBattlerStructFromPartyMon(battler);
+            UpdateTcgBenchHealthboxes();
+        }
         return TRUE;
     case 22: // Prehistoric Dream: heads gives your Fossil Pokémon +10
         if (TcgCoinFlip())
@@ -4121,15 +4207,49 @@ static bool8 ExecutePokemonPowerInternal(u16 cardId, u8 slot, u8 battler)
         if (TcgCoinFlip() && TcgSideCanReceiveStatus(otherSide, 0))
             TcgPowerSetStatus(otherSide, STATUS1_PARALYSIS);
         return TRUE;
-    case 26: // Magnet: heads searches the deck for a Magnemite
+    case 26: // Magnet: heads puts a Basic Magnemite from the deck onto the Bench
         if (TcgCoinFlip())
         {
-            if (!TcgPowerDrawMatching(side, 0xFF, SPECIES_MAGNEMITE))
+            u8 benchSlot = 0xFF;
+            u16 *deck = (side == B_SIDE_PLAYER)
+                ? gTcgBattleState.playerDeckRemaining : gTcgBattleState.opponentDeckRemaining;
+            u8 *deckCount = (side == B_SIDE_PLAYER)
+                ? &gTcgBattleState.playerDeckRemainingCount : &gTcgBattleState.opponentDeckRemainingCount;
+            u8 deckIndex = 0xFF;
+
+            for (u8 s = 1; s < MAX_FIELD_POKEMON; s++)
             {
-                if (side == B_SIDE_PLAYER)
-                    DrawCardForPlayer();
-                else
-                    DrawCardForOpponent();
+                if (GetMonData(&ownParty[s], MON_DATA_SPECIES) == SPECIES_NONE
+                 || GetMonData(&ownParty[s], MON_DATA_HP) == 0)
+                {
+                    benchSlot = s;
+                    break;
+                }
+            }
+            for (u32 i = 0; i < *deckCount && benchSlot != 0xFF; i++)
+            {
+                const struct TcgCardInfo *deckInfo = GetTcgCardInfo(deck[i]);
+                if (deckInfo != NULL && deckInfo->species == SPECIES_MAGNEMITE
+                 && deckInfo->cardType == CARD_TYPE_POKEMON_BASIC)
+                {
+                    deckIndex = i;
+                    break;
+                }
+            }
+            if (benchSlot != 0xFF && deckIndex != 0xFF)
+            {
+                u16 cid = deck[deckIndex];
+                for (u32 i = deckIndex; i + 1 < *deckCount; i++)
+                    deck[i] = deck[i + 1];
+                (*deckCount)--;
+                DiscardEnergyFromSlot(side, benchSlot, 99);
+                CreateTempMonFromCardId(&ownParty[benchSlot], cid);
+                TcgSetFieldCardStack(side, benchSlot, cid);
+                MarkMonPlaced(side, benchSlot);
+                TcgField_SyncSlotFromMon(side, benchSlot);
+                UpdateTcgBenchHealthboxes();
+                if (benchSlot >= gPartiesCount[ownTrainer])
+                    gPartiesCount[ownTrainer] = benchSlot + 1;
             }
         }
         return TRUE;
@@ -4245,12 +4365,6 @@ static bool8 ExecutePokemonPowerInternal(u16 cardId, u8 slot, u8 battler)
                     if (s == source || GetMonData(&ownParty[s], MON_DATA_SPECIES) == SPECIES_NONE
                      || GetMonData(&ownParty[s], MON_DATA_HP) == 0)
                         continue;
-                    if (s > 0)
-                    {
-                        const struct TcgCardInfo *targetInfo = GetTcgCardInfo(GetMonCardId(&ownParty[s]));
-                        if (targetInfo != NULL && targetInfo->pokemonPowerId == 28)
-                            continue;
-                    }
                     TcgMessage_GetSlotNameMid(side, source, sTcgMovedDamageFrom);
                     TcgMessage_GetSlotNameMid(side, s, sTcgMovedDamageTo);
                     sTcgMovedDamageReady = TRUE;
@@ -4261,11 +4375,14 @@ static bool8 ExecutePokemonPowerInternal(u16 cardId, u8 slot, u8 battler)
             }
         }
         return FALSE;
-    case 38: // Strange Behavior: transfer 10 damage from a Benched Pokémon to this one
+    case 38: // Strange Behavior: transfer 10 damage from another Pokémon to this one
         sTcgMovedDamageReady = FALSE;
-        for (u8 s = 1; s < MAX_FIELD_POKEMON; s++)
+        for (u8 s = 0; s < MAX_FIELD_POKEMON; s++)
         {
-            u16 hp = GetMonData(&ownParty[s], MON_DATA_HP);
+            u16 hp;
+            if (s == slot)
+                continue;
+            hp = GetMonData(&ownParty[s], MON_DATA_HP);
             u16 maxHp = GetMonData(&ownParty[s], MON_DATA_MAX_HP);
             if (GetMonData(&ownParty[s], MON_DATA_SPECIES) != SPECIES_NONE && hp > 0 && hp < maxHp)
             {
@@ -4333,12 +4450,6 @@ static bool8 ExecutePokemonPowerInternal(u16 cardId, u8 slot, u8 battler)
                     if (s == source || GetMonData(&foeParty[s], MON_DATA_SPECIES) == SPECIES_NONE
                      || GetMonData(&foeParty[s], MON_DATA_HP) == 0)
                         continue;
-                    if (s > 0)
-                    {
-                        const struct TcgCardInfo *targetInfo = GetTcgCardInfo(GetMonCardId(&foeParty[s]));
-                        if (targetInfo != NULL && targetInfo->pokemonPowerId == 28)
-                            continue;
-                    }
                     TcgMessage_GetSlotNameMid(otherSide, source, sTcgMovedDamageFrom);
                     TcgMessage_GetSlotNameMid(otherSide, s, sTcgMovedDamageTo);
                     sTcgMovedDamageReady = TRUE;

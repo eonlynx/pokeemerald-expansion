@@ -548,11 +548,22 @@ static bool32 HandleEndTurnPoison(enum BattlerId battler)
 
     if (IsBattlerPresent(battler) && (gBattleMons[battler].status1 & (STATUS1_POISON | STATUS1_TOXIC_POISON)))
     {
-        // TCG Pocket Checkup: Poison deals a flat 10 HP damage between turns
-        SetPassiveDamageAmount(battler, 10);
+        // TCG Pocket Checkup: Poison deals a flat 10 HP damage between turns.
+        // Weezing's Poison Mist raises every Poisoned Pokémon to 20 HP for the
+        // current and the next checkup (poketcg/poketcg2-en).
+        u16 damage = 10;
+
+        if ((gBattleTypeFlags & BATTLE_TYPE_TCG) && gTcgBattleState.poisonMistTurns > 0)
+            damage = 20;
+        SetPassiveDamageAmount(battler, damage);
         BattleScriptCall(BattleScript_PoisonTurnDmg);
         effect = TRUE;
     }
+
+    // One Poison Mist checkup is consumed per end-turn pass, not per battler.
+    if ((gBattleTypeFlags & BATTLE_TYPE_TCG) && battler == gBattlersCount - 1
+     && gTcgBattleState.poisonMistTurns > 0)
+        gTcgBattleState.poisonMistTurns--;
 
     return effect;
 }

@@ -10206,3 +10206,307 @@ family.
 - Runtime confirmation pending mGBA: Charizard with mixed Energy selects Fire
   Spin and Energy Burn shows the passive message; Pidgeotto's Whirlwind opens
   the rival Bench selector and applies the chosen target's damage.
+
+## 97. H3.93: catalog-wide attacks, Powers, Trainers and FireRed naming
+
+### 97.1 Audit method
+
+The 463-card catalog was regenerated from `poketcg2-en` (with `poketcg` as the
+fallback) and then audited at three levels:
+
+- **Card data**: every `move1Effect`/`move2Effect`, every `pokemonPowerId`,
+  every Trainer `effect commands` label and every generated description.
+- **Resolution**: every `EFFECT_TCG_*` handler and every manually activatable
+  Power against its printed ASM description and effect-command label.
+- **UI**: every display literal, its window and its FireRed pixel width.
+
+The two new static audits are `tools/audit_tcg_powers.py` and
+`tools/audit_tcg_card_text.py`; `tools/audit_tcg_effect_phase.py` and
+`tools/audit_tcg_rules_parity.py` were extended for the Bench and Trainer
+invariants below.
+
+### 97.2 Power classification corrections
+
+The catalog assigns `pokemonPowerId` by first appearance, so the id is only a
+key; the behaviour comes from the printed text. Comparing the 60 ids with the
+`poketcg`/`poketcg2-en` `POKEMON_POWER` blocks found seven classification
+errors, all fixed:
+
+| Power | Id | Printed timing | Before | After |
+|:--|--:|:--|:--|:--|
+| Sneak Attack | 6 | "When you play Dark Golbat..." | manual + on-play | on-play only |
+| Firegiver | 16 | "When you put Moltres into play..." | manual + on-play | on-play only |
+| Quickfreeze | 25 | "When you put Articuno into play..." | manual + on-play | on-play only |
+| Peal of Thunder | 27 | "When you put Zapdos into play..." | manual + on-play | on-play only |
+| Reel In | 39 | "When you play Dark Slowbro..." | manual + on-play | on-play only |
+| Summon Minions | 60 | "When you play Dark Dragonite..." | manual + on-play | on-play only |
+| Rebirth | 19 | "As often as you like during your turn..." | on-play + manual | manual only |
+
+The resulting classes are 24 manual, 8 on-play and 28 passive/continuous
+Powers. No id belongs to two classes.
+
+### 97.3 Effect corrections
+
+| Card / Power | Printed rule (poketcg / poketcg2-en) | Before | After |
+|:--|:--|:--|:--|
+| Weezing **Poison Mist** (13) | Heads: until the end of your next turn, Poisoned Pokémon take 20 HP instead of 10 | Poisoned the Defending Pokémon | Sets `poisonMistTurns = 2`; `HandleEndTurnPoison` uses 20 HP for those checkups |
+| Magnemite **Magnet** (26) | Heads: search the deck for a Basic Magnemite and put it onto the Bench | Drew it to hand, or drew a card on tails | Searches the deck and places the Basic on the Bench; tails does nothing |
+| Vileplume **Heal** (8) | Heads: remove 1 damage counter from 1 of your Pokémon | Healed only the source slot | Opens the own-field selector, then heals the chosen Pokémon |
+| Charmander **Gather Fire** (14) | Attach 1 Fire Energy from another of your Pokémon to Charmander | Always attached to the Active | Attaches to Charmander's actual slot from any other own slot |
+| Venusaur **Solar Power** (2) | Clear Sleep/Confusion/Paralysis/Poison from both Actives | Cleared every status, including Burn | Clears only the printed conditions |
+| Dark Gloom **Pollen Stench** (7) | Heads confuses the foe, tails confuses your Active | Ignored status immunity | Respects Thick Skinned / Aurora Veil through `TcgSideCanReceiveStatus` |
+| Gengar **Curse** (41) | Move 1 damage counter between foe Pokémon | Skipped Go Underground targets | Moves the counter; Go Underground only prevents attack damage |
+| Alakazam **Damage Swap** (37) | Move 1 damage counter between your Pokémon | Skipped Go Underground targets | Moves the counter between any legal own slots |
+| Slowbro **Strange Behavior** (38) | Move 1 damage counter from 1 of your Pokémon to Slowbro | Bench sources only | Any other own Pokémon is a legal source |
+| Tentacool **Cowardice** (18) | Can't be used the turn Tentacool was played | Usable immediately | Blocked by `turnMonPlaced` |
+| Dark Starmie **Rebirth** (19) | Discard Dark Starmie and all attached cards; put a random Staryu from the deck in its place | Healed all damage and discarded Energy | Discards the card, replaces the slot with a Basic Staryu from the deck at full HP |
+
+The 48 Trainer cards keep their one-to-one player/opponent execution cases and
+their target types were re-checked against their printed text. Revive, Max
+Revive and Pokémon Flute correctly target the discard pile even though their
+text mentions the Bench; the extended rules-parity audit allows that case.
+
+### 97.4 Documented abstraction exceptions
+
+The port models Prizes as points, not as a per-card Prize pile, and it has no
+generic "look at a hidden card" or type-change viewer. Four Powers therefore
+keep a deterministic, documented simplification rather than a false menu:
+
+| Power | Id | Port behaviour |
+|:--|--:|:--|
+| Shift | 10 | Kept out of the manual menu; no type-change viewer exists |
+| Peek | 30 | Kept out of the manual menu; no hidden-card viewer exists |
+| Trickery | 50 | Cycles the top deck card because Prizes are abstract points |
+| Matter Exchange / Reel In / Special Delivery | 36 / 39 / 58 | Deterministic last-card / first-legal-card pick instead of a hand/discard cursor |
+
+These are the only remaining parity exceptions; every other manual Power has
+its target selector, its status/Power lock and its `CanActivate` precondition.
+
+### 97.5 `PKMN` -> `POKéMON` pixel evaluation
+
+FireRed's in-game UI convention is **`POKéMON`** (all caps plus é), not the
+mixed-case `Pokémon`: the decomp's own strings use `POKéMON INFO`,
+`POKéMON SKILLS`, `RENTAL POKéMON` and the `POKéMON` pocket label. Mixed-case
+`Pokémon` appears only in a few dialogue/credits lines. The TCG strings already
+used `POKéMON`, so they were left in that FireRed form; only the GBC `PKMN`
+abbreviation was expanded.
+
+Widths use the real `gFontNormalLatinGlyphWidths` table. In the FireRed normal
+font `POKéMON` is **34 px** and `PKMN` is **22 px**, so expanding the
+abbreviation costs 12 px per occurrence.
+
+| Surface | Before | After | Budget | Decision |
+|:--|:--|:--|--:|:--|
+| TCG battle literals (`tcg_message.h`, `tcg_message.c`, `tcg.c`, player controller) | already `POKéMON` | unchanged | 208 px (message) / 112 px (prompt) | Already FireRed-correct |
+| Party-menu active-spot message | `Only Basic {PKMN} can` | `Only Basic POKéMON can` | 208 px (88 px used) | Replace |
+| TCG retreat description | `Switch Active {PKMN} with` | `Switch Active POKéMON with` | 154 px (123 px used) | Replace |
+| TCG stage labels | `Basic {PKMN}` / `Stage 1 {PKMN}` | `Basic POKéMON` / `Stage 1 POKéMON` | 63 px (`Stage 1 POKéMON` is 66 px) | Keep `{PKMN}`: it would overflow |
+| TCG Power header | `(PKMN POWER)` | `(POKéMON POWER)` | 72 px (69 px used) | Replace |
+| Card catalog descriptions | already `POKéMON` | unchanged | 144/154 px (max 127 px) | Already correct |
+
+Macro identifiers such as `TCG_TEXT_SELECT_PKMN` keep the abbreviation because
+they are not rendered. Generic engine strings outside the TCG UI (trainer
+classes, storage, generic party messages) are intentionally unchanged. The
+result is zero rendered `PKMN` in the TCG catalog, menus, battle text and card
+summary except the deliberately kept 9-tile stage label.
+
+### 97.6 New invariants
+
+| Id | Invariant |
+|:--|:--|
+| **I43** | Every `pokemonPowerId` is in exactly one of manual, on-play or passive; every manual Power has an execution case and a `CanActivate` case; every on-play Power has a trigger and is never in the manual list. |
+| **I44** | Every TCG display line fits its FireRed window budget (`Pokémon` is 24 px), and no TCG UI string renders `POKéMON` or `{PKMN}`. |
+| **I45** | A Trainer whose text moves a Benched Pokémon uses a Bench/any/discard selector, never the no-target path. |
+
+### 97.7 Attack effect parity against `poketcg2-en`
+
+`tools/audit_tcg_effect_parity.py` reads the authoritative ASM descriptions and
+compares them with the generated effect. Six attacks had a printed coin-to-hit
+or attack-disable rule but were generated as a damage shield; all six now use
+the dedicated handler:
+
+| Card | Attack | Printed rule | Before | After |
+|:--|:--|:--|:--|:--|
+| Magmar | Smokescreen | Foe flips to attack next turn | Shield | `EFFECT_TCG_BLIND_TARGET` |
+| Horsea | Smokescreen | Foe flips to attack next turn | Shield | `EFFECT_TCG_BLIND_TARGET` |
+| Dark Jolteon | Lightning Flash | Foe flips to attack next turn | Shield | `EFFECT_TCG_BLIND_TARGET` |
+| Sandshrew | Sand-attack | Foe flips to attack next turn | Shield | `EFFECT_TCG_BLIND_TARGET` |
+| Eevee | Sand-attack | Foe flips to attack next turn | Shield | `EFFECT_TCG_BLIND_TARGET` |
+| Slowpoke | Amnesia | Choose 1 foe attack; it can't be used | Shield | `EFFECT_TCG_DISABLE_MOVE` |
+
+The same audit reports 21 Bench attacks whose printed rule is multi-target,
+own-Bench or switch-based while the port still uses the single-target
+`EFFECT_TCG_BENCH_SNIPER` model. They are listed here so the remaining work is
+explicit rather than hidden:
+
+| Family | Cards |
+|:--|:--|
+| Switch the Defending Pokémon | Butterfree/Pidgey/Pidgeotto Whirlwind, Arbok Terror Strike, Venomoth Stir Up Twister, Rapidash Kick Away, Dark Machoke Knock Back, Machamp Fling, Dark Marowak Bone Headbutt, Pidgeot Gale |
+| Damage each opposing Benched Pokémon | Dark Arbok Poison Vapor, Dark Starmie Spinning Shower, Raichu Gigashock, Dark Raichu Surprise Thunder, Electrode Chain Lightning, Dugtrio Earth Wave, Graveler Boulder Smash, Dark Clefable Dark Song |
+| Damage your own Bench | Articuno Blizzard, Dugtrio/Graveler Earthquake |
+
+Whirlwind is the one deliberate exception: the H3.94 request defines it as
+20 damage to the Active plus 10 to the chosen Bench target, while the ASM text
+says the opponent switches the Defending Pokémon. The port keeps the requested
+H3.94 behaviour for Whirlwind and leaves the other switch cards in the
+single-target model until a dedicated switch/multi-Bench effect block exists.
+
+### 97.8 H3.93 validation
+
+- `py -3 tools/run_tcg_audits.py`: **PASS** (17 scripts, including the new
+  power-classification, pixel-width and attack-parity audits).
+- `git diff --check`: **PASS**.
+- `make firered -j12` with `TCG_DEBUG_LOGS=0`: **EXIT 0**, ROM 15,597,496 B,
+  SHA-256
+  `36E330FD0F62D41DDD9481CEA7ED5A0A0D75B5347C68EB51584E55E0D32ED908`.
+- EWRAM 93.92% (246,212 B / 256 KiB), IWRAM 87.83% (28,780 B / 32 KiB),
+  ROM 46.48%.
+
+## 98. H3.94: Bench-target ordering and absolute Active visibility
+
+### 98.1 Why Whirlwind kept hiding the rival Active
+
+`gBattleAnimMove_Whirlwind` ends with `AnimTask_SlideOffScreen` on
+`ANIM_TARGET`. That task increments `x2` every frame until the target is past
+the screen. `H3.84` restored the Active from the menu/animation callers, but
+those callers could run while the slide task was still alive; the next
+`SlideOffScreen` frame then moved the sprite off-screen again. The restore was
+also gated by `gMain.callback2 == BattleMainCB2`, so a restore that ran during a
+transition silently did nothing.
+
+H3.94 moves the guarantee to the only point where the animation script is
+provably idle: `Controller_DoMoveAnimation` case 3, after
+`!gAnimScriptActive` and before `BtlController_Complete`. The new
+`TcgAnim_EnsureActiveVisible()`:
+
+- runs only in TCG battles;
+- calls `TcgRestoreActiveSprite()` for every living Active (skipping a switch
+  that is explicitly held);
+- clears the engine's `battlerData[battler].invisible` flag as well as the
+  sprite's `invisible`, `x2`, `y2` and affine state;
+- rebuilds the Bench healthboxes and their priority.
+
+Because no slide task can run after `!gAnimScriptActive`, this is the last
+write and cannot be overwritten.
+
+### 98.2 New flow: select -> announce -> animate -> apply
+
+For a player Bench-target attack:
+
+1. In FIGHT, `HandleInputChooseMove` detects
+   `EFFECT_TCG_BENCH_SNIPER` through `TcgMove_GetCardEffect` **before**
+   `TcgPlayer_EmitSelectedMove`.
+2. If a legal rival Bench target exists, `TcgBenchSniper_Begin` stores the
+   attacker/damage and `TcgPlayer_StartBenchSniperSelection` opens
+   `TCG_FIELD_ACTION_BENCH_SNIPER` over the rival Bench.
+3. `A` stores the exact slot with `TcgBenchSniper_SetTarget` and only then calls
+   `TcgPlayer_EmitSelectedMove`, so `"<Mon> used <Move>!"` and the animation
+   start after the choice.
+4. `B` clears the request, restores the battle layer and calls
+   `PlayerHandleChooseMove`, returning to FIGHT without spending the move, its
+   Energy or the turn.
+5. The post-animation `TcgApplyBenchSniper` applies the flat 10 HP to the stored
+   slot and leaves the faint/Prize pass to the normal resolver.
+
+If the rival has no legal Bench target:
+
+- **Group A** (`moveDamage > 0`, e.g. Pidgeotto Whirlwind at 20) still attacks
+  the Active and prints `It had no effect!` for the Bench part;
+- **Group B** (`moveDamage == 0`, e.g. Stretch Kick) is blocked in FIGHT with
+  `It had no effect!` and never plays an Active-only animation.
+
+### 98.3 Bench-attack catalog
+
+**Group A - Active damage + one Bench target (34 slots).** The Active animation
+runs normally and the Active visibility guarantee restores the sprite.
+
+| Card | Move | Active damage |
+|:--|:--|--:|
+| Butterfree | Whirlwind | 20 |
+| Arbok | Terror Strike | 10 |
+| Dark Arbok | Poison Vapor | 10 |
+| Venomoth | Stir Up Twister | 20 |
+| Vulpix | Foxfire | 10 |
+| Rapidash | Kick Away | 20 |
+| Dark Rapidash | Flame Pillar | 30 |
+| Seadra | Water Bomb | 20 |
+| Articuno | Blizzard | 50 |
+| Pikachu | Spark | 20 |
+| Raichu | Gigashock | 30 |
+| Dark Raichu | Surprise Thunder | 30 |
+| Dark Magneton | Magnetic Lines | 30 |
+| Electrode | Chain Lightning | 20 |
+| Dark Electrode | Energy Bomb | 30 |
+| Dugtrio | Earthquake | 70 |
+| Dugtrio | Earth Wave | 30 |
+| Dark Machoke | Drag Off | 20 |
+| Dark Machoke | Knock Back | 30 |
+| Machamp | Fling | 50 |
+| Graveler | Boulder Smash | 30 |
+| Graveler | Earthquake | 50 |
+| Dark Marowak | Bone Headbutt | 20 |
+| Hitmonchan | Mach Punch | 20 |
+| Dark Alakazam | Teleport Blast | 30 |
+| Gengar | Dark Mind | 30 |
+| Hypno | Dark Mind | 30 |
+| Pidgey | Whirlwind | 10 |
+| Pidgeotto | Whirlwind | 20 |
+| Pidgeot | Gale | 20 |
+| Dark Clefable | Dark Song | 20 |
+| Hitmontop | Mach Punch | 20 |
+| Hoothoot | Whirlwind | 10 |
+| Noctowl | Gale | 20 |
+
+**Group B - Bench only, no Active damage (24 slots).** The vanilla Active
+animation is skipped; only the chosen Bench slot receives the impact.
+
+| Card | Move |
+|:--|:--|
+| Dark Ivysaur | Fury Strikes |
+| Dark Golbat | Flitter |
+| Victreebel | Lure |
+| Exeggutor | Teleport |
+| Ninetales | Lure |
+| Dark Starmie | Spinning Shower |
+| Articuno | Ice Breath |
+| Magnemite | Superconductivity |
+| Diglett | Dig Under |
+| Machoke | Focus Blast |
+| Dark Machamp | Fling |
+| Cubone | Bone Toss |
+| Hitmonlee | Stretch Kick |
+| Abra | Psychic Beam |
+| Mewtwo | Telekinesis |
+| Pidgeot | Slicing Wind |
+| Clefairy | Follow Me |
+| Meowth | Coin Hurl |
+| Meowth | Cat Punch |
+| Dark Persian | Fascinate |
+| Dark Persian | Fascinate |
+| Natu | Psychic Beam |
+| Noctowl | Slicing Wind |
+| Smeargle | Coin Hurl |
+
+The other Bench families are unchanged because they do not choose a single
+target: random/all-Bench damage, forced switch and self-destruct keep their own
+resolvers. The 58 `EFFECT_TCG_BENCH_SNIPER` slots are exactly the two groups
+above.
+
+### 98.4 New invariants
+
+| Id | Invariant |
+|:--|:--|
+| **I46** | A player Bench-sniper target is chosen in FIGHT before the move line/animation; `B` cancels to FIGHT without spending the attack, Energy or turn. |
+| **I47** | Group B Bench-only attacks never run the Active animation; Group A keeps the normal Active animation and still applies the chosen Bench damage. |
+| **I48** | At the end of every TCG move animation, every living Active without a held switch has `invisible = FALSE`, `x2 = y2 = 0`, a normal affine matrix and a visible healthbox. |
+
+### 98.5 H3.94 validation
+
+- `py -3 tools/run_tcg_audits.py`: **PASS** (16 scripts; the effect-phase audit
+  now checks the pre-animation selector, the `B` cancel, the Group B animation
+  skip and the `Controller_DoMoveAnimation` completion hook).
+- `git diff --check`: **PASS**.
+- `make firered -j12` with `TCG_DEBUG_LOGS=0`: **EXIT 0**.
+- Runtime target: Pidgeotto Whirlwind selects the rival Bench first, then plays
+  the 20-damage Active animation and the 10-damage Bench hit; the rival Active
+  is visible and centered after the animation.

@@ -3604,7 +3604,7 @@ static const u8 sTcgEnergyNames[][12] = {
 
 static const u8 sText_TrainerItem[] = _("TRAINER - ITEM");
 static const u8 sText_TrainerSupporter[] = _("TRAINER - SUPPORTER");
-static const u8 sText_PkmnPowerHeader[] = _("(PKMN POWER)");
+static const u8 sText_PkmnPowerHeader[] = _("(POKéMON POWER)");
 static const u8 sText_Dash[] = _("-");
 
 static void PrintInfoPageText(void)
@@ -4551,7 +4551,7 @@ static void PrintMoveDetails(enum Move move)
 
                 if (move == MOVE_RETREAT)
                 {
-                    desc = COMPOUND_STRING("Switch Active {PKMN} with\na Bench {PKMN}.");
+                    desc = COMPOUND_STRING("Switch Active POKéMON with\na Bench POKéMON.");
                     power = 0;
                     if (cardInfo->retreatCost > 0)
                     {

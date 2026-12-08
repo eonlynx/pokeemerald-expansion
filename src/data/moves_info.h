@@ -723,9 +723,9 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
     {
         .name = COMPOUND_STRING("Sand-attack"),
         .description = COMPOUND_STRING(
-            "Reduces damage taken during\n"
-            "opponent's next turn."),
-        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
+            "Foe must flip a coin to hit\n"
+            "during their next turn."),
+        .effect = EFFECT_TCG_BLIND_TARGET,
         .power = 10,
         .type = TYPE_FIGHTING,
         .accuracy = 100,
@@ -2691,9 +2691,9 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
     {
         .name = COMPOUND_STRING("Smokescreen"),
         .description = COMPOUND_STRING(
-            "Reduces damage taken during\n"
-            "opponent's next turn."),
-        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
+            "Foe must flip a coin to hit\n"
+            "during their next turn."),
+        .effect = EFFECT_TCG_BLIND_TARGET,
         .power = 10,
         .type = TYPE_FIRE,
         .accuracy = 100,
@@ -7600,9 +7600,9 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
     {
         .name = COMPOUND_STRING("Amnesia"),
         .description = COMPOUND_STRING(
-            "Bolsters defense and guards\n"
-            "against the next attack."),
-        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
+            "Disables 1 of the foe's\n"
+            "attacks on their next turn."),
+        .effect = EFFECT_TCG_DISABLE_MOVE,
         .power = 0,
         .type = TYPE_PSYCHIC,
         .accuracy = 100,
@@ -14734,9 +14734,9 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
     {
         .name = COMPOUND_STRING("Lightning Fl"),
         .description = COMPOUND_STRING(
-            "Reduces damage taken during\n"
-            "opponent's next turn."),
-        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
+            "Foe must flip a coin to hit\n"
+            "during their next turn."),
+        .effect = EFFECT_TCG_BLIND_TARGET,
         .power = 20,
         .type = TYPE_ELECTRIC,
         .accuracy = 0,

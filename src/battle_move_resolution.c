@@ -2812,6 +2812,28 @@ static enum CancelerResult CancelerMoveAnimation(struct BattleCalcValues *cv)
     if (gSpecialStatuses[cv->battlerAtk].parentalBondState == PARENTAL_BOND_2ND_HIT)
         return CANCELER_RESULT_SUCCESS;
 
+    // H3.94 Rule 2: Group B Bench-only attacks (Whirlwind's 0-damage variants,
+    // Stretch Kick, Telekinesis, Cat Punch, Coin Hurl, ...) never touch the
+    // rival Active. Running their vanilla animation would slide/shake the
+    // Active for no reason, so skip it and let the Bench damage feedback own
+    // the visual. Group A (Active + Bench, e.g. Pidgeotto Whirlwind at 20)
+    // keeps the normal Active animation.
+    if (gBattleTypeFlags & BATTLE_TYPE_TCG)
+    {
+        u16 tcgEffect = 0;
+        u16 tcgDamage = 0;
+
+        if (TcgMove_GetCardEffect(cv->battlerAtk, cv->move, &tcgEffect, &tcgDamage)
+         && tcgEffect == EFFECT_TCG_BENCH_SNIPER
+         && tcgDamage == 0)
+        {
+            gBattleScripting.animTurn++;
+            gBattleScripting.animTargetsHit++;
+            BattleScriptCall(BattleScript_Pausex20);
+            return CANCELER_RESULT_RUN_SCRIPT_AND_INCREMENT;
+        }
+    }
+
     bool32 isAnimDisabled = (gHitMarker & (HITMARKER_NO_ANIMATIONS | HITMARKER_DISABLE_ANIMATION)
                           || gBattleStruct->attackAnimPlayed);
     if (isAnimDisabled

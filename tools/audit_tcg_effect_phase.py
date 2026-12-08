@@ -89,11 +89,37 @@ if not bench_body:
 else:
     if "Tcg_ResolveFaints" in bench_body:
         errors.append("TcgApplyBenchSniper must not resolve faints itself")
-    if "TcgBenchSniper_Queue" not in bench_body or "TcgBenchSniper_Apply" not in bench_body:
-        errors.append("TcgApplyBenchSniper does not use the queued player/AI target path")
-    queue_body = function_body(read(ROOT / "src/tcg.c"), "void TcgBenchSniper_Queue(")
-    if "TcgEffect_ShowNoEffect" not in queue_body:
-        errors.append("TcgBenchSniper_Queue does not close cleanly when the Bench is empty")
+    if "TcgBenchSniper_IsConfirmed" not in bench_body or "TcgBenchSniper_GetTarget" not in bench_body:
+        errors.append("TcgApplyBenchSniper must use the pre-attack confirmed Bench target")
+    if "TcgBenchSniper_Apply" not in bench_body:
+        errors.append("TcgApplyBenchSniper does not apply the selected Bench target")
+    if "TcgEffect_ShowNoEffect" not in bench_body:
+        errors.append("TcgApplyBenchSniper does not close cleanly with no legal target")
+
+# H3.94: the player target is chosen in FIGHT, before the move line/animation.
+controller = read(ROOT / "src/battle_controller_player.c")
+choose_body = function_body(controller, "void HandleInputChooseMove(")
+if "TcgPlayer_StartBenchSniperSelection" not in choose_body:
+    errors.append("HandleInputChooseMove does not open the Bench selector before the attack")
+if choose_body.find("TcgPlayer_StartBenchSniperSelection") > choose_body.find("TcgPlayer_EmitSelectedMove(battler);"):
+    errors.append("HandleInputChooseMove emits the move before the Bench selector")
+selector_body = function_body(controller, "static void Task_HandleFieldSelection(enum BattlerId battler)\n")
+if "TcgBenchSniper_SetTarget" not in selector_body or "TcgPlayer_EmitSelectedMove" not in selector_body:
+    errors.append("the Bench selector must confirm the target and then emit the move")
+if "PlayerHandleChooseMove(battler);" not in selector_body:
+    errors.append("the Bench selector must allow B to cancel back to FIGHT")
+
+# H3.94 Group B: Bench-only attacks must not play an Active-only animation.
+resolution = read(ROOT / "src/battle_move_resolution.c")
+anim_body = function_body(resolution, "static enum CancelerResult CancelerMoveAnimation(")
+if "EFFECT_TCG_BENCH_SNIPER" not in anim_body or "tcgDamage == 0" not in anim_body:
+    errors.append("CancelerMoveAnimation does not skip the Active animation for Bench-only attacks")
+
+# H3.94: the Active visibility guarantee runs at animation completion.
+controllers = read(ROOT / "src/battle_controllers.c")
+do_anim = function_body(controllers, "static void Controller_DoMoveAnimation(")
+if "TcgAnim_EnsureActiveVisible" not in do_anim:
+    errors.append("Controller_DoMoveAnimation does not restore Active visibility at completion")
 
 for effect in sorted(used):
     if effect not in post and effect not in damage:

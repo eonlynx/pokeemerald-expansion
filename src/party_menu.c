@@ -4410,7 +4410,7 @@ static void CursorCb_SendMon(u8 taskId)
           || cardId == CARD_CLEFAIRY_DOLL))
         {
             PartyMenuRemoveWindow(&sPartyMenuInternal->windowId[1]);
-            DisplayPartyMenuMessage(COMPOUND_STRING("Only Basic {PKMN} can\nbe chosen for Active spot!"), TRUE);
+            DisplayPartyMenuMessage(COMPOUND_STRING("Only Basic POKéMON can\nbe chosen for Active spot!"), TRUE);
             gTasks[taskId].func = Task_ReturnToChooseMonAfterText;
             return;
         }

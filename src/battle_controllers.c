@@ -2226,6 +2226,10 @@ static void Controller_DoMoveAnimation(enum BattlerId battler)
         {
             CopyAllBattleSpritesInvisibilities();
             TrySetBehindSubstituteSpriteBit(battler, gBattleResources->bufferA[battler][1] | (gBattleResources->bufferA[battler][2] << 8));
+            // H3.94: the animation script is fully idle here, so this is the
+            // last point where a slide-off task could have displaced the
+            // Active. Restore every living Active before handing control back.
+            TcgAnim_EnsureActiveVisible();
             gBattleSpritesDataPtr->healthBoxesData[battler].animationState = 0;
             BtlController_Complete(battler);
         }

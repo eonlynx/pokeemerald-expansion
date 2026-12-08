@@ -66,6 +66,50 @@ constants = set(re.findall(r"^#define\s+(CARD_[A-Z0-9_]+)\s+\d+", constants_text
 for card in sorted(rules - constants):
     errors.append(f"{card}: not defined in include/constants/tcg_cards.h")
 
+# H3.93: a Trainer whose printed text moves a Benched Pokemon must not use the
+# no-target path. This catches a selector regression even when the execution
+# case still exists.
+card_ids = {name: int(value) for name, value in re.findall(
+    r"^#define\s+(CARD_[A-Z0-9_]+)\s+(\d+)\b", constants_text, re.M)}
+card_ids.update({name: card_ids[target] for name, target in alias.items() if target in card_ids})
+card_strings = {m.group(1): m.group(2) for m in re.finditer(
+    r'static const u8 (sCard[A-Za-z0-9_]+)\[\] = _\("((?:\\.|[^"\\])*)"\);',
+    read(ROOT / "src/data/tcg_cards.h"))}
+card_desc = {}
+card_type = {}
+for m in re.finditer(r"\n    \[(\d+)\] = \{\n(.*?)\n    \},", read(ROOT / "src/data/tcg_cards.h"), re.S):
+    body = m.group(2)
+    desc_ref = re.search(r"\.description\s*=\s*([^,\n]+),", body)
+    type_ref = re.search(r"\.cardType\s*=\s*([^,\n]+),", body)
+    if desc_ref:
+        card_desc[int(m.group(1))] = card_strings.get(desc_ref.group(1).strip(), "")
+    if type_ref:
+        card_type[int(m.group(1))] = type_ref.group(1).strip()
+
+rule_targets = {}
+for card, target in re.findall(r"TCG_TRAINER_RULE\((CARD_[A-Z0-9_]+),\s*(TCG_TRAINER_TARGET_[A-Z_]+),", read(ROOT / "src/tcg_trainer_rules.c")):
+    rule_targets[canonical(card)] = target
+
+for card, target in sorted(rule_targets.items()):
+    cid = card_ids.get(card)
+    desc = card_desc.get(cid, "")
+    if "bench" not in desc.lower():
+        continue
+    if target == "TCG_TRAINER_TARGET_NONE":
+        errors.append(f"{card}: Bench text but no target selector")
+    elif target == "TCG_TRAINER_TARGET_OWN_BENCH":
+        continue
+    elif target == "TCG_TRAINER_TARGET_OPP_BENCH":
+        continue
+    elif target in ("TCG_TRAINER_TARGET_OWN_ANY", "TCG_TRAINER_TARGET_OPP_ANY"):
+        continue
+    elif target == "TCG_TRAINER_TARGET_DISCARD" and "discard" in desc.lower():
+        # Revive/Max Revive/Pokemon Flute choose the source in the discard pile
+        # and only place the result on the Bench.
+        continue
+    else:
+        errors.append(f"{card}: Bench text uses {target}")
+
 print(f"Trainer rules: {len(rules)}; player cases: {len(player_cases)}; "
       f"opponent cases: {len(opponent_cases)}")
 if errors:

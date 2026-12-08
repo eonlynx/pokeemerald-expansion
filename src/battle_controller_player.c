@@ -112,6 +112,7 @@ static void TcgPlayer_ShowEnergyFightPrompt(enum BattlerId battler);
 static void TcgPlayer_EnergyFightPromptInput(enum BattlerId battler);
 static void Task_TcgPlayerAttachEnergyThenFight(u8 taskId);
 static void TcgPlayer_OpenFightMenu(enum BattlerId battler);
+static void TcgPlayer_EmitSelectedMove(enum BattlerId battler);
 static void TcgPlayer_AttachEnergyToActive(enum BattlerId battler);
 static void MoveSelectionDisplayPPNumber(enum BattlerId battler);
 static void MoveSelectionDisplayPPString(enum BattlerId battler);
@@ -1063,7 +1064,8 @@ static bool8 TcgPlayer_StartPowerTargetSelection(enum BattlerId battler, u8 slot
     for (u32 i = 0; i < 4; i++)
         ActionSelectionDestroyCursorAt(i);
 
-    StringCopy(sTcgFieldPrompt, TCG_TEXT_POWER_TARGET_PROMPT);
+    StringCopy(sTcgFieldPrompt, (powerId == 8)
+        ? TCG_TEXT_HEAL_TARGET_PROMPT : TCG_TEXT_POWER_TARGET_PROMPT);
     TcgFieldSelection_ShowStaticPrompt();
     TcgFieldSelection_RefreshCursor(B_SIDE_PLAYER, target);
     gBattlerControllerFuncs[battler] = Task_HandleFieldSelection;
@@ -1904,9 +1906,23 @@ static void Task_HandleFieldSelection(enum BattlerId battler)
 
         if (sTcgFieldSelectAction == TCG_FIELD_ACTION_BENCH_SNIPER)
         {
-            // The Bench-sniper target is mandatory; Cancel would skip the
-            // attack's secondary damage without resolving it.
-            PlaySE(SE_FAILURE);
+            // H3.94: the Bench target is chosen before the attack, so B is a
+            // clean cancel back to the FIGHT move list. The move, its cost and
+            // the turn are not spent.
+            PlaySE(SE_SELECT);
+            TcgBenchSniper_Clear();
+            sTcgFieldSelectAction = TCG_FIELD_ACTION_NONE;
+            sTcgFieldSelectCard = 0;
+            sTcgMainActionMenu = FALSE;
+            gTcgBattleState.fieldTargetBlinkState = 0;
+            Tcg_SetBattlerSpriteInvisible(B_BATTLER_0, FALSE);
+            Tcg_SetBattlerSpriteInvisible(B_BATTLER_1, FALSE);
+            Tcg_SetTrainerSpriteInvisible(B_BATTLER_0, FALSE);
+            TcgBenchUi_HideSelection();
+            TcgBenchUi_HideActionCursor();
+            UpdateTcgBenchHealthboxes();
+            TcgAnim_RestoreBattleLayer();
+            PlayerHandleChooseMove(battler);
             return;
         }
 
@@ -2212,18 +2228,22 @@ static void Task_HandleFieldSelection(enum BattlerId battler)
                 return;
             }
 
+            // H3.94: store the chosen slot, close the selector and only now
+            // announce the attack. The post-animation step applies the Bench
+            // damage to this exact slot.
             PlaySE(SE_SELECT);
-            TcgBenchSniper_Apply(side, slot);
+            TcgBenchSniper_SetTarget(slot);
             sTcgFieldSelectAction = TCG_FIELD_ACTION_NONE;
             sTcgFieldSelectCard = 0;
             sTcgMainActionMenu = FALSE;
             gTcgBattleState.fieldTargetBlinkState = 0;
             Tcg_SetBattlerSpriteInvisible(B_BATTLER_0, FALSE);
             Tcg_SetBattlerSpriteInvisible(B_BATTLER_1, FALSE);
+            Tcg_SetTrainerSpriteInvisible(B_BATTLER_0, FALSE);
             TcgBenchUi_HideSelection();
             TcgBenchUi_HideActionCursor();
             UpdateTcgBenchHealthboxes();
-            gBattlerControllerFuncs[battler] = PlayerBufferRunCommand;
+            TcgPlayer_EmitSelectedMove(battler);
             return;
         }
 
@@ -3377,6 +3397,109 @@ static bool32 CanSelectBattler(enum MoveTarget target)
     return FALSE;
 }
 
+// H3.94: single owner for committing the move currently selected in FIGHT.
+// The normal path calls it after validating cost/status; the pre-attack Bench
+// selector calls it after the player confirms the rival Bench target, so the
+// "used move" line and animation only start once the target is known.
+static void TcgPlayer_EmitSelectedMove(enum BattlerId battler)
+{
+    u32 canSelectTarget = 0;
+    struct ChooseMoveStruct *moveInfo = (struct ChooseMoveStruct *)(&gBattleResources->bufferA[battler][4]);
+
+    TryToHideMoveInfoWindow();
+    PlaySE(SE_SELECT);
+
+    enum MoveTarget moveTarget = GetBattlerMoveSelectionTargetType(battler, moveInfo->moves[gMoveSelectionCursor[battler]]);
+    bool32 isUserOrAlly = moveTarget == TARGET_USER || moveTarget == TARGET_USER_OR_ALLY || moveTarget == TARGET_USER_AND_ALLY;
+
+    if (gBattleStruct->zmove.viewing)
+    {
+        gBattleStruct->zmove.viewing = FALSE;
+        if (GetMoveCategory(moveInfo->moves[gMoveSelectionCursor[battler]]) != DAMAGE_CATEGORY_STATUS)
+            moveTarget = TARGET_SELECTED;  //damaging z moves always have selected target
+    }
+
+    // Status moves turn into Max Guard when Dynamaxed, targets user.
+    if (GetActiveGimmick(battler) == GIMMICK_DYNAMAX || IsGimmickSelected(battler, GIMMICK_DYNAMAX))
+        moveTarget = GetMoveTarget(GetMaxMove(battler, moveInfo->moves[gMoveSelectionCursor[battler]]));
+
+    gMultiUsePlayerCursor = GetDefaultSelectionTarget(battler, moveTarget);
+
+    enum BattlerId partner = GetPartnerBattler(battler);
+
+    if (gBattleResources->bufferA[battler][1]) // a double battle
+    {
+        if (!CanSelectBattler(moveTarget))
+            canSelectTarget = 1; // either selected or user
+        if (moveTarget == TARGET_USER_OR_ALLY && IsBattlerAlive(partner))
+            canSelectTarget = 1;
+
+        if (moveInfo->currentPP[gMoveSelectionCursor[battler]] == 0)
+        {
+            canSelectTarget = 0;
+        }
+        else if (isUserOrAlly && !IsBattlerAlive(partner))
+        {
+            gMultiUsePlayerCursor = battler;
+            canSelectTarget = 0;
+        }
+
+        if (B_SHOW_TARGETS == TRUE)
+        {
+            // Show all available targets for multi-target moves
+            if (moveTarget == TARGET_ALL_BATTLERS || moveTarget == TARGET_FIELD)
+            {
+                for (enum BattlerId i = 0; i < gBattlersCount; i++)
+                    TryShowAsTarget(i);
+
+                canSelectTarget = 3;
+            }
+            else if (IsSpreadMove(moveTarget) || moveTarget == TARGET_OPPONENTS_FIELD || moveTarget == TARGET_USER_AND_ALLY)
+            {
+                TryShowAsTarget(gMultiUsePlayerCursor);
+                TryShowAsTarget(GetPartnerBattler(gMultiUsePlayerCursor));
+                if (moveTarget == TARGET_FOES_AND_ALLY)
+                    TryShowAsTarget(GetPartnerBattler(battler));
+                canSelectTarget = 2;
+            }
+        }
+    }
+
+    switch (canSelectTarget)
+    {
+    case 0:
+    default:
+        if (gBattleStruct->gimmick.playerSelect)
+            BtlController_EmitTwoReturnValues(battler, B_COMM_TO_ENGINE, B_ACTION_EXEC_SCRIPT, gMoveSelectionCursor[battler] | RET_GIMMICK | (gMultiUsePlayerCursor << 8));
+        else
+            BtlController_EmitTwoReturnValues(battler, B_COMM_TO_ENGINE, B_ACTION_EXEC_SCRIPT, gMoveSelectionCursor[battler] | (gMultiUsePlayerCursor << 8));
+        HideGimmickTriggerSprite();
+        TryHideLastUsedBall();
+        BtlController_Complete(battler);
+        break;
+    case 1:
+        gBattlerControllerFuncs[battler] = HandleInputChooseTarget;
+
+        if (moveTarget == TARGET_USER || moveTarget == TARGET_USER_OR_ALLY)
+            gMultiUsePlayerCursor = battler;
+        else if (!IsBattlerAlive(GetBattlerAtPosition(B_POSITION_OPPONENT_LEFT)))
+            gMultiUsePlayerCursor = GetBattlerAtPosition(B_POSITION_OPPONENT_RIGHT);
+        else
+            gMultiUsePlayerCursor = GetBattlerAtPosition(B_POSITION_OPPONENT_LEFT);
+        if (B_SHOW_EFFECTIVENESS)
+            MoveSelectionDisplayMoveEffectiveness(CheckTypeEffectiveness(battler, gMultiUsePlayerCursor), battler);
+
+        gSprites[gBattlerSpriteIds[gMultiUsePlayerCursor]].callback = SpriteCB_ShowAsMoveTarget;
+        break;
+    case 2:
+        gBattlerControllerFuncs[battler] = HandleInputShowTargets;
+        break;
+    case 3: // Entire field
+        gBattlerControllerFuncs[battler] = HandleInputShowEntireFieldTargets;
+        break;
+    }
+}
+
 void HandleInputChooseMove(enum BattlerId battler)
 {
     u32 canSelectTarget = 0;
@@ -3411,6 +3534,8 @@ void HandleInputChooseMove(enum BattlerId battler)
         const struct TcgCardInfo *cardInfo = activeCardInfo;
         u8 costEnergySlot = 0;
         bool8 puppetMaster = FALSE;
+        u16 tcgEffect = 0;
+        u16 tcgDamage = 0;
 
         if (activeCardInfo != NULL && activeCardInfo->cardId == CARD_CLEFAIRY_DOLL)
         {
@@ -3558,98 +3683,38 @@ void HandleInputChooseMove(enum BattlerId battler)
             }
         }
 
-        TryToHideMoveInfoWindow();
-        PlaySE(SE_SELECT);
-
-        enum MoveTarget moveTarget = GetBattlerMoveSelectionTargetType(battler, moveInfo->moves[gMoveSelectionCursor[battler]]);
-        bool32 isUserOrAlly = moveTarget == TARGET_USER || moveTarget == TARGET_USER_OR_ALLY || moveTarget == TARGET_USER_AND_ALLY;
-
-        if (gBattleStruct->zmove.viewing)
+        // H3.94 Rule 1: a player Bench-target attack chooses its rival Bench
+        // slot before the "used move" line and animation. B cancels cleanly
+        // back to FIGHT without spending the attack or the turn.
+        if (cardInfo != NULL
+         && !TcgBenchSniper_IsConfirmed()
+         && TcgMove_GetCardEffect(battler, moveInfo->moves[gMoveSelectionCursor[battler]],
+                                  &tcgEffect, &tcgDamage)
+         && tcgEffect == EFFECT_TCG_BENCH_SNIPER)
         {
-            gBattleStruct->zmove.viewing = FALSE;
-            if (GetMoveCategory(moveInfo->moves[gMoveSelectionCursor[battler]]) != DAMAGE_CATEGORY_STATUS)
-                moveTarget = TARGET_SELECTED;  //damaging z moves always have selected target
-        }
-
-        // Status moves turn into Max Guard when Dynamaxed, targets user.
-        if (GetActiveGimmick(battler) == GIMMICK_DYNAMAX || IsGimmickSelected(battler, GIMMICK_DYNAMAX))
-            moveTarget = GetMoveTarget(GetMaxMove(battler, moveInfo->moves[gMoveSelectionCursor[battler]]));
-
-        gMultiUsePlayerCursor = GetDefaultSelectionTarget(battler, moveTarget);
-        
-        enum BattlerId partner = GetPartnerBattler(battler);
-
-        if (gBattleResources->bufferA[battler][1]) // a double battle
-        {
-            if (!CanSelectBattler(moveTarget))
-                canSelectTarget = 1; // either selected or user
-            if (moveTarget == TARGET_USER_OR_ALLY && IsBattlerAlive(partner))
-                canSelectTarget = 1;
-
-            if (moveInfo->currentPP[gMoveSelectionCursor[battler]] == 0)
+            if (!TcgBenchSniper_HasLegalTarget(B_SIDE_OPPONENT))
             {
-                canSelectTarget = 0;
-            }
-            else if (isUserOrAlly && !IsBattlerAlive(partner))
-            {
-                gMultiUsePlayerCursor = battler;
-                canSelectTarget = 0;
-            }
-
-            if (B_SHOW_TARGETS == TRUE)
-            {
-                // Show all available targets for multi-target moves
-                if (moveTarget == TARGET_ALL_BATTLERS || moveTarget == TARGET_FIELD)
+                // Group B (Bench only) cannot resolve without a target and
+                // must not play an Active-only animation. Group A still hits
+                // the Active; its post-animation step prints "no effect".
+                if (tcgDamage == 0)
                 {
-                    for (enum BattlerId i = 0; i < gBattlersCount; i++)
-                        TryShowAsTarget(i);
-
-                    canSelectTarget = 3;
-                }
-                else if (IsSpreadMove(moveTarget) || moveTarget == TARGET_OPPONENTS_FIELD || moveTarget == TARGET_USER_AND_ALLY)
-                {
-                    TryShowAsTarget(gMultiUsePlayerCursor);
-                    TryShowAsTarget(GetPartnerBattler(gMultiUsePlayerCursor));
-                    if (moveTarget == TARGET_FOES_AND_ALLY)
-                        TryShowAsTarget(GetPartnerBattler(battler));
-                    canSelectTarget = 2;
+                    PlaySE(SE_FAILURE);
+                    TcgUi_ShowMessage(B_WIN_MSG, TCG_TEXT_NO_EFFECT);
+                    return;
                 }
             }
+            else
+            {
+                TcgBenchSniper_Begin(B_SIDE_PLAYER, 10);
+                if (TcgPlayer_StartBenchSniperSelection())
+                    return;
+                TcgBenchSniper_Clear();
+            }
         }
 
-        switch (canSelectTarget)
-        {
-        case 0:
-        default:
-            if (gBattleStruct->gimmick.playerSelect)
-                BtlController_EmitTwoReturnValues(battler, B_COMM_TO_ENGINE, B_ACTION_EXEC_SCRIPT, gMoveSelectionCursor[battler] | RET_GIMMICK | (gMultiUsePlayerCursor << 8));
-            else
-                BtlController_EmitTwoReturnValues(battler, B_COMM_TO_ENGINE, B_ACTION_EXEC_SCRIPT, gMoveSelectionCursor[battler] | (gMultiUsePlayerCursor << 8));
-            HideGimmickTriggerSprite();
-            TryHideLastUsedBall();
-            BtlController_Complete(battler);
-            break;
-        case 1:
-            gBattlerControllerFuncs[battler] = HandleInputChooseTarget;
+        TcgPlayer_EmitSelectedMove(battler);
 
-            if (moveTarget == TARGET_USER || moveTarget == TARGET_USER_OR_ALLY)
-                gMultiUsePlayerCursor = battler;
-            else if (!IsBattlerAlive(GetBattlerAtPosition(B_POSITION_OPPONENT_LEFT)))
-                gMultiUsePlayerCursor = GetBattlerAtPosition(B_POSITION_OPPONENT_RIGHT);
-            else
-                gMultiUsePlayerCursor = GetBattlerAtPosition(B_POSITION_OPPONENT_LEFT);
-            if (B_SHOW_EFFECTIVENESS)
-                MoveSelectionDisplayMoveEffectiveness(CheckTypeEffectiveness(battler, gMultiUsePlayerCursor), battler);
-
-            gSprites[gBattlerSpriteIds[gMultiUsePlayerCursor]].callback = SpriteCB_ShowAsMoveTarget;
-            break;
-        case 2:
-            gBattlerControllerFuncs[battler] = HandleInputShowTargets;
-            break;
-        case 3: // Entire field
-            gBattlerControllerFuncs[battler] = HandleInputShowEntireFieldTargets;
-            break;
-        }
     }
     else if ((JOY_NEW(B_BUTTON) || gPlayerDpadHoldFrames > 59)  && !gBattleStruct->descriptionSubmenu)
     {
