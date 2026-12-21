@@ -127,9 +127,13 @@ u8 TcgTrainerCards_GetSelectionStageCount(u16 cardId)
     case CARD_THE_BOSSS_WAY:
     case CARD_BILLS_PC:
     case CARD_MASTER_BALL:
+        return 1;
+    // Poke Receiver and Recycle flip their coin inside the effect. Opening
+    // a picker before that flip asked the player to choose a card before the
+    // coin result existed. The effect now chooses deterministically after a
+    // heads result (first Basic / newest discard), matching the AI path.
     case CARD_POKE_RECEIVER:
     case CARD_RECYCLE:
-        return 1;
     default:
         return 0;
     }

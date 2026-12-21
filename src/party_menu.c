@@ -1589,6 +1589,24 @@ void AnimatePartySlot(u8 slot, u8 animNum)
         return;
     }
 
+    if (sViewingTcgHand)
+    {
+        // In HAND, slots 6/7/8/9 are real cards, not the vanilla Confirm
+        // (PARTY_SIZE) or Cancel (PARTY_SIZE + 1) buttons. Handling every
+        // card slot here keeps the party-menu button switch from sending a
+        // card slot into StartSpriteAnim(0x7F), which writes past gSprites.
+        if (slot < TCG_HAND_MAX)
+        {
+            if (GetMonData(GetPartyMonFromPartyMenuId(slot), MON_DATA_SPECIES) != SPECIES_NONE)
+            {
+                LoadPartyBoxPalette(&sPartyMenuBoxes[slot], GetPartyBoxPaletteFlags(slot, animNum));
+                AnimateSelectedPartyIcon(sPartyMenuBoxes[slot].monSpriteId, animNum);
+                PartyMenuStartSpriteAnim(sPartyMenuBoxes[slot].pokeballSpriteId, animNum);
+            }
+        }
+        return;
+    }
+
     switch (slot)
     {
     default:
@@ -5276,7 +5294,10 @@ static u8 CreateSmallPokeballButtonSprite(u8 x, u8 y)
 
 static void PartyMenuStartSpriteAnim(u8 spriteId, u8 animNum)
 {
-    StartSpriteAnim(&gSprites[spriteId], animNum);
+    // Confirm/Cancel sprites are absent in some menu variants and retain the
+    // 0x7F sentinel. Never index gSprites with an uncreated sprite id.
+    if (spriteId < MAX_SPRITES && gSprites[spriteId].inUse)
+        StartSpriteAnim(&gSprites[spriteId], animNum);
 }
 
 // Might explain the large blank section in gPartyMenuPokeballSmall_Gfx

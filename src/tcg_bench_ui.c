@@ -167,7 +167,10 @@ void TcgBenchUi_SetPriority(u8 priority)
     if (sTcgBenchArrowSpriteId < MAX_SPRITES && gSprites[sTcgBenchArrowSpriteId].inUse)
     {
         gSprites[sTcgBenchArrowSpriteId].oam.priority = priority;
-        gSprites[sTcgBenchArrowSpriteId].subpriority = 2;
+        // Lower subpriority renders in front. The Bench frame is subpriority
+        // 1, so the selector must share the icon/HP bucket (0) to stay above
+        // the frame instead of disappearing behind the healthbox.
+        gSprites[sTcgBenchArrowSpriteId].subpriority = 0;
     }
 }
 

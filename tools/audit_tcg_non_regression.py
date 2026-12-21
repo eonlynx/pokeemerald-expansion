@@ -39,6 +39,7 @@ FILES = {
     "tcg_h": read("include/tcg.h"),
     "visual_h": read("include/tcg_visual.h"),
     "iface_h": read("include/battle_interface.h"),
+    "bench_ui": read("src/tcg_bench_ui.c"),
     "rules": read("src/tcg_trainer_rules.c"),
     "rules_calls": "\n".join(
         line for line in read("src/tcg_trainer_rules.c").splitlines()
@@ -440,6 +441,30 @@ add_row(
         ("opp", "sTcgOpponentActionSubmitted = FALSE;"),
         ("tcg", "if (cardId == 0 || gTcgBattleState.opponentHandCount >= 10)"),
         ("tcg_h", "#define DEFAULT_DECK_NAME_LENGTH 16"),
+    ],
+)
+
+add_row(
+    "NR-33", "HAND 7-10 animation, sprite bounds and Bench arrow layer", "H3.91, H4.7",
+    [
+        ("party", "In HAND, slots 6/7/8/9 are real cards"),
+        ("party", "if (spriteId < MAX_SPRITES && gSprites[spriteId].inUse)"),
+        ("bench_ui", "gSprites[sTcgBenchArrowSpriteId].subpriority = 0;"),
+        ("iface", "void TcgBench_SetGroupPriority(u8 priority)"),
+    ],
+)
+add_row(
+    "NR-34", "H4.7 coin-first Trainers, message layer, healthbox cache and rival turns", "H4.7",
+    [
+        ("cards", "The effect now chooses deterministically"),
+        ("player", "optionCardId = sTcgTrainerPickerCards[cursor];"),
+        ("tcg", "STATUS1_POISON | STATUS1_TOXIC_POISON | STATUS1_BURN | STATUS1_SLEEP"),
+        ("msg", "void TcgMessage_BuildOpponentEvolve(u8 slot, u8 *line)"),
+        ("msg", "BattlePutTextOnWindow(text, windowId | B_WIN_COPYTOVRAM);"),
+        ("iface", "struct TcgHealthboxNickCache"),
+        ("visual", "void TcgAnim_RestoreBattleLayerForAnimation(u16 animationId)"),
+        ("opp", "TcgMessage_BuildOpponentEvolve(slot, line);"),
+        ("opp", "if (TcgTableAnimationActive(0) || TcgAnim_IsBusy() || !IsBattleAnimScriptIdle())"),
     ],
 )
 

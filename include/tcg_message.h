@@ -195,6 +195,7 @@ void TcgMessage_BuildOpponentTrainerResult(u16 cardId, u8 *line);
 void TcgMessage_BuildOpponentPlay(u16 cardId, u8 *line);
 void TcgMessage_BuildOpponentSentOut(u8 *line);
 void TcgMessage_BuildOpponentPlace(u16 cardId, u8 *line);
+void TcgMessage_BuildOpponentEvolve(u8 slot, u8 *line);
 void TcgMessage_BuildPlayerPlay(u16 cardId, u8 *line);
 void TcgMessage_BuildPlayerPlace(u16 cardId, u8 slot, u8 *line);
 

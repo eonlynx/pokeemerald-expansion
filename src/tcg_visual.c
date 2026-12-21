@@ -280,6 +280,26 @@ void TcgAnim_RestoreBattleLayer(void)
     LoadBattleTextboxAndBackground();
     FillAroundBattleWindows();
     TcgUi_RestoreBattlePalettes();
+    // LoadBattleTextboxAndBackground replaced BG0's tile data/map, including
+    // the B_WIN_MSG window block. Rebuild that window so the visible textbox
+    // does not keep a black interior/remnant.
+    TcgUi_ClearWindowWithBattleFill(B_WIN_MSG);
+}
+
+void TcgAnim_RestoreBattleLayerForAnimation(u16 animationId)
+{
+    TcgAnim_RestoreBattleVisuals();
+    if (!TcgAnim_ChangesBackground(animationId))
+        return;
+    // A cosmetic or background-neutral animation never owns the BG0 layer.
+    // Even for a background-changing animation, never reload the map while a
+    // message/printer is still using B_WIN_MSG.
+    if (TcgUi_IsSuspended() || TcgMessage_IsBusyRaw())
+        return;
+    LoadBattleTextboxAndBackground();
+    FillAroundBattleWindows();
+    TcgUi_RestoreBattlePalettes();
+    TcgUi_ClearWindowWithBattleFill(B_WIN_MSG);
 }
 
 bool32 TcgAnim_IsBusy(void)

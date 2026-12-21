@@ -65,5 +65,9 @@ void TcgAnim_RestoreBattleVisuals(void);
 // Full interactive-layer restore (BG0 + textbox palette + surrounding window
 // fill). Use before opening a menu once the message/animation owner is idle.
 void TcgAnim_RestoreBattleLayer(void);
+// Post-animation restore that reloads the BG textbox/background only when
+// this animation actually changes the background and the message layer is
+// idle. Background-neutral animations never disturb active windows.
+void TcgAnim_RestoreBattleLayerForAnimation(u16 animationId);
 
 #endif // GUARD_TCG_VISUAL_H

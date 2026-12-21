@@ -78,6 +78,7 @@ static EWRAM_DATA bool8 sTcgOpponentActionFinished;
 static EWRAM_DATA bool8 sTcgOpponentActionSubmitted;
 static EWRAM_DATA bool8 sTcgOpponentForcePass;
 static EWRAM_DATA bool8 sTcgOpponentRevealActive;
+static EWRAM_DATA bool8 sTcgOpponentRevealIntroSlide;
 static EWRAM_DATA u8 sTcgOpponentRetreatSentOut[64];
 
 // Progress-aware supervisor. H3.13 added a turn watchdog and H3.17 removed it
@@ -95,11 +96,18 @@ static EWRAM_DATA u8 sTcgOpponentMonitorTaskId;
 // its own task and let the action-selection handshake stay untouched.
 static bool32 TcgTableAnimationActive(enum BattlerId battler)
 {
+    (void)battler;
     if (gAnimScriptActive)
         return TRUE;
     if (gBattleSpritesDataPtr == NULL)
         return FALSE;
-    return gBattleSpritesDataPtr->healthBoxesData[battler].animFromTableActive;
+    // A table animation can target the rival Active (battler 1), so checking
+    // only slot 0 could let the next AI step start while its task still owns
+    // the animation.
+    for (u8 b = 0; b < gBattlersCount && b < MAX_BATTLERS_COUNT; b++)
+        if (gBattleSpritesDataPtr->healthBoxesData[b].animFromTableActive)
+            return TRUE;
+    return FALSE;
 }
 
 #if TCG_DEBUG_LOGS
@@ -583,6 +591,7 @@ void TcgOpponent_CancelPendingTasks(void)
     sTcgOpponentMonitorTaskId = TASK_NONE;
     sTcgOpponentActionFinished = FALSE;
     sTcgOpponentActionSubmitted = FALSE;
+    sTcgOpponentRevealIntroSlide = FALSE;
     sTcgOpponentSupervisorSignature = 0;
     sTcgOpponentNoProgressFrames = 0;
 }
@@ -597,6 +606,7 @@ static void TcgOpponent_JoinAndFinish(enum BattlerId battler)
     sTcgOpponentActionSubmitted = FALSE;
     sTcgOpponentActionFinished = FALSE;
     sTcgOpponentRevealActive = FALSE;
+    sTcgOpponentRevealIntroSlide = FALSE;
     TcgMessage_Reset();
     TcgAnim_Reset();
     gAnimScriptActive = FALSE;
@@ -1084,12 +1094,7 @@ static void Task_OpponentTrainerCard(u8 taskId)
 
             if (data[4] > 180)
                 TcgAnim_Reset();
-            TcgAnim_RestoreBattleVisuals();
-            if (TcgAnim_ChangesBackground(animId))
-            {
-                LoadBattleTextboxAndBackground();
-                FillAroundBattleWindows();
-            }
+            TcgAnim_RestoreBattleLayerForAnimation(animId);
             TcgBattlerVisual_Settle(B_SIDE_PLAYER);
             TcgBattlerVisual_Settle(B_SIDE_OPPONENT);
             TcgMessage_PrepareWindow(B_WIN_MSG);
@@ -1203,12 +1208,17 @@ static void TcgOpponent_BeginActiveReveal(enum BattlerId battler)
         if (gBattlerSpriteIds[battler] == trainerId)
             gBattlerSpriteIds[battler] = MAX_SPRITES;
         sTcgOpponentRevealActive = TRUE;
+        // Intro_TryShinyAnimShowHealthbox already calls
+        // StartHealthboxSlideIn(); remember that so FinishActiveReveal does
+        // not start a second overlapping slide-in.
+        sTcgOpponentRevealIntroSlide = TRUE;
         BtlController_HandleIntroTrainerBallThrow(battler, 0, NULL, 0,
                                                   Intro_TryShinyAnimShowHealthbox);
         return;
     }
 
     sTcgOpponentRevealActive = FALSE;
+    sTcgOpponentRevealIntroSlide = FALSE;
     StartSendOutAnim(battler, FALSE, FALSE, FALSE);
 }
 
@@ -1218,10 +1228,12 @@ static void TcgOpponent_FinishActiveReveal(enum BattlerId battler)
      && gSprites[gHealthboxSpriteIds[battler]].inUse)
     {
         UpdateHealthboxAttribute(gHealthboxSpriteIds[battler], GetBattlerMon(battler), HEALTHBOX_ALL);
-        StartHealthboxSlideIn(battler);
+        if (!sTcgOpponentRevealIntroSlide)
+            StartHealthboxSlideIn(battler);
         SetHealthboxSpriteVisible(gHealthboxSpriteIds[battler]);
         TrySetBattlerShadowSpriteCallback(battler);
     }
+    sTcgOpponentRevealIntroSlide = FALSE;
 
     if (gBattleSpritesDataPtr != NULL)
         gBattleSpritesDataPtr->healthBoxesData[battler].ballAnimActive = FALSE;
@@ -1655,12 +1667,7 @@ static void Task_TcgOpponentFieldAction(u8 taskId)
                         TcgMessage_BuildOpponentPlay(cardId, line);
                     break;
                 case OPP_FIELD_EVOLVE:
-                    {
-                        u8 *ptr = line;
-                        TcgMessage_GetSlotName(B_SIDE_OPPONENT, 0, line);
-                        ptr = line + StringLength(line);
-                        StringCopy(ptr, COMPOUND_STRING("\nevolved!"));
-                    }
+                    TcgMessage_BuildOpponentEvolve(slot, line);
                     break;
                 case OPP_FIELD_ATTACH_ENERGY:
                     {
@@ -1718,13 +1725,8 @@ static void Task_TcgOpponentFieldAction(u8 taskId)
             const struct TcgCardInfo *powerInfo = GetTcgCardInfo(cardId);
             bool8 powerSuccess;
 
-            TcgAnim_RestoreBattleVisuals();
-            if (TcgAnim_ChangesBackground(
-                    TcgPowerAnimation(powerInfo != NULL ? powerInfo->pokemonPowerId : 0)))
-            {
-                LoadBattleTextboxAndBackground();
-                FillAroundBattleWindows();
-            }
+            TcgAnim_RestoreBattleLayerForAnimation(
+                TcgPowerAnimation(powerInfo != NULL ? powerInfo->pokemonPowerId : 0));
             gBattlerControllerFuncs[0] = Tcg_PlayerBufferRunCommand;
             TcgField_RefreshVisuals();
 
@@ -1795,8 +1797,11 @@ static void Task_TcgOpponentFieldAction(u8 taskId)
         break;
     case 2:
         // Never let the next AI step start while the previous themed
-        // animation is still queued or owns the animation engine.
-        if (TcgTableAnimationActive(0))
+        // animation is still queued or owns the animation engine. Evolution
+        // uses the TCG animation queue (TcgAnim_IsBusy), not only the table
+        // task, so a queued Form Change must finish before the AI can submit
+        // its attack.
+        if (TcgTableAnimationActive(0) || TcgAnim_IsBusy() || !IsBattleAnimScriptIdle())
         {
             if (++data[9] < 180)
                 return;
@@ -2016,7 +2021,9 @@ static void Task_TcgOpponentTurn(u8 taskId)
     case 2:
         if (sTcgOpponentActionFinished
          && !TcgMessage_IsBusy()
-         && !TcgTableAnimationActive(0))
+         && !TcgTableAnimationActive(0)
+         && !TcgAnim_IsBusy()
+         && IsBattleAnimScriptIdle())
         {
             sTcgOpponentActionFinished = FALSE;
             data[6] = 0;

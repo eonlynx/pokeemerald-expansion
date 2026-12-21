@@ -167,7 +167,10 @@ void TcgMessage_Print(u8 windowId, const u8 *text)
         windowId, text != NULL ? StringLength(text) : 0,
         gBattle_BG0_X, gBattle_BG0_Y);
     TcgMessage_PrepareWindow(windowId);
-    BattlePutTextOnWindow(text, windowId);
+    // PrepareWindow already filled, placed and copied the window. Tell the
+    // battle printer not to fill/tilemap/copy it a second time; glyph updates
+    // only need the window tile data copy performed by RunTextPrinters.
+    BattlePutTextOnWindow(text, windowId | B_WIN_COPYTOVRAM);
 }
 
 static void TcgMessage_TouchProgress(void)
@@ -1198,6 +1201,20 @@ void TcgMessage_BuildOpponentPlace(u16 cardId, u8 *line)
 }
 
 
+
+void TcgMessage_BuildOpponentEvolve(u8 slot, u8 *line)
+{
+    u8 name[POKEMON_NAME_LENGTH + 8];
+    u8 *ptr;
+
+    TcgMessage_GetSlotName(B_SIDE_OPPONENT, slot, name);
+    ptr = StringCopy(line, name);
+    if (slot == 0)
+        ptr = StringCopy(ptr, COMPOUND_STRING("\nevolved!"));
+    else
+        ptr = StringCopy(ptr, COMPOUND_STRING(" on\nthe Bench evolved!"));
+    *ptr = EOS;
+}
 
 void TcgMessage_BuildPlayerPlay(u16 cardId, u8 *line)
 {

@@ -791,3 +791,58 @@ TEST("TCG attacks: H4.5 rule-driven guards, boosts, switches and search")
 
     Atk_End();
 }
+
+TEST("TCG attacks: rival Ivysaur moves and Fury Strikes resolve without stuck state")
+{
+    Atk_Begin();
+
+    // Ivysaur Poisonpowder: post-animation poison + flushed feedback.
+    Atk_ResetBoard();
+    Atk_SetupActive(B_SIDE_OPPONENT, CARD_IVYSAUR_LV20, 60);
+    Atk_SetupActive(B_SIDE_PLAYER, CARD_SQUIRTLE_LV14, 40);
+    gBattleStruct->chosenMovePositions[B_BATTLER_1] = 1;
+    TcgMove_ApplyPostAnimationEffect(B_BATTLER_1, B_BATTLER_0, MOVE_POISON_POWDER);
+    EXPECT(gBattleMons[B_BATTLER_0].status1 & STATUS1_POISON);
+    EXPECT_EQ(TcgEffect_GetPendingCount(), 0);
+    EXPECT_EQ(TcgMessage_GetDroppedCount(), 0);
+    TcgMessage_Reset();
+
+    // Dark Ivysaur Fury Strikes: 3 random foes take 10 each; active damage
+    // stays synchronized with gBattleMons and all feedback is flushed.
+    Atk_ResetBoard();
+    Atk_SetupActive(B_SIDE_OPPONENT, CARD_DARK_IVYSAUR, 50);
+    Atk_SetupActive(B_SIDE_PLAYER, CARD_SQUIRTLE_LV14, 40);
+    Atk_SetSlot(B_SIDE_PLAYER, 1, CARD_BULBASAUR_LV12, 40);
+    Atk_SetSlot(B_SIDE_PLAYER, 2, CARD_SQUIRTLE_LV14, 40);
+    Atk_SetSlot(B_SIDE_PLAYER, 3, CARD_BULBASAUR_LV12, 40);
+    gBattleStruct->chosenMovePositions[B_BATTLER_1] = 1;
+    TcgMove_ApplyPostAnimationEffect(B_BATTLER_1, B_BATTLER_0, MOVE_GIGA_DRAIN);
+    {
+        u16 total = Atk_Hp(B_SIDE_PLAYER, 0) + Atk_Hp(B_SIDE_PLAYER, 1)
+                  + Atk_Hp(B_SIDE_PLAYER, 2) + Atk_Hp(B_SIDE_PLAYER, 3);
+        EXPECT_EQ(total, 40 + 40 + 40 + 40 - 30);
+        EXPECT_EQ(gBattleMons[B_BATTLER_0].hp, Atk_Hp(B_SIDE_PLAYER, 0));
+        EXPECT(Atk_Hp(B_SIDE_PLAYER, 0) == 30 || Atk_Hp(B_SIDE_PLAYER, 0) == 40);
+        EXPECT_EQ(TcgEffect_GetPendingCount(), 0);
+        EXPECT_EQ(TcgMessage_GetDroppedCount(), 0);
+        TcgMessage_Reset();
+    }
+
+    // Rival AI affordability chooses the right card-slot for both Ivysaur
+    // cards, including the Power-offset Dark Ivysaur slot.
+    Atk_ResetBoard();
+    Atk_SetupActive(B_SIDE_OPPONENT, CARD_IVYSAUR_LV26, 70);
+    Atk_SetupActive(B_SIDE_PLAYER, CARD_SQUIRTLE_LV14, 40);
+    Atk_SetEnergy(B_SIDE_OPPONENT, ENERGY_GRASS, 2);
+    EXPECT_EQ(GetTcgBestAffordableMove(B_SIDE_OPPONENT, 0, NULL), 0);
+    Atk_SetEnergy(B_SIDE_OPPONENT, ENERGY_GRASS, 3);
+    EXPECT_EQ(GetTcgBestAffordableMove(B_SIDE_OPPONENT, 0, NULL), 1);
+
+    Atk_ResetBoard();
+    Atk_SetupActive(B_SIDE_OPPONENT, CARD_DARK_IVYSAUR, 50);
+    Atk_SetupActive(B_SIDE_PLAYER, CARD_SQUIRTLE_LV14, 40);
+    Atk_SetEnergy(B_SIDE_OPPONENT, ENERGY_GRASS, 2);
+    EXPECT_EQ(GetTcgBestAffordableMove(B_SIDE_OPPONENT, 0, NULL), 1);
+
+    Atk_End();
+}

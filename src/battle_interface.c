@@ -811,6 +811,28 @@ static void DestroyTcgHealthboxPair(u8 *spriteIdPtr)
     *spriteIdPtr = MAX_SPRITES;
 }
 
+// H4.1/H4.7: TCG settle/refresh paths can call UpdateNickInHealthbox multiple
+// times per frame (explicit call plus HEALTHBOX_ALL, plus delayed animation
+// settle). FillSpriteRectColor clears the nickname before reprinting it, so
+// redundant redraws produced a visible one-frame blink. Cache the rendered
+// nickname per active healthbox and skip identical updates.
+struct TcgHealthboxNickCache
+{
+    u8 valid;
+    u8 spriteId;
+    u16 tileNum;
+    u8 nickname[POKEMON_NAME_LENGTH + 1];
+};
+
+static EWRAM_DATA struct TcgHealthboxNickCache sTcgHealthboxNickCache[MAX_BATTLERS_COUNT];
+static EWRAM_DATA bool8 sTcgHealthboxNickCacheInitialized;
+
+static void TcgHealthboxNickCache_Reset(void)
+{
+    memset(sTcgHealthboxNickCache, 0, sizeof(sTcgHealthboxNickCache));
+    sTcgHealthboxNickCacheInitialized = TRUE;
+}
+
 // H3.78b/H3.80: battle-boundary cleanup for every TCG-owned healthbox/bench
 // sprite id. ResetTcgBenchIcons() intentionally preserves the bench pair while
 // a menu temporarily closes the battle screen; this function is the one that
@@ -820,6 +842,7 @@ void TcgBattle_ResetAllRuntimeState(void)
 {
     bool32 tcg = (gBattleTypeFlags & BATTLE_TYPE_TCG) != 0;
 
+    TcgHealthboxNickCache_Reset();
     for (u8 b = 0; b < MAX_BATTLERS_COUNT; b++)
     {
         if (tcg)
@@ -1126,9 +1149,9 @@ void TcgBench_SetGroupPriority(u8 priority)
             }
         }
     }
-    // The selection arrow shares the Bench group's OAM layer, above the frames
-    // (subpriority 2 vs 1) and behind BG0 dialogue windows when the group is
-    // pushed to priority 1.
+    // The selection arrow shares the Bench group's OAM layer, in front of the
+    // frames (subpriority 0 vs 1) and behind BG0 dialogue windows when the
+    // group is pushed to priority 1.
     TcgBenchUi_SetPriority(priority);
 }
 
@@ -1354,6 +1377,8 @@ u8 CreateBattlerHealthboxSprites(enum BattlerId battler)
 {
     s16 data6 = 0;
     u8 healthboxLeftSpriteId, healthboxRightSpriteId;
+
+    TcgHealthboxNickCache_Reset();
     u8 healthbarSpriteId;
     struct Sprite *healthBarSpritePtr;
 
@@ -2787,6 +2812,46 @@ void UpdateNickInHealthbox(u8 healthboxSpriteId, struct Pokemon *mon)
 
     GetMonData(mon, MON_DATA_NICKNAME, nickname);
     StringGet_Nickname(nickname);
+
+    if (gBattleTypeFlags & BATTLE_TYPE_TCG)
+    {
+        struct TcgHealthboxNickCache *cache = NULL;
+        u16 tileNum = gSprites[healthboxSpriteId].oam.tileNum;
+
+        if (!sTcgHealthboxNickCacheInitialized)
+            TcgHealthboxNickCache_Reset();
+        for (u8 i = 0; i < MAX_BATTLERS_COUNT; i++)
+        {
+            if (sTcgHealthboxNickCache[i].valid
+             && sTcgHealthboxNickCache[i].spriteId == healthboxSpriteId)
+            {
+                cache = &sTcgHealthboxNickCache[i];
+                break;
+            }
+        }
+        if (cache != NULL
+         && cache->tileNum == tileNum
+         && StringCompare(cache->nickname, nickname) == 0)
+            return;
+        if (cache == NULL)
+        {
+            for (u8 i = 0; i < MAX_BATTLERS_COUNT; i++)
+            {
+                if (!sTcgHealthboxNickCache[i].valid)
+                {
+                    cache = &sTcgHealthboxNickCache[i];
+                    break;
+                }
+            }
+        }
+        if (cache == NULL)
+            cache = &sTcgHealthboxNickCache[0];
+        cache->valid = TRUE;
+        cache->spriteId = healthboxSpriteId;
+        cache->tileNum = tileNum;
+        StringCopy(cache->nickname, nickname);
+    }
+
     ptr = StringCopy(gDisplayedStringBattle, nickname);
 
     // TCG Pocket: Cards have no gender symbols

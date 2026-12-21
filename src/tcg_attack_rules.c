@@ -1225,7 +1225,14 @@ static void RulePostSnipeRandom(const struct TcgAttackRule *rule, u8 atk, u8 def
     {
         u8 side = sideList[i], slot = slotList[i];
         if (slot == 0)
-            RuleDamageActive(RuleActiveBattler(side), rule->pp[0]);
+        {
+            enum BattlerId battler = RuleActiveBattler(side);
+            u16 hpBefore = gBattleMons[battler].hp;
+
+            RuleDamageActive(battler, rule->pp[0]);
+            if (gBattleMons[battler].hp < hpBefore)
+                TcgEffect_ShowBenchDamage(side, 0, hpBefore - gBattleMons[battler].hp, TRUE);
+        }
         else
             RuleDamageBench(side, slot, rule->pp[0]);
     }

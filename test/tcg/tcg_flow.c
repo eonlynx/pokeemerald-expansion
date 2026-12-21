@@ -548,3 +548,113 @@ TEST("TCG flow: Digger stays bounded, resolves once and does not flood messages"
     gTcgBattleState.pendingTrainerCard = 0;
     Flow_Cleanup();
 }
+
+TEST("TCG flow: evolution preserves Energy and damage while clearing status and shield")
+{
+    for (u8 side = 0; side < NUM_BATTLE_SIDES; side++)
+    {
+        u8 trainer = (side == B_SIDE_PLAYER) ? B_TRAINER_PLAYER : B_TRAINER_OPPONENT_A;
+        enum BattlerId battler = (side == B_SIDE_PLAYER) ? B_BATTLER_0 : B_BATTLER_1;
+        u16 expectedHp;
+
+        Flow_ResetBattleContext();
+        Flow_BeginBattleStruct();
+        gBattleTurnCounter = 1;
+        Flow_SetSlot(side, 0, CARD_SQUIRTLE_LV8, GetTcgCardInfo(CARD_SQUIRTLE_LV8)->maxHp);
+        Flow_SyncBattleMon(battler, side, 0);
+        MarkMonPlaced(side, 0);
+        gBattleTurnCounter = 2;
+
+        TcgCard_SetHp(&gParties[trainer][0], GetTcgCardInfo(CARD_SQUIRTLE_LV8)->maxHp - 10);
+        Flow_SyncBattleMon(battler, side, 0);
+        u32 status = STATUS1_POISON;
+        SetMonData(&gParties[trainer][0], MON_DATA_STATUS, &status);
+        gBattleMons[battler].status1 = status;
+        gTcgBattleState.slotEnergyCount[side][0] = 2;
+        gTcgBattleState.slotEnergyByType[side][0][ENERGY_WATER] = 1;
+        gTcgBattleState.slotEnergyByType[side][0][ENERGY_COLORLESS] = 1;
+        gTcgBattleState.attackShield[battler] = 1;
+
+        EXPECT(TcgField_Evolve(side, 0, CARD_WARTORTLE_LV22));
+        expectedHp = GetTcgCardInfo(CARD_WARTORTLE_LV22)->maxHp - 10;
+        EXPECT_EQ(GetMonCardId(&gParties[trainer][0]), CARD_WARTORTLE_LV22);
+        EXPECT_EQ(GetMonData(&gParties[trainer][0], MON_DATA_HP), expectedHp);
+        EXPECT_EQ(gTcgBattleState.slotEnergyCount[side][0], 2);
+        EXPECT_EQ(gTcgBattleState.slotEnergyByType[side][0][ENERGY_WATER], 1);
+        EXPECT_EQ(gTcgBattleState.slotEnergyByType[side][0][ENERGY_COLORLESS], 1);
+        EXPECT_EQ(GetMonData(&gParties[trainer][0], MON_DATA_STATUS), 0);
+        EXPECT_EQ(gBattleMons[battler].status1, 0);
+        EXPECT_EQ(gTcgBattleState.attackShield[battler], 0);
+        EXPECT(!TcgField_CanEvolve(side, 0, GetTcgCardInfo(CARD_WARTORTLE_LV22)));
+        Flow_Cleanup();
+    }
+}
+
+TEST("TCG flow: rival Bench evolution reports its own slot and cannot repeat")
+{
+    u8 line[64];
+
+    Flow_ResetBattleContext();
+    Flow_BeginBattleStruct();
+    gBattleTurnCounter = 1;
+    Flow_SetSlot(B_SIDE_OPPONENT, 0, CARD_IVYSAUR_LV20, GetTcgCardInfo(CARD_IVYSAUR_LV20)->maxHp);
+    Flow_SetSlot(B_SIDE_OPPONENT, 1, CARD_BULBASAUR_LV12, GetTcgCardInfo(CARD_BULBASAUR_LV12)->maxHp);
+    Flow_SyncBattleMon(B_BATTLER_1, B_SIDE_OPPONENT, 0);
+    MarkMonPlaced(B_SIDE_OPPONENT, 0);
+    MarkMonPlaced(B_SIDE_OPPONENT, 1);
+    gBattleTurnCounter = 2;
+
+    EXPECT(TcgField_Evolve(B_SIDE_OPPONENT, 1, CARD_IVYSAUR_LV20));
+    EXPECT_EQ(GetMonCardId(&gParties[B_TRAINER_OPPONENT_A][0]), CARD_IVYSAUR_LV20);
+    EXPECT_EQ(GetMonCardId(&gParties[B_TRAINER_OPPONENT_A][1]), CARD_IVYSAUR_LV20);
+
+    TcgMessage_BuildOpponentEvolve(0, line);
+    EXPECT_EQ(StringCompare(line, COMPOUND_STRING("Foe Ivysaur\nevolved!")), 0);
+    TcgMessage_BuildOpponentEvolve(1, line);
+    EXPECT_EQ(StringCompare(line, COMPOUND_STRING("Foe Ivysaur on\nthe Bench evolved!")), 0);
+    EXPECT(!TcgField_CanEvolve(B_SIDE_OPPONENT, 1, GetTcgCardInfo(CARD_IVYSAUR_LV20)));
+    Flow_Cleanup();
+}
+
+TEST("TCG flow: Between Turns only prints when a real checkup message occurs")
+{
+    Flow_ResetBattleContext();
+    Flow_BeginBattleStruct();
+    Flow_SetupActivePair(CARD_SQUIRTLE_LV14, CARD_BULBASAUR_LV12);
+    gTcgBattleState.currentTurnSide = B_SIDE_PLAYER;
+    gTcgBattleState.phase = TCG_PHASE_BATTLE;
+    gBattleTurnCounter = 2;
+    TcgStatus_Reset();
+    TcgMessage_Reset();
+
+    gBattleMons[B_BATTLER_0].volatiles.disabledMove = 1;
+    gTcgBattleState.defenderBonus[B_BATTLER_0] = 20;
+    gTcgBattleState.attackShield[B_BATTLER_1] = 1;
+    gTcgBattleState.plusPowerBonus[B_BATTLER_0] = 10;
+    gTcgBattleState.blindTarget[B_BATTLER_1] = 1;
+    RunPokemonCheckup();
+    EXPECT_EQ(TcgMessage_GetPendingCount(), 0);
+    TcgMessage_Reset();
+
+    // Paralysis applied during its owner's current turn is deferred silently.
+    TcgStatus_Reset();
+    TcgStatus_Set(B_BATTLER_0, STATUS1_PARALYSIS);
+    RunPokemonCheckup();
+    EXPECT_EQ(TcgMessage_GetPendingCount(), 0);
+    TcgMessage_Reset();
+    // The following owner checkup cures it and therefore emits feedback.
+    RunPokemonCheckup();
+    EXPECT(TcgMessage_GetPendingCount() > 0);
+    TcgMessage_Reset();
+
+    // Poison is a real checkup effect and prints Between Turns.
+    TcgStatus_Reset();
+    gBattleMons[B_BATTLER_0].status1 = 0;
+    SetMonData(&gParties[B_TRAINER_PLAYER][0], MON_DATA_STATUS, &(u32){0});
+    TcgStatus_Set(B_BATTLER_0, STATUS1_POISON);
+    RunPokemonCheckup();
+    EXPECT(TcgMessage_GetPendingCount() > 0);
+    TcgMessage_Reset();
+    TcgStatus_Reset();
+    Flow_Cleanup();
+}

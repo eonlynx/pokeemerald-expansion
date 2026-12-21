@@ -7,6 +7,7 @@
 #include "pokemon_icon.h"
 #include "sprite.h"
 #include "tcg.h"
+#include "tcg_bench_ui.h"
 #include "tcg_cursor.h"
 #include "tcg_visual.h"
 #include "test/test.h"
@@ -250,6 +251,36 @@ TEST("Baseline H4.1: healthbox, BG window and Bench group priority invariants")
     EXPECT(gSprites[benchRightId].subpriority == 1);
     EXPECT(gSprites[iconId].oam.priority == 1);
     EXPECT(gSprites[iconId].subpriority == 0);
+
+    // The Bench selection arrow must stay in front of the frame (frame
+    // subpriority 1; lower subpriority draws in front).
+    TcgBenchUi_SetSelection(B_SIDE_PLAYER, 1);
+    {
+        u16 tileStart = GetSpriteTileStartByTag(55233);
+        u8 arrowId = MAX_SPRITES;
+
+        for (u8 i = 0; i < MAX_SPRITES; i++)
+        {
+            if (gSprites[i].inUse
+             && gSprites[i].oam.tileNum == tileStart
+             && gSprites[i].oam.shape == SPRITE_SHAPE(8x16)
+             && gSprites[i].oam.size == SPRITE_SIZE(8x16))
+            {
+                arrowId = i;
+                break;
+            }
+        }
+        EXPECT_NE(arrowId, MAX_SPRITES);
+        if (arrowId != MAX_SPRITES)
+        {
+            EXPECT_EQ(gSprites[arrowId].subpriority, 0);
+            TcgBench_SetGroupPriority(1);
+            EXPECT_EQ(gSprites[arrowId].subpriority, 0);
+            TcgBench_RestoreGroupPriority();
+            EXPECT_EQ(gSprites[arrowId].subpriority, 0);
+        }
+        TcgBenchUi_HideSelection();
+    }
 
     // Normal close restores icon/HP priority 0 and frame priority 1.
     TcgBench_RestoreGroupPriority();

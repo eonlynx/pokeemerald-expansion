@@ -302,11 +302,15 @@ static void HandleInputChooseAction(enum BattlerId battler);
 // bufferA or gBattleControllerExecFlags.
 static bool32 TcgTableAnimationActive(enum BattlerId battler)
 {
+    (void)battler;
     if (gAnimScriptActive)
         return TRUE;
     if (gBattleSpritesDataPtr == NULL)
         return FALSE;
-    return gBattleSpritesDataPtr->healthBoxesData[battler].animFromTableActive;
+    for (u8 b = 0; b < gBattlersCount && b < MAX_BATTLERS_COUNT; b++)
+        if (gBattleSpritesDataPtr->healthBoxesData[b].animFromTableActive)
+            return TRUE;
+    return FALSE;
 }
 
 static void TcgFlow_ReturnToMainMenu(enum BattlerId battler);
@@ -1022,10 +1026,15 @@ static EWRAM_DATA u16 sTcgTrainerPickerCards[TCG_TRAINER_PICKER_MAX];
 
 static void TcgPlayer_TrainerPickerPrint(u16 cardId, u8 count, u8 cursor)
 {
-    const struct TcgCardInfo *info = GetTcgCardInfo(cardId);
+    u16 optionCardId = cardId;
+    const struct TcgCardInfo *info;
     u8 line[96];
     u8 *ptr;
 
+    (void)cardId;
+    if (cursor < TCG_TRAINER_PICKER_MAX)
+        optionCardId = sTcgTrainerPickerCards[cursor];
+    info = GetTcgCardInfo(optionCardId);
     StringCopy(line, (info != NULL && info->name != NULL) ? info->name : COMPOUND_STRING("Card"));
     ptr = line + StringLength(line);
     *ptr++ = CHAR_SPACE;
@@ -1123,15 +1132,10 @@ static void Task_TcgTrainerActivate(u8 taskId)
 
             if (data[3] > 180)
                 TcgAnim_Reset();
-            TcgAnim_RestoreBattleVisuals();
-            // Only animations that actually change the background need the
-            // textbox rebuild. Reloading it for every cosmetic animation
-            // interfered with the message owner and the move-animation end.
-            if (TcgAnim_ChangesBackground(animId))
-            {
-                LoadBattleTextboxAndBackground();
-                FillAroundBattleWindows();
-            }
+            // Only animations that actually change the background reload the
+            // textbox. The helper also rebuilds B_WIN_MSG after a background
+            // reload so its window tiles never become a black interior.
+            TcgAnim_RestoreBattleLayerForAnimation(animId);
             TcgBattlerVisual_Settle(B_SIDE_PLAYER);
             TcgBattlerVisual_Settle(B_SIDE_OPPONENT);
             TcgMessage_PrepareWindow(B_WIN_MSG);
@@ -1496,12 +1500,7 @@ static void Task_TcgPlayerPowerAnimation(u8 taskId)
             TcgAnim_Reset();
             data[5] = 0;
         }
-        TcgAnim_RestoreBattleVisuals();
-        if (TcgAnim_ChangesBackground(data[4]))
-        {
-            LoadBattleTextboxAndBackground();
-            FillAroundBattleWindows();
-        }
+        TcgAnim_RestoreBattleLayerForAnimation(data[4]);
         TcgField_RefreshVisuals();
         if (TcgPower_SelectionRequired(TcgPlayer_TaskPowerId(taskId)))
         {
@@ -2059,16 +2058,11 @@ static void TcgPlayer_RebuildActionSubMenuAfterMessage(enum BattlerId battler)
         sTcgActionMenuAnimWait = 0;
     }
 
-    TcgAnim_RestoreBattleVisuals();
     // Only rebuild BG0/textbox for Energy animations that actually change the
     // background (Gather Fire / Fire generation). The old unconditional
     // reload deadlocked the message owner after Attach Energy and Drew Cards.
-    if (TcgAnim_ChangesBackground(TcgEnergy_GetAnimation(
-            gTcgBattleState.lastAttachedEnergyType[B_SIDE_PLAYER])))
-    {
-        LoadBattleTextboxAndBackground();
-        FillAroundBattleWindows();
-    }
+    TcgAnim_RestoreBattleLayerForAnimation(TcgEnergy_GetAnimation(
+        gTcgBattleState.lastAttachedEnergyType[B_SIDE_PLAYER]));
     // Re-open the submenu so ENERGY reflects the just-consumed attachment.
     InitPokemonActionSubMenu(battler);
 }
@@ -2650,7 +2644,8 @@ static void Task_HandleFieldSelection(enum BattlerId battler)
             TcgBenchUi_HideSelection();
             TcgBenchUi_HideActionCursor();
             UpdateTcgBenchHealthboxes();
-            TcgAnim_RestoreBattleLayer();
+            TcgAnim_RestoreBattleVisuals();
+            TcgUi_ClearWindowWithBattleFill(B_WIN_MSG);
             TcgPlayerFlow_EndWatch();
             PlayerHandleChooseMove(battler);
             return;
@@ -3552,11 +3547,12 @@ static void Task_TcgPlayerAttachEnergyThenFight(u8 taskId)
             data[2] = 0;
             TcgAnim_Reset();
         }
-        // H3.75/H3.79: rebuild the BG0 textbox/window layer after the attach
-        // animation. The move-name windows are filled by the engine
-        // immediately after TcgPlayer_OpenFightMenu(), so their palette and
-        // tilemap must be pristine and the animation owner must be idle.
-        TcgAnim_RestoreBattleLayer();
+        // H3.75/H3.79: rebuild the BG0 textbox/window layer only when the
+        // attach animation actually changed the background. Reloading the
+        // base textbox for Aqua Ring Heal etc. wiped the visible message
+        // window and produced a black B_WIN_MSG interior.
+        TcgAnim_RestoreBattleLayerForAnimation(TcgEnergy_GetAnimation(
+            gTcgBattleState.lastAttachedEnergyType[B_SIDE_PLAYER]));
         TcgPlayer_OpenFightMenu(data[1]);
         DestroyTask(taskId);
         break;
@@ -3642,9 +3638,8 @@ static void TcgPlayer_EnergyFightPromptInput(enum BattlerId battler)
                 // No task slot: finish the animation now and restore the BG
                 // layer before the move menu is built.
                 TcgAnim_Reset();
-                TcgAnim_RestoreBattleVisuals();
-                LoadBattleTextboxAndBackground();
-                FillAroundBattleWindows();
+                TcgAnim_RestoreBattleLayerForAnimation(TcgEnergy_GetAnimation(
+                    gTcgBattleState.lastAttachedEnergyType[B_SIDE_PLAYER]));
                 TcgPlayer_OpenFightMenu(battler);
             }
         }
@@ -6361,13 +6356,8 @@ static void Task_TcgTurnStartMessage(u8 taskId)
         if (data[8])
         {
             data[8] = 0;
-            TcgAnim_RestoreBattleVisuals();
-            if (TcgAnim_ChangesBackground(TcgEnergy_GetAnimation(
-                    gTcgBattleState.lastGeneratedEnergyType[B_SIDE_PLAYER])))
-            {
-                LoadBattleTextboxAndBackground();
-                FillAroundBattleWindows();
-            }
+            TcgAnim_RestoreBattleLayerForAnimation(TcgEnergy_GetAnimation(
+                gTcgBattleState.lastGeneratedEnergyType[B_SIDE_PLAYER]));
         }
         // H3.71: the opponent's Energy attachment is announced during the
         // opponent's own turn. H3.72: no Prize text is emitted here either.

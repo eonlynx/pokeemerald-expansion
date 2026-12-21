@@ -865,12 +865,10 @@ TEST("TCG trainers: interactive choice lists cover search and recovery selectors
         CARD_COMPUTER_SEARCH,
         CARD_POKEMON_TRADER,
         CARD_MASTER_BALL,
-        CARD_RECYCLE,
         CARD_POKEMON_RECALL,
         CARD_BILLS_PC,
         CARD_MOON_STONE,
         CARD_THE_BOSSS_WAY,
-        CARD_POKE_RECEIVER,
         CARD_FOSSIL_EXCAVATION,
         CARD_REVIVE,
         CARD_MAX_REVIVE,
@@ -1069,4 +1067,85 @@ TEST("TCG trainers: H4.5 redesigned Challenge, Team Rocket!, Pokedex and Retrans
     Trainer_ExpectConservation(B_SIDE_PLAYER, before, beforeCount);
     TcgMessage_Reset();
     Trainer_EndBattleStruct();
+}
+
+static bool8 Trainer_IsBasicNotSpecial(u16 cardId)
+{
+    const struct TcgCardInfo *info = GetTcgCardInfo(cardId);
+
+    if (info == NULL || info->cardType != CARD_TYPE_POKEMON_BASIC || info->species == SPECIES_NONE)
+        return FALSE;
+    return cardId != CARD_MYSTERIOUS_FOSSIL && cardId != CARD_CLEFAIRY_DOLL;
+}
+
+TEST("TCG trainers: Poke Receiver and Recycle resolve coin-first without a selector")
+{
+    static const u16 cards[] = { CARD_POKE_RECEIVER, CARD_RECYCLE };
+    u16 before[32];
+    u8 beforeCount;
+
+    for (u32 c = 0; c < ARRAY_COUNT(cards); c++)
+    {
+        u16 cardId = cards[c];
+
+        // Tails: no selector was opened, the effect fails, and the card is
+        // still conserved in discard.
+        Trainer_SetupScenario(cardId, B_SIDE_PLAYER, FALSE);
+        beforeCount = Trainer_CollectSideIds(B_SIDE_PLAYER, before);
+        Trainer_RemoveFromActingHand(B_SIDE_PLAYER, cardId);
+        EXPECT(!TcgTrainerCards_SelectionRequired(cardId));
+        EXPECT_EQ(TcgTrainerCards_GetSelectionStageCount(cardId), 0);
+        EXPECT(!ExecuteTrainerCardEffect(cardId, B_BATTLER_0, 0));
+        EXPECT_EQ(gTcgBattleState.pendingTrainerSelectionCount, 0);
+        Trainer_ExpectConservation(B_SIDE_PLAYER, before, beforeCount);
+        TcgMessage_Reset();
+        Trainer_EndBattleStruct();
+
+        // Heads: with no pending selection, the first Basic / newest discard
+        // is chosen deterministically after the coin flip.
+        Trainer_SetupScenario(cardId, B_SIDE_PLAYER, TRUE);
+        beforeCount = Trainer_CollectSideIds(B_SIDE_PLAYER, before);
+        u8 deckBefore = gTcgBattleState.playerDeckRemainingCount;
+        u8 discardBefore = gTcgBattleState.playerDiscardCount;
+        u8 handBefore = TcgHand_GetCount();
+        u16 expected = 0;
+
+        if (cardId == CARD_POKE_RECEIVER)
+        {
+            for (u8 i = 0; i < deckBefore; i++)
+            {
+                if (Trainer_IsBasicNotSpecial(gTcgBattleState.playerDeckRemaining[i]))
+                {
+                    expected = gTcgBattleState.playerDeckRemaining[i];
+                    break;
+                }
+            }
+        }
+        else if (discardBefore > 0)
+        {
+            expected = gTcgBattleState.playerDiscardPile[discardBefore - 1];
+        }
+        EXPECT(expected != 0);
+
+        Trainer_RemoveFromActingHand(B_SIDE_PLAYER, cardId);
+        EXPECT(!TcgTrainerCards_SelectionRequired(cardId));
+        EXPECT(ExecuteTrainerCardEffect(cardId, B_BATTLER_0, 0));
+        EXPECT_EQ(gTcgBattleState.pendingTrainerSelectionCount, 0);
+
+        if (cardId == CARD_POKE_RECEIVER)
+        {
+            EXPECT_EQ(gTcgBattleState.playerDeckRemainingCount, deckBefore - 1);
+            EXPECT_EQ(TcgHand_GetCount(), handBefore);
+            EXPECT(Trainer_HandZoneHasCard(B_SIDE_PLAYER, expected));
+        }
+        else
+        {
+            EXPECT_EQ(gTcgBattleState.playerDeckRemainingCount, deckBefore + 1);
+            EXPECT_EQ(gTcgBattleState.playerDeckRemaining[0], expected);
+            EXPECT_EQ(TcgHand_GetCount(), handBefore - 1);
+        }
+        Trainer_ExpectConservation(B_SIDE_PLAYER, before, beforeCount);
+        TcgMessage_Reset();
+        Trainer_EndBattleStruct();
+    }
 }

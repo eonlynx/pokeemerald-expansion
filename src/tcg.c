@@ -5630,16 +5630,22 @@ static bool32 TcgHasBetweenTurnEffects(void)
 {
     for (u8 battler = 0; battler < gBattlersCount; battler++)
     {
+        u32 status;
+
         if (!IsBattlerAlive(battler))
             continue;
-        if (gBattleMons[battler].status1 & (STATUS1_POISON | STATUS1_BURN | STATUS1_SLEEP | STATUS1_PARALYSIS))
+        status = gBattleMons[battler].status1;
+        // Only conditions/effects that actually produce a checkup message
+        // count: Poison/Burn damage, Sleep wake/still asleep, and Paralysis
+        // curing at the end of its owner's turn. Disabled Move and timed
+        // modifiers expire silently, so they must not print an empty
+        // "Between Turns." page. Paralysis applied during the owner's current
+        // turn is deferred silently to the next owner checkup.
+        if (status & (STATUS1_POISON | STATUS1_TOXIC_POISON | STATUS1_BURN | STATUS1_SLEEP))
             return TRUE;
-        if (gBattleMons[battler].volatiles.disabledMove != MOVE_NONE)
-            return TRUE;
-        if (gTcgBattleState.defenderBonus[battler] != 0
-         || gTcgBattleState.attackShield[battler] != 0
-         || gTcgBattleState.plusPowerBonus[battler] != 0
-         || gTcgBattleState.blindTarget[battler] != 0)
+        if ((status & STATUS1_PARALYSIS)
+         && GetBattlerSide(battler) == gTcgBattleState.currentTurnSide
+         && sTcgParalysisAppliedSide[battler] != gTcgBattleState.currentTurnSide)
             return TRUE;
     }
     return FALSE;
@@ -5647,11 +5653,11 @@ static bool32 TcgHasBetweenTurnEffects(void)
 
 void RunPokemonCheckup(void)
 {
-    if (TcgHasBetweenTurnEffects())
-        TcgUi_ShowMessage(B_WIN_MSG, TCG_TEXT_BETWEEN_TURNS);
-
     for (u8 battler = 0; battler < gBattlersCount; battler++)
         TcgStatus_SyncFromParty(battler);
+
+    if (TcgHasBetweenTurnEffects())
+        TcgUi_ShowMessage(B_WIN_MSG, TCG_TEXT_BETWEEN_TURNS);
 
     for (u8 battler = 0; battler < gBattlersCount; battler++)
     {

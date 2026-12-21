@@ -83,8 +83,14 @@ if "BtlController_HideAllPartyStatusSummaries" not in controllers:
 # H3.79: one owner for the interactive battle layer and the shared popup palette.
 if "void TcgAnim_RestoreBattleLayer(void)" not in visual or "TcgAnim_RestoreBattleLayer" not in visual_h:
     errors.append("H3.79: missing TcgAnim_RestoreBattleLayer contract")
-if "TcgAnim_RestoreBattleLayer();" not in player:
-    errors.append("H3.79: attach-then-FIGHT does not use the restore helper")
+if "TcgAnim_RestoreBattleLayerForAnimation(" not in player:
+    errors.append("H3.79/H4.7: attach-then-FIGHT does not use the restore helper")
+if "TcgAnim_ChangesBackground(animationId)" not in visual:
+    errors.append("H4.7: background restore helper lost its animation whitelist")
+if "TcgUi_ClearWindowWithBattleFill(B_WIN_MSG);" not in visual:
+    errors.append("H4.7: background restore does not rebuild the B_WIN_MSG window")
+if "BattlePutTextOnWindow(text, windowId | B_WIN_COPYTOVRAM);" not in read(ROOT / "src/tcg_message.c"):
+    errors.append("H4.7: TcgMessage_Print still fills/copies the window twice")
 if "EnsureAbilityPopUpPalette" not in iface:
     errors.append("H3.79: shared popup palette has no single owner")
 if "moveInfoSpriteId == MAX_SPRITES\n         && GetSpriteTileStartByTag(TAG_LAST_BALL_WINDOW)" not in iface:
