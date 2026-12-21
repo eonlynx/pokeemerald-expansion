@@ -222,6 +222,14 @@ effect/description lost or misstated.
   deck-name churn; the direct data edits are audited by the v2 baseline and
   catalog test.
 
+**Post-H4.4 note (H4.5):** The limited-card behaviours above were superseded
+by the original H4.5 redesigns: `Firegiver` (coin Burn + Fire Energy),
+`Trickery` (top-2 Trainer filter), `Peek` (top-card Basic scout), `Matter
+Exchange` (discard 1, draw 2 if Pokemon), `Special Delivery` (hand card to
+deck top then draw 2), `Clairvoyance` (extra draw vs 5+ card foe hand),
+`Challenge!`, `Team Rocket!`, `Pokedex` and `Pokemon Retransfer`. See
+`docs/tcg.md` sections 7.1/7.3 and `docs/tcg_overhaul.md` section 104.
+
 ## 6. Conditions, targets and resolution-order checklist
 
 - [x] Freeze the 21 Bench families from `bench_attack_allowlist.json`: resolve

@@ -69,22 +69,23 @@ The project is 100% English in code, comments, identifiers, data and docs.
 
 | Module | Responsibility |
 |:--|:--|
-| `src/tcg.c` / `include/tcg.h` | Card database access, deck validation, `TcgBattleState`, turn/Energy flow, prizes, faints, Trainer/Power effects, battle setup. |
+| `src/tcg.c` / `include/tcg.h` | Card database access, deck validation, `TcgBattleState`, turn/Energy flow, prizes, faints, Trainer/Power effects, battle setup, field/Power selectors. |
+| `src/tcg_attack_rules.c` / `include/tcg_attack_rules.h` | Data-driven `TcgAttackRule` table (195 entries) and damage/post resolvers for the 21 Bench/switch families, the 32 reference discrepancies and the H4.5 redesigns. |
 | `src/tcg_turn.c` / `include/tcg_turn.h` | `TcgTurn`: active side, busy lock, side toggle, end-of-turn Energy reset and turn banners. |
-| `src/tcg_message.c` / `include/tcg_message.h` | `TcgMessage` / `TcgUi`: persistent per-window message queue, BG0 scroll save/restore, printer cancellation, input cooldown, watchdog and safe automatic advance. |
-| `src/tcg_cursor.c` / `include/tcg_cursor.h` | `TcgCursor`: shared private BG palette for all TCG battle cursors. |
+| `src/tcg_flow.c` / `include/tcg_flow.h` | `TcgFlowGuard`: pure progress-aware watchdog deadlines used by the player controller (`TCG_FLOW_PLAYER_HANG_FRAMES`, `TCG_FLOW_PLAYER_RECOVER_FRAMES`, `TCG_FLOW_PLAYER_UI_RETURN_FRAMES`, `TCG_FLOW_DIGGER_MAX_FLIPS`). |
+| `src/tcg_message.c` / `include/tcg_message.h` | `TcgMessage` / `TcgUi`: persistent per-window message queue, BG0 scroll save/restore, printer cancellation, input cooldown, watchdog and safe automatic advance; central battle palette restore (`TcgUi_RestoreBattlePalettes`). |
+| `src/tcg_cursor.c` / `include/tcg_cursor.h` | `TcgCursor`: shared private BG palette 6 for all TCG battle cursors. |
 | `src/tcg_hand.c` / `include/tcg_hand.h` | `TcgHand`: the player's 10-card hand as card IDs. Independent from `struct Pokemon`. |
 | `src/tcg_field.c` / `include/tcg_field.h` | `TcgField`: card identity, evolution stack and per-slot turn metadata for the four field slots per side. |
-| `src/tcg_bench_ui.c` / `include/tcg_bench_ui.h` | `TcgBenchUi`: selection/arrow helper and battle-exit cleanup. The visible bench background is the original healthbox pair from `battle_interface.c`. |
+| `src/tcg_bench_ui.c` / `include/tcg_bench_ui.h` | `TcgBenchUi`: selection/arrow helper with fail-closed OBJ palette loading and battle-exit cleanup. The visible bench background is the original healthbox pair from `battle_interface.c`. |
 | `src/party_menu.c` | TCG HAND browser: backs up the real field, projects the six visible `TcgHand` cards into the party screen, and resolves play/evolve/Trainer actions. |
-| `src/tcg_mon.c` / `include/tcg_mon.h` | `TcgMon`: the single card ↔ `Pokemon` / `BoxPokemon` projection contract. |
-| `src/tcg_card_icons.c` / `include/tcg_card_icons.h` | `TcgCardIcon`: shared 15-color item atlas, sprite creation and palette remapping. |
-| `src/tcg_trainer_rules.c` / `include/tcg_trainer_rules.h` | Single 48-card rules table: target mode, `canUse`, consume policy, animation and player/opponent execution dispatch. |
-| `src/tcg_trainer_cards.c` | All 48 Trainer card effects for both player and opponent. |
+| `src/tcg_mon.c` / `include/tcg_mon.h` | `TcgMon`: the single card <-> `Pokemon` / `BoxPokemon` projection contract. |
+| `src/tcg_card_icons.c` / `include/tcg_card_icons.h` | `TcgCardIcon`: one shared 15-color item atlas (single OBJ palette), pixel remap, fail-closed sprite creation and per-species mon icon palette checks. |
+| `src/tcg_visual.c` / `include/tcg_visual.h` | Battle presentation helpers: Active/Bench sprite restoration, switch transitions, animation table playback and cleanup (BG scroll/textbox/battler/healthbox/palette restoration). |
+| `src/tcg_trainer_rules.c` / `include/tcg_trainer_rules.h` | Single 48-card rules table: target mode, `canUse`, consume policy, animation and player/opponent execution dispatch, plus 15 selector-list filters. |
+| `src/tcg_trainer_cards.c` | All 48 Trainer card effects for both player and opponent, including 15 interactive selectors and stack/card conservation. |
 | `include/tcg_message.h` | Every player-visible TCG battle literal and the shared message formatters. |
 | `src/pokemon_storage_system.c` | TCG PC deck storage. The legacy Move Items mode has been removed. |
-
----
 
 ## 3. Data Contracts
 
@@ -126,9 +127,19 @@ Lives in EWRAM. It owns:
 - prize points/targets and pending prize notices;
 - Energy Zone types, generated/attached Energy and per-slot Energy counts;
 - evolution/placement turn tracking;
-- the evolution under-card stack;
+- the evolution under-card stack (`fieldCardStack`/`fieldCardDepth`);
 - hand/deck/discard piles for both sides;
-- pending Trainer card/target, pending switch damage and Bench Out state;
+- pending Trainer card/target and the interactive selections
+  (`pendingTrainerSelections[3]`, `pendingTrainerSelectionCount`);
+- pending Power id/source/target and the interactive Power selections
+  (`pendingPowerSelections[3]`, `pendingPowerSelectionCount`);
+- pending switch damage, pending Final Beam damage and Bench Out state;
+- attack residuals: `plusPowerBonus`, `defenderBonus`, `attackShield`,
+  `nextAttackBoost`/`nextAttackBoostTurn`, `halveNextDamage`, `blindTarget`,
+  `fossilBonus`, per-slot `slotTypeOverride`, `attackLockedSide`,
+  `trainerLockedSide`, `powerBlockedSide`, `skipDrawSide`;
+- the pending Bench-sniper side/damage/target/confirmation pair used by the
+  pre-attack selector;
 - the explicit battle phase: `TCG_PHASE_INTRO`, `TCG_PHASE_CHOOSE_ACTIVE`,
   `TCG_PHASE_BATTLE`.
 
@@ -206,38 +217,85 @@ Player:
 
 1. `"{Player} played\n{Card}!"` in `B_WIN_MSG`.
 2. Play the card's animation.
-3. `ExecuteTrainerCardEffect(cardId, battler, targetSlot)`.
-4. Show the result or `It had no effect!`.
-5. Rebuild the action menu.
+3. Resolve the target or the interactive selector (15 selector cards:
+   Item Finder, Computer Search, Pokemon Trader, Master Ball, Recycle, Pokemon
+   Retransfer/Recall, Bill's PC, Moon Stone, The Boss's Way, Poke Receiver,
+   Fossil Excavation, Revive, Max Revive, Pokemon Flute and Nightly Garbage
+   Run).
+4. `ExecuteTrainerCardEffect(cardId, battler, targetSlot)`.
+5. Show the result or `It had no effect!`.
+6. Rebuild the action menu.
+
+The selector uses the shared message-window list (`Card x/y`, `A:OK
+B:CANCEL`, D-pad cycle); `A` stores the card ID and advances the stage, `B`
+calls `TcgTrainerCards_CancelPendingUse()` and returns the unplayed card intact
+to hand. The flow watchdog is disarmed while a human is choosing. Any card that
+fails to resolve is returned to hand; only consumed cards are recorded in the
+discard pile, so 20-card conservation holds across both sides.
 
 Opponent:
 
 1. `"The foe played\n{Card}!"`.
 2. `ExecuteOpponentTrainerCardEffect(cardId)` chooses legal targets
-   automatically.
+   automatically (AI scoring chooses whether to use each card and enforces one
+   Supporter per turn, Hay Fever, preconditions and `TcgTrainerRules_CanUse`).
 3. Show the result and continue the opponent turn.
 
-### 4.5. Pokémon Powers
+### 4.5. Pokemon Powers
 
-The Active Pokémon's Power is selected from the move list. Passive Powers show
-`This Power is passive.`. Manually activatable Powers must satisfy status,
-Goop Gas, Toxic Gas and once-per-turn checks. Bench-only Powers
-(`Helping Hand`, `Step In`) and Active-only Powers (`Cowardice`) are enforced by
-both the UI and the engine. On success the controller prints
-`"{Name}'s\n{Power}!"` and runs the effect. A Power resolution never emits
-`B_ACTION_USE_MOVE` nor a turn-ending `B_ACTION_NOTHING_FAINTED`: the animation
-task and the direct path both return through `TcgFlow_ReturnToMainMenu()`, so the
-rest of the turn stays available. The only controller completion in this flow is
-the final battle-end response after the last KO/prize. Direct damage from a Power
-calls `TcgHandleDirectFaints()` before the action menu returns.
+All 60 Power ids are classified by `audit_tcg_powers.py`: **26 manually
+activatable**, **8 on-play** and **26 passive/continuous**. The Active's
+manual Power is selected from its action submenu (the Bench slot with a manual
+Power uses the `POWER` label); passive Powers show `This Power is passive.`.
 
-Powers with an on-play trigger (`Sneak Attack`, `Firegiver`, `Rebirth`,
-`Quickfreeze`, `Peal of Thunder`, `Reel In`, `Healing Wind`, `Summon Minions`,
-`Power of Darkness`) are fired from `TcgTriggerOnPlayPower()` when the card is
-placed or evolved. `Final Beam` is queued until the faint pass finishes;
-`Vine Pull`, `Cowardice`, `Sinkhole` and `Step In` use the shared
-`TcgForceSwitchSide()` / `TcgReturnSlotToHand()` primitives so Energy, card
-stacks and turn metadata stay synchronized.
+Manual activation checks, in order: actual manual classification and slot
+rules (`Helping Hand`/`Step In` Bench-only, `Cowardice` Active-only), Active
+Sleep/Paralysis/Confusion, Goop Gas Attack, Toxic Gas, once-per-turn use,
+`TcgPower_CanActivate()`, then any target/selection UI. A Power resolution never
+emits `B_ACTION_USE_MOVE` or a turn-ending `B_ACTION_NOTHING_FAINTED`: the
+animation task and direct path return through `TcgFlow_ReturnToMainMenu()`.
+Direct damage calls `TcgHandleDirectFaints()` before returning to the menu.
+
+Selectors and interactive UI:
+
+- **Field target selector:** `Heal` (own damaged Pokemon), `Shift` (another
+  living non-Colorless Pokemon, with an opponent fallback) and `Rain Dance`
+  (own Water Pokemon) store the confirmed slot in `pendingPowerTargetSlot`.
+- **Power picker:** `Matter Exchange` (1 stage, hand card), `Reel In` (up to 3
+  stages, Pokemon in discard) and `Special Delivery` (1 stage, hand card) open
+  the same message-list picker as Trainers from
+  `Task_TcgPlayerPowerAnimation` state 3. Selected card IDs live in
+  `pendingPowerSelections[]`; `B` cancels via `TcgPower_CancelPendingUse()`.
+  Empty selections (AI/fallback) keep deterministic last-card/newest-first
+  behavior.
+- **Minimal viewer/notification:** `Peek` is not a card-browser UI; H4.5
+  redesigned it to reveal the top deck card, put a Basic onto the Bench if
+  there is room, otherwise send that card to the bottom of the deck.
+
+H4.5 original redesigns for the limited port model (no Energy cards in the
+20-card deck and Prizes as abstract points):
+
+- `Firegiver` (on play): flip a coin; heads Burns the opponent's Active and
+  always attaches 1 Fire Energy to Moltres.
+- `Trickery`: reveal the top 2 cards; take a Trainer into hand and put the
+  other revealed card on the bottom; otherwise leave the deck unchanged.
+- `Matter Exchange`: discard 1 hand card; draw 2 if it was a Pokemon card,
+  otherwise draw 1.
+- `Special Delivery`: put 1 chosen hand card on top of the deck, then draw 2.
+- `Clairvoyance` (passive): at the start of the turn, draw 1 extra card if the
+  opponent holds 5 or more cards in hand.
+- `Reel In` (on play): recovers up to 3 chosen Pokemon from the discard pile.
+
+Other Power contracts: `Go Underground` blocks attack damage only (Power
+damage/counter movement still reaches a Benched Dugtrio); `Energy Burn` is a
+continuous query, not a manual activation; `Final Beam` scales 20 damage per
+attached Water Energy and is queued until the faint pass finishes; `Dark Wave`
+and `Darkness Veil` roll 0/10/20; `Dampening Shield`/`Green Shield` use
+field-wide Powers and effective types; `Rebirth` replaces Dark Starmie with a
+Basic Staryu from the deck. On-play triggers run from
+`TcgTriggerOnPlayPower()`: `Sneak Attack`, `Firegiver`, `Quickfreeze`, `Peal
+of Thunder`, `Reel In`, `Healing Wind`, `Summon Minions` and `Power of
+Darkness` (Rebirth remains a manual Power).
 
 ### 4.6. Checkup, faints and prizes
 
@@ -245,10 +303,13 @@ stacks and turn metadata stay synchronized.
   animations remain visible.
 - `Tcg_ResolveFaints()` is the single TCG faint resolver. It discards the whole
   evolution stack, clears Energy, awards prizes and promotes the first living
-  Bench Pokémon.
+  Bench Pokemon.
+- End-of-turn cleanup expires Defender/attack shields, Light Screen halving,
+  attack/trainer/Power locks, skip-draw flags and in-turn PlusPower/Blind, and
+  keeps a next-attack boost until the owner's following turn.
 - Active faints use `BattleScript_TcgFaintedMon`, which never opens the vanilla
   party screen.
-- When no Bench Pokémon remain, the side loses immediately and the Bench Out
+- When no Bench Pokemon remain, the side loses immediately and the Bench Out
   text is displayed.
 - Prize notices are queued and shown at the start of the next player turn
   (`drew a Prize!`, `drew N Prizes!`, `took all the Prizes!`).
@@ -402,110 +463,208 @@ still runs at battle end before the overworld callback.
 
 ### 6.5. Icons and palettes
 
-- `TcgCardIcon` uses one shared 15-color item palette and remaps each 24×24
-  item icon into it.
+- `TcgCardIcon` builds one shared 15-color item atlas (median-cut quantizer)
+  and remaps every Trainer item icon into it at copy time. It loads exactly
+  one OBJ palette (`TAG_TCG_ITEM_PAL`), so a 20-card deck cannot exhaust the
+  GBA's 16 OBJ palette banks. A failed `LoadSpritePalette` returns `0xFF`,
+  destroys the sprite and returns `MAX_SPRITES` (fail closed); the hidden
+  Unown donor is never shown.
 - The 48 Trainer cards use 48 distinct `equivItemId` icons. Poké Balls, Key
   Items and TMs/HMs remain forbidden because they are live FireRed UI items;
   normal Items (including legacy Items) are allowed when they are the best
   thematic match.
 - Normal Items with a card equivalence are unified by `AddBagItem()`: a shop,
   script or item pickup gives the TCG card instead of a second copy of the
-  item. Phase 9C unifies **Black Belt → Challenge!**, **Awakening → Sleep!**,
-  **Rare Candy → Pokémon Breeder**, **Dark Memory → The Boss's Way** and
-  **Relic Vase → Nightly Garbage Run**. The card atlas itself remains 1:1
+  item. Phase 9C unifies **Black Belt -> Challenge!**, **Awakening -> Sleep!**,
+  **Rare Candy -> Pokémon Breeder**, **Dark Memory -> The Boss's Way** and
+  **Relic Vase -> Nightly Garbage Run**. The card atlas itself remains 1:1
   unique, and `audit_tcg_data.py` rejects any Poké Ball/Key Item/TM icon.
-- **Animation policy:** Trainer cards, Pokémon Powers and move ids each use a
-  representative general/move animation. After a Trainer/Power animation the
-  controller restores BG scroll, textbox/background, battler graphics and
-  healthboxes before resolving the effect. Form/weather/room frames are
-  allowed as visuals precisely because that cleanup is now mandatory.
-- Pokémon icons keep their species palettes.
-- Trainer/Pokémon icon creation is fail-closed: palette, tile and sprite
-  allocation failures return `MAX_SPRITES`/`NULL`; callers that store sprite IDs
-  bounds-check before touching `gSprites`.
-- `CreateMonIconSprite()` uses `CreateSpriteUnchecked()`. `gSprites` has a
+- `TcgUi_RestoreBattlePalettes()` is the single restore owner for BG palettes
+  0 (textbox), 1 (frame), 5 (menu text) and the private cursor palette; it runs
+  before every shared-controller print and after animation/interface closes.
+  `TcgAnim_Reset()` and `TcgAnim_RestoreBattleVisuals()` restore sprites,
+  healthboxes and palettes; `Controller_DoMoveAnimation` guarantees Active
+  visibility at completion.
+- Mon icon palettes are loaded on demand; `TcgCardIcon` and
+  `UpdateTcgBenchIcon()` check `IndexOfSpritePaletteTag()` before binding and
+  never write `0xFF` to `oam.paletteNum`. `TcgBenchUi` loads its arrow palette
+  fail-closed and frees tiles on palette-bank exhaustion. Hidden gimmick
+  indicators reserve no palettes in TCG.
+- `CreateMonIconSprite()` uses `CreateSpriteUnchecked()`; `gSprites` has a
   reserved slot at `MAX_SPRITES`, so a failed allocation can never write past
   the array.
 
----
+### 6.6. Animations and attack-rule architecture
+
+- **Rule table:** `TcgAttackRule` carries card id, move slot, damage-phase kind
+  (`TCG_DMG_*`), four damage parameters, post-phase kind (`TCG_POST_*`) and
+  four post parameters. Damage rules run in `ApplyModifiersAfterDmgRoll()`
+  before Weakness/PlusPower/passive modifiers; post rules run through
+  `TcgAttackRules_ApplyPost()` in `TcgMove_ApplyPostAnimationEffect()` before
+  the legacy single-target Bench sniper fallback. `TcgAttackRules_CanUse()`
+  enforces energy/discard/bench preconditions through `TcgMove_CanUse()`.
+- **Coverage:** 195 rule rows match 195 catalog card slots: the 21 Bench/switch
+  families, the 32 v2 discrepancies, 137 H4.5 redesigns (including surrogates)
+  and the 6 Phase-4 surrogate/Jigglypuff rows. Only Pikachu `Spark` and
+  Gengar/Hypno `Dark Mind` keep the legacy interactive `EFFECT_TCG_BENCH_SNIPER`
+  path (choose a Bench target before the attack).
+- **Retired effects:** `EFFECT_TCG_SHIELD_NEXT_TURN`, `EFFECT_TCG_DRAW_CARD`,
+  `EFFECT_TCG_SWITCH_OPPONENT`/`FORCE_SWITCH`, `EFFECT_TCG_INFLICT_BURN` and
+  the unused `PLUS_20_NEXT_TURN`/`COIN_OR_NOTHING`/`DISCARD_ALL_ENERGY`/
+  `SCALING_BENCH`/`SCALING_DAMAGE_TARGET` enums were removed in H4.5.
+- **Bench selector:** `HandleInputChooseMove` opens the rival-Bench selector
+  for both `EFFECT_TCG_BENCH_SNIPER` and rule post effects with
+  `TCG_POST_BENCH_CHOOSE`; `B` returns to FIGHT without spending the attack.
+  Bench-only zero-damage rules skip the Active animation via
+  `TcgAttackRules_IsBenchOnly()`.
+- **Power animations:** `TcgPowerAnimation()` maps 60 Power ids to a thematic
+  table of 40 general `B_ANIM_*` visuals (`B_ANIM_STATS_CHANGE` only for
+  Frenzy/31); the player path passes the mapped animation id directly once.
+- **Trainer animations:** `TcgTrainerRules` assigns one safe general animation
+  per Trainer (48 distinct ids, no Safari-only scripts); post-animation paths
+  restore BG scroll, textbox/background, battler graphics, healthboxes and
+  palettes before resolving effects.
+- **Attack move remaps:** Sonicboom -> `MOVE_TEARFUL_LOOK`
+  (`gBattleAnimMove_TearfulLook`), Double Kick -> `MOVE_THUNDEROUS_KICK`
+  (`gBattleAnimMove_LowSweep`), Sharp Sickle -> repurposed `MOVE_MEMENTO` with
+  `gBattleAnimMove_TearfulLook`, Dark Machamp Fling -> `MOVE_NIGHT_SLASH`;
+  Teleport and Mega Punch keep their matching native scripts.
+- **Text:** every card/Power/Trainer description is bounded by the FireRed
+  window budgets in `audit_tcg_card_text.py`; `POKéMON` is the UI convention.
 
 ## 7. Data, Decks and Trainers
 
 - **Card database:** 431 TCG GB2 non-Energy cards plus 32 post-game species
   surrogates (463 total). Energy cards are intentionally absent.
+- **Rule data:** `src/tcg_attack_rules.c` holds 195 `TcgAttackRule` rows
+  covering every card slot whose effect is `EFFECT_TCG_RULE_DAMAGE` or
+  `EFFECT_TCG_RULE_POST`. The reference cross-check baseline is v3
+  (`test/tcg/reference_crosscheck_baseline.json`), and
+  `test/tcg/bench_attack_allowlist.json` v2 has 0 pending entries.
 - **Default/thematic decks:** 32 default aliases and 215 thematic decks.
 - **Trainer decks:** `gTrainerVariantDecks[624]` gives every FireRed trainer a
   unique 20-card deck generated by the matching tool.
 - **Species surrogates:** post-game species use a Kanto donor for HP/attacks and
-  keep their own species/name/icon.
+  keep their own species/name/icon; inherited descriptions stay valid for the
+  surrogate species (H4.5 uses generic wording where needed).
 - **Validation:** `tools/validate_all_decks.py` checks size, Basic presence,
   2-copy limits, species limits and evolution orphans.
 - **Data audit:** `tools/audit_tcg_data.py` checks card coverage, unique
-  attack names/effects, surrogate consistency, the trainer map and 1:1 unique
-  Trainer icon IDs.
+  attack names/effects, surrogate consistency, the trainer map, 1:1 unique
+  Trainer icon IDs and card/Power/Trainer text widths.
+- **Generator note:** H4.4/H4.5 card, move and description fixes are applied
+  directly to `src/data/tcg_cards.h`/`src/data/moves_info.h` because a full
+  regeneration re-emits unrelated description/deck-name churn; the static
+  audits and ROM catalog test validate the shipped data directly.
 
-### 7.1. Trainer approximations
+### 7.1. Trainer approximations and H4.3/H4.5 redesigns
 
-The following behaviours are deliberately approximated and documented rather
-than silently changed:
+The 48 Trainer cards have interactive selectors for 15 search/recovery cards
+(Item Finder, Computer Search, Pokemon Trader [2 stages], Master Ball, Recycle,
+Pokemon Retransfer/Recall, Bill's PC, Moon Stone, The Boss's Way, Poke
+Receiver, Fossil Excavation, Revive, Max Revive, Pokemon Flute and Nightly
+Garbage Run [up to 3 picks]). H4.5 original redesigns for the limited port
+model:
 
-- Pokédex reorders the top five automatically (Basics, then Evolutions, then
-  Trainers) instead of opening a manual five-card ordering UI. It never draws.
-- Challenge keeps the AI-declines path and draws 2; the accepted-Bench-fill
-  branch is not implemented.
-- Computer Error draws a fixed 5 for both sides and ends the turn. The
-  reference “up to 5” per-player choice UI is not implemented.
-- Imposter Professor Oak draws 5, following the TCG Pocket contract rather than
-  GB2's 7.
-- Recycle and Pokémon Recall put the selected discard card on top of the deck.
-- Digger alternates coin flips until a tail and damages that side's Active.
-- The Boss's Way searches only Evolution cards with “Dark” in the name.
-- Master Ball looks at the top 7 for both sides.
+- `Challenge!`: discard 1 Energy from the foe's Active; if it has none, draw 2.
+- `Team Rocket!`: draw 1 per living Dark Pokemon you have in play (minimum 1,
+  maximum 4).
+- `Pokedex`: look at the top 4 cards, take the first Basic into hand and put
+  the remaining revealed cards on the bottom.
+- `Pokemon Retransfer`: shuffle the chosen Evolution from discard into your
+  deck, then draw 1.
+
+Remaining documented approximations:
+
+- `Computer Error` draws a fixed 5 for both sides and ends the turn; the
+  reference "up to 5" per-player choice UI is not implemented.
+- `Imposter Professor Oak` draws 5, following the TCG Pocket contract rather
+  than GB2's 7.
+- `Recycle` and `Pokemon Retransfer` put their chosen discard card into the
+  deck (Recycle on top on heads; Retransfer shuffled + draw 1); the older
+  manual ordering UI is not present.
+- `Digger` alternates coin flips until a tail and damages that side's Active
+  (bounded to `TCG_FLOW_DIGGER_MAX_FLIPS`).
+- `The Boss's Way` searches only Evolution cards in the authoritative Dark
+  evolution card-ID table.
+- `Master Ball` looks at the top 7 and takes the first legal Pokemon.
 - A Trainer whose effect has no legal target returns to the hand.
-- Manual selection for Recycle, Recall, Item Finder, Master Ball, Pokémon
-  Trader and similar cards is automatic (first legal card).
 - Opponent Trainer execution and Power targeting remain automatic, but the AI
   chooses *whether* to use each card/Power through its score and board state.
-- Puppet Master resolves Hypno automatically.
+- `Puppet Master` resolves Hypno automatically.
 - Trainer animations use the single `TcgTrainerRules` animation column; the
   table is the authoritative source and has a safe `ANIM_STAT` fallback.
-- Some surrogate cards have no move description; their coin requirement falls
-  back to the per-effect default.
+- Card/Power descriptions use the FireRed two-line pixel-width contract and
+  the documented design exceptions (TCG 2 default; no runtime TCG 1 switch;
+  12 frozen UI names; Energy/Prize abstractions represented by the H4.5
+  redesigns above).
 
 ### 7.2. Reference parity
 
 The exhaustive `poketcg` / `poketcg2-en` comparison matrix (systems, move
-effects, all 60 Pokémon Powers, the 48 Trainer Cards, AI, UI, decks/prizes and
-battle flow) is maintained in `docs/tcg_overhaul.md` section 10.11. The matrix
-uses explicit `Yes`/`No` rows; only deliberate UI/information simplifications
-remain as `No` with Low/Medium priority.
+effects, all 60 Pokemon Powers, the 48 Trainer Cards, AI, UI, decks/prizes and
+battle flow) is maintained in `docs/tcg_overhaul.md` section 10.11. The
+cross-check inventory is baseline v3 (`resolved_effect_discrepancies` keeps all
+32 original rows with their `resolved_effect`; `catalog_effect_slot_counts`
+reflects the H4.5 rule migration; `variant_policy` records the chosen
+variants). `tools/audit_tcg_reference_baseline.py` verifies both.
 
-### 7.3. Phase 9 content audit
+Design exceptions, all explicit: the catalog follows TCG 2 with no runtime TCG 1
+variant switch; 12 card names are preserved as FireRed UI labels (section 3 of
+`docs/tcg_phase4_checklist.md`); `Firegiver`, `Trickery`, `Peek`, `Matter
+Exchange`, `Special Delivery`, `Clairvoyance`, `Challenge!`, `Team Rocket!`,
+`Pokedex` and `Pokemon Retransfer` use the original H4.5 mechanics above because
+the port has no Energy cards in the 20-card deck and Prizes are abstract points;
+`Peek` uses a rule-driven reveal instead of a card-browser panel.
 
-The last audit corrected these concrete content issues:
+### 7.3. Content audit and H4.5 limited-card redesigns
 
-- Trainer icons now use 48 distinct values. Poké Balls, Key Items and TMs/HMs
-  are forbidden; normal Items are allowed and are unified with their card by
-  `AddBagItem()` (Black Belt/Challenge!, Awakening/Sleep!, Rare Candy/Pokémon
-  Breeder, Dark Memory/The Boss's Way, Relic Vase/Nightly Garbage Run).
-  `audit_tcg_data.py` enforces the forbidden pockets and 1:1 uniqueness.
-- Every Trainer card has its own general battle animation id. The
-  post-animation path restores BG scroll, textbox/background, battler graphics,
-  healthboxes and `TcgBenchUi`, so weather/form/room visuals cannot leave the
-  field dirty. The full case-by-case table is in
-  `docs/tcg_icons_and_animations.md`.
-- Computer Search now searches for a chosen/first legal card and shuffles;
-  Poké Receiver no longer falls back to a random draw; Master Ball fails
-  cleanly when its top 7 contain no Pokémon.
-- Opponent Pokémon Trader now performs a real trade, Fossil Excavation checks
-  both deck and discard, and Mr. Fuji/Nightly Garbage Run/Gambler/Maintenance/
-  Lass/Rocket Sneak Attack/The Rocket's Trap shuffle the affected deck.
-- Pokémon Breeder now marks the evolution turn and fires on-play Powers.
-- Dark Wave and Darkness Veil are team-wide Dark passives; Firegiver attaches
-  to the entering Pokémon; Rain Dance targets a Water Pokémon; Rebirth requires
-  Energy; Damage Swap/Curse can move damage between any two eligible targets.
-- Selfdestruct deals its printed damage to both Active Pokémon; Blind Target
-  now uses a one-shot coin flip instead of a single accuracy stage.
+H4.4 resolved all 21 frozen Bench/switch attacks and the 32 confirmed effect
+discrepancies, and H4.5 retired the former generic approximations:
+
+- **Power fixes/redesigns:** `Go Underground` blocks only attack damage;
+  `Shift` uses the field selector and effective-type override; `Peek` reveals
+  top deck and benches a Basic or bottoms it; `Trickery` filters top 2 for a
+  Trainer; `Firegiver` rolls a coin for Burn + Fire Energy; `Matter Exchange`
+  is a conditional discard/draw; `Special Delivery` delivers a hand card to the
+  deck top then draws 2; `Clairvoyance` adds an extra turn-start draw against a
+  5+ card foe hand; `Peal of Thunder` hits any other living Pokemon; `Final
+  Beam` scales 20 per Water Energy; `Dark Wave`/`Darkness Veil` roll 0/10/20;
+  `Dampening Shield`/`Green Shield` use field Powers and effective types;
+  `TcgReturnSlotToHand` returns the whole evolution stack with capacity checks.
+- **Trainer fixes/redesigns:** `Sleep!` and `Imakuni?` respect status immunity
+  in both effects and preconditions; `TcgStatus_Set`/`SetConfusion` refuse
+  immune targets; `Thick Skinned` respects Goop Gas/Toxic Gas; `Challenge!`,
+  `Team Rocket!`, `Pokedex` and `Pokemon Retransfer` use the H4.5 effects in
+  section 7.1.
+- **Attack redesigns:** 137 former shield/draw/bench approximation slots
+  (125 base + 12 surrogate slots) now have distinct rule data and updated card
+  descriptions: guards (`Stiffen`, `Withdraw`, `Agility`, `Fly`, `Harden`,
+  `Minimize`, ...), next-attack boosts (`Swords Dance`, `Focus Energy`, `Water
+  Power`, `Fly High`), self-switch/forced-switch (`Teleport`, `Lure`, `Follow
+  Me`, `Fling`, `Fascinate`, `Drag Off`), random/chosen Bench or any-target
+  damage (`Flitter`, `Fury Strikes`, `Ice Breath`, `Cat Punch`/`Slicing Wind`,
+  `Stretch Kick`, `Coin Hurl`, `Bone Toss`, `Rock Blast`), deck/hand
+  disruption (`Mix-Up`, `Mischief`, `Push Aside`, `Prophecy`, `Perplex`,
+  `Vanish`), locks/status (`Headache`, `Spookify`, `Tail Wag`, `Bone Attack`,
+  `Stare`), Energy manipulation (`Wildfire`, `Dry Up`, `Short Circuit`,
+  `Microwave`, `Recharge`, `Salt Water`, `Afternoon Nap`, `Energy Spike`,
+  `Energy Absorption`, `Third Eye`, `Energy Conversion`), deck search/draw
+  (`Call for Family`, `Call for Friend`, `Sprout`, `Scatter Spores`,
+  `Friendship Song`, `Rapid Evolution`, `Errand-Running`, `Dizziness`,
+  `Fetch`, `Pay Day`, `Clear Profit`) and copy/misc (`Super Fang`, `Metronome`,
+  `Mini-Metronome`, `Mirror Move`, `Mystery Attack`, `Eat`, `Wail`,
+  `Devolution Beam`, `Conversion 1/2`, `Texture Magic`).
+- **Legacy cleanup:** removed the retired TCG effect enums/handlers and the
+  dead `Default utility` Power fallback, `TcgReorderPriority` helper and unused
+  `canSelectTarget` variable; production builds emit no TCG code warnings.
+- **Icon/animation invariants:** 48 unique Trainer icons, one shared 15-color
+  item palette, fail-closed mon/bench palettes and central battle palette
+  restore remain enforced by the audits and render baseline.
+- **Tests:** 20 static audits/validators, native host harness (957 checks) and
+  8 ROM suites (53 tests) cover the rule table, all 60 Powers, all 48 Trainers,
+  the catalog, flow/watchdog, trainers selectors, effects baselines and render
+  invariants. See section 8.
 
 ### 7.4. G2 UX and rendering closure
 
@@ -543,130 +702,69 @@ documented in `docs/tcg_overhaul.md` section 15.11 (G2.7).
 
 ## 8. Build and Verification
 
-- **Historical H3.20 clean build (superseded):** this record is kept only for
-  the original build-process investigation. Current ROM size, hashes and
-  validation records live in `docs/tcg_overhaul.md`.
-- H3.19 fixes the move pipeline without changing any animation:
-  every TCG card move selects `BattleScript_EffectHit` through
-  `TcgMove_GetBattleScript()`, vanilla additional effects are suppressed for
-  card moves, and Poison/Sleep/Paralysis/Confusion/Burn riders resolve in the
-  post-animation canceler via `TcgCoinFlip()` before the condition is applied
-  once. This covers all 394 moves and removes the String Shot/Bind/Stun Spore
-  softlock and the Sing double-sleep/coin-order bug.
-- H3.20 centralizes all five status conditions in `TcgStatus_Set/Clear/
-  ClearAll/SyncFromParty`, so moves, Trainer cards, Powers, switch/retreat,
-  evolution and checkup all update `gBattleMons`, `gParties` and the healthbox
-  icon. Burn now deals 20 HP before its cure coin (heads cures), paralysis
-  lasts exactly one owner turn, confusion does not cure on checkup and is
-  removed by switch/evolve, and Poison has no automatic cure. The opponent AI
-  cannot retreat while Asleep or Paralyzed.
-- H3.21 adds `TcgClearBattlerEffects()` as the single switch/retreat/forced
-  switch/promotion/evolution cleanup: status, confusion, Disable Move, blind,
-  Defender and PlusPower never follow a Pokémon across a zone change. The same
-  pass makes per-Pokémon Power usage travel with the card, resets it for a new
-  or evolved card, marks Revive/Pokémon Flute/Summon Minions placements, fixes
-  Breeder's special-card target bug, gives Mysterious Fossil 0 prizes, makes
-  Bench Out take priority over prizes, reports local draws as draws, lets the
-  AI respect Snorlax Guard, and runs Sinkhole/Vine Pull for both sides after
-  every manual retreat. See `docs/tcg_overhaul.md` section 29.
-- H3.22 restores healthbox visibility after Bag/PC/hand teardown, keeps the
-  trainer target at `max(3, N)` and wild targets at 1/3, removes the custom
-  wild L/R shortcuts in favor of two rival-bench icons (Berry Pouch and Escape
-  Rope), adds the wild Yes/No encounter confirmation, separates Default/Custom
-  PC box indices, clamps the zero-party healing machine to six Poké Balls, and
-  restores Repel/Super Repel/Max Repel/Escape Rope while remapping the affected
-  Trainer cards to unique non-field items. Poké Mart entries now append the
-  printed card code, e.g. `Potion NoB53`. See `docs/tcg_overhaul.md` section 30.
-- H3.23 unifies the Bench action menu with `FIGHT`, `ENERGY`, `SUMMARY` and
-  `DONE`. `FIGHT` opens the four-slot selector; only a usable Pokémon Power is
-  enabled, disabled attacks show `This move can't be used from the Bench!`,
-  and disabled Powers keep their specific block messages. Move Info now maps
-  each cursor slot to the card layout, fixing the second attack repeating the
-  first description. See `docs/tcg_overhaul.md` section 31.
-- H3.24 removes silent move, Power, Trainer and passive results. Attack effects
-  queue their text and flush after the damage update, so coin flips and
-  multi-effect messages appear in order; `Sprout` now reports
-  `<owner> drew 1 card!` for the player, rival and wild Pokémon. See
-  `docs/tcg_overhaul.md` section 32.
-- H3.25 makes the wild encounter `Yes / No` prompt wild-only. TCG Trainer
-  battles now jump directly from the intro text to the draw intro; no Trainer
-  type can show or reject the wild prompt. See `docs/tcg_overhaul.md`
-  section 33.
-- H3.26 synchronizes `include/config/` with EonEmerald: 123 macros across 12
-  files. Gen 4-9 species are disabled, but the TCG card set uses only Gen 1-2
-  species; all move and Trainer item IDs still resolve. `P_GBA_STYLE_SPECIES_GFX`
-  stays `TRUE` and the `FREE_*` SaveBlock controls stay enabled to protect TCG
-  graphics and save capacity. See `docs/tcg_overhaul.md` section 34.
-- H3.27 sets `P_GBA_STYLE_SPECIES_ICONS` and
-  `P_GBA_STYLE_SPECIES_FOOTPRINTS` to `FALSE` so TcgBenchUi, the party menu
-  (`HAND`), the Pok�dex and Summary use the updated 32x32 icons and footprints,
-  while `P_GBA_STYLE_SPECIES_GFX` remains `TRUE`. It also persists the starter
-  species in `SaveBlock1` (`tcgFollowerSpecies`) and uses it for the overworld
-  follower when the TCG party is empty, surviving save/load, map changes,
-  buildings, warps and TCG battles. See `docs/tcg_overhaul.md` section 35.
-- H3.28 fixes follower interaction with an empty TCG party.
-  `bufferlivemonnickname` and `playfirstmoncry` now fall back to
-  `GetTcgFollowerSpecies()` (species name and real cry), and
-  `GetFollowerAction()` uses a temporary follower monster instead of the forced
-  adoration script. `bufferpartymonnick`, `bufferleadmonspeciesname`, the
-  follower transform effect and the Pok? Ball graphic were audited too. See
-  `docs/tcg_overhaul.md` section 36.
-- H3.29 synchronizes TCG card ownership with the Pok?dex SEEN/OWNED flags and
-  counters. `AddCardToBag()` marks every obtained Pok?mon card, while
-  `SyncTcgPokedexFlags()` refreshes the collection, current deck and custom
-  decks on Pok?dex open, save load and collection refresh. Battle SEEN is set
-  only when a card enters the field (`TcgSetFieldCardStack`/`TcgPushFieldCard`),
-  never for the opponent's 20-card deck. The Viridian Old Man no longer starts
-  the capture tutorial battle; he restores the Pok?dex introduction and then
-  explains the TCG catching flow, shows an adapted closing and gives the
-  Teachy TV, and Oak's lab early-rival battle no longer uses
-  `BATTLE_TYPE_FIRST_BATTLE`. See `docs/tcg_overhaul.md` section 37.
-- H3.30 synchronizes the battle Party Status Balls with the TCG prize counters:
-  the player's bar shows `max(3, N)` (or 3 in wild battles) and the rival's bar
-  shows N (or 1 in wild battles), using the remaining prize points for
-  healthy/fainted balls. The drawing is centralized in
-  `CreatePartyStatusSummarySprites()`, so the intro and switch summaries never
-  read the empty `gPlayerPartyCount`. See `docs/tcg_overhaul.md` section 38.
-- H3.31 removes the rival Bench Pokémon that appeared before the first turn.
-  The trainer setup now builds/shuffles the assigned 20-card deck, draws five,
-  places exactly one Basic as the Active, removes it from the hand and leaves
-  the Bench empty. Bench plays happen only through the AI during its turn.
-  The vanilla team is used only for the N prize target, not to pre-populate
-  the field. The assigned decks remain the validated, unique 20-card variants.
-  See `docs/tcg_overhaul.md` section 39.
-- H3.32 gives Default Decks a 16-character visible name budget through a
-  dedicated `struct TcgDefaultDeck` (`name[17]`), while `struct TcgDeck`,
-  Custom Decks and the `SaveBlock1` layout remain unchanged. The names were
-  expanded or mapped to the closest `poketcg`/`poketcg2-en` deck names, and the
-  PC Storage box title/Choose Box panel use font fitting so the full 16
-  characters fit inside the 64-pixel title area. See
-  `docs/tcg_overhaul.md` section 40.
-- The final ROM contains **no** `MGBA_LOG_ERROR` instrumentation and no
-  `TCGINTRO`/`TCGBG`/`TCGCTRL`/`TCGMSG`/`TCGOPP`/`TCGVIS` strings. The H3.15-
-  H3.17 logs, counters and helpers were removed in H3.18/H3.18b.
-- The H3.18b manual mGBA pass confirmed the first-turn generated-Energy
-  animation, rival turns without the `The foe attached Energy.` softlock, the
-  clean rival-first intro textbox, and the Switch/Retreat/Gust smoke transition
-  with clean incoming sprites. H3.19 changes only move-script selection and
-  status timing; the animation tables are untouched.
-- All Phase 9C animations remain restored (Grass `B_ANIM_INGRAIN_HEAL`,
-  Darkness `B_ANIM_SMOKEBALL_ESCAPE`, Power 37/52 and Full Heal
-  `B_ANIM_INGRAIN_HEAL`).
-- Data validators for the final build: `audit_tcg_data.py` **PASS** (463 cards,
-  394 moves, 624 Trainers/decks, map bijection true) and
-  `validate_all_decks.py` **PASS** (871 decks, 0 errors).
-- Static verification used for the final build:
-  `arm-none-eabi-gcc -fsyntax-only` with the project include flags, plus
-  `git diff --check`.
-- Data regeneration order:
-  1. `python tools/generate_tcg_data.py`
-  2. `python tools/update_moves_and_items.py`
-  3. `python tools/generate_trainer_variant_decks.py`
-  4. `python tools/validate_all_decks.py`
-  5. `python tools/audit_tcg_data.py`
-- Both validators must print PASS.
+### 8.1 Current H4 test layers
 
----
+- **Unified runner:** `py -3 tools/run_tcg_tests.py` builds the native host
+  harness, runs all static audits/deck validation, then runs every default ROM
+  suite through `tools/mgba/mgba-rom-test.exe` (or a supplied ELF with `--rom`).
+  `--skip-native`, `--skip-audits`, `--skip-rom`, `--rebuild-rom` and
+  `--rom-test <file>` are supported. Exit code 0 requires every layer green.
+- **Native host harness** (`build/tcg_host_test/`, ignored by git): compiles the
+  real pure TCG modules (`tcg_hand.c`, `tcg_turn.c`, `tcg_field.c`,
+  `tcg_trainer_rules.c`, `tcg_trainer_cards.c`, `tcg_flow.c`,
+  `tcg_attack_rules.c`) with minimal stubs; **957 checks / 0 failures** cover
+  hand/turn/field invariants, Trainers, selectors/cancel, status immunity,
+  Digger, flow guard, the 195-row attack table, damage scaling, catalog counts
+  and Power source invariants.
+- **Static audits:** `py -3 tools/run_tcg_audits.py` runs **20 scripts**:
+  `audit_config.py`, `audit_tcg_card_text.py`, `audit_tcg_data.py`,
+  `audit_tcg_dead_code.py`, `audit_tcg_effect_parity.py`,
+  `audit_tcg_effect_phase.py`, `audit_tcg_flow_invariants.py`,
+  `audit_tcg_hand_anim.py`, `audit_tcg_move_flow.py`,
+  `audit_tcg_non_regression.py` (NR-01..NR-32), `audit_tcg_powers.py`,
+  `audit_tcg_reference_baseline.py`, `audit_tcg_render_lifecycle.py`,
+  `audit_tcg_rules_parity.py`, `audit_tcg_single_source.py`,
+  `audit_tcg_slots.py`, `audit_tcg_trainer_animations.py`,
+  `audit_tcg_turn_messages.py`, `audit_tcg_h4_invariants.py` and
+  `validate_all_decks.py`.
+- **ROM suites (53 tests total):**
+  - `test/tcg/tcg_render_baseline.c` (5): palettes, render priorities and
+    Active/Bench restoration.
+  - `test/tcg/tcg_invariants.c` (2): message owners and Bench visibility.
+  - `test/tcg/tcg_flow.c` (13): watchdog recovery, task cleanup, Final Beam
+    chained KO, Bench Out, Digger bound.
+  - `test/tcg/tcg_trainers.c` (11): all 48 Trainers on both sides and coins
+    with 20-card conservation, target/precondition/cancel coverage, evolved
+    stacks, interactive selectors and H4.5 redesigns.
+  - `test/tcg/tcg_effects_baseline.c` (4): H4.3 failed-Trainer conservation and
+    H4.4 Go Underground/status-immunity baselines.
+  - `test/tcg/tcg_effects_attacks.c` (7): 21 Bench/switch families, 32
+    discrepancies, damage scaling, status/shield/self-damage riders, Omastar/
+    Rhydon/Poltergeist/Mountain Breaker and H4.5 rule redesigns.
+  - `test/tcg/tcg_powers.c` (5): 60-id classification and animations, Shift/
+    Peek/Trickery/Matter Exchange/Reel In/Special Delivery, manual/on-play/
+    passive Powers, Go Underground/Aurora Veil/Thick Skinned/Goop Gas/Energy
+    Burn/status blocks and Clairvoyance.
+  - `test/tcg/tcg_catalog.c` (6): 463 cards, 48 Trainers, 60 Power ids, TCG 2
+    data differences, 21 Bench + 32 discrepancy rows, v3 effect counts and
+    animation remaps.
+
+### 8.2 Build and closure
+
+- Production build: `make firered -j12` with `TCG_DEBUG_LOGS=0`; the build
+  emits no TCG code warnings (only the linker RWX segment warning). The final
+  H4.6 clean build sizes are recorded in `docs/tcg_overhaul.md` section 105:
+  EWRAM 250,988 B / 256 KB, IWRAM 28,784 B / 32 KB, ROM 15,624,856 B / 32 MB.
+- Data validation: `audit_tcg_data.py` PASS (463 cards, 395 used moves, 624
+  Trainer decks/map bijection) and `validate_all_decks.py` PASS (871 decks, 0
+  errors).
+- `git diff --check` PASS.
+- Historical build records and the per-H3 phase log remain in
+  `docs/tcg_overhaul.md`; generator order for future full regeneration is
+  `generate_tcg_data.py` -> `update_moves_and_items.py` ->
+  `generate_trainer_variant_decks.py` -> `validate_all_decks.py` ->
+  `audit_tcg_data.py` (H4.4/H4.5 data was patched directly to avoid unrelated
+  churn; see section 7).
 
 ## 9. Stability Notes
 
@@ -682,33 +780,57 @@ documented in `docs/tcg_overhaul.md` section 15.11 (G2.7).
 - All coin flips must go through `TcgCoinFlip()` so Heads/Tails is queued before
   the effect or `It had no effect!`. Queue Power activation before executing
   the Power.
-- `TcgTrainerRules_CanUse()` only preflights living targets for selector cards;
-  use `TcgTrainerRules_GetTargetFailureText()` on the confirmed slot.
+- `TcgTrainerRules_CanUse()` preflights living targets for selector cards; use
+  `TcgTrainerRules_GetTargetFailureText()` on the confirmed slot. The 15
+  selector cards honour `pendingTrainerSelections[]`; `B` cancels and returns
+  the card intact.
+- `TcgAttackRule` rows are required 1:1 for every `EFFECT_TCG_RULE_*` card slot;
+  `audit_tcg_h4_invariants.py` also checks phase handlers and retired effects.
+  Use `TcgAttackRules_CanUse()`/`TcgMove_CanUse()` for preconditions; damage
+  hooks run before Weakness, post hooks run after animation and never skip
+  faints silently.
 - Bench-targeted Energy/Trainer/Power effects use bench healthbox feedback only;
-  do not anchor a full animation on the Active.
+  do not anchor a full animation on the Active. Bench-only rule attacks skip
+  the Active animation through `TcgAttackRules_IsBenchOnly()`, and the
+  pre-attack Bench selector uses `TcgBenchSniper_Begin/SetTarget` with `B`
+  cancelling back to FIGHT.
 - Active changes go through `TcgBattlerVisual_SwitchTransition()` so the sprite
   is rebuilt while covered, never in front of the player.
 - Restore the full textbox palette with `TcgMessage_PrepareWindow()` before any
-  shared-controller print.
+  shared-controller print; `TcgUi_RestoreBattlePalettes()` owns BG palettes
+  0/1/5 and cursor palette 6. `TcgAnim_Reset()`/`RestoreBattleVisuals()` must
+  restore sprites, healthboxes and palettes; animation timeout exits use
+  `BattleAnim_AbortAll()`.
+- Never bind `oam.paletteNum = 0xFF`: `TcgCardIcon` uses one shared item palette
+  and mon/bench icon loads fail closed. `UpdateTcgBenchIcon()` keeps the last
+  valid bank and hides the icon on exhaustion; `TcgBenchUi` releases arrow
+  tiles on palette failure.
+- `TcgFlowGuard` owns player flow deadlines; `TcgPlayerFlow_TickWatchdog()`
+  recovers stuck fades/tasks, while interactive selectors and the Power picker
+  disarm the watchdog until the player acts. `TcgFlowGuard_Update()` only
+  counts frames with no state progress and no live message/animation owner.
 - After direct damage from a Trainer/Power call `TcgHandleDirectFaints()`.
 - Use `TcgForceSwitchSide()` / `TcgReturnSlotToHand()` for switches/returns;
-  they keep card stacks, Energy and per-side turn metadata aligned.
+  they keep card stacks, Energy, type overrides and per-side turn metadata
+  aligned. Scoop Up/Super Scoop Up/Mr. Fuji/Reel In return every card in an
+  evolution stack and refuse when the destination cannot hold it.
 - Every Active change (switch, forced switch, promotion, evolution,
   devolution) must go through `TcgClearBattlerEffects()` so status, confusion,
-  Disable Move, blind, Defender and PlusPower cannot leak into the next card.
+  Disable Move, blind, Defender/PlusPower, next-attack boosts, halve flags and
+  attack shields cannot leak into the next card.
 - Use `CanSideRetreatThisTurn()` for both the player and the AI; it owns the
   once-per-turn flag, Guard and the living-Bench check.
-- Remove a played card from HAND before resolving an on-play Power.
-- Delay `Final Beam` damage until the current faint pass finishes.
+- Remove a played card from HAND before resolving an on-play Power; pending
+  Trainer/Power selections are cleared on cancel and recovery.
+- Delay `Final Beam` damage until the current faint pass finishes; it scales 20
+  per attached Water Energy.
 - Always bounds-check bench healthbox and sprite IDs against `MAX_SPRITES`.
-- Use `lastGeneratedEnergyType[] = NUM_ENERGY_TYPES` as the “no energy yet”
+- Use `lastGeneratedEnergyType[] = NUM_ENERGY_TYPES` as the "no energy yet"
   sentinel; 0 would look like Grass.
 - Never allocate all six mon-icon palettes for a hand full of Trainer cards.
 - PC task creation must fail closed; never write through task 0.
 - Link and recorded-link battles are unsupported and must fail closed in
   `CB2_InitBattle()`.
-
----
 
 ## 10. Emulator smoke-test checklist
 
@@ -1828,13 +1950,15 @@ FIGHT.
 
 ### 13.3 Phase 0 baseline references
 
-- `docs/tcg_phase0_baseline.md`: host/ROM harness, open H4.1/H4.3/H4.4
-  baseline failures, frozen 21-attack allowlist, NR-01..NR-32 checklist and
-  Phase 1 animation/layer follow-ups.
+- `docs/tcg_phase0_baseline.md`: host/ROM harness, frozen 21-attack allowlist,
+  NR-01..NR-32 checklist and Phase 1 animation/layer follow-ups.
 - `docs/tcg_phase4_checklist.md`: TCG 1 (`poketcg`) vs TCG 2 (`poketcg2-en`)
-  catalog, text, effect, condition/target and animation discrepancies frozen in
-  `test/tcg/reference_crosscheck_baseline.json`.
-- `tools/run_tcg_tests.py`: unified native + static + optional mGBA ROM runner.
+  catalog, text, effect, condition/target and animation discrepancies resolved
+  in H4.4, including the justified H4.5 design exceptions.
+- `test/tcg/reference_crosscheck_baseline.json` v3 and
+  `test/tcg/bench_attack_allowlist.json` v2 (0 pending entries).
+- `tools/run_tcg_tests.py`: unified native + static (20 scripts) + mGBA ROM
+  runner.
 
 ### 13.4 Phase 1 render/palette invariants (H4.1)
 
@@ -1853,3 +1977,27 @@ FIGHT.
   behind BG0 windows and in front of BG2/BG3; Bench frames use subpriority 1,
   icons/HP use 0, and the selection arrow uses priority 1/subpriority 2. All
   healthbox sprite ids are validated before priority writes.
+
+### 13.5 Phase 2-5 flow, conservation and attack-rule invariants (H4.2-H4.5)
+
+- **Flow watchdog (H4.2):** `TcgFlowGuard` records a state signature, stall
+  budget and owner progress; `TcgPlayerFlow_TickWatchdog()` recovers stuck
+  fades/tasks, clears busy state and restores the controller. Digger flips are
+  capped by `TCG_FLOW_DIGGER_MAX_FLIPS`; the ROM flow tests and native harness
+  drive stall/recovery paths deterministically.
+- **Trainer conservation and selectors (H4.3):** failed consumed Trainers stay
+  in hand/discard; 15 selectors honour picked cards (including multi-stage
+  Trader and up-to-3 Nightly Garbage Run), exclude duplicate occurrences, and
+  cancel via B without losing the card. Scoop Up/Super Scoop Up/Mr. Fuji/
+  Reel In preserve the full evolution stack and refuse full destinations.
+- **Power selector/status rules (H4.4):** `pendingPowerSelections[]` backs the
+  Power picker; Power target selector covers Heal/Shift/Rain Dance; active
+  Power queries fail while Asleep/Paralyzed/Confused; Goop Gas/Toxic Gas and
+  Thick Skinned interact through `TcgSideCanReceiveStatus()`.
+- **Rule attacks (H4.4/H4.5):** 195 `TcgAttackRule` rows match 195 catalog
+  `EFFECT_TCG_RULE_*` slots; `audit_tcg_h4_invariants.py` enforces exact 1:1
+  coverage, unique rows, implemented damage/post phases, retired generic
+  effects absent, `EFFECT_TCG_BENCH_SNIPER` restricted to Spark/Dark Mind, and
+  the bounded palette/watchdog/conservation markers.
+- **Validation:** `py -3 tools/run_tcg_tests.py` must exit 0 with 20/20 audit
+  scripts, native harness 957 checks / 0 failures, and 8 ROM suites (53 tests).

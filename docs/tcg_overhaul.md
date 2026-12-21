@@ -11030,3 +11030,157 @@ are green.
   (EWRAM 250,968 B / 256 KB, IWRAM 28,784 B / 32 KB, ROM 15,614,936 B /
   46.54%).
 - `git diff --check`: **PASS**.
+
+## 104. H4.5: legacy cleanup and limited-card redesigns
+
+H4.5 removed the remaining legacy approximation layer and gave every limited
+Power, Trainer and attack an original, documented effect.
+
+### 104.1 Dead-code and legacy-effect cleanup
+
+- Removed the retired TCG effect enums and handlers:
+  `EFFECT_TCG_SHIELD_NEXT_TURN`, `EFFECT_TCG_DRAW_CARD`,
+  `EFFECT_TCG_SWITCH_OPPONENT`/`EFFECT_TCG_FORCE_SWITCH`,
+  `EFFECT_TCG_INFLICT_BURN`, `EFFECT_TCG_PLUS_20_NEXT_TURN`,
+  `EFFECT_TCG_COIN_OR_NOTHING`, `EFFECT_TCG_DISCARD_ALL_ENERGY`,
+  `EFFECT_TCG_SCALING_BENCH` and `EFFECT_TCG_SCALING_DAMAGE_TARGET`.
+- Removed the dead `Default utility Pokemon Power` fallback from
+  `ExecutePokemonPowerInternal()`, the dead continuous Energy Burn case from
+  the same switch, the unused `TcgReorderPriority()` helper, and the unused
+  `canSelectTarget` local in `BattleControllerPlayer_HandleInputChooseMove()`.
+- Replaced the obsolete `ReorderTopDeckCards()` Pokedex helper with
+  `TakeTopBasicToHand()` and removed the old `PutChosenPlayerDiscardOnTopDeck`
+  use for Pokemon Retransfer (kept only for Recycle).
+- Updated the tertiary tool references from the retired enum names to
+  `EFFECT_TCG_RULE_POST`; production `make firered -j12` emits no TCG code
+  warnings (only the linker RWX-segment warning).
+- `battle_move_resolution.c` now decides Bench-only animation skipping solely
+  through `TcgAttackRules_IsBenchOnly()`, and the Bench selector is shared by
+  `EFFECT_TCG_BENCH_SNIPER` (Spark/Dark Mind) and rule
+  `TCG_POST_BENCH_CHOOSE` attacks.
+
+### 104.2 Original H4.5 redesigns
+
+| Category | Card / Power | H4.5 effect |
+|:--|:--|:--|
+| Power 16 | `Firegiver` | On play, flip a coin: heads Burns the foe Active; always attaches 1 Fire Energy to Moltres. |
+| Power 50 | `Trickery` | Reveal top 2 cards: take a Trainer to hand and put the other revealed card on the bottom; no Trainer leaves the deck unchanged. |
+| Power 30 | `Peek` | Reveal the top deck card: put a Basic onto the Bench if there is room, otherwise send it to the bottom. |
+| Power 36 | `Matter Exchange` | Discard 1 chosen hand card: draw 2 if it was a Pokemon card, otherwise draw 1. |
+| Power 58 | `Special Delivery` | Put 1 chosen hand card on top of the deck, then draw 2. |
+| Power 21 | `Clairvoyance` | Passive: at turn start, draw 1 extra card when the opponent holds 5+ cards in hand. |
+| Trainer 394 | `Challenge!` | Discard 1 Energy from the foe Active; if it has none, draw 2. |
+| Trainer 430 | `Team Rocket!` | Draw 1 card per living Dark Pokemon you have in play (minimum 1, maximum 4). |
+| Trainer 414 | `Pokedex` | Look at the top 4 cards; take the first Basic into hand and put the remaining revealed cards on the bottom. |
+| Trainer 413 | `Pokemon Retransfer` | Shuffle the chosen Evolution from discard into the deck, then draw 1. |
+
+The 137 migrated attack slots (125 base + 12 surrogate slots) no longer use
+the generic shield/draw/bench approximations. They are stored in
+`TcgAttackRule` with the new
+`TCG_POST_GUARD`, `NEXT_BOOST`, `SWITCH_SELF`, `ATTACK_LOCK`, `TRAINER_LOCK`,
+`HALVE_NEXT`, `DESTINY_BOND`, `MIX_UP`, `HAND_RESET`,
+`DISCARD_RANDOM_FOE_HAND`, `REORDER_TOP`, `SKIP_DRAW`, `RETURN_SELF`,
+`CHANGE_TYPE_FOE`, `CHANGE_TYPE_RESIST`, `TEXTURE_MAGIC`, `WILDFIRE`,
+`DISCARD_FOE_ENERGY`, `SHORT_CIRCUIT`, `ATTACH_ENERGY`,
+`ENERGY_DISCARD_DRAW`, `SNIPE_RANDOM`, `DAMAGE_ACTIVE`, `COPY_FOE_ATTACK`,
+`MYSTERY_ATTACK`, `FILL_BENCH_BASIC`, `SEARCH_DECK`, `DRAW`,
+`CLEAR_PROFIT`, `BONE_TOSS`, `FLAME_PILLAR`, `ENERGY_BOMB`,
+`RETURN_FOE_ACTIVE`, `EAT`, `ROCK_BLAST`, `DEVOLVE_FOE` and the new damage
+kinds `TCG_DMG_HALF_HP`/`TCG_DMG_OWN_DAMAGE`, with matching card text.
+Only Pikachu `Spark` and Gengar/Hypno `Dark Mind` retain the interactive
+single-target `EFFECT_TCG_BENCH_SNIPER` path (3 card slots).
+
+The reference cross-check baseline moved to **version 3** with the new
+`catalog_effect_slot_counts`
+(`EFFECT_HIT` 153, `EFFECT_TCG_BENCH_SNIPER` 3, `EFFECT_TCG_RULE_DAMAGE` 19,
+`EFFECT_TCG_RULE_POST` 160, all other families unchanged, 644 slots total).
+
+### 104.3 Tests and validation
+
+- `test/tcg/tcg_effects_attacks.c` adds an H4.5 test covering guards, next
+  attack boosts, Tail Wag attack lock, self/forced switch, Fling, Call for
+  Family search, Headache trainer lock, Super Fang half-HP, Withdraw, Salt
+  Water and Afternoon Nap: **7 tests**.
+- `test/tcg/tcg_powers.c` now covers the redesigned Peek, Trickery, Matter
+  Exchange, Special Delivery, Firegiver and Clairvoyance: **5 tests**.
+- `test/tcg/tcg_trainers.c` adds an H4.5 test for Challenge!, Team Rocket!,
+  Pokedex and Pokemon Retransfer: **11 tests**.
+- `test/tcg/tcg_catalog.c` asserts 195 rule rows / 179 base rule slots and the
+  v3 effect counts; the host harness now reports **957 checks, 0 failures**.
+- `py -3 tools/run_tcg_tests.py` passed **EXIT 0** (19 audits before the H4.6
+  invariant script, host 957/0, 8 ROM suites / 53 tests) and
+  `make firered -j12` completed **EXIT 0** with EWRAM 250,988 B, IWRAM
+  28,784 B, ROM 15,624,856 B.
+
+## 105. H4.6: final documentation, invariant audit and project closure
+
+### 105.1 Documentation synchronization
+
+- `docs/tcg.md` section 4.5 now describes the 60-Power classification, field
+  target selectors, the interactive Power picker, the H4.5 Power redesigns and
+  Go Underground/Energy Burn/Final Beam contracts.
+- `docs/tcg.md` section 7.1 lists the H4.5 Trainer redesigns and remaining
+  approximations; section 7.3 records the full content audit, the 137 migrated
+  attack slots, legacy cleanup and design exceptions; sections 2, 3.3, 4.4,
+  4.6, 6.5, 6.6, 8, 9, 13.3 and 13.5 describe the current architecture,
+  palette ownership, animations, test layers, watchdog and conservation
+  invariants.
+- `docs/tcg_phase4_checklist.md` remains the H4.4 reference-parity record;
+  `docs/tcg_overhaul.md` sections 103-105 close the H4.1-H4.5 implementation
+  log.
+
+### 105.2 Final invariant audit
+
+- New `tools/audit_tcg_h4_invariants.py` checks:
+  - exact 1:1 coverage between the 195 `TcgAttackRule` rows and the 195 catalog
+    `EFFECT_TCG_RULE_*` slots, unique rows, and implemented damage/post phases;
+  - retired generic TCG effects absent from enum/catalog/moves and
+    `EFFECT_TCG_BENCH_SNIPER` restricted to Spark/Dark Mind;
+  - one shared 15-color item palette, fail-closed mon/bench palette handling and
+    the reload of OBJ palettes in the flow fixture;
+  - the `TcgFlowGuard` watchdog contract, player controller wiring and
+    deterministic ROM/host tests;
+  - evolution-stack/card conservation and selector/bench-target wiring;
+  - H4.5 redesigned descriptions and removal of the dead default Power helper.
+- `tools/run_tcg_audits.py` now runs **20 scripts** (19 previous audits plus
+  `audit_tcg_h4_invariants.py`).
+
+### 105.3 Final test tool index
+
+| Tool / file | Role |
+|:--|:--|
+| `tools/run_tcg_tests.py` | Unified entry point: native host build/run, all audits, test ELF build and every ROM suite through mGBA. Supports `--skip-native`, `--skip-audits`, `--skip-rom`, `--rebuild-rom`, `--rom <elf>`, `--rom-test <source>` (repeatable). |
+| `tools/run_tcg_audits.py` | Runs all 20 `audit_*.py` scripts plus `validate_all_decks.py`. |
+| `tools/audit_tcg_h4_invariants.py` | H4.1-H4.5 attack-rule, palette, watchdog, conservation and cleanup invariants. |
+| `tools/audit_tcg_reference_baseline.py` | Verifies both reference decompilations against baseline v3 and the 32 resolved discrepancy rows. |
+| `tools/audit_tcg_effect_parity.py` | Verifies the 21 resolved Bench/switch families and the empty v2 allowlist. |
+| `tools/audit_tcg_effect_phase.py` | Verifies every TCG effect's damage-roll/post-animation phase and Bench selector wiring. |
+| `tools/audit_tcg_powers.py` | Verifies the 60-Power classification (26 manual / 8 on-play / 26 passive) and implementations. |
+| `tools/audit_tcg_data.py`, `tools/validate_all_decks.py`, `tools/audit_tcg_card_text.py` | Catalog/move/surrogate/trainer-deck data, 871 deck validation and FireRed text-width budgets. |
+| `test/tcg/tcg_render_baseline.c` | 5 tests: palettes, render priorities, Active/Bench restore. |
+| `test/tcg/tcg_invariants.c` | 2 tests: message owners, Bench visibility. |
+| `test/tcg/tcg_flow.c` | 13 tests: flow/watchdog recovery, Digger bound, faint/promotion/final-beam flow. |
+| `test/tcg/tcg_trainers.c` | 11 tests: 48 Trainers both sides/coins with 20-card conservation, selectors, cancel, evolved stacks, H4.5 redesigns. |
+| `test/tcg/tcg_effects_baseline.c` | 4 tests: H4.3 Trainer conservation and H4.4 Go Underground/status-immunity baselines. |
+| `test/tcg/tcg_effects_attacks.c` | 7 tests: 21 Bench/switch families, 32 discrepancies, scaling, status/shield/self-damage and H4.5 rule redesigns. |
+| `test/tcg/tcg_powers.c` | 5 tests: 60 Power ids, animation mapping, H4.4/H4.5 Power redesigns and passive queries. |
+| `test/tcg/tcg_catalog.c` | 6 tests: 463 cards, 48 Trainers, 60 Power ids, TCG 2 data differences, rule coverage, v3 slot counts and animation remaps. |
+| `build/tcg_host_test/main.c` | Ignored native harness: 957 checks, 0 failures. |
+
+### 105.4 H4 series closure and final validation
+
+- H4.0 (Phase 0 baseline), H4.1 (render/palette closure), H4.2 (flow watchdog
+  and bounded actions), H4.3 (Trainer conservation and selectors), H4.4
+  (reference parity, data-driven attacks, Power/Trainer status fixes), H4.5
+  (legacy cleanup and limited-card redesigns) and H4.6 (documentation,
+  invariant audit and clean closure) are complete.
+- `py -3 tools/run_tcg_tests.py`: **EXIT 0**
+  - native host harness: **957 checks, 0 failures**;
+  - static audits and deck validation: **PASS (20/20)**;
+  - ROM suites: `render` 5/5, `invariants` 2/2, `flow` 13/13, `trainers`
+    11/11, `effects_baseline` 4/4, `effects_attacks` 7/7, `powers` 5/5,
+    `catalog` 6/6 (53/53 total).
+- Final clean production build `make firered -j12` (`TCG_DEBUG_LOGS=0`):
+  **EXIT 0**; EWRAM **250,988 B / 256 KB**, IWRAM **28,784 B / 32 KB**, ROM
+  **15,624,856 B / 32 MB**.
+- `git diff --check`: **PASS**.
