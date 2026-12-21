@@ -1825,3 +1825,13 @@ FIGHT.
 | Whirlwind ordering | rival Bench chosen first; `B` returns to FIGHT without attacking |
 | Whirlwind visibility | rival Active visible and centered after the animation |
 | Bench-only attack | Stretch Kick/Telekinesis never animate the Active |
+
+### 13.3 Phase 0 baseline references
+
+- `docs/tcg_phase0_baseline.md`: host/ROM harness, open H4.1/H4.3/H4.4
+  baseline failures, frozen 21-attack allowlist, NR-01..NR-32 checklist and
+  Phase 1 animation/layer follow-ups.
+- `docs/tcg_phase4_checklist.md`: TCG 1 (`poketcg`) vs TCG 2 (`poketcg2-en`)
+  catalog, text, effect, condition/target and animation discrepancies frozen in
+  `test/tcg/reference_crosscheck_baseline.json`.
+- `tools/run_tcg_tests.py`: unified native + static + optional mGBA ROM runner.

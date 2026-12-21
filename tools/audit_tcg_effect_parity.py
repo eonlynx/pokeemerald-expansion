@@ -8,6 +8,7 @@ effects that the current enum cannot express are reported, not failed, so they
 stay visible in the audit output.
 """
 
+import json
 import os
 import re
 import sys
@@ -19,6 +20,8 @@ os.chdir(ROOT)
 
 import tcg_asm_parser
 
+ALLOWLIST_PATH = ROOT / "test/tcg/bench_attack_allowlist.json"
+ALLOWLIST_VERSION = 1
 errors = []
 reports = []
 
@@ -73,15 +76,50 @@ for index, card in enumerate(cards):
             kind = "own-bench" if own_bench else ("switch" if switch else "multi-bench")
             reports.append((cid, texts.get(card["name_lbl"]), name, damage, kind))
 
+allowlist = json.loads(ALLOWLIST_PATH.read_text(encoding="utf-8"))
+if allowlist.get("version") != ALLOWLIST_VERSION:
+    errors.append(
+        f"bench attack allowlist version is {allowlist.get('version')!r}, "
+        f"expected {ALLOWLIST_VERSION}"
+    )
+allowed = {}
+for entry in allowlist.get("entries", []):
+    key = (
+        int(entry["card_id"]),
+        entry["card"],
+        entry["move"],
+        int(entry["active_damage"]),
+        entry["family"],
+    )
+    if key in allowed:
+        errors.append(f"duplicate Bench allowlist entry: {key}")
+    allowed[key] = entry
+
+current = {tuple(report): report for report in reports}
+for key in sorted(current.keys() - allowed.keys()):
+    errors.append(
+        "unlisted multi-target/switch Bench attack "
+        f"{key[0]} {key[1]} / {key[2]} ({key[4]}, active={key[3]}); "
+        "add it to the versioned allowlist or implement its real effect family"
+    )
+for key in sorted(allowed.keys() - current.keys()):
+    errors.append(
+        "stale Bench allowlist entry (attack no longer reported): "
+        f"{key[0]} {key[1]} / {key[2]} ({key[4]}, active={key[3]}); "
+        "remove it and bump the allowlist version in the same change"
+    )
+
 print(f"Attack effect parity: {len(cards)} ASM cards checked")
-if reports:
-    print(f"  multi-target/switch Bench attacks still using the single-target model: {len(reports)}")
-    for cid, card, move, damage, kind in reports:
-        print(f"    {cid:3d} {card:18s} {move:16s} {kind:11s} active={damage}")
+print(
+    f"  frozen multi-target/switch Bench attacks (allowlist v{ALLOWLIST_VERSION}): "
+    f"{len(reports)} / {len(allowed)}"
+)
+for cid, card, move, damage, kind in reports:
+    print(f"    {cid:3d} {card:18s} {move:16s} {kind:11s} active={damage}")
 
 if errors:
     print("\nErrors:")
     for error in errors:
         print(f"  ERROR {error}")
     sys.exit(1)
-print("\nOK: every Blind/Disable attack matches its ASM description")
+print("\nOK: every Blind/Disable attack matches its ASM description and the Bench allowlist is frozen")

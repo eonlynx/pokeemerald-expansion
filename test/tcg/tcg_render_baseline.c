@@ -1,0 +1,231 @@
+#include "global.h"
+#include "battle.h"
+#include "battle_interface.h"
+#include "main.h"
+#include "palette.h"
+#include "pokemon.h"
+#include "pokemon_icon.h"
+#include "sprite.h"
+#include "tcg.h"
+#include "tcg_cursor.h"
+#include "tcg_visual.h"
+#include "test/test.h"
+#include "constants/battle.h"
+#include "constants/pokemon_icon.h"
+#include "constants/species.h"
+#include "constants/tcg_cards.h"
+
+static void RenderBaseline_ResetBattleContext(void)
+{
+    u8 b;
+
+    gBattleTypeFlags = 0;
+    TcgBattle_ResetAllRuntimeState();
+    gBattleTypeFlags = BATTLE_TYPE_TCG | BATTLE_TYPE_TRAINER;
+    memset(&gTcgBattleState, 0, sizeof(gTcgBattleState));
+    memset(gParties, 0, sizeof(gParties));
+    memset(gPartiesCount, 0, sizeof(gPartiesCount));
+    memset(gBattleMons, 0, sizeof(gBattleMons));
+    gBattlersCount = 2;
+    gBattleTurnCounter = 1;
+    gTcgBattleState.phase = TCG_PHASE_BATTLE;
+
+    for (b = 0; b < MAX_BATTLERS_COUNT; b++)
+    {
+        gHealthboxSpriteIds[b] = MAX_SPRITES;
+        gBattlerSpriteIds[b] = MAX_SPRITES;
+    }
+    for (b = 0; b < MAX_BATTLERS_COUNT; b++)
+    {
+        gBattleMons[b].species = SPECIES_NONE;
+        gBattleMons[b].hp = 37;
+        gBattleMons[b].maxHP = 37;
+    }
+    CreateTempMonFromCardId(&gParties[B_TRAINER_PLAYER][0], CARD_BULBASAUR_LV12);
+    gPartiesCount[B_TRAINER_PLAYER] = 1;
+    gBattleMons[B_BATTLER_0].species = SPECIES_BULBASAUR;
+    gBattlerPartyIndexes[B_BATTLER_0] = 0;
+}
+
+static u8 RenderBaseline_FindBenchIcon(u16 species, u32 personality)
+{
+    const struct SpriteFrameImage *images = (const struct SpriteFrameImage *)GetMonIconPtr(species, personality);
+    u8 i;
+
+    for (i = 0; i < MAX_SPRITES; i++)
+    {
+        if (gSprites[i].inUse
+         && gSprites[i].images == images
+         && gSprites[i].callback == SpriteCallbackDummy)
+            return i;
+    }
+    return MAX_SPRITES;
+}
+
+TEST("Baseline H4.1: TcgAnim_Reset restores Active visibility, position and priority")
+{
+    u8 spriteId;
+
+    ResetSpriteData();
+    RenderBaseline_ResetBattleContext();
+    spriteId = CreateSprite(&gDummySpriteTemplate, 0, 0, 1);
+    EXPECT_NE(spriteId, MAX_SPRITES);
+    if (spriteId == MAX_SPRITES)
+        return;
+
+    gBattlerSpriteIds[B_BATTLER_0] = spriteId;
+    gSprites[spriteId].invisible = TRUE;
+    gSprites[spriteId].x2 = 44;
+    gSprites[spriteId].y2 = 19;
+    gSprites[spriteId].oam.priority = 0;
+
+    TcgAnim_Reset();
+
+    EXPECT(!gSprites[spriteId].invisible);
+    EXPECT(gSprites[spriteId].x2 == 0);
+    EXPECT(gSprites[spriteId].y2 == 0);
+    EXPECT(gSprites[spriteId].oam.priority == 1);
+}
+
+TEST("Baseline H4.1: animation acquire/release is an exclusive owner")
+{
+    ResetSpriteData();
+    RenderBaseline_ResetBattleContext();
+    TcgAnim_Reset();
+
+    EXPECT(TcgAnim_Acquire());
+    EXPECT(!TcgAnim_Acquire());
+    TcgAnim_Release();
+    EXPECT(TcgAnim_Acquire());
+    TcgAnim_Release();
+    EXPECT(!TcgAnim_IsBusy());
+}
+
+TEST("Baseline H4.1: Bench icon palette reload must not bind a missing palette (0xFF)")
+{
+    static const u16 dummyColors[16] = {0};
+    static struct SpritePalette dummyPalettes[32];
+    u16 species = SPECIES_BULBASAUR;
+    u32 personality;
+    u8 iconId;
+    u16 expectedTag;
+    u32 loaded = 0;
+    u32 i;
+
+    ResetSpriteData();
+    RenderBaseline_ResetBattleContext();
+    CreateTempMonFromCardId(&gParties[B_TRAINER_PLAYER][1], CARD_BULBASAUR_LV12);
+    gPartiesCount[B_TRAINER_PLAYER] = 2;
+    personality = GetMonData(&gParties[B_TRAINER_PLAYER][1], MON_DATA_PERSONALITY);
+
+    ResetTcgBenchIcons();
+    UpdateTcgBenchHealthboxes();
+    iconId = RenderBaseline_FindBenchIcon(species, personality);
+    EXPECT_NE(iconId, MAX_SPRITES);
+    if (iconId == MAX_SPRITES)
+        return;
+
+    gSprites[iconId].oam.paletteNum = 0;
+    FreeMonIconPalettes();
+
+    expectedTag = POKE_ICON_BASE_PAL_TAG + gSpeciesInfo[species].iconPalIndex;
+    for (i = 0; i < ARRAY_COUNT(dummyPalettes); i++)
+    {
+        dummyPalettes[i].data = dummyColors;
+        dummyPalettes[i].tag = 60000 + i;
+        if (LoadSpritePalette(&dummyPalettes[i]) == 0xFF)
+            break;
+        loaded = i + 1;
+    }
+    EXPECT_EQ(IndexOfSpritePaletteTag(expectedTag), 0xFF);
+
+    UpdateTcgBenchHealthboxes();
+    // OAM paletteNum is a 4-bit field. Binding the failed 0xFF lookup would
+    // truncate to bank 15 instead of keeping the previous valid bank 0.
+    EXPECT(gSprites[iconId].oam.paletteNum != 0xF);
+    EXPECT(gSprites[iconId].oam.paletteNum == 0);
+
+    for (i = 0; i < loaded; i++)
+        FreeSpritePaletteByTag(60000 + i);
+}
+
+TEST("Baseline H4.1: healthbox, BG window and Bench group priority invariants")
+{
+    u8 activeBoxId;
+    u8 activeRightId;
+    u8 activeBarId;
+    u8 benchLeftId;
+    u8 benchRightId;
+    u8 iconId;
+    u16 iconSpecies = SPECIES_BULBASAUR;
+    u32 iconPersonality;
+
+    ResetSpriteData();
+    RenderBaseline_ResetBattleContext();
+
+    // Active healthbox pair plus its healthbar.
+    activeBoxId = CreateSprite(&gDummySpriteTemplate, 0, 0, 0);
+    activeRightId = CreateSprite(&gDummySpriteTemplate, 0, 0, 0);
+    activeBarId = CreateSprite(&gDummySpriteTemplate, 0, 0, 0);
+    EXPECT_NE(activeBoxId, MAX_SPRITES);
+    EXPECT_NE(activeRightId, MAX_SPRITES);
+    EXPECT_NE(activeBarId, MAX_SPRITES);
+    if (activeBoxId == MAX_SPRITES || activeRightId == MAX_SPRITES || activeBarId == MAX_SPRITES)
+        return;
+
+    gHealthboxSpriteIds[B_BATTLER_0] = activeBoxId;
+    gSprites[activeBoxId].oam.priority = 0;
+    gSprites[activeBoxId].oam.affineParam = activeRightId;
+    gSprites[activeBoxId].data[5] = activeBarId; // hMain_HealthBarSpriteId
+    gSprites[activeRightId].oam.priority = 0;
+    gSprites[activeBarId].oam.priority = 0;
+
+    // Bench healthbox pair and one visible icon.
+    CreateTempMonFromCardId(&gParties[B_TRAINER_PLAYER][1], CARD_BULBASAUR_LV12);
+    gPartiesCount[B_TRAINER_PLAYER] = 2;
+    iconPersonality = GetMonData(&gParties[B_TRAINER_PLAYER][1], MON_DATA_PERSONALITY);
+    ResetTcgBenchIcons();
+    UpdateTcgBenchHealthboxes();
+
+    benchLeftId = gHealthboxSpriteIds[2];
+    EXPECT_NE(benchLeftId, MAX_SPRITES);
+    if (benchLeftId == MAX_SPRITES)
+        return;
+    benchRightId = gSprites[benchLeftId].oam.affineParam;
+    EXPECT_NE(benchRightId, MAX_SPRITES);
+    iconId = RenderBaseline_FindBenchIcon(iconSpecies, iconPersonality);
+    EXPECT_NE(iconId, MAX_SPRITES);
+    if (benchRightId == MAX_SPRITES || iconId == MAX_SPRITES)
+        return;
+
+    gSprites[benchLeftId].oam.priority = 0;
+    gSprites[benchRightId].oam.priority = 0;
+    gSprites[iconId].oam.priority = 0;
+
+    TcgBattle_EnsureHealthboxPriority();
+    EXPECT(gSprites[activeBoxId].oam.priority == 1);
+    EXPECT(gSprites[activeRightId].oam.priority == 1);
+    EXPECT(gSprites[activeBarId].oam.priority == 1);
+    EXPECT(gSprites[benchLeftId].oam.priority == 1);
+    EXPECT(gSprites[benchRightId].oam.priority == 1);
+    EXPECT(gSprites[iconId].oam.priority == 1);
+
+    // YES/NO override: frames stay behind BG0 windows but above BG2/BG3.
+    TcgBench_SetGroupPriority(1);
+    EXPECT(gSprites[benchLeftId].oam.priority == 1);
+    EXPECT(gSprites[benchLeftId].subpriority == 1);
+    EXPECT(gSprites[benchRightId].oam.priority == 1);
+    EXPECT(gSprites[benchRightId].subpriority == 1);
+    EXPECT(gSprites[iconId].oam.priority == 1);
+    EXPECT(gSprites[iconId].subpriority == 0);
+
+    // Normal close restores icon/HP priority 0 and frame priority 1.
+    TcgBench_RestoreGroupPriority();
+    EXPECT(gSprites[benchLeftId].oam.priority == 1);
+    EXPECT(gSprites[benchRightId].oam.priority == 1);
+    EXPECT(gSprites[iconId].oam.priority == 0);
+    EXPECT(gSprites[iconId].subpriority == 0);
+
+    // The TCG BG cursor palette is private from the textbox palette.
+    EXPECT(TcgCursor_GetPalette() == TCG_CURSOR_PALETTE);
+}

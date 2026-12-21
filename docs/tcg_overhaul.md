@@ -5,7 +5,7 @@ implementation into a stable, explicit, testable engine. It is updated in every
 phase commit. `docs/tcg.md` remains the original technical specification and is
 updated once, at the end of the overhaul, when the architecture is final.
 
-Last updated: Phase F.
+Last updated: H4.0 (Phase 0 baseline).
 
 ---
 
@@ -10510,3 +10510,67 @@ above.
 - Runtime target: Pidgeotto Whirlwind selects the rival Bench first, then plays
   the 20-damage Active animation and the 10-damage Bench hit; the rival Active
   is visible and centered after the animation.
+
+## 99. H4.0: Phase 0 test harness, catalog and flow baselines
+
+Phase 0 introduces the baseline infrastructure without functional game-code
+changes. The detailed reports are `docs/tcg_phase0_baseline.md` and
+`docs/tcg_phase4_checklist.md`.
+
+### 99.1 Harness and unified runner
+
+- `build/tcg_host_test/` (ignored by git) compiles the real pure TCG modules
+  `tcg_hand.c`, `tcg_turn.c`, `tcg_field.c`, `tcg_trainer_rules.c` and
+  `tcg_trainer_cards.c` against minimal host stubs.
+- `tools/run_tcg_tests.py` unifies the native harness, `tools/run_tcg_audits.py`
+  and `mgba-rom-test` when the tool and a test ROM/ELF are available (otherwise
+  the ROM layer is explicitly reported as `SKIP`).
+- The native baseline executes 75 checks with 5 intentional failures for the
+  open H4.3/H4.4 bugs (consumed failed Trainer card loss, Sleep/Imakuni? status
+  immunity and Sleep precondition).
+
+### 99.2 Deterministic baseline tests
+
+- `test/tcg/tcg_render_baseline.c` exposes `TcgAnim_Reset()` leaving the Active
+  hidden/displaced and Bench icon palette binding to the failed `0xFF` lookup;
+  it also freezes Active/Bench/healthbox/YES-NO priority and cursor-palette
+  invariants.
+- `test/tcg/tcg_effects_baseline.c` exposes failed consumed Trainer card loss
+  (`Bill's Teleporter`, `Sleep!`), status immunity and Sleep precondition for
+  `Sleep!`/`Imakuni?`, and `Go Underground` blocking Pokemon Power damage
+  against a Benched Dugtrio.
+- `test/tcg/tcg_invariants.c` keeps its original message-owner and permanent
+  Bench checks.
+- The Phase 0 quick animation/layer audit added six concrete Phase 1 items to
+  `docs/tcg_phase0_baseline.md` section 5: arrow palette failure and priority
+  ownership, unchecked healthbox ids in `UpdateOamPriorityInAllHealthboxes()`,
+  overloaded animation acquire/queue count, reset/restore asymmetry, and
+  timeout path cancellation.
+
+### 99.3 Catalog, reference and historical regression baselines
+
+- `test/tcg/bench_attack_allowlist.json` version 1 freezes the 21 pending
+  multi-target/own-Bench/switch-Bench attacks. `audit_tcg_effect_parity.py`
+  fails on unlisted or silently resolved entries.
+- `test/tcg/reference_crosscheck_baseline.json` version 1 freezes the TCG 1
+  (`poketcg`) vs TCG 2 (`poketcg2-en`) cross-check: 221/434 non-Energy cards,
+  186/251 unique names, exact-label data and animation differences, 12 catalog
+  name differences, 32 confirmed effect discrepancy slots and the systemic
+  generic-effect limits to resolve in Phase 4.
+  `tools/audit_tcg_reference_baseline.py` recomputes both source and catalog
+  sides and fails on drift.
+- `tools/audit_tcg_non_regression.py` executes the NR-01..NR-32 matrix stored in
+  `test/tcg/non_regression_checklist.tsv`, covering every historical fix from
+  messages and healthboxes through switch/Retreat, rival-first intro, KO
+  promotion, Bench Out, HAND 7/10, Energy Burn, Bench selection, Active
+  visibility and window/textbox palettes.
+
+### 99.4 H4.0 validation
+
+- `py -3 tools/run_tcg_audits.py`: **PASS** (19 scripts, including the new
+  non-regression and reference baselines and the frozen 21-attack allowlist).
+- `py -3 tools/run_tcg_tests.py`: native layer **FAIL (expected baseline, 75
+  checks / 5 failures)**; static audits **PASS**; ROM layer **SKIP** (no test
+  ROM/ELF built in this phase).
+- `git diff --check`: **PASS**.
+- No functional game code was modified in Phase 0.

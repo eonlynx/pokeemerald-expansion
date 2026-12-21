@@ -1,0 +1,33 @@
+# id	historical fix	scope	automated guard
+NR-01	H3.61	Turn ownership and cross-turn Energy attachment	audit_tcg_non_regression.py
+NR-02	H3.62/H3.71	Turn banner and draw message ordering	audit_tcg_non_regression.py; audit_tcg_turn_messages.py
+NR-03	H3.63	No duplicate vanilla effectiveness text	audit_tcg_non_regression.py
+NR-04	H3.64/H3.71/H3.75	Printer-gated messages and attach-then-FIGHT restore	audit_tcg_non_regression.py
+NR-05	H3.65	Empty checkup does not print Between Turns	audit_tcg_non_regression.py
+NR-06	H3.66	Outcome first and Bench Out priority	audit_tcg_non_regression.py
+NR-07	H3.67/H3.74	Permanent Bench predicate and party-tray ordering	audit_tcg_non_regression.py; test/tcg/tcg_invariants.c
+NR-08	H3.68	Unused Energy prompt names the Active	audit_tcg_non_regression.py
+NR-09	H3.69/H3.83	Hidden party indicators and two-half Retreat for both sides	audit_tcg_non_regression.py
+NR-10	H3.71/H3.72/H3.75-H3.77	Intro order, both trays hidden and no Prize spam	audit_tcg_non_regression.py
+NR-11	H3.72/H3.82/H3.87/H3.88	FireRed prefixes, full move names, bare send-out and no vanilla crit	audit_tcg_non_regression.py
+NR-12	H3.72	Rival field-cursor gating and unified Bench placement text	audit_tcg_non_regression.py
+NR-13	H3.73/H3.91	HAND 7-10 tables and empty-hand Summary bounds	audit_tcg_non_regression.py; test/tcg/tcg_invariants.c
+NR-14	H3.73/H3.77	Rival-first start tolerates an absent player Active	audit_tcg_non_regression.py
+NR-15	H3.78/H3.78b/H3.80	Battle heap cleanup and pre-sprite runtime reset	audit_tcg_non_regression.py
+NR-16	H3.81/H3.92/H3.94	Bench-sniper post-animation resolution and pre-attack selection	audit_tcg_non_regression.py; test/tcg/tcg_effects_baseline.c
+NR-17	H3.84/H3.94	Active sprite idle transform and visibility restoration	audit_tcg_non_regression.py; test/tcg/tcg_render_baseline.c
+NR-18	H3.85/H3.89b	Power target selector and safe pending move cleanup	audit_tcg_non_regression.py
+NR-19	H3.86/H3.89c/H3.89d	YES/NO-only priority sweep and unique field actions	audit_tcg_non_regression.py; build/tcg_host_test/main.c
+NR-20	H3.89/H3.89b	KO promotion commits once and has a legal fallback	audit_tcg_non_regression.py
+NR-21	H3.90	No dead promotion state or raw trace	audit_tcg_non_regression.py; audit_tcg_dead_code.py
+NR-22	H3.92	Energy Burn is continuous, not a manual Power	audit_tcg_non_regression.py
+NR-23	H3.93	Power classification and corrected Power effects	audit_tcg_non_regression.py; audit_tcg_powers.py
+NR-24	H3.93/H3.94/H4.0	Attack parity, Blind/Disable and frozen 21-attack allowlist	audit_tcg_non_regression.py; audit_tcg_effect_parity.py
+NR-25	H3.51-H3.54/H3.59	Special/general animation split and Safari remaps	audit_tcg_non_regression.py
+NR-26	H3.52/H3.59/H3.93	Trainer, Power and Energy animation tables	audit_tcg_non_regression.py; audit_tcg_trainer_animations.py
+NR-27	H3.58/H3.59/H3.81	Post-animation effect phase and zero-damage healthbar skip	audit_tcg_non_regression.py
+NR-28	H3.60	Animation species poisoning and hand clamping guards	audit_tcg_non_regression.py; audit_tcg_hand_anim.py
+NR-29	H3.50/H3.59	Five-card opening hand and first-turn draw invariant	audit_tcg_non_regression.py
+NR-30	H3.70/H3.79	Shared popup palette ownership and gimmick indicator budget	audit_tcg_non_regression.py
+NR-31	H3.55-H3.58	Bench icon visibility, palette rebind and OAM subpriority	audit_tcg_non_regression.py; test/tcg/tcg_render_baseline.c
+NR-32	H3.46/H3.48/H3.50	AI handshake recovery, stale submit sentinel and bounded hand	audit_tcg_non_regression.py
