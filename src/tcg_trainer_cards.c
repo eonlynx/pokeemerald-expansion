@@ -3,6 +3,7 @@
 #include "tcg_hand.h"
 #include "tcg_field.h"
 #include "tcg_visual.h"
+#include "tcg_flow.h"
 #include "pokemon.h"
 #include "battle.h"
 #include "battle_controllers.h"
@@ -278,13 +279,16 @@ static void TcgDealTenToActive(enum BattlerId battler)
     gBattleMons[battler].hp = hp;
 }
 
-// Digger alternates coin flips until someone gets tails; that duelist's
+// Digger alternates coin flips until someone gets heads; that duelist's
 // Active Pokémon takes 10 damage.
+// The loop is bounded so a broken/deterministic coin source can never freeze
+// the duel or flood the message queue. After TCG_FLOW_DIGGER_MAX_FLIPS the
+// first flipper takes the damage as a deterministic fallback.
 static void TcgResolveDigger(enum BattlerId first, enum BattlerId second)
 {
     enum BattlerId flipper = first;
 
-    while (TRUE)
+    for (u8 flips = 0; flips < TCG_FLOW_DIGGER_MAX_FLIPS; flips++)
     {
         if (TcgCoinFlip())
         {
@@ -293,6 +297,10 @@ static void TcgResolveDigger(enum BattlerId first, enum BattlerId second)
         }
         flipper = (flipper == first) ? second : first;
     }
+
+    TCG_LOG("[TCG-DIGGER] bounded-fallback flips=%d first=%d second=%d",
+            TCG_FLOW_DIGGER_MAX_FLIPS, first, second);
+    TcgDealTenToActive(first);
 }
 
 static bool8 MoveTrainerCardFromHandToDeck(u8 side)

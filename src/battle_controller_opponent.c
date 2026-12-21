@@ -155,6 +155,7 @@ static void OpponentHandleEndLinkBattle(enum BattlerId battler);
 static void OpponentBufferRunCommand(enum BattlerId battler);
 static void TcgOpponent_FinishOpeningTurn(enum BattlerId battler);
 static void TcgOpponent_ArmMonitor(enum BattlerId battler);
+static void Task_TcgOpponentMonitor(u8 taskId);
 static void Task_TcgOpponentTurn(u8 taskId);
 static void Task_TcgOpponentFieldAction(u8 taskId);
 static void Task_OpponentTrainerCard(u8 taskId);
@@ -574,12 +575,16 @@ void TcgOpponent_CancelPendingTasks(void)
         if (gTasks[t].isActive
          && (gTasks[t].func == Task_TcgOpponentTurn
           || gTasks[t].func == Task_TcgOpponentFieldAction
-          || gTasks[t].func == Task_OpponentTrainerCard))
+          || gTasks[t].func == Task_OpponentTrainerCard
+          || gTasks[t].func == Task_TcgOpponentMonitor))
             DestroyTask(t);
     }
     sTcgOpponentTurnTaskId = TASK_NONE;
+    sTcgOpponentMonitorTaskId = TASK_NONE;
     sTcgOpponentActionFinished = FALSE;
     sTcgOpponentActionSubmitted = FALSE;
+    sTcgOpponentSupervisorSignature = 0;
+    sTcgOpponentNoProgressFrames = 0;
 }
 
 static void TcgOpponent_JoinAndFinish(enum BattlerId battler)

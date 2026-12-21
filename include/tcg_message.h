@@ -224,6 +224,10 @@ bool32 TcgMessage_IsBusyRaw(void);
 void TcgEffect_ResetMessages(void);
 void TcgEffect_QueueMessage(const u8 *text);
 void TcgEffect_FlushMessages(void);
+u16 TcgMessage_GetPendingCount(void);
+u16 TcgEffect_GetPendingCount(void);
+u32 TcgMessage_GetDroppedCount(void);
+u16 TcgEffect_GetDroppedCount(void);
 
 void TcgUi_ShowMessage(u8 windowId, const u8 *text);
 void TcgUi_ShowMessageEx(u8 windowId, const u8 *text, u16 autoDelay);

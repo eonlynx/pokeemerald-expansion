@@ -10661,3 +10661,112 @@ changes. The detailed reports are `docs/tcg_phase0_baseline.md` and
 - `py -3 tools/run_tcg_audits.py`: **PASS** (19 scripts).
 - `make firered -j12`: **EXIT 0**.
 - `git diff --check`: **PASS**.
+
+## 101. H4.2: Phase 2 soft locks and state machine
+
+### 101.1 Centralized player flow watchdog
+
+- `include/tcg_flow.h` and `src/tcg_flow.c` add the pure `TcgFlowGuard`
+  deadline engine. A player flow arms it with a wait kind, battler, stage and
+  frame budget; `TcgFlowGuard_Update()` resets the counter on a changing state
+  signature or while a live message/animation owner exists, and only counts
+  frames where every owner is idle and static. The default player budget is
+  `TCG_FLOW_PLAYER_RECOVER_FRAMES = 600` frames, with a 120-frame log threshold
+  matching the opponent monitor.
+- `src/battle_controller_player.c` adds `Task_TcgPlayerMonitor` and
+  `TcgPlayerFlow_BeginWatch()/EndWatch()/SetStage()/Recover()`. The monitor
+  covers Deck/Hand/Initial-hand/Summary fade callbacks, opening and normal hand
+  completion callbacks, Retreat presentation, Power animation, Trainer card
+  activation (before/after effect execution), attach-Energy-then-FIGHT,
+  turn-start messages, action-menu waits and full-screen error waits.
+- Interactive user-facing menus and selectors disarm the guard when they hand
+  control to input, so an idle player in the main menu, HAND, field selection,
+  summary or Deck storage is never treated as a stall. A live menu callback is
+  recorded while open; when the callback changes for the return path, the
+  guard enforces the configured return timeout.
+- Recovery is centralized: it destroys player-owned flow tasks, clears the
+  turn busy owner, releases the Retreat switch hold, resets messages and
+  animations, clears pending field/Trainer/Power/selection state, restores the
+  battle palettes and callback, and returns control to `PlayerHandleChooseAction`
+  (or resets the opening Active phase to the intro machine). A Trainer card
+  removed from hand is returned only when recovery happens before effect
+  execution, so executed cards are never duplicated.
+- `TcgTurn_End()` now clears `gTcgBattleState.busyOwner` along with the internal
+  busy flag. `TcgOpponent_CancelPendingTasks()` also destroys the opponent
+  monitor task so no supervisor survives a side boundary.
+
+### 101.2 `PlayerHandleChooseAction` audit
+
+- A stale `TCG_PHASE_CHOOSE_ACTIVE` with an already placed Active is normalized
+  to `TCG_PHASE_BATTLE`; a live opening choice re-arms the hand fade instead of
+  returning from the controller callback with no successor.
+- A pending KO promotion always reprograms the selector or resolves the faint
+  state deterministically when the selector cannot open, instead of spinning
+  on the same engine action command.
+- The inactive-side pass path and busy/message retry path always leave a valid
+  controller programmed. A stuck `TcgTurn_IsBusy()` with no live task/message/
+  animation owner is covered by the player watchdog.
+- `PlayerOpenInitialActiveHand()` permits reopening the opening hand from a
+  stale `CHOOSE_ACTIVE` phase while still refusing placement after an Active
+  exists.
+
+### 101.3 Bounded Digger and chained feedback
+
+- `TcgResolveDigger()` is bounded by `TCG_FLOW_DIGGER_MAX_FLIPS = 6`. If no
+  coin produces heads within the bound, the first flipper takes the 10 damage
+  as a deterministic fallback, so the duel cannot freeze and at most six coin
+  lines are produced before the result line.
+- `TCG_MSG_QUEUE_SIZE` and `TCG_EFFECT_MSG_SIZE` are raised from 8 to 24. The
+  sequential and deferred effect buffers now hold every line of an audited
+  chained resolution (multi-coin roll + summary + Weakness/PlusPower + status
+  rider + Bench damage + KO/result lines) without dropping the oldest feedback.
+  Overflow/drop counters and pending-count accessors are exposed for tests;
+  the message owner still has its bounded 300-frame watchdog so a lost printer
+  can never block turn advance.
+
+### 101.4 Automated ROM test runner and flow coverage
+
+- `tools/run_tcg_tests.py` now builds the minimal headless test ELF when stale
+  (with explicit TCG test sources and the MSYS toolchain environment), parses
+  the ELF32 symbol table in Python, patches `gTestRunnerHeadless`,
+  `gTestRunnerSkipIsFail`, `gTestRunnerN`, `gTestRunnerI` and
+  `gTestRunnerArgv` on a per-test copy, and invokes
+  `tools/mgba/mgba-rom-test.exe` directly. No manual ELF patching or hydra step
+  is required.
+- Default green ROM suites are `test/tcg/tcg_render_baseline.c` (5 pass),
+  `test/tcg/tcg_invariants.c` (2 pass) and the new
+  `test/tcg/tcg_flow.c` (13 pass). The H4.3/H4.4 effects baseline remains
+  intentionally red and can be run explicitly with
+  `--rom-test test/tcg/tcg_effects_baseline.c` (4 expected failures).
+- `test/tcg/tcg_flow.c` covers rival-first intro handoff, player/rival turn
+  alternation and busy clearing, turn end and energy cleanup, KO promotion,
+  chained KO Final Beam promotion, Bench Out, Retreat switch and hold release,
+  Energy attach, B-button cancel state, stuck fade recovery, stuck
+  presentation task recovery, chained effect message retention and bounded
+  Digger. Its battle-context fixture calls `FreeAllSpritePalettes()` just like
+  `RenderBaseline_ResetBattleContext()` so repeated tests never exhaust the
+  16 OBJ palette banks.
+- The native host harness (`build/tcg_host_test/main.c`, ignored by git) adds
+  deterministic flow-guard deadline/progress checks, rival-first/player/rival
+  turn-contract checks and bounded Digger/deterministic fallback checks. It now
+  runs 102 checks with 5 failures, all belonging to the intentionally open
+  H4.3/H4.4 baseline.
+- `tools/audit_tcg_flow_invariants.py` encodes the H4.2 watchdog, Digger bound,
+  queue-headroom and flow-fixture palette guards while keeping the 19-script
+  audit count unchanged.
+
+### 101.5 Phase 2 validation
+
+- `py -3 tools/run_tcg_audits.py`: **PASS** (19/19 scripts).
+- `py -3 tools/run_tcg_tests.py`:
+  - native host harness: 102 checks / 5 intentional H4.3/H4.4 baseline
+    failures (still red as expected);
+  - static audits: **PASS** (19/19);
+  - ROM `tcg_render_baseline.c`: **PASS** (5/5);
+  - ROM `tcg_invariants.c`: **PASS** (2/2);
+  - ROM `tcg_flow.c`: **PASS** (13/13).
+- `py -3 tools/run_tcg_tests.py --skip-native --skip-audits --rom-test
+  test/tcg/tcg_effects_baseline.c`: 4 intentional H4.3/H4.4 failures intact.
+- `make firered -j12`: **EXIT 0** (EWRAM 250,856 B / 256 KB, IWRAM 28,780 B /
+  32 KB, ROM 15,602,392 B / 46.50%).
+- `git diff --check`: **PASS**.

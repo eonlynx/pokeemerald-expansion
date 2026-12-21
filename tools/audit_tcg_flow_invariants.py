@@ -247,7 +247,50 @@ for marker in ("gHealthboxSpriteIds[b] = MAX_SPRITES;",
 if "if (gSprites[healthboxSpriteId].oam.affineParam < MAX_SPRITES)" not in iface:
     errors.append("H3.78b: healthbox visibility still indexes a stale affineParam")
 
-print("TCG flow/rule/UX invariant audit (H3.61-H3.79, H3.78b)")
+# H4.2: player flow watchdog, bounded Digger and message-queue headroom.
+flow = read(ROOT / "src/tcg_flow.c")
+flow_h = read(ROOT / "include/tcg_flow.h")
+cards_src = read(ROOT / "src/tcg_trainer_cards.c")
+flow_test = read(ROOT / "test/tcg/tcg_flow.c")
+for marker in ("struct TcgFlowGuard", "TCG_FLOW_PLAYER_RECOVER_FRAMES", "TCG_FLOW_DIGGER_MAX_FLIPS",
+               "bool32 TcgFlowGuard_Update", "void TcgFlowGuard_Arm",
+               "void TcgPlayerFlow_BeginWatch", "void TcgPlayerFlow_EndWatch",
+               "TcgPlayerFlow_Recover"):
+    if marker not in flow_h and marker not in flow and marker not in player:
+        errors.append(f"H4.2: missing flow watchdog marker {marker}")
+for marker in ("Task_TcgPlayerMonitor", "TcgPlayerFlow_Recover", "TcgPlayerFlow_Recover(",
+               "TcgPlayerFlow_BeginWatch(TCG_FLOW_WAIT_DECK",
+               "TcgPlayerFlow_BeginWatch(TCG_FLOW_WAIT_HAND",
+               "TcgPlayerFlow_BeginWatch(TCG_FLOW_WAIT_SUMMARY",
+               "TcgPlayerFlow_BeginWatch(TCG_FLOW_WAIT_INTRO_HAND",
+               "TcgPlayerFlow_BeginWatch(TCG_FLOW_WAIT_RETREAT",
+               "TcgPlayerFlow_BeginWatch(TCG_FLOW_WAIT_POWER",
+               "TcgPlayerFlow_BeginWatch(TCG_FLOW_WAIT_TRAINER",
+               "TcgPlayerFlow_BeginWatch(TCG_FLOW_WAIT_TURN_START"):
+    if marker == "TcgPlayerFlow_Recover":
+        if "static void TcgPlayerFlow_Recover" not in player:
+            errors.append("H4.2: player flow recovery owner is missing")
+    elif marker not in player:
+        errors.append(f"H4.2: player controller misses {marker}")
+if "static void Task_TcgPlayerMonitor(u8 taskId)" not in player:
+    errors.append("H4.2: Task_TcgPlayerMonitor is not implemented")
+if "if (gTcgBattleState.phase == TCG_PHASE_CHOOSE_ACTIVE" not in player:
+    errors.append("H4.2: PlayerHandleChooseAction does not handle stale CHOOSE_ACTIVE")
+digger_start = cards_src.find("static void TcgResolveDigger(")
+digger_body = cards_src[digger_start:digger_start + 900] if digger_start >= 0 else ""
+if digger_start < 0 or "TCG_FLOW_DIGGER_MAX_FLIPS" not in digger_body:
+    errors.append("H4.2: TcgResolveDigger is not bounded")
+if "while (TRUE)" in digger_body:
+    errors.append("H4.2: TcgResolveDigger still has an unbounded loop")
+if "TCG_MSG_QUEUE_SIZE      24" not in msg or "TCG_EFFECT_MSG_SIZE     24" not in msg:
+    errors.append("H4.2: message/effect queue headroom was not raised for chained effects")
+if "FreeAllSpritePalettes();" not in flow_test:
+    errors.append("H4.2: tcg_flow.c fixture does not free OBJ palettes between tests")
+for name in ("tcg_render_baseline.c", "tcg_invariants.c", "tcg_flow.c"):
+    if not (ROOT / "test/tcg" / name).is_file():
+        errors.append(f"H4.2: missing green ROM suite {name}")
+
+print("TCG flow/rule/UX invariant audit (H3.61-H3.79, H3.78b, H4.2)")
 if errors:
     for error in errors:
         print(f"  ERROR {error}")

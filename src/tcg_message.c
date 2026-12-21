@@ -19,12 +19,16 @@
 #include "constants/battle.h"
 #include "constants/characters.h"
 
-#define TCG_MSG_QUEUE_SIZE      8
+// H4.2: a single chained effect (multi-coin summary + Weakness/PlusPower +
+// status rider + Bench damage + KO line) can produce more than eight lines.
+// The effect staging buffer and the sequential queue therefore keep 24 slots,
+// matching the worst-case audited chain without dropping the oldest feedback.
+#define TCG_MSG_QUEUE_SIZE      24
 #define TCG_MSG_LENGTH          192
 #define TCG_MSG_MAX_WAIT        180
 #define TCG_MSG_WATCHDOG_FRAMES 300
 #define TCG_MSG_HANG_FRAMES 120
-#define TCG_EFFECT_MSG_SIZE     8
+#define TCG_EFFECT_MSG_SIZE     24
 #define TCG_EFFECT_MSG_LENGTH   96
 
 struct TcgQueuedMessage
@@ -59,6 +63,8 @@ static EWRAM_DATA bool8 sTcgUiSuspended;
 static EWRAM_DATA u8 sTcgUiMessageWindow;
 static EWRAM_DATA u8 sTcgEffectMessages[TCG_EFFECT_MSG_SIZE][TCG_EFFECT_MSG_LENGTH];
 static EWRAM_DATA u8 sTcgEffectMessageCount;
+static EWRAM_DATA u32 sTcgMessageDroppedCount;
+static EWRAM_DATA u32 sTcgEffectDroppedCount;
 
 static void TcgMessage_Copy(u8 *dest, const u8 *src);
 static void Task_TcgMessage(u8 taskId);
@@ -258,6 +264,8 @@ void TcgMessage_Reset(void)
     sTcgMessageCooldownFrame = 0;
     sTcgFallbackDeadlineFrame = 0;
     sTcgMessageLastProgressFrame = 0;
+    sTcgMessageDroppedCount = 0;
+    sTcgEffectDroppedCount = 0;
     TcgEffect_ResetMessages();
     TcgUi_End();
     DeactivateAllTextPrinters();
@@ -277,6 +285,27 @@ bool32 TcgMessage_Cancel(u8 owner)
 void TcgEffect_ResetMessages(void)
 {
     sTcgEffectMessageCount = 0;
+    sTcgEffectDroppedCount = 0;
+}
+
+u16 TcgMessage_GetPendingCount(void)
+{
+    return (u16)sTcgMessageCount + (sTcgCurrentActive ? 1 : 0);
+}
+
+u16 TcgEffect_GetPendingCount(void)
+{
+    return sTcgEffectMessageCount;
+}
+
+u32 TcgMessage_GetDroppedCount(void)
+{
+    return sTcgMessageDroppedCount;
+}
+
+u16 TcgEffect_GetDroppedCount(void)
+{
+    return (u16)sTcgEffectDroppedCount;
 }
 
 void TcgEffect_QueueMessage(const u8 *text)
@@ -288,6 +317,7 @@ void TcgEffect_QueueMessage(const u8 *text)
     // the buffer can hold. Older lines are the least likely to be missed.
     if (sTcgEffectMessageCount >= TCG_EFFECT_MSG_SIZE)
     {
+        sTcgEffectDroppedCount++;
         for (u8 i = 1; i < TCG_EFFECT_MSG_SIZE; i++)
             TcgMessage_Copy(sTcgEffectMessages[i - 1], sTcgEffectMessages[i]);
         sTcgEffectMessageCount--;
@@ -332,6 +362,7 @@ bool32 TcgMessage_Queue(u8 windowId, const u8 *text, u16 autoDelay)
     // are never reset behind the caller's back.
     if (sTcgMessageCount >= TCG_MSG_QUEUE_SIZE)
     {
+        sTcgMessageDroppedCount++;
         sTcgMessageHead = (sTcgMessageHead + 1) % TCG_MSG_QUEUE_SIZE;
         sTcgMessageCount--;
     }

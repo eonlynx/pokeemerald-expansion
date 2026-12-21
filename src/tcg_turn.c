@@ -84,6 +84,7 @@ void TcgTurn_End(void)
     gTcgBattleState.energyAvailable[B_SIDE_PLAYER] = FALSE;
     gTcgBattleState.energyAvailable[B_SIDE_OPPONENT] = FALSE;
     sTcgTurnBusy = FALSE;
+    gTcgBattleState.busyOwner = TCG_BUSY_NONE;
     // No AI task may survive the side boundary. A late opponent attachment
     // during the player's turn is the H3.61 symptom.
     TcgOpponent_CancelPendingTasks();

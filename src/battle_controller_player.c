@@ -8,6 +8,7 @@
 #include "tcg_bench_ui.h"
 #include "tcg_visual.h"
 #include "tcg_trainer_rules.h"
+#include "tcg_flow.h"
 #include "tcg_message.h"
 #include "pokemon_storage_system.h"
 #include "battle.h"
@@ -111,6 +112,11 @@ static bool8 TcgPlayer_CanAttachEnergyNow(void);
 static void TcgPlayer_ShowEnergyFightPrompt(enum BattlerId battler);
 static void TcgPlayer_EnergyFightPromptInput(enum BattlerId battler);
 static void Task_TcgPlayerAttachEnergyThenFight(u8 taskId);
+static void Task_TcgPlayerMonitor(u8 taskId);
+static void Task_TcgPlayerPowerAnimation(u8 taskId);
+static void Task_TcgPlayerRetreatPresentation(u8 taskId);
+static void Task_TcgTurnStartMessage(u8 taskId);
+static void Tcg_ReturnPendingCardToHand(void);
 static void TcgPlayer_OpenFightMenu(enum BattlerId battler);
 static void TcgPlayer_EmitSelectedMove(enum BattlerId battler);
 static void TcgPlayer_AttachEnergyToActive(enum BattlerId battler);
@@ -195,6 +201,7 @@ static void (*const sPlayerBufferCommands[CONTROLLER_CMDS_COUNT])(enum BattlerId
 
 void SetControllerToPlayer(enum BattlerId battler)
 {
+    TcgPlayerFlow_ResetWatchdog();
     gBattlerBattleController[battler] = BATTLE_CONTROLLER_PLAYER;
     gBattlerControllerEndFuncs[battler] = PlayerBufferExecCompleted;
     gBattlerControllerFuncs[battler] = PlayerBufferRunCommand;
@@ -329,6 +336,7 @@ static void Task_OpenDeckStorageAfterFade(enum BattlerId battler)
         CloseMainBattleScreen();
         FreeMonSpritesGfx();
         ShowDeckStorageSystem(CB2_ReturnToBattleFromDeckStorage);
+        TcgPlayerFlow_SetStage(TCG_FLOW_STAGE_UI_OPEN);
     }
 }
 
@@ -336,6 +344,7 @@ static void OpenDeckStorageFromBattle(enum BattlerId battler)
 {
     BeginNormalPaletteFade(PALETTES_ALL, 0, 0, 0x10, RGB_BLACK);
     gBattlerControllerFuncs[battler] = Task_OpenDeckStorageAfterFade;
+    TcgPlayerFlow_BeginWatch(TCG_FLOW_WAIT_DECK, battler, TCG_FLOW_STAGE_FADE);
 }
 
 static void Tcg_ShowPendingPlacementMessage(void)
@@ -417,6 +426,7 @@ static void Task_OpenTcgHandAfterFade(enum BattlerId battler)
         // Free the battle mon graphics while the hand party menu is open.
         FreeMonSpritesGfx();
         OpenHandPartyMenuInBattle();
+        TcgPlayerFlow_SetStage(TCG_FLOW_STAGE_UI_OPEN);
     }
 }
 
@@ -438,6 +448,7 @@ static void CompleteInitialActiveSelection(enum BattlerId battler)
             return;
         }
         gBattlerControllerFuncs[battler] = PlayerBufferRunCommand;
+        TcgPlayerFlow_EndWatch();
     }
 }
 
@@ -474,19 +485,29 @@ static void Task_OpenInitialHandAfterFade(enum BattlerId battler)
         CloseMainBattleScreen();
         FreeMonSpritesGfx();
         OpenHandPartyMenuInBattle();
+        TcgPlayerFlow_SetStage(TCG_FLOW_STAGE_UI_OPEN);
     }
 }
 
 void PlayerOpenInitialActiveHand(enum BattlerId battler)
 {
 #if defined(TCG_DEBUG_ASSERTS)
-    assertf(gTcgBattleState.phase == TCG_PHASE_INTRO && !gTcgBattleState.activeMonPlaced,
-            "opening Active hand opened outside TCG_PHASE_INTRO");
+    assertf((gTcgBattleState.phase == TCG_PHASE_INTRO
+          || gTcgBattleState.phase == TCG_PHASE_CHOOSE_ACTIVE)
+         && !gTcgBattleState.activeMonPlaced,
+            "opening Active hand opened outside the intro/opening Active choice");
 #endif
     // H3.73: never let a stale intro/phase drive the hand open. The previous
     // fatal assert turned a recoverable rival-first ordering race into a
-    // visible reset.
-    if (gTcgBattleState.phase != TCG_PHASE_INTRO || gTcgBattleState.activeMonPlaced)
+    // visible reset. A stale CHOOSE_ACTIVE without an active hand opening is
+    // allowed to restart the fade so the opening choice cannot dead-end.
+    if (gTcgBattleState.activeMonPlaced)
+        return;
+    if (gTcgBattleState.phase != TCG_PHASE_INTRO
+     && gTcgBattleState.phase != TCG_PHASE_CHOOSE_ACTIVE)
+        return;
+    if (gTcgBattleState.phase == TCG_PHASE_CHOOSE_ACTIVE
+     && (gPaletteFade.active || sPlayerInitialHandOpening))
         return;
 
     sPlayerInitialHandOpening = TRUE;
@@ -505,6 +526,7 @@ void PlayerOpenInitialActiveHand(enum BattlerId battler)
 
     gTcgBattleState.phase = TCG_PHASE_CHOOSE_ACTIVE;
     gBattlerInMenuId = battler;
+    TcgPlayerFlow_BeginWatch(TCG_FLOW_WAIT_INTRO_HAND, battler, TCG_FLOW_STAGE_FADE);
     BeginNormalPaletteFade(PALETTES_ALL, 0, 0, 0x10, RGB_BLACK);
     gBattlerControllerFuncs[battler] = Task_OpenInitialHandAfterFade;
 }
@@ -514,6 +536,7 @@ static void OpenTcgHandFromBattle(enum BattlerId battler)
     gBattlerInMenuId = battler;
     BeginNormalPaletteFade(PALETTES_ALL, 0, 0, 0x10, RGB_BLACK);
     gBattlerControllerFuncs[battler] = Task_OpenTcgHandAfterFade;
+    TcgPlayerFlow_BeginWatch(TCG_FLOW_WAIT_HAND, battler, TCG_FLOW_STAGE_FADE);
 }
 
 void CB2_SetUpReshowBattleScreenAfterMenu2(void);
@@ -532,6 +555,389 @@ static EWRAM_DATA u8 sTcgRetreatSentOutText[64];
 static EWRAM_DATA u8 sTcgFieldPrompt[96];
 static EWRAM_DATA u8 sTcgFieldError[96];
 static EWRAM_DATA bool8 sTcgFieldPromptNeedsRefresh;
+
+// H4.2: one progress-aware monitor for every player-owned TCG wait. The
+// opponent controller has had Task_TcgOpponentMonitor since H3.13/H3.17;
+// player fades, menu callbacks and presentation tasks now share the same
+// contract through TcgFlowGuard. Only frames with a static signature and no
+// live message/animation owner count toward the deadline.
+static EWRAM_DATA struct TcgFlowGuard sTcgPlayerFlowGuard;
+static EWRAM_DATA u8 sTcgPlayerMonitorTaskId;
+static EWRAM_DATA u16 sTcgPlayerFlowStalls;
+static EWRAM_DATA u8 sTcgPlayerFlowLastRecoveredKind;
+static EWRAM_DATA u16 sTcgPlayerFlowBudgetOverride;
+static EWRAM_DATA bool8 sTcgPowerAnimationRunning = FALSE;
+static EWRAM_DATA bool8 sTcgPlayerUiCallbackSeen;
+static EWRAM_DATA u32 sTcgPlayerUiCallback;
+
+static bool32 TcgPlayerFlow_TaskIsOwned(void (*func)(u8))
+{
+    return func == Task_TcgTrainerActivate
+        || func == Task_TcgPlayerRetreatPresentation
+        || func == Task_TcgPlayerPowerAnimation
+        || func == Task_TcgTurnStartMessage
+        || func == Task_TcgPlayerAttachEnergyThenFight;
+}
+
+static u32 TcgPlayerFlow_Signature(enum BattlerId battler)
+{
+    u32 sig = 0x811C9DC5;
+    u32 controller = (u32)gBattlerControllerFuncs[battler];
+    u32 callback = (u32)gMain.callback2;
+
+    sig = (sig ^ controller) * 0x01000193;
+    sig = (sig ^ callback) * 0x01000193;
+    sig = (sig ^ (u32)gBattleControllerExecFlags) * 0x01000193;
+    sig = (sig ^ (u32)(gPaletteFade.active ? 1 : 0)) * 0x01000193;
+    sig = (sig ^ (u32)((gTcgBattleState.phase << 24)
+                     | (gTcgBattleState.currentTurnSide << 20)
+                     | (gTcgBattleState.turnStarted << 19)
+                     | (gTcgBattleState.busyOwner << 16)
+                     | (gTcgBattleState.pendingFieldAction << 8)
+                     | gTcgBattleState.pendingTrainerTarget)) * 0x01000193;
+    sig = (sig ^ (u32)((gTcgBattleState.pendingTrainerCard << 16)
+                     | (gTcgBattleState.pendingFieldCard & 0xFFFF))) * 0x01000193;
+    sig = (sig ^ (u32)((gTcgBattleState.pendingPromotionSide << 24)
+                     | (gTcgBattleState.pendingPowerTargetSlot << 16)
+                     | (gTcgBattleState.pendingPowerId << 8)
+                     | gTcgBattleState.energyAttachedSide)) * 0x01000193;
+    sig = (sig ^ (u32)((gTcgBattleState.selectedFieldSide << 8)
+                     | gTcgBattleState.selectedFieldSlot)) * 0x01000193;
+    sig = (sig ^ (u32)gBattleOutcome) * 0x01000193;
+
+    for (u8 t = 0; t < NUM_TASKS; t++)
+    {
+        if (!gTasks[t].isActive || !TcgPlayerFlow_TaskIsOwned(gTasks[t].func))
+            continue;
+        sig = (sig ^ (u32)gTasks[t].func) * 0x01000193;
+        sig = (sig ^ (u32)t) * 0x01000193;
+        for (u8 i = 0; i < 10; i++)
+            sig = (sig ^ (u32)(u16)gTasks[t].data[i]) * 0x01000193;
+    }
+    return sig;
+}
+
+static bool32 TcgPlayerFlow_IsUiWaitKind(u8 kind)
+{
+    return kind == TCG_FLOW_WAIT_DECK
+        || kind == TCG_FLOW_WAIT_HAND
+        || kind == TCG_FLOW_WAIT_SUMMARY
+        || kind == TCG_FLOW_WAIT_INTRO_HAND;
+}
+
+static void TcgPlayerFlow_Recover(enum BattlerId battler)
+{
+    u8 kind = sTcgPlayerFlowGuard.kind;
+    u8 stage = sTcgPlayerFlowGuard.stage;
+    u16 stallFrames = sTcgPlayerFlowGuard.noProgressFrames;
+    bool32 uiTornDown;
+
+    (void)stallFrames;
+    TCG_LOG(
+        "[TCG-HANG] player-recover b=%d kind=%d stage=%d frames=%d stalls=%d ctrl=%08X cb=%08X busy=%d msg=%d anim=%d",
+        battler, kind, stage, stallFrames, sTcgPlayerFlowStalls,
+        (u32)gBattlerControllerFuncs[battler], (u32)gMain.callback2,
+        TcgTurn_IsBusy(), TcgMessage_IsBusyRaw(), TcgAnim_IsBusy());
+
+    uiTornDown = TcgPlayerFlow_IsUiWaitKind(kind)
+              && (stage == TCG_FLOW_STAGE_UI_OPEN || stage == TCG_FLOW_STAGE_RETURNING);
+
+    for (u8 t = 0; t < NUM_TASKS; t++)
+    {
+        if (gTasks[t].isActive && TcgPlayerFlow_TaskIsOwned(gTasks[t].func))
+            DestroyTask(t);
+    }
+
+    // A Trainer card removed from the hand is only discarded once its effect
+    // actually executes. If the task died before that stage, put it back so
+    // recovery never loses a card.
+    if (gTcgBattleState.pendingTrainerCard != 0
+     && (kind != TCG_FLOW_WAIT_TRAINER || stage < TCG_FLOW_STAGE_RESOLVING))
+        Tcg_ReturnPendingCardToHand();
+    gTcgBattleState.pendingTrainerCard = 0;
+    gTcgBattleState.pendingTrainerTarget = 0;
+    gTcgBattleState.pendingFieldCard = 0;
+    gTcgBattleState.pendingFieldAction = TCG_FIELD_ACTION_NONE;
+    gTcgBattleState.pendingPowerId = 0;
+    gTcgBattleState.pendingPowerSourceSlot = 0;
+    gTcgBattleState.pendingPowerTargetSlot = 0xFF;
+    TcgBenchSniper_Clear();
+
+    sTcgFieldSelectAction = TCG_FIELD_ACTION_NONE;
+    sTcgFieldSelectCard = 0;
+    sPlayerInitialFieldSelectionActive = FALSE;
+    sTcgMainActionMenu = FALSE;
+    sTcgFieldBlinkTimer = 0;
+    sTcgBenchMoveSlot = 0xFF;
+    sTcgActionMenuAnimWait = 0;
+    sTcgPowerAnimationRunning = FALSE;
+    sTcgFieldPromptNeedsRefresh = FALSE;
+
+    if (TcgBattlerVisual_IsSwitchHeld(B_SIDE_PLAYER))
+        TcgBattlerVisual_ReleaseSwitch(B_SIDE_PLAYER);
+
+    TcgTurn_SetBusy(FALSE);
+    TcgAnim_Reset();
+    TcgMessage_Reset();
+    TcgBenchUi_HideSelection();
+    TcgBenchUi_HideActionCursor();
+    if (gMain.callback2 == BattleMainCB2)
+        TcgBench_RestoreGroupPriority();
+
+    ResetPaletteFade();
+    UnfadePlttBuffer(PALETTES_ALL);
+
+    if (gMain.callback2 != BattleMainCB2)
+    {
+        // A UI/reshow callback died after tearing the battle screen down. Put
+        // the battle callback back so the next frame can build the menu again.
+        if (uiTornDown)
+        {
+            AllocateBattleGfxResources();
+            AllocateMonSpritesGfx();
+        }
+        SetMainCallback2(BattleMainCB2);
+    }
+
+    Tcg_SetTrainerSpriteInvisible(B_BATTLER_0, FALSE);
+    Tcg_SetTrainerSpriteInvisible(B_BATTLER_1, FALSE);
+    if (gTcgBattleState.activeMonPlaced && gBattleOutcome == 0)
+        UpdateTcgBenchHealthboxes();
+
+    TcgFlowGuard_Disarm(&sTcgPlayerFlowGuard);
+    sTcgPlayerUiCallbackSeen = FALSE;
+    sTcgPlayerUiCallback = 0;
+    sTcgPlayerFlowStalls++;
+    sTcgPlayerFlowLastRecoveredKind = kind;
+
+    if (!gTcgBattleState.activeMonPlaced
+     || gTcgBattleState.phase == TCG_PHASE_CHOOSE_ACTIVE)
+    {
+        // Opening Active selection never placed: hand ownership back to the
+        // intro state machine, which reopens the opening hand on its next pass.
+        gTcgBattleState.phase = TCG_PHASE_INTRO;
+        gTcgBattleState.pendingPromotionSide = 0xFF;
+        sPlayerInitialHandOpening = FALSE;
+        if (battler < gBattlersCount)
+            gBattlerControllerFuncs[battler] = PlayerBufferRunCommand;
+    }
+    else if (gBattleOutcome != 0)
+    {
+        gTcgBattleState.pendingPromotionSide = 0xFF;
+        if (battler < gBattlersCount)
+            gBattlerControllerFuncs[battler] = PlayerBufferRunCommand;
+    }
+    else
+    {
+        // A pending KO promotion keeps its pending side: PlayerHandleChooseAction
+        // rebuilds the selector instead of dropping the required replacement.
+        if (battler < gBattlersCount)
+            gBattlerControllerFuncs[battler] = PlayerHandleChooseAction;
+    }
+}
+
+bool32 TcgPlayerFlow_TickWatchdog(enum BattlerId battler)
+{
+    u32 callback = (u32)gMain.callback2;
+    bool32 uiCandidate;
+    bool32 ownerProgressing;
+    u32 sig;
+
+    if (!sTcgPlayerFlowGuard.active)
+        return FALSE;
+
+    if (battler >= gBattlersCount)
+        battler = sTcgPlayerFlowGuard.battler;
+
+    uiCandidate = TcgPlayerFlow_IsUiWaitKind(sTcgPlayerFlowGuard.kind)
+               && (sTcgPlayerFlowGuard.stage == TCG_FLOW_STAGE_UI_OPEN
+                || sTcgPlayerFlowGuard.stage == TCG_FLOW_STAGE_RETURNING);
+    ownerProgressing = TcgMessage_IsBusyRaw()
+                    || TcgAnim_IsBusy()
+                    || TcgTableAnimationActive(0);
+
+    if (callback != (u32)BattleMainCB2)
+    {
+        if (uiCandidate && !gPaletteFade.active)
+        {
+            if (!sTcgPlayerUiCallbackSeen)
+            {
+                sTcgPlayerUiCallbackSeen = TRUE;
+                sTcgPlayerUiCallback = callback;
+            }
+            if (callback == sTcgPlayerUiCallback)
+                ownerProgressing = TRUE;
+        }
+    }
+    else
+    {
+        sTcgPlayerUiCallbackSeen = FALSE;
+        sTcgPlayerUiCallback = 0;
+    }
+
+    sig = TcgPlayerFlow_Signature(battler);
+    if (TcgFlowGuard_Update(&sTcgPlayerFlowGuard, sig, ownerProgressing))
+    {
+        TcgPlayerFlow_Recover(battler);
+        return TRUE;
+    }
+
+    if (sTcgPlayerFlowGuard.noProgressFrames == TCG_FLOW_PLAYER_HANG_FRAMES)
+    {
+        TCG_LOG(
+            "[TCG-HANG] player-monitor b=%d kind=%d stage=%d frames=%d ctrl=%08X cb=%08X busy=%d msg=%d anim=%d",
+            battler, sTcgPlayerFlowGuard.kind, sTcgPlayerFlowGuard.stage,
+            sTcgPlayerFlowGuard.noProgressFrames,
+            (u32)gBattlerControllerFuncs[battler], (u32)gMain.callback2,
+            TcgTurn_IsBusy(), TcgMessage_IsBusyRaw(), TcgAnim_IsBusy());
+    }
+    return FALSE;
+}
+
+static void Task_TcgPlayerMonitor(u8 taskId)
+{
+    enum BattlerId battler = gTasks[taskId].data[0];
+
+    if (!(gBattleTypeFlags & BATTLE_TYPE_TCG)
+     || gBattleOutcome != 0
+     || !sTcgPlayerFlowGuard.active)
+    {
+        if (sTcgPlayerMonitorTaskId == taskId)
+            sTcgPlayerMonitorTaskId = TASK_NONE;
+        DestroyTask(taskId);
+        return;
+    }
+
+    if (TcgPlayerFlow_TickWatchdog(battler))
+    {
+        if (sTcgPlayerMonitorTaskId == taskId)
+            sTcgPlayerMonitorTaskId = TASK_NONE;
+        DestroyTask(taskId);
+    }
+}
+
+void TcgPlayerFlow_BeginWatch(u8 kind, u8 battler, u8 stage)
+{
+    u8 task;
+    u16 budget;
+
+    if (kind == TCG_FLOW_WAIT_NONE)
+        return;
+
+    if (sTcgPlayerFlowGuard.active
+     && sTcgPlayerFlowGuard.kind == kind
+     && sTcgPlayerFlowGuard.battler == battler)
+    {
+        TcgPlayerFlow_SetStage(stage);
+    }
+    else
+    {
+        budget = (sTcgPlayerFlowBudgetOverride != 0)
+            ? sTcgPlayerFlowBudgetOverride : TCG_FLOW_PLAYER_RECOVER_FRAMES;
+        TcgFlowGuard_Arm(&sTcgPlayerFlowGuard, kind, battler, stage, budget);
+        sTcgPlayerUiCallbackSeen = FALSE;
+        sTcgPlayerUiCallback = 0;
+    }
+
+    if (sTcgPlayerMonitorTaskId < NUM_TASKS
+     && gTasks[sTcgPlayerMonitorTaskId].isActive
+     && gTasks[sTcgPlayerMonitorTaskId].func == Task_TcgPlayerMonitor)
+    {
+        gTasks[sTcgPlayerMonitorTaskId].data[0] = battler;
+        return;
+    }
+
+    task = CreateTask(Task_TcgPlayerMonitor, 1);
+    if (task >= NUM_TASKS || !gTasks[task].isActive || gTasks[task].func != Task_TcgPlayerMonitor)
+    {
+        sTcgPlayerMonitorTaskId = TASK_NONE;
+        TcgFlowGuard_Disarm(&sTcgPlayerFlowGuard);
+        return;
+    }
+    sTcgPlayerMonitorTaskId = task;
+    gTasks[task].data[0] = battler;
+}
+
+void TcgPlayerFlow_SetStage(u8 stage)
+{
+    bool32 wasUi = (sTcgPlayerFlowGuard.stage == TCG_FLOW_STAGE_UI_OPEN
+                 || sTcgPlayerFlowGuard.stage == TCG_FLOW_STAGE_RETURNING);
+
+    if (!sTcgPlayerFlowGuard.active || sTcgPlayerFlowGuard.stage == stage)
+        return;
+    TcgFlowGuard_SetStage(&sTcgPlayerFlowGuard, stage);
+    if (stage == TCG_FLOW_STAGE_UI_OPEN || stage == TCG_FLOW_STAGE_RETURNING
+     || wasUi)
+    {
+        sTcgPlayerUiCallbackSeen = FALSE;
+        sTcgPlayerUiCallback = 0;
+    }
+}
+
+void TcgPlayerFlow_EndWatch(void)
+{
+    TcgFlowGuard_Disarm(&sTcgPlayerFlowGuard);
+    sTcgPlayerUiCallbackSeen = FALSE;
+    sTcgPlayerUiCallback = 0;
+    if (sTcgPlayerMonitorTaskId < NUM_TASKS
+     && gTasks[sTcgPlayerMonitorTaskId].isActive
+     && gTasks[sTcgPlayerMonitorTaskId].func == Task_TcgPlayerMonitor)
+        DestroyTask(sTcgPlayerMonitorTaskId);
+    sTcgPlayerMonitorTaskId = TASK_NONE;
+}
+
+void TcgPlayerFlow_ResetWatchdog(void)
+{
+    TcgPlayerFlow_EndWatch();
+    TcgFlowGuard_Reset(&sTcgPlayerFlowGuard);
+    sTcgPlayerFlowStalls = 0;
+    sTcgPlayerFlowLastRecoveredKind = TCG_FLOW_WAIT_NONE;
+    sTcgPlayerFlowBudgetOverride = 0;
+    sTcgPlayerUiCallbackSeen = FALSE;
+    sTcgPlayerUiCallback = 0;
+}
+
+bool32 TcgPlayerFlow_IsWatching(void)
+{
+    return sTcgPlayerFlowGuard.active;
+}
+
+bool32 TcgPlayerFlow_IsControllerRestored(enum BattlerId battler)
+{
+    if (battler >= gBattlersCount)
+        return FALSE;
+    return gBattlerControllerFuncs[battler] == PlayerHandleChooseAction
+        || gBattlerControllerFuncs[battler] == PlayerBufferRunCommand;
+}
+
+u16 TcgPlayerFlow_GetStallFrames(void)
+{
+    return TcgFlowGuard_GetNoProgressFrames(&sTcgPlayerFlowGuard);
+}
+
+u16 TcgPlayerFlow_GetRecoveryCount(void)
+{
+    return sTcgPlayerFlowStalls;
+}
+
+u8 TcgPlayerFlow_GetLastRecoveredKind(void)
+{
+    return sTcgPlayerFlowLastRecoveredKind;
+}
+
+u16 TcgPlayerFlow_GetBudgetFrames(void)
+{
+    return (sTcgPlayerFlowGuard.budgetFrames != 0)
+        ? sTcgPlayerFlowGuard.budgetFrames : TCG_FLOW_PLAYER_RECOVER_FRAMES;
+}
+
+void TcgPlayerFlow_SetBudgetFrames(u16 frames)
+{
+    if (frames == 0)
+        return;
+    sTcgPlayerFlowBudgetOverride = frames;
+    TcgFlowGuard_SetBudget(&sTcgPlayerFlowGuard, frames);
+}
 
 static bool8 TcgPowerSlotAllowed(u16 powerId, u8 slot);
 static void TcgBenchMoveMenu_Open(enum BattlerId battler, u8 slot);
@@ -624,6 +1030,7 @@ static void Task_TcgTrainerActivate(u8 taskId)
     case 1:
         if (TcgMessage_IsBusy())
             return;
+        TcgPlayerFlow_SetStage(TCG_FLOW_STAGE_RUNNING);
         {
             u8 targetBattler = Tcg_TrainerAnimationTarget(cardId, battler, target);
 
@@ -661,6 +1068,9 @@ static void Task_TcgTrainerActivate(u8 taskId)
             u8 targetSide = Tcg_TrainerTargetSide(cardId);
             u8 targetNick[POKEMON_NAME_LENGTH + 8];
             TcgMessage_GetSlotName(targetSide, target, targetNick);
+            // From this point the card may be in the discard pile; recovery
+            // must never return it to hand after the effect executed.
+            TcgPlayerFlow_SetStage(TCG_FLOW_STAGE_RESOLVING);
             bool8 success = TcgTrainerRules_ExecutePlayer(cardId, battler, target);
             TcgClampHandState();
             TcgSanitizeBattleSpecies();
@@ -709,12 +1119,14 @@ static void Task_TcgTrainerActivate(u8 taskId)
         UpdateTcgBenchHealthboxes();
         if (gBattleOutcome != 0)
         {
+            TcgPlayerFlow_EndWatch();
             BtlController_EmitTwoReturnValues(battler, B_COMM_TO_ENGINE, B_ACTION_NOTHING_FAINTED, 0);
             BtlController_Complete(battler);
         }
         else if (cardId == CARD_COMPUTER_ERROR)
         {
             // Computer Error ends the turn without an attack.
+            TcgPlayerFlow_EndWatch();
             BtlController_EmitTwoReturnValues(battler, B_COMM_TO_ENGINE, B_ACTION_NOTHING_FAINTED, 0);
             BtlController_Complete(battler);
         }
@@ -779,6 +1191,7 @@ static void Tcg_StartTrainerCardFlow(enum BattlerId battler)
         gTasks[task].data[0] = 0;
         gTasks[task].data[1] = 0;
         gTasks[task].data[2] = battler;
+        TcgPlayerFlow_BeginWatch(TCG_FLOW_WAIT_TRAINER, battler, TCG_FLOW_STAGE_MESSAGE);
     }
 }
 
@@ -816,6 +1229,7 @@ static void Task_OpenSummaryAfterFade(enum BattlerId battler)
         if (slot > maxSlot)
             slot = maxSlot;
         ShowPokemonSummaryScreen(SUMMARY_MODE_LOCK_MOVES, gParties[trainer], slot, maxSlot, CB2_SetUpReshowBattleScreenAfterMenu2);
+        TcgPlayerFlow_SetStage(TCG_FLOW_STAGE_UI_OPEN);
     }
 }
 
@@ -823,6 +1237,7 @@ static void OpenSummaryFromBattle(enum BattlerId battler)
 {
     BeginNormalPaletteFade(PALETTES_ALL, 0, 0, 0x10, RGB_BLACK);
     gBattlerControllerFuncs[battler] = Task_OpenSummaryAfterFade;
+    TcgPlayerFlow_BeginWatch(TCG_FLOW_WAIT_SUMMARY, battler, TCG_FLOW_STAGE_FADE);
 }
 
 static void Task_HandleFieldSelection(enum BattlerId battler);
@@ -838,7 +1253,6 @@ static bool8 TcgPowerSlotAllowed(u16 powerId, u8 slot)
 }
 
 static bool8 TcgPlayer_TryUsePower(enum BattlerId battler, u8 slot);
-static EWRAM_DATA bool8 sTcgPowerAnimationRunning = FALSE;
 
 static void Task_TcgPlayerPowerAnimation(u8 taskId)
 {
@@ -849,6 +1263,7 @@ static void Task_TcgPlayerPowerAnimation(u8 taskId)
     switch (data[0])
     {
     case 0:
+        TcgPlayerFlow_SetStage(TCG_FLOW_STAGE_RUNNING);
         gBattlerControllerFuncs[battler] = BattleControllerDummy;
         if (slot == 0)
         {
@@ -864,6 +1279,7 @@ static void Task_TcgPlayerPowerAnimation(u8 taskId)
         data[0] = 1;
         break;
     case 1:
+        TcgPlayerFlow_SetStage(TCG_FLOW_STAGE_RUNNING);
         if (TcgTableAnimationActive(0))
         {
             if (++data[5] < 180)
@@ -881,11 +1297,18 @@ static void Task_TcgPlayerPowerAnimation(u8 taskId)
         data[0] = 2;
         break;
     case 2:
+        TcgPlayerFlow_SetStage(TCG_FLOW_STAGE_RESOLVING);
         sTcgPowerAnimationRunning = TRUE;
         TcgPlayer_ResolvePower(battler, slot);
         sTcgPowerAnimationRunning = FALSE;
         if (gBattleOutcome == 0)
+        {
             TcgFlow_ReturnToMainMenu(battler);
+        }
+        else
+        {
+            TcgPlayerFlow_EndWatch();
+        }
         DestroyTask(taskId);
         break;
     }
@@ -972,6 +1395,7 @@ static bool8 TcgPlayer_StartPowerResolution(enum BattlerId battler, u8 slot)
             gTasks[task].data[2] = slot;
             gTasks[task].data[3] = info->cardId;
             gTasks[task].data[4] = TcgPowerAnimation(info->pokemonPowerId);
+            TcgPlayerFlow_BeginWatch(TCG_FLOW_WAIT_POWER, battler, TCG_FLOW_STAGE_RUNNING);
             return TRUE;
         }
     }
@@ -1068,6 +1492,7 @@ static bool8 TcgPlayer_StartPowerTargetSelection(enum BattlerId battler, u8 slot
         ? TCG_TEXT_HEAL_TARGET_PROMPT : TCG_TEXT_POWER_TARGET_PROMPT);
     TcgFieldSelection_ShowStaticPrompt();
     TcgFieldSelection_RefreshCursor(B_SIDE_PLAYER, target);
+    TcgPlayerFlow_EndWatch();
     gBattlerControllerFuncs[battler] = Task_HandleFieldSelection;
     return TRUE;
 }
@@ -1219,6 +1644,7 @@ static void Task_HandlePokemonActionSubMenu(enum BattlerId battler)
                 *ptr = EOS;
                 TcgUi_ShowMessageEx(B_WIN_MSG, lineBuf, 70);
             }
+            TcgPlayerFlow_BeginWatch(TCG_FLOW_WAIT_ACTION_MENU, battler, TCG_FLOW_STAGE_MESSAGE);
             gBattlerControllerFuncs[battler] = TcgPlayer_RebuildActionSubMenuAfterMessage;
             return;
 
@@ -1315,6 +1741,7 @@ static void InitPokemonActionSubMenu(enum BattlerId battler)
     sTcgMainActionMenu = FALSE;
     TcgBenchUi_HideActionCursor();
     ActionSelectionCreateCursorAt(gActionSelectionCursor[battler], 0);
+    TcgPlayerFlow_EndWatch();
     gBattlerControllerFuncs[battler] = Task_HandlePokemonActionSubMenu;
 }
 
@@ -1366,6 +1793,7 @@ static void TcgPlayer_ShowFullScreenMessage(enum BattlerId battler, const u8 *te
     // Informative/error notices own the whole message box; the side windows
     // live on the other BG0 row and stay off-screen while BG0_Y is zero.
     TcgUi_ShowMessage(B_WIN_MSG, text);
+    TcgPlayerFlow_BeginWatch(TCG_FLOW_WAIT_ACTION_MENU, battler, TCG_FLOW_STAGE_MESSAGE);
     gBattlerControllerFuncs[battler] = TcgPlayer_FullScreenMessageWait;
 }
 
@@ -1375,6 +1803,7 @@ static void TcgPlayer_FullScreenMessageWait(enum BattlerId battler)
         return;
 
     TcgUi_ClearWindowWithBattleFill(B_WIN_MSG);
+    TcgPlayerFlow_EndWatch();
     PlayerHandleChooseAction(battler);
 }
 
@@ -1393,14 +1822,17 @@ static void Task_TcgPlayerRetreatPresentation(u8 taskId)
     switch (data[2])
     {
     case 0:
+        TcgPlayerFlow_SetStage(TCG_FLOW_STAGE_MESSAGE);
         if (TcgMessage_IsBusy())
             return;
 
         TcgBattlerVisual_ReleaseSwitch(B_SIDE_PLAYER);
         TcgUi_ShowMessageEx(B_WIN_MSG, sTcgRetreatSentOutText, 60);
+        TcgPlayerFlow_SetStage(TCG_FLOW_STAGE_RUNNING);
         data[2] = 1;
         break;
     case 1:
+        TcgPlayerFlow_SetStage(TCG_FLOW_STAGE_RUNNING);
         if (TcgMessage_IsBusy())
             return;
 
@@ -1409,6 +1841,7 @@ static void Task_TcgPlayerRetreatPresentation(u8 taskId)
         data[2] = 2;
         break;
     case 2:
+        TcgPlayerFlow_SetStage(TCG_FLOW_STAGE_RETURNING);
         if (TcgMessage_IsBusy())
             return;
 
@@ -1649,6 +2082,7 @@ static void TcgPlayer_StartRetreatSelection(enum BattlerId battler)
     StringCopy(sTcgFieldPrompt, TCG_TEXT_RETREAT_CHOOSE_BENCH);
     TcgFieldSelection_ShowStaticPrompt();
     TcgFieldSelection_RefreshCursor(B_SIDE_PLAYER, slot);
+    TcgPlayerFlow_EndWatch();
     gBattlerControllerFuncs[battler] = Task_HandleFieldSelection;
 }
 
@@ -1691,6 +2125,7 @@ bool8 TcgPlayer_StartFaintPromotionSelection(void)
     StringCopy(sTcgFieldPrompt, TCG_TEXT_CHOOSE_NEW_ACTIVE);
     TcgFieldSelection_ShowStaticPrompt();
     TcgFieldSelection_RefreshCursor(B_SIDE_PLAYER, slot);
+    TcgPlayerFlow_EndWatch();
     gBattlerControllerFuncs[battler] = Task_HandleFieldSelection;
 
     return TRUE;
@@ -1730,6 +2165,7 @@ bool8 TcgPlayer_StartBenchSniperSelection(void)
     StringCopy(sTcgFieldPrompt, TCG_TEXT_BENCH_SNIPER_PROMPT);
     TcgFieldSelection_ShowStaticPrompt();
     TcgFieldSelection_RefreshCursor(side, slot);
+    TcgPlayerFlow_EndWatch();
     gBattlerControllerFuncs[battler] = Task_HandleFieldSelection;
     return TRUE;
 }
@@ -1811,6 +2247,7 @@ static void TcgFieldSelection_StartPending(enum BattlerId battler)
     // and the bench frames must already be part of the visible group so the
     // player can inspect/select bench slots before placing the Active.
     UpdateTcgBenchHealthboxes();
+    TcgPlayerFlow_EndWatch();
     gBattlerControllerFuncs[battler] = Task_HandleFieldSelection;
 }
 
@@ -1922,6 +2359,7 @@ static void Task_HandleFieldSelection(enum BattlerId battler)
             TcgBenchUi_HideActionCursor();
             UpdateTcgBenchHealthboxes();
             TcgAnim_RestoreBattleLayer();
+            TcgPlayerFlow_EndWatch();
             PlayerHandleChooseMove(battler);
             return;
         }
@@ -2377,6 +2815,7 @@ static void Task_HandleFieldSelection(enum BattlerId battler)
                 gTasks[taskId].data[1] = slot;
                 gTasks[taskId].data[2] = 0;
                 gBattlerControllerFuncs[battler] = BattleControllerDummy;
+                TcgPlayerFlow_BeginWatch(TCG_FLOW_WAIT_RETREAT, battler, TCG_FLOW_STAGE_MESSAGE);
             }
             return;
         }
@@ -2594,6 +3033,7 @@ static void Task_HandleFieldSelection(enum BattlerId battler)
                 gTasks[newTask].data[1] = 0;
                 gTasks[newTask].data[2] = battler;
                 gBattlerControllerFuncs[battler] = BattleControllerDummy;
+                TcgPlayerFlow_BeginWatch(TCG_FLOW_WAIT_TRAINER, battler, TCG_FLOW_STAGE_MESSAGE);
             }
             return;
         }
@@ -2630,6 +3070,7 @@ static void InitFieldSelection(enum BattlerId battler)
         TcgPlayer_ShowFullScreenMessage(battler, TCG_TEXT_NO_ACTIVE);
         return;
     }
+    TcgPlayerFlow_EndWatch();
 
     PlaySE(SE_SELECT);
     ActionSelectionDestroyCursorAt(gActionSelectionCursor[battler]);
@@ -2664,6 +3105,7 @@ static void TcgPlayer_EndTurn(enum BattlerId battler)
     gBattle_BG0_X = 0;
     gBattle_BG0_Y = 0;
     TcgUi_ShowMessageEx(B_WIN_MSG, sTcgEndTurnMessage, 70);
+    TcgPlayerFlow_BeginWatch(TCG_FLOW_WAIT_ACTION_MENU, battler, TCG_FLOW_STAGE_MESSAGE);
     gBattlerControllerFuncs[battler] = TcgPlayer_EndTurnWait;
 }
 
@@ -2673,6 +3115,7 @@ static void TcgPlayer_EndTurnWait(enum BattlerId battler)
         return;
 
     TcgUi_ClearWindowWithBattleFill(B_WIN_MSG);
+    TcgPlayerFlow_EndWatch();
     BtlController_EmitTwoReturnValues(battler, B_COMM_TO_ENGINE,
                                       B_ACTION_NOTHING_FAINTED, 0);
     BtlController_Complete(battler);
@@ -2758,6 +3201,7 @@ static void TcgPlayer_OpenFightMenu(enum BattlerId battler)
     PlaySE(SE_SELECT);
     ActionSelectionDestroyCursorAt(gActionSelectionCursor[battler]);
     TcgBenchUi_HideSelection();
+    TcgPlayerFlow_EndWatch();
     BtlController_EmitTwoReturnValues(battler, B_COMM_TO_ENGINE, B_ACTION_USE_MOVE, 0);
     BtlController_Complete(battler);
 }
@@ -2797,12 +3241,14 @@ static void Task_TcgPlayerAttachEnergyThenFight(u8 taskId)
     switch (data[0])
     {
     case 0:
+        TcgPlayerFlow_SetStage(TCG_FLOW_STAGE_MESSAGE);
         TcgPlayer_AttachEnergyToActive(data[1]);
         data[0] = 1;
         break;
     case 1:
         if (TcgMessage_IsBusy())
             return;
+        TcgPlayerFlow_SetStage(TCG_FLOW_STAGE_RUNNING);
         // H3.75: the Energy-attach animation can change the battle background
         // and BG palettes. Let it finish before the engine builds the move
         // windows, otherwise its late background restore paints the freshly
@@ -2896,6 +3342,7 @@ static void TcgPlayer_EnergyFightPromptInput(enum BattlerId battler)
                 gTasks[task].data[0] = 0;
                 gTasks[task].data[1] = battler;
                 gTasks[task].data[2] = 0;
+                TcgPlayerFlow_BeginWatch(TCG_FLOW_WAIT_ATTACH, battler, TCG_FLOW_STAGE_MESSAGE);
             }
             else
             {
@@ -5053,6 +5500,7 @@ static void TcgBenchMoveMenu_Open(enum BattlerId battler, u8 slot)
     MoveSelectionDisplayMoveType(battler);
     TryToAddMoveInfoWindow();
 
+    TcgPlayerFlow_EndWatch();
     gBattlerControllerFuncs[battler] = TcgBenchMoveMenu_HandleInput;
 }
 
@@ -5516,6 +5964,7 @@ static void HandleChooseActionAfterDma3(enum BattlerId battler)
         if (sTcgMainActionMenu)
             TcgPlayer_ShowMainPrompt(battler);
 
+        TcgPlayerFlow_EndWatch();
         gBattlerControllerFuncs[battler] = HandleInputChooseAction;
     }
 }
@@ -5540,6 +5989,7 @@ static void Task_TcgTurnStartMessage(u8 taskId)
     switch (data[0])
     {
     case 0:
+        TcgPlayerFlow_SetStage(TCG_FLOW_STAGE_MESSAGE);
         // The turn banner is queued by PlayerHandleChooseAction() before
         // TcgTurn_Begin() queues the draw line, so this wait covers both.
         if (TcgMessage_IsBusy())
@@ -5580,6 +6030,7 @@ static void Task_TcgTurnStartMessage(u8 taskId)
     case 1:
         if (TcgMessage_IsBusy())
             return;
+        TcgPlayerFlow_SetStage(TCG_FLOW_STAGE_RUNNING);
         // The generated-Energy animation is queued before its message. Let it
         // actually play (and release the table owner) before opening the next
         // message/menu, otherwise the turn banner can hide it completely.
@@ -5613,6 +6064,8 @@ static void Task_TcgTurnStartMessage(u8 taskId)
 
 static void TcgPlayer_ShowMainPrompt(enum BattlerId battler)
 {
+    // (main prompt is rebuilt with the action menu; flow watch stays armed
+    // until HandleChooseActionAfterDma3 releases it for user input.)
     enum BattlerId partner = GetBattlerAtPosition(B_POSITION_PLAYER_RIGHT);
 
     gBattle_BG0_X = 0;
@@ -5699,6 +6152,7 @@ static void TcgFlow_ReturnToMainMenu(enum BattlerId battler)
             SetHealthboxSpriteVisible(gHealthboxSpriteIds[b]);
     }
     UpdateTcgBenchHealthboxes();
+    TcgPlayerFlow_EndWatch();
     PlayerHandleChooseAction(battler);
 }
 
@@ -5707,19 +6161,53 @@ static void PlayerHandleChooseAction(enum BattlerId battler)
     s32 i;
 
     // The opening Active is placed by BATTLE_INTRO_STATE_TCG_CHOOSE_ACTIVE.
-    // Reaching the action menu during that phase is a flow error.
+    // A stale CHOOSE_ACTIVE after placement is normalized; a live opening
+    // choice restarts the hand fade instead of returning from a controller
+    // callback without programming gBattlerControllerFuncs (H4.2).
 #if defined(TCG_DEBUG_ASSERTS)
-    assertf(gTcgBattleState.phase != TCG_PHASE_CHOOSE_ACTIVE,
+    assertf(gTcgBattleState.phase == TCG_PHASE_BATTLE
+         || !gTcgBattleState.activeMonPlaced,
             "TCG action menu reached during the opening Active choice");
 #endif
-    if (gTcgBattleState.phase == TCG_PHASE_CHOOSE_ACTIVE)
-        return;
+    if (gTcgBattleState.phase == TCG_PHASE_CHOOSE_ACTIVE
+     || (gTcgBattleState.phase == TCG_PHASE_INTRO && !gTcgBattleState.activeMonPlaced))
+    {
+        if (gTcgBattleState.activeMonPlaced)
+        {
+            gTcgBattleState.phase = TCG_PHASE_BATTLE;
+        }
+        else
+        {
+            gBattlerControllerFuncs[battler] = PlayerHandleChooseAction;
+            TcgPlayerFlow_BeginWatch(TCG_FLOW_WAIT_INTRO_HAND, battler, TCG_FLOW_STAGE_MESSAGE);
+            if (!sPlayerInitialHandOpening && !gPaletteFade.active)
+                gTcgBattleState.phase = TCG_PHASE_INTRO;
+            PlayerOpenInitialActiveHand(battler);
+            return;
+        }
+    }
 
     if (TcgPromotion_IsPending())
     {
         // A pending KO promotion owns the player input. Build the Bench
         // selector instead of the normal action menu.
-        TcgPlayer_StartFaintPromotionSelection();
+        if (TcgPlayer_StartFaintPromotionSelection())
+            return;
+
+        // Pending side gone stale or no legal Bench: resolve the faint state
+        // deterministically instead of spinning on the same action command.
+        gTcgBattleState.pendingPromotionSide = 0xFF;
+        TcgHandleDirectFaints();
+        if (gBattleOutcome != 0)
+        {
+            TcgPlayerFlow_EndWatch();
+            BtlController_EmitTwoReturnValues(battler, B_COMM_TO_ENGINE, B_ACTION_NOTHING_FAINTED, 0);
+            BtlController_Complete(battler);
+        }
+        else
+        {
+            gBattlerControllerFuncs[battler] = PlayerHandleChooseAction;
+        }
         return;
     }
 
@@ -5731,6 +6219,7 @@ static void PlayerHandleChooseAction(enum BattlerId battler)
     // TCG Pocket alternates turns. The inactive side simply passes.
     if (!TcgTurn_IsActiveSide(B_SIDE_PLAYER))
     {
+        TcgPlayerFlow_EndWatch();
         BtlController_EmitTwoReturnValues(battler, B_COMM_TO_ENGINE, B_ACTION_NOTHING_FAINTED, 0);
         BtlController_Complete(battler);
         return;
@@ -5738,9 +6227,13 @@ static void PlayerHandleChooseAction(enum BattlerId battler)
 
     // An opponent Trainer sequence or message must finish before the player
     // menu is built. Retry next frame instead of opening a concurrent menu.
+    // The watchdog owns recovery if TcgTurn_IsBusy() is left set without a
+    // live task/message/animation owner.
     if (TcgTurn_IsBusy() || TcgMessage_IsBusy())
     {
         gBattlerControllerFuncs[battler] = PlayerHandleChooseAction;
+        TcgPlayerFlow_BeginWatch(TCG_FLOW_WAIT_ACTION_MENU, battler,
+            TcgMessage_IsBusy() ? TCG_FLOW_STAGE_MESSAGE : TCG_FLOW_STAGE_RUNNING);
         return;
     }
 
@@ -5765,6 +6258,7 @@ static void PlayerHandleChooseAction(enum BattlerId battler)
             gTasks[task].data[0] = 0;
             gTasks[task].data[1] = 0;
             gTasks[task].data[2] = battler;
+            TcgPlayerFlow_BeginWatch(TCG_FLOW_WAIT_TURN_START, battler, TCG_FLOW_STAGE_MESSAGE);
             return;
         }
         // Task table exhausted: drop the optional banner/messages so the duel
@@ -5773,6 +6267,7 @@ static void PlayerHandleChooseAction(enum BattlerId battler)
     }
 
     gBattlerControllerFuncs[battler] = HandleChooseActionAfterDma3;
+    TcgPlayerFlow_BeginWatch(TCG_FLOW_WAIT_ACTION_MENU, battler, TCG_FLOW_STAGE_RUNNING);
     BattleTv_ClearExplosionFaintCause();
     TcgBenchUi_HideSelection();
     sTcgMainActionMenu = TRUE;
