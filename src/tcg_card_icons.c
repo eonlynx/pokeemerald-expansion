@@ -5,9 +5,11 @@
 #include "item.h"
 #include "item_icon.h"
 #include "palette.h"
+#include "pokemon.h"
 #include "pokemon_icon.h"
 #include "sprite.h"
 #include "constants/items.h"
+#include "constants/pokemon_icon.h"
 
 // One shared OBJ palette for every Trainer item icon. Item icons are remapped
 // into this palette at copy time, so 20-card decks cannot exhaust the GBA's 16
@@ -63,7 +65,6 @@ EWRAM_DATA static u16 sSharedItemPalette[TCG_ITEM_PALETTE_COLORS];
 EWRAM_DATA static u16 sPaletteSamples[TCG_ITEM_PALETTE_MAX_SAMPLES];
 static struct TcgPaletteBox sPaletteBoxes[TCG_ITEM_PALETTE_COLORS];
 static bool8 sSharedPaletteBuilt;
-static bool8 sSharedPaletteLoaded;
 
 static u8 TcgPaletteChannel(u16 color, u8 axis)
 {
@@ -256,19 +257,22 @@ static void TcgCardIcon_BuildSharedPalette(void)
 
 u8 TcgCardIcon_GetSharedItemPalette(void)
 {
+    u8 palNum;
+
     TcgCardIcon_BuildSharedPalette();
 
-    if (!sSharedPaletteLoaded)
+    palNum = IndexOfSpritePaletteTag(TAG_TCG_ITEM_PAL);
+    if (palNum != 0xFF)
+        return palNum;
+
     {
         struct SpritePalette spritePalette = { sSharedItemPalette, TAG_TCG_ITEM_PAL };
-        u8 palNum = LoadSpritePalette(&spritePalette);
 
+        palNum = LoadSpritePalette(&spritePalette);
         if (palNum == 0xFF)
             return 0xFF;
-        sSharedPaletteLoaded = TRUE;
+        return IndexOfSpritePaletteTag(TAG_TCG_ITEM_PAL);
     }
-
-    return IndexOfSpritePaletteTag(TAG_TCG_ITEM_PAL);
 }
 
 void TcgCardIcon_RemapItemIconToSharedPalette(enum Item itemId, u8 *tiles)
@@ -326,15 +330,13 @@ void TcgCardIcon_RemapItemIconToSharedPalette(enum Item itemId, u8 *tiles)
 
 void TcgCardIcon_Reset(void)
 {
-    // FreeAllSpritePalettes() has already dropped the tag; only the tracking
-    // state needs to be invalidated.
-    sSharedPaletteLoaded = FALSE;
+    // The palette lookup checks the live sprite-palette tag after
+    // FreeAllSpritePalettes(), so there is no cached tag state to clear.
 }
 
 void TcgCardIcon_FreeSharedItemPalette(void)
 {
     FreeSpritePaletteByTag(TAG_TCG_ITEM_PAL);
-    sSharedPaletteLoaded = FALSE;
 }
 
 u8 TcgCardIcon_CreateSprite(u16 cardId, s16 x, s16 y, u8 priority)
@@ -373,11 +375,24 @@ u8 TcgCardIcon_CreateSprite(u16 cardId, s16 x, s16 y, u8 priority)
         return spriteId;
     }
 
-    LoadMonIconPalette(info->species);
-    spriteId = CreateMonIcon(info->species, SpriteCallbackDummy, x, y, 1, 0);
-    if (spriteId < MAX_SPRITES)
+    {
+        enum Species species = SanitizeSpeciesId(info->species);
+
+        LoadMonIconPalette(species);
+        if (IndexOfSpritePaletteTag(POKE_ICON_BASE_PAL_TAG + gSpeciesInfo[species].iconPalIndex) == 0xFF)
+            return MAX_SPRITES;
+
+        spriteId = CreateMonIcon(species, SpriteCallbackDummy, x, y, 1, 0);
+        if (spriteId >= MAX_SPRITES)
+            return MAX_SPRITES;
+        if (IndexOfSpritePaletteTag(POKE_ICON_BASE_PAL_TAG + gSpeciesInfo[species].iconPalIndex) == 0xFF)
+        {
+            FreeAndDestroyMonIconSprite(&gSprites[spriteId]);
+            return MAX_SPRITES;
+        }
         gSprites[spriteId].oam.priority = priority;
-    return spriteId;
+        return spriteId;
+    }
 }
 
 void TcgCardIcon_DestroySprite(u8 spriteId)

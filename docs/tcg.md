@@ -1835,3 +1835,21 @@ FIGHT.
   catalog, text, effect, condition/target and animation discrepancies frozen in
   `test/tcg/reference_crosscheck_baseline.json`.
 - `tools/run_tcg_tests.py`: unified native + static + optional mGBA ROM runner.
+
+### 13.4 Phase 1 render/palette invariants (H4.1)
+
+- **Active restore:** `TcgAnim_Reset()` and `TcgAnim_RestoreBattleVisuals()`
+  always restore every living Active's visibility, `x2`/`y2`, affine state,
+  OAM priority/subpriority, healthbox and `battlerData.invisible`, even during
+  callback transitions.
+- **Animation closure:** animation acquire ownership is independent from the
+  request queue; timeout exits use `BattleAnim_AbortAll()` to release temporary
+  animation tiles/palettes and lost task counters before restoring visuals.
+- **Safe OBJ palettes:** Bench icon creation/refresh and card icon creation
+  never assign `0xFF` to `oam.paletteNum`; failed palette loads hide or skip
+  the sprite. `TcgUi_RestoreBattlePalettes()` owns BG palettes 0/1/5 and cursor
+  palette 6 after messages, animations and interface closes.
+- **Layer priority:** Active/Bench healthboxes and sprites stay at priority 1
+  behind BG0 windows and in front of BG2/BG3; Bench frames use subpriority 1,
+  icons/HP use 0, and the selection arrow uses priority 1/subpriority 2. All
+  healthbox sprite ids are validated before priority writes.

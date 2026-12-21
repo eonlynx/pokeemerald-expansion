@@ -1,5 +1,6 @@
 #include "global.h"
 #include "tcg_message.h"
+#include "tcg_cursor.h"
 #include "battle.h"
 #include "battle_message.h"
 #include "battle_setup.h"
@@ -168,6 +169,22 @@ static void TcgMessage_TouchProgress(void)
     sTcgMessageLastProgressFrame = gMain.vblankCounter1;
 }
 
+void TcgUi_RestoreBattlePalettes(void)
+{
+    // Single palette owner for the TCG textbox (BG palette 0), window frame
+    // (BG palette 1), menu text (BG palette 5) and the private cursor palette.
+    // Messages, animation exits and interface closes all route here so a late
+    // animation cleanup cannot leave menu text or window borders black.
+    LoadPalette(gBattleTextboxPalette, BG_PLTT_ID(0), PLTT_SIZE_4BPP);
+    if (gSaveBlock2Ptr != NULL)
+    {
+        LoadPalette(GetWindowFrameTilesPal(gSaveBlock2Ptr->optionsWindowFrameType)->pal,
+                    BG_PLTT_ID(1), PLTT_SIZE_4BPP);
+    }
+    LoadPalette(gBattleWindowTextPalette, BG_PLTT_ID(5), PLTT_SIZE_4BPP);
+    TcgCursor_LoadPalette();
+}
+
 void TcgUi_ClearWindowWithBattleFill(u8 windowId)
 {
     if (windowId >= WINDOWS_MAX)
@@ -181,17 +198,7 @@ void TcgUi_ClearWindowWithBattleFill(u8 windowId)
 
     // Palette first, then the fill/place copy. Both are committed on the next
     // VBlank, so the first visible frame already has the correct colors.
-    if (windowId == B_WIN_MSG
-     || windowId == B_WIN_ACTION_PROMPT
-     || windowId == B_WIN_ACTION_MENU
-     || windowId == B_WIN_YESNO)
-    {
-        LoadPalette(gBattleTextboxPalette, BG_PLTT_ID(0), PLTT_SIZE_4BPP);
-        LoadPalette(GetWindowFrameTilesPal(gSaveBlock2Ptr->optionsWindowFrameType)->pal,
-                    BG_PLTT_ID(1), PLTT_SIZE_4BPP);
-        if (windowId == B_WIN_ACTION_MENU || windowId == B_WIN_YESNO)
-            LoadPalette(gBattleWindowTextPalette, BG_PLTT_ID(5), PLTT_SIZE_4BPP);
-    }
+    TcgUi_RestoreBattlePalettes();
 
     FillWindowPixelBuffer(windowId, BattleGetWindowFillValue(windowId));
     PutWindowTilemap(windowId);
@@ -225,6 +232,7 @@ static void TcgUi_End(void)
     gBattle_BG0_Y = sTcgUiSavedBg0Y;
     sTcgUiSuspended = FALSE;
     sTcgUiMessageWindow = 0xFF;
+    TcgUi_RestoreBattlePalettes();
 }
 
 void TcgMessage_Reset(void)
@@ -253,6 +261,7 @@ void TcgMessage_Reset(void)
     TcgEffect_ResetMessages();
     TcgUi_End();
     DeactivateAllTextPrinters();
+    TcgUi_RestoreBattlePalettes();
 }
 
 bool32 TcgMessage_Cancel(u8 owner)

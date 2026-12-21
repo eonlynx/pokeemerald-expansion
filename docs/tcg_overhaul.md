@@ -5,7 +5,7 @@ implementation into a stable, explicit, testable engine. It is updated in every
 phase commit. `docs/tcg.md` remains the original technical specification and is
 updated once, at the end of the overhaul, when the architecture is final.
 
-Last updated: H4.0 (Phase 0 baseline).
+Last updated: H4.1 (Phase 1 sprites, palettes, priorities and animations).
 
 ---
 
@@ -10574,3 +10574,90 @@ changes. The detailed reports are `docs/tcg_phase0_baseline.md` and
   ROM/ELF built in this phase).
 - `git diff --check`: **PASS**.
 - No functional game code was modified in Phase 0.
+
+## 100. H4.1: Phase 1 sprites, palettes, render priorities and animations
+
+### 100.1 Active restoration and clean animation closure
+
+- `TcgAnim_Reset()` now calls a single `TcgRestoreAllActiveSprites()` owner
+  after aborting the script stack and clearing animation sentinels. For every
+  living Active without a held switch it clears `invisible`, `x2`, `y2`,
+  affine rotation/scale/objMode flags, restores OAM priority 1 and its battler
+  subpriority, re-shows the healthbox, clears `battlerData[b].invisible`, and
+  reasserts the Bench group, blend registers and battle palettes. Normal and
+  timeout exits now share this path.
+- `TcgAnim_RestoreBattleVisuals()` no longer returns early when
+  `gMain.callback2` is not `BattleMainCB2`; transition/menu callers still get
+  sprite, blend, Bench-group and palette normalization.
+  `TcgAnim_EnsureActiveVisible()` uses the same Active restore helper.
+- `TcgAnim_Acquire()/Release()` now use a dedicated `sTcgAnimOwned` flag, so
+  an exclusive animation owner cannot consume or overwrite queued requests.
+  Queue overflow returns `FALSE` instead of silently dropping the oldest
+  request.
+- Timeout paths (animation queue, Energy settle and switch smoke) call
+  `TcgAnim_ResetForTimeout()`, which invokes the new
+  `BattleAnim_AbortAll()` before restoring sprites. `BattleAnim_AbortAll()`
+  frees every tracked animation gfx/palette tag, zeroes lost visual/sound task
+  counters, resets the deferred monbg tasks and clears the script callback/stack
+  so temporary assets cannot leak into a rebuilt menu layer.
+
+### 100.2 Safe OBJ palettes and centralized BG palette restore
+
+- `UpdateTcgBenchIcon()` checks the `IndexOfSpritePaletteTag()` result before
+  writing `oam.paletteNum`. On OBJ palette exhaustion it leaves the previous
+  valid binding untouched and hides the icon (fail closed) instead of writing
+  the invalid `0xFF` sentinel; the creation path also refuses to create an icon
+  without its palette.
+- `TcgCardIcon_GetSharedItemPalette()` validates the live tag on every call
+  and reloads after `FreeAllSpritePalettes()`. `TcgCardIcon_CreateSprite()`
+  checks the species icon palette before and after creation and destroys the
+  sprite if the palette is missing.
+- `TcgUi_RestoreBattlePalettes()` in `src/tcg_message.c` is the single owner
+  for BG palette 0 (`gBattleTextboxPalette`), palette 1 (window frame),
+  palette 5 (`gBattleWindowTextPalette`) and the private cursor palette 6. It
+  runs from `TcgUi_ClearWindowWithBattleFill()`, `TcgUi_End()`,
+  `TcgMessage_Reset()`, `TcgAnim_Reset()`, `TcgAnim_RestoreBattleVisuals()`
+  and `TcgAnim_RestoreBattleLayer()`.
+
+### 100.3 Render priorities, Bench arrow and healthbox id guards
+
+- The Bench selection arrow uses a static 8x16 ROM asset (derived from the
+  textbox cursor tile with colour 1 transparent) instead of copying the live
+  BG0 VRAM tile. Its palette load checks the `0xFF` failure result, releases
+  orphan arrow tiles on failure and hides cleanly until a bank is available.
+- `TcgBenchUi_SetPriority()` puts the arrow in the same OAM group as the Bench
+  frames/icons: priority 1 (behind BG0 windows, in front of BG2/BG3) with
+  subpriority 2 above the frames (subpriority 1) and icons/HP labels (0). It
+  is wired into `TcgBench_SetGroupPriority()`,
+  `TcgBench_RestoreGroupPriority()`, `TcgBattle_EnsureHealthboxPriority()` and
+  the generic animation priority hook.
+- `UpdateOamPriorityInAllHealthboxes()` and `TryToggleHealboxVisibility()` now
+  validate every healthbox, linked right-half and healthbar sprite id before
+  indexing `gSprites[]`, eliminating out-of-bounds writes from stale or missing
+  sprite ids. `TcgBattle_EnsureHealthboxPriority()` also reasserts the
+  frame/subpriority split for Active and Bench healthboxes.
+
+### 100.4 Phase 1 validation
+
+- `test/tcg/tcg_render_baseline.c`: all five ROM baseline tests pass under
+  mGBA (`mgba-rom-test`): Active `TcgAnim_Reset` restoration, callback-transition
+  `TcgAnim_RestoreBattleVisuals`, animation acquire/release exclusivity,
+  palette-exhaustion fail-closed behavior and healthbox/Bench/arrow priority +
+  cursor-palette checks. The test fixture now calls `FreeAllSpritePalettes()`
+  when resetting the battle context, matching the real battle setup so leftover
+  test-runner palettes cannot fill the 16 OBJ banks and trip the fail-closed
+  icon path.
+- `test/tcg/tcg_invariants.c`: both TCG invariant tests pass under mGBA; the
+  include order was fixed so the test object builds again.
+- `test/tcg/tcg_effects_baseline.c`: the four H4.3/H4.4 baseline tests still
+  report FAIL as intended for later phases; Phase 1 does not change them.
+- The TCG ROM test ELF was linked with the test runner plus the three TCG test
+  sources. As in the Makefile `check` flow, `gTestRunnerHeadless` and
+  `gTestRunnerArgv` were patched on a copy of the ELF before running
+  `mgba-rom-test`, so only the selected test file executed headlessly.
+- `tools/audit_tcg_render_lifecycle.py` and
+  `tools/audit_tcg_non_regression.py` encode the H4.1 guards while keeping all
+  NR-01..NR-32 rows intact.
+- `py -3 tools/run_tcg_audits.py`: **PASS** (19 scripts).
+- `make firered -j12`: **EXIT 0**.
+- `git diff --check`: **PASS**.

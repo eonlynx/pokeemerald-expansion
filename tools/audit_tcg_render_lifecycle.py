@@ -18,6 +18,13 @@ visual = read(ROOT / "src/tcg_visual.c")
 visual_h = read(ROOT / "include/tcg_visual.h")
 gimmick = read(ROOT / "src/battle_gimmick.c")
 player = read(ROOT / "src/battle_controller_player.c")
+msg = read(ROOT / "src/tcg_message.c")
+msg_h = read(ROOT / "include/tcg_message.h")
+bench_ui = read(ROOT / "src/tcg_bench_ui.c")
+bench_ui_h = read(ROOT / "include/tcg_bench_ui.h")
+anim = read(ROOT / "src/battle_anim.c")
+anim_h = read(ROOT / "include/battle_anim.h")
+card_icons = read(ROOT / "src/tcg_card_icons.c")
 
 if "bool32 TcgBench_IsVisible(u8 side)" not in iface or "TcgBench_IsVisible" not in iface_h:
     errors.append("missing TcgBench_IsVisible predicate")
@@ -139,7 +146,73 @@ if "TCG_HAND_MAX + 1" not in party:
 if "#define TCG_HAND_WINDOW_COUNT (TCG_HAND_MAX + 1)" not in party:
     errors.append("H3.91: hand window count alias is missing")
 
-print("TCG render lifecycle audit (Phase F + H3.69/H3.74/H3.75/H3.76/H3.79/H3.83/H3.84/H3.86/H3.91)")
+# Phase 1 (H4.1): sprite/palette/priority/arrow/animation closure guards.
+reset_body = visual[visual.find("void TcgAnim_Reset(void)"):]
+reset_body = reset_body[:reset_body.find("\n}")]
+if "TcgRestoreAllActiveSprites();" not in reset_body:
+    errors.append("H4.1: TcgAnim_Reset does not restore every Active sprite")
+if "TcgUi_RestoreBattlePalettes();" not in reset_body:
+    errors.append("H4.1: TcgAnim_Reset does not restore the battle palettes")
+if "sTcgAnimOwned = FALSE;" not in reset_body:
+    errors.append("H4.1: TcgAnim_Reset does not release the animation owner")
+restore_body = visual[visual.find("void TcgAnim_RestoreBattleVisuals(void)"):]
+restore_body = restore_body[:restore_body.find("\n}")]
+if "if (gMain.callback2 != BattleMainCB2)" in restore_body:
+    errors.append("H4.1: TcgAnim_RestoreBattleVisuals still skips callback transitions")
+if "TcgRestoreAllActiveSprites();" not in restore_body or "TcgUi_RestoreBattlePalettes();" not in restore_body:
+    errors.append("H4.1: TcgAnim_RestoreBattleVisuals does not normalize sprites/palettes")
+if "static EWRAM_DATA bool8 sTcgAnimOwned;" not in visual:
+    errors.append("H4.1: animation owner flag is not independent from the queue count")
+if "sTcgAnimOwned || sTcgAnimCount != 0" not in visual:
+    errors.append("H4.1: TcgAnim_Acquire still overloads sTcgAnimCount")
+if "if (sTcgAnimCount >= TCG_ANIM_QUEUE_SIZE)\n        return FALSE;" not in visual:
+    errors.append("H4.1: queue overflow still silently drops the oldest request")
+if "TcgAnim_ResetForTimeout" not in visual or "BattleAnim_AbortAll();" not in visual:
+    errors.append("H4.1: timeout reset does not abort temporary animation assets")
+abort_body = anim[anim.find("void BattleAnim_AbortAll(void)"):]
+abort_body = abort_body[:abort_body.find("\n}")]
+for marker in ("FreeSpriteTilesByTag(tag);", "UnloadAllSpritePalettes();",
+               "gAnimVisualTaskCount = 0;", "gAnimSoundTaskCount = 0;",
+               "BattleAnim_ResetAll();"):
+    if marker not in abort_body:
+        errors.append(f"H4.1: BattleAnim_AbortAll misses {marker}")
+if "void BattleAnim_AbortAll(void);" not in anim_h:
+    errors.append("H4.1: BattleAnim_AbortAll is not declared")
+if "void TcgUi_RestoreBattlePalettes(void);" not in msg_h or "void TcgUi_RestoreBattlePalettes(void)" not in msg:
+    errors.append("H4.1: central battle-palette restore helper is missing")
+palette_body = msg[msg.find("void TcgUi_RestoreBattlePalettes(void)"):]
+palette_body = palette_body[:palette_body.find("\n}")]
+for palette_id in ("BG_PLTT_ID(0)", "BG_PLTT_ID(1)", "BG_PLTT_ID(5)"):
+    if palette_id not in palette_body:
+        errors.append(f"H4.1: central palette restore misses {palette_id}")
+for fn_name in ("TcgUi_ClearWindowWithBattleFill", "TcgMessage_Reset"):
+    body = msg[msg.find("void " + fn_name + "("):]
+    body = body[:body.find("\n}")]
+    if "TcgUi_RestoreBattlePalettes();" not in body:
+        errors.append(f"H4.1: {fn_name} does not restore the battle palettes")
+if "TcgUi_RestoreBattlePalettes();" not in visual:
+    errors.append("H4.1: animation restore paths do not restore the battle palettes")
+if "TcgBenchUi_SetPriority" not in bench_ui_h or "void TcgBenchUi_SetPriority(u8 priority)" not in bench_ui:
+    errors.append("H4.1: Bench arrow has no owned OAM priority setter")
+for marker in ("TcgBenchUi_SetPriority(priority);", "TcgBenchUi_SetPriority(1);"):
+    if marker not in iface:
+        errors.append(f"H4.1: healthbox/Bench priority owner misses {marker}")
+if "static const u8 sTcgBenchArrowGfx[0x40]" not in bench_ui or "BG_CHAR_ADDR(0)" in bench_ui:
+    errors.append("H4.1: arrow graphics still clone live BG0 VRAM instead of a static asset")
+if "if (LoadSpritePalette(&palette) == 0xFF)" not in bench_ui:
+    errors.append("H4.1: arrow palette load failure is not checked")
+if "if (palNum == 0xFF)" not in iface or "gSprites[iconId].oam.paletteNum = palNum;" not in iface:
+    errors.append("H4.1: UpdateTcgBenchIcon can still bind palette 0xFF")
+if "gSprites[iconId].oam.paletteNum =\n            IndexOfSpritePaletteTag" in iface:
+    errors.append("H4.1: UpdateTcgBenchIcon still assigns IndexOfSpritePaletteTag directly")
+if "IndexOfSpritePaletteTag(POKE_ICON_BASE_PAL_TAG + gSpeciesInfo[species].iconPalIndex) == 0xFF" not in card_icons:
+    errors.append("H4.1: TcgCardIcon_CreateSprite can still create a Pokemon icon without a palette")
+if "healthboxLeftSpriteId >= MAX_SPRITES || !gSprites[healthboxLeftSpriteId].inUse" not in iface:
+    errors.append("H4.1: UpdateOamPriorityInAllHealthboxes still indexes unchecked healthbox ids")
+if "healthboxLeftSpriteId >= MAX_SPRITES || !gSprites[healthboxLeftSpriteId].inUse" not in iface[iface.find("TryToggleHealboxVisibility"):iface.find("UpdateOamPriorityInAllHealthboxes")]:
+    errors.append("H4.1: TryToggleHealboxVisibility still indexes unchecked healthbox ids")
+
+print("TCG render lifecycle audit (Phase F + H3.69/H3.74/H3.75/H3.76/H3.79/H3.83/H3.84/H3.86/H3.91 + H4.1)")
 if errors:
     for error in errors:
         print(f"  ERROR {error}")

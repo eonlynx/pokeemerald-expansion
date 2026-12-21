@@ -210,6 +210,7 @@ void TcgMessage_Show(u8 windowId, const u8 *text);
 bool32 TcgMessage_Queue(u8 windowId, const u8 *text, u16 autoDelay);
 bool32 TcgMessage_IsBusy(void);
 bool32 TcgMessage_IsPrinting(u8 windowId);
+void TcgUi_RestoreBattlePalettes(void);
 void TcgMessage_PrepareWindow(u8 windowId);
 void TcgMessage_Print(u8 windowId, const u8 *text);
 u32 TcgMessage_GetProgressAge(void);

@@ -1,6 +1,7 @@
 #include "global.h"
 #include "tcg_visual.h"
 #include "tcg.h"
+#include "tcg_message.h"
 #include "battle.h"
 #include "battle_anim.h"
 #include "battle_gfx_sfx_util.h"
@@ -33,6 +34,9 @@ static EWRAM_DATA u8 sTcgAnimTail;
 static EWRAM_DATA u8 sTcgAnimCount;
 static EWRAM_DATA u8 sTcgAnimTaskId;
 static EWRAM_DATA u16 sTcgAnimWaitFrames;
+// Exclusive owner acquired by TcgAnim_Acquire(). Kept separate from the queue
+// count so a caller cannot consume or corrupt queued requests.
+static EWRAM_DATA bool8 sTcgAnimOwned;
 
 #define TCG_VISUAL_SETTLE_FRAMES 2
 static EWRAM_DATA u8 sTcgVisualSettleMask;
@@ -61,6 +65,9 @@ static void Task_TcgVisualSettle(u8 taskId);
 static void Task_TcgEnergySettle(u8 taskId);
 static void Task_TcgSwitchSmoke(u8 taskId);
 static bool32 TcgBattlerSpriteIsValid(enum BattlerId battler);
+static void TcgRestoreActiveSprite(enum BattlerId battler);
+static void TcgRestoreAllActiveSprites(void);
+static void TcgAnim_ResetForTimeout(void);
 
 static void TcgBattlerVisual_ForceVisible(u8 side)
 {
@@ -119,6 +126,7 @@ void TcgAnim_Reset(void)
     sTcgSwitchSmokePhase = 0;
     sTcgSwitchHoldMask = 0;
     sTcgSwitchSentMask = 0;
+    sTcgAnimOwned = FALSE;
     sTcgAnimTaskId = TASK_NONE;
     sTcgAnimHead = 0;
     sTcgAnimTail = 0;
@@ -141,15 +149,28 @@ void TcgAnim_Reset(void)
 
     if (gBattleSpritesDataPtr != NULL)
     {
-        for (u8 b = 0; b < gBattlersCount; b++)
+        for (u8 b = 0; b < gBattlersCount && b < MAX_BATTLERS_COUNT; b++)
         {
             gBattleSpritesDataPtr->healthBoxesData[b].animFromTableActive = FALSE;
             gBattleSpritesDataPtr->healthBoxesData[b].specialAnimActive = FALSE;
         }
     }
 
+    SetGpuReg(REG_OFFSET_BLDCNT, 0);
+    SetGpuReg(REG_OFFSET_BLDALPHA, 0);
+    SetGpuReg(REG_OFFSET_BLDY, 0);
+    TcgRestoreAllActiveSprites();
     UpdateTcgBenchHealthboxes();
     TcgBattle_EnsureHealthboxPriority();
+    TcgUi_RestoreBattlePalettes();
+}
+
+static void TcgAnim_ResetForTimeout(void)
+{
+    // Release temporary animation tiles/palettes and lost task counters before
+    // the normal reset restores the Active sprites, Bench layer and palettes.
+    BattleAnim_AbortAll();
+    TcgAnim_Reset();
 }
 
 // H3.84: universal idle-state restore for one Active sprite. Vanilla move
@@ -168,20 +189,24 @@ static void TcgRestoreActiveSprite(enum BattlerId battler)
         return; // the retreat hold owns the two switch halves
 
     spriteId = gBattlerSpriteIds[battler];
-    if (spriteId == gBattleStruct->trainerSlideSpriteIds[battler])
+    if (gBattleStruct != NULL
+     && spriteId == gBattleStruct->trainerSlideSpriteIds[battler])
         return; // never reshape the Trainer portrait during the intro
     if (spriteId < MAX_SPRITES && gSprites[spriteId].inUse)
     {
         if (gSprites[spriteId].invisible
          || gSprites[spriteId].x2 != 0
          || gSprites[spriteId].y2 != 0
-         || gSprites[spriteId].oam.affineMode != ST_OAM_AFFINE_NORMAL)
+         || gSprites[spriteId].oam.affineMode != ST_OAM_AFFINE_NORMAL
+         || gSprites[spriteId].oam.objMode != ST_OAM_OBJ_NORMAL
+         || gSprites[spriteId].affineAnimPaused)
             ResetSpriteRotScale(spriteId);
 
         gSprites[spriteId].invisible = FALSE;
         gSprites[spriteId].x2 = 0;
         gSprites[spriteId].y2 = 0;
         gSprites[spriteId].oam.priority = 1;
+        gSprites[spriteId].subpriority = GetBattlerSpriteSubpriority(battler);
     }
 
     healthboxId = gHealthboxSpriteIds[battler];
@@ -189,13 +214,20 @@ static void TcgRestoreActiveSprite(enum BattlerId battler)
         SetHealthboxSpriteVisible(healthboxId);
 }
 
+static void TcgRestoreAllActiveSprites(void)
+{
+    for (u8 b = 0; b < gBattlersCount && b < MAX_BATTLERS_COUNT; b++)
+    {
+        TcgRestoreActiveSprite(b);
+        if (gBattleSpritesDataPtr != NULL)
+            gBattleSpritesDataPtr->battlerData[b].invisible = FALSE;
+    }
+}
+
 void TcgAnim_RestoreBattleVisuals(void)
 {
     gBattle_BG0_X = 0;
     gBattle_BG0_Y = 0;
-
-    if (gMain.callback2 != BattleMainCB2)
-        return;
 
     // Clear blend effects only. Window registers belong to the battle UI and
     // must not be disabled here. The caller owns the textbox reload and must
@@ -205,14 +237,16 @@ void TcgAnim_RestoreBattleVisuals(void)
     SetGpuReg(REG_OFFSET_BLDALPHA, 0);
     SetGpuReg(REG_OFFSET_BLDY, 0);
 
-    for (u8 b = 0; b < gBattlersCount; b++)
-        TcgRestoreActiveSprite(b);
+    // Never skip restoration on a callback transition: transitions and menus
+    // may call this owner while callback2 is already moving between screens.
+    TcgRestoreAllActiveSprites();
 
     // The bench group lives on its own lower-healthbox layer. A full-screen
     // move animation may have hidden or freed its icons/palettes; rebuild the
     // complete group as soon as the animation layer is idle.
     UpdateTcgBenchHealthboxes();
     TcgBattle_EnsureHealthboxPriority();
+    TcgUi_RestoreBattlePalettes();
 }
 
 // H3.94: absolute visibility guarantee at the exact end of a vanilla move
@@ -226,15 +260,13 @@ void TcgAnim_EnsureActiveVisible(void)
     if (!(gBattleTypeFlags & BATTLE_TYPE_TCG))
         return;
 
-    for (u8 b = 0; b < gBattlersCount; b++)
-    {
-        TcgRestoreActiveSprite(b);
-        if (gBattleSpritesDataPtr != NULL && b < MAX_BATTLERS_COUNT)
-            gBattleSpritesDataPtr->battlerData[b].invisible = FALSE;
-    }
-
+    SetGpuReg(REG_OFFSET_BLDCNT, 0);
+    SetGpuReg(REG_OFFSET_BLDALPHA, 0);
+    SetGpuReg(REG_OFFSET_BLDY, 0);
+    TcgRestoreAllActiveSprites();
     UpdateTcgBenchHealthboxes();
     TcgBattle_EnsureHealthboxPriority();
+    TcgUi_RestoreBattlePalettes();
 }
 
 // H3.79: the single owner for restoring the interactive battle layer after an
@@ -247,11 +279,12 @@ void TcgAnim_RestoreBattleLayer(void)
     TcgAnim_RestoreBattleVisuals();
     LoadBattleTextboxAndBackground();
     FillAroundBattleWindows();
+    TcgUi_RestoreBattlePalettes();
 }
 
 bool32 TcgAnim_IsBusy(void)
 {
-    if (sTcgAnimCount != 0)
+    if (sTcgAnimOwned || sTcgAnimCount != 0)
         return TRUE;
     if (sTcgAnimTaskId < NUM_TASKS
      && gTasks[sTcgAnimTaskId].isActive
@@ -262,15 +295,15 @@ bool32 TcgAnim_IsBusy(void)
 
 bool32 TcgAnim_Acquire(void)
 {
-    if (sTcgAnimCount != 0 || gAnimScriptActive)
+    if (sTcgAnimOwned || sTcgAnimCount != 0 || gAnimScriptActive)
         return FALSE;
-    sTcgAnimCount = 1;
+    sTcgAnimOwned = TRUE;
     return TRUE;
 }
 
 void TcgAnim_Release(void)
 {
-    sTcgAnimCount = 0;
+    sTcgAnimOwned = FALSE;
 }
 
 static bool32 TcgSpecialAnimationActive(void)
@@ -357,11 +390,10 @@ bool32 TcgAnim_RequestPairWithArg(enum BattlerId attacker, enum BattlerId target
      || gBattleSpritesDataPtr == NULL)
         return FALSE;
 
+    // Fail closed when the queue is full: never silently discard an older
+    // request behind the caller's back.
     if (sTcgAnimCount >= TCG_ANIM_QUEUE_SIZE)
-    {
-        sTcgAnimHead = (sTcgAnimHead + 1) % TCG_ANIM_QUEUE_SIZE;
-        sTcgAnimCount--;
-    }
+        return FALSE;
 
     request = &sTcgAnimQueue[sTcgAnimTail];
     request->attacker = attacker;
@@ -413,8 +445,9 @@ static void Task_TcgAnimQueue(u8 taskId)
             return;
 
         // A broken/foreign animation owner must not block the TCG UI forever.
-        // Clear only the queue; the battle engine owns the active animation.
-        TcgAnim_Reset();
+        // Release its temporary assets and restore the Active before returning
+        // control to the menu layer.
+        TcgAnim_ResetForTimeout();
         return;
     }
 
@@ -578,15 +611,11 @@ static void Task_TcgEnergySettle(u8 taskId)
         if (sTcgEnergySettleFrames < TCG_ENERGY_SETTLE_MAX_FRAMES)
             return;
 
-        // Timeout: clear the stuck animation and restore the palette anyway
-        // instead of letting a foreign animation block the settle forever.
-        BattleAnim_ClearMonBgTasks();
-        gAnimScriptActive = FALSE;
-        if (gBattleSpritesDataPtr != NULL)
-        {
-            for (u8 b = 0; b < gBattlersCount; b++)
-                gBattleSpritesDataPtr->healthBoxesData[b].animFromTableActive = FALSE;
-        }
+        // Timeout: abort the stuck animation owner, release temporary
+        // tiles/palettes and restore Active sprites/Bench/palettes instead of
+        // letting a foreign animation block the settle forever.
+        TcgAnim_ResetForTimeout();
+        return;
     }
 
     for (side = 0; side < NUM_BATTLE_SIDES; side++)
@@ -944,7 +973,7 @@ static void Task_TcgSwitchSmoke(u8 taskId)
         if (TcgAnim_IsBusy() || TcgSpecialAnimationActive() || gAnimScriptActive
          || !IsBattleAnimScriptIdle())
         {
-            TcgAnim_Reset();
+            TcgAnim_ResetForTimeout();
             return;
         }
 
@@ -980,10 +1009,10 @@ static void Task_TcgSwitchSmoke(u8 taskId)
             return;
         if (TcgSpecialAnimationActive() || TcgAnim_IsBusy() || !IsBattleAnimScriptIdle())
         {
-            // The special animation outlived its budget. TcgAnim_Reset()
-            // clears specialAnimActive, commits every pending side and forces
-            // the incoming sprite visible.
-            TcgAnim_Reset();
+            // The special animation outlived its budget. The timeout reset
+            // releases temporary assets, clears specialAnimActive, commits
+            // every pending side and forces the incoming sprite visible.
+            TcgAnim_ResetForTimeout();
             return;
         }
 
@@ -1080,7 +1109,7 @@ static void Task_TcgSwitchSmoke(u8 taskId)
         if (ballActive || TcgSpecialAnimationActive() || TcgAnim_IsBusy()
          || !IsBattleAnimScriptIdle())
         {
-            TcgAnim_Reset();
+            TcgAnim_ResetForTimeout();
             return;
         }
 

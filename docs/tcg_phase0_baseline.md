@@ -101,7 +101,8 @@ rows for the behaviors that can execute outside the GBA.
 ## 5. Quick animation and layer audit additions for Phase 1
 
 The Phase 0 pass also found these concrete animation/render risks not fully
-covered by the earlier hotfixes. They are added to the Phase 1 plan:
+covered by the earlier hotfixes. They are recorded here as the Phase 0
+baseline and were resolved in H4.1 (see `docs/tcg_overhaul.md` section 100):
 
 1. **Bench selection arrow palette failure:** `TcgBenchUi_EnsureArrowGraphics()`
    does not check the return of `LoadSpritePalette()`. On OBJ palette

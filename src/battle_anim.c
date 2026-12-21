@@ -739,6 +739,30 @@ void BattleAnim_ResetAll(void)
     sAnimBackgroundFadeState = 0;
 }
 
+void BattleAnim_AbortAll(void)
+{
+    u32 i;
+
+    // A timed-out animation never reached Cmd_end, so its tracked temporary
+    // tiles and palettes can still occupy OBJ banks and VRAM. Release them
+    // before the TCG restores Active sprites/menus.
+    for (i = 0; i < ANIM_SPRITE_GFX_COUNT; i++)
+    {
+        if (sAnimSpriteGfxTags[i] != 0xFFFF)
+        {
+            u32 tag = sAnimSpriteGfxTags[i];
+            FreeSpriteTilesByTag(tag);
+            sAnimSpriteGfxTags[i] = 0xFFFF;
+        }
+    }
+    UnloadAllSpritePalettes();
+
+    gAnimVisualTaskCount = 0;
+    gAnimSoundTaskCount = 0;
+    gAnimScriptCallback = Nop;
+    BattleAnim_ResetAll();
+}
+
 static void Cmd_unloadallspritepals(void)
 {
     sBattleAnimScriptPtr++;

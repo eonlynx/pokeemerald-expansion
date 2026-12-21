@@ -42,7 +42,7 @@ static const struct OamData sTcgBenchArrowOam =
     .matrixNum = 0,
     .size = SPRITE_SIZE(8x16),
     .tileNum = 0,
-    .priority = 0,
+    .priority = 1,
     .paletteNum = 0,
     .affineParam = 0,
 };
@@ -58,10 +58,23 @@ static const struct SpriteTemplate sTcgBenchArrowTemplate =
     .callback = SpriteCallbackDummy,
 };
 
-static EWRAM_DATA u8 sTcgBenchArrowGfx[0x40];
+// Static 8x16 arrow asset derived from the battle textbox cursor tile with
+// colour index 1 remapped to transparent. Keeping it in ROM avoids cloning a
+// live BG0 VRAM tile that may already hold a window or animation graphic.
+static const u8 sTcgBenchArrowGfx[0x40] =
+{
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+    0x90, 0x09, 0x00, 0x00, 0x90, 0x99, 0x00, 0x00,
+    0x90, 0x99, 0x09, 0x00, 0x90, 0x99, 0x99, 0x00,
+    0x90, 0x99, 0x99, 0x07, 0x90, 0x99, 0x99, 0x07,
+    0x90, 0x99, 0x79, 0x07, 0x90, 0x99, 0x77, 0x00,
+    0x90, 0x79, 0x07, 0x00, 0x00, 0x77, 0x00, 0x00,
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+};
+
 static EWRAM_DATA u16 sTcgBenchArrowPalette[16];
 static EWRAM_DATA bool8 sTcgBenchInitialized;
-static EWRAM_DATA bool8 sTcgBenchArrowSheetLoaded;
 static EWRAM_DATA u8 sTcgBenchArrowSpriteId;
 static EWRAM_DATA u8 sTcgBenchSelectedSide;
 static EWRAM_DATA u8 sTcgBenchSelectedSlot;
@@ -71,36 +84,35 @@ static bool32 TcgBenchUi_EnsureArrowGraphics(void)
     struct SpriteSheet sheet;
     struct SpritePalette palette;
     u32 i;
+    bool32 loadedTiles = FALSE;
 
-    if (!sTcgBenchArrowSheetLoaded)
+    if (GetSpriteTileStartByTag(TAG_TCG_BENCH_ARROW_TILE) == TAG_NONE)
     {
-        // The selector uses the original BG cursor arrow shape, but its white
-        // background (colour index 1) is remapped to transparent for the OBJ
-        // sprite, and a private black/grey palette replaces the bluish BG one.
-        memcpy(sTcgBenchArrowGfx, (const void *)(BG_CHAR_ADDR(0) + 1 * 32), sizeof(sTcgBenchArrowGfx));
-        for (i = 0; i < sizeof(sTcgBenchArrowGfx); i++)
-        {
-            if ((sTcgBenchArrowGfx[i] & 0x0F) == 1)
-                sTcgBenchArrowGfx[i] &= 0xF0;
-            if ((sTcgBenchArrowGfx[i] >> 4) == 1)
-                sTcgBenchArrowGfx[i] &= 0x0F;
-        }
+        sheet.data = sTcgBenchArrowGfx;
+        sheet.size = sizeof(sTcgBenchArrowGfx);
+        sheet.tag = TAG_TCG_BENCH_ARROW_TILE;
+        LoadSpriteSheet(&sheet);
+        loadedTiles = TRUE;
+    }
+
+    if (IndexOfSpritePaletteTag(TAG_TCG_BENCH_ARROW_PAL) == 0xFF)
+    {
         for (i = 0; i < 16; i++)
             sTcgBenchArrowPalette[i] = RGB(0, 0, 0);
         sTcgBenchArrowPalette[7] = RGB(26, 26, 26);
         sTcgBenchArrowPalette[9] = RGB(0, 0, 0);
         sTcgBenchArrowPalette[10] = RGB(16, 16, 16);
 
-        sheet.data = sTcgBenchArrowGfx;
-        sheet.size = sizeof(sTcgBenchArrowGfx);
-        sheet.tag = TAG_TCG_BENCH_ARROW_TILE;
-        LoadSpriteSheet(&sheet);
-
         palette.data = sTcgBenchArrowPalette;
         palette.tag = TAG_TCG_BENCH_ARROW_PAL;
-        LoadSpritePalette(&palette);
-
-        sTcgBenchArrowSheetLoaded = TRUE;
+        if (LoadSpritePalette(&palette) == 0xFF)
+        {
+            // OBJ palette banks are exhausted: do not leave orphan arrow tiles
+            // or latch a successful load; hide cleanly and retry next time.
+            if (loadedTiles)
+                FreeSpriteTilesByTag(TAG_TCG_BENCH_ARROW_TILE);
+            return FALSE;
+        }
     }
 
     return GetSpriteTileStartByTag(TAG_TCG_BENCH_ARROW_TILE) != TAG_NONE
@@ -126,7 +138,6 @@ void TcgBenchUi_Reset(void)
     FreeSpriteTilesByTag(TAG_TCG_BENCH_ARROW_TILE);
     FreeSpritePaletteByTag(TAG_TCG_BENCH_ARROW_PAL);
     FreeMonIconPalettes();
-    sTcgBenchArrowSheetLoaded = FALSE;
 }
 
 // All bench geometry is derived from the slot origin. The icon and HP anchors
@@ -151,6 +162,15 @@ void TcgBenchUi_GetSlotLayout(u8 side, u8 slot, s16 boxX, s16 boxY, struct TcgBe
     layout->hpY = originY + BENCH_HP_OFFSET_Y;
 }
 
+void TcgBenchUi_SetPriority(u8 priority)
+{
+    if (sTcgBenchArrowSpriteId < MAX_SPRITES && gSprites[sTcgBenchArrowSpriteId].inUse)
+    {
+        gSprites[sTcgBenchArrowSpriteId].oam.priority = priority;
+        gSprites[sTcgBenchArrowSpriteId].subpriority = 2;
+    }
+}
+
 static void TcgBenchUi_UpdateArrow(void)
 {
     u8 side = sTcgBenchSelectedSide;
@@ -167,13 +187,32 @@ static void TcgBenchUi_UpdateArrow(void)
     }
 
     if (!TcgBenchUi_EnsureArrowGraphics())
+    {
+        if (sTcgBenchArrowSpriteId < MAX_SPRITES && gSprites[sTcgBenchArrowSpriteId].inUse)
+            gSprites[sTcgBenchArrowSpriteId].invisible = TRUE;
         return;
+    }
 
     if (sTcgBenchArrowSpriteId >= MAX_SPRITES || !gSprites[sTcgBenchArrowSpriteId].inUse)
         sTcgBenchArrowSpriteId = CreateSprite(&sTcgBenchArrowTemplate, 0, 0, 0);
 
     if (sTcgBenchArrowSpriteId >= MAX_SPRITES)
         return;
+
+    {
+        u16 tileStart = GetSpriteTileStartByTag(TAG_TCG_BENCH_ARROW_TILE);
+        u8 palNum = IndexOfSpritePaletteTag(TAG_TCG_BENCH_ARROW_PAL);
+
+        if (tileStart == TAG_NONE || palNum == 0xFF)
+        {
+            gSprites[sTcgBenchArrowSpriteId].invisible = TRUE;
+            return;
+        }
+        // A full-screen animation may free/reload the sheet in another VRAM
+        // slot or reassign its OBJ palette bank; rebind both explicitly.
+        gSprites[sTcgBenchArrowSpriteId].oam.tileNum = tileStart;
+        gSprites[sTcgBenchArrowSpriteId].oam.paletteNum = palNum;
+    }
 
     // Position the selector from the live bench healthbox when it exists.
     // During the opening Active choice the pair has not been created yet, so
@@ -198,7 +237,7 @@ static void TcgBenchUi_UpdateArrow(void)
     TcgBenchUi_GetSlotLayout(side, slot, baseX, baseY, &layout);
     gSprites[sTcgBenchArrowSpriteId].x = layout.iconX - 6;
     gSprites[sTcgBenchArrowSpriteId].y = layout.iconY + 8;
-    gSprites[sTcgBenchArrowSpriteId].oam.priority = 0;
+    TcgBenchUi_SetPriority(1);
     gSprites[sTcgBenchArrowSpriteId].invisible = FALSE;
 }
 

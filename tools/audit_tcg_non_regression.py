@@ -425,7 +425,8 @@ add_row(
     [
         ("iface", "static void UpdateTcgBenchIcon(u8 side, u8 slot, struct Pokemon *mon, u8 healthboxId, bool32 visible)"),
         ("iface", "LoadMonIconPalettePersonality(species, personality);"),
-        ("iface", "gSprites[iconId].oam.paletteNum =\n            IndexOfSpritePaletteTag(TcgBenchIconPaletteTag(species, personality));"),
+        ("iface", "if (palNum == 0xFF)"),
+        ("iface", "gSprites[iconId].oam.paletteNum = palNum;"),
         ("iface", "void TcgBench_RestoreGroupPriority(void)"),
         ("iface", "gSprites[hpId].oam.priority = 0;"),
         ("iface", "if (sTcgBenchPriorityOverrideActive)\n        TcgBench_SetGroupPriority(sTcgBenchPriorityOverrideValue);"),

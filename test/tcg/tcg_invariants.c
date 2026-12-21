@@ -1,5 +1,6 @@
 #include "global.h"
 #include "test/test.h"
+#include "battle.h"
 #include "tcg.h"
 #include "battle_interface.h"
 #include "tcg_message.h"

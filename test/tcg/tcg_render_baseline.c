@@ -22,6 +22,10 @@ static void RenderBaseline_ResetBattleContext(void)
     gBattleTypeFlags = 0;
     TcgBattle_ResetAllRuntimeState();
     gBattleTypeFlags = BATTLE_TYPE_TCG | BATTLE_TYPE_TRAINER;
+    // The real battle setup frees every OBJ palette before creating the TCG
+    // healthboxes/icons. Without this the test runner's leftover palettes can
+    // fill the 16 banks and the fail-closed icon path skips creation.
+    FreeAllSpritePalettes();
     memset(&gTcgBattleState, 0, sizeof(gTcgBattleState));
     memset(gParties, 0, sizeof(gParties));
     memset(gPartiesCount, 0, sizeof(gPartiesCount));
@@ -85,6 +89,34 @@ TEST("Baseline H4.1: TcgAnim_Reset restores Active visibility, position and prio
     EXPECT(gSprites[spriteId].x2 == 0);
     EXPECT(gSprites[spriteId].y2 == 0);
     EXPECT(gSprites[spriteId].oam.priority == 1);
+}
+
+TEST("Phase 1 H4.1: TcgAnim_RestoreBattleVisuals normalizes Active across transition callbacks")
+{
+    MainCallback savedCallback = gMain.callback2;
+    u8 spriteId;
+
+    ResetSpriteData();
+    RenderBaseline_ResetBattleContext();
+    spriteId = CreateSprite(&gDummySpriteTemplate, 0, 0, 1);
+    EXPECT_NE(spriteId, MAX_SPRITES);
+    if (spriteId == MAX_SPRITES)
+        return;
+
+    gBattlerSpriteIds[B_BATTLER_0] = spriteId;
+    gSprites[spriteId].invisible = TRUE;
+    gSprites[spriteId].x2 = 32;
+    gSprites[spriteId].y2 = 12;
+    gSprites[spriteId].oam.priority = 0;
+    gMain.callback2 = NULL;
+
+    TcgAnim_RestoreBattleVisuals();
+
+    EXPECT(!gSprites[spriteId].invisible);
+    EXPECT(gSprites[spriteId].x2 == 0);
+    EXPECT(gSprites[spriteId].y2 == 0);
+    EXPECT(gSprites[spriteId].oam.priority == 1);
+    gMain.callback2 = savedCallback;
 }
 
 TEST("Baseline H4.1: animation acquire/release is an exclusive owner")
