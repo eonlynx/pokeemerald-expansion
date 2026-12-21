@@ -7898,8 +7898,7 @@ void TcgMove_ApplyPostAnimationEffect(enum BattlerId battlerAtk, enum BattlerId 
      && (tcgEffect == EFFECT_TCG_INFLICT_POISON
       || tcgEffect == EFFECT_TCG_INFLICT_SLEEP
       || tcgEffect == EFFECT_TCG_INFLICT_PARALYSIS
-      || tcgEffect == EFFECT_TCG_INFLICT_CONFUSION
-      || tcgEffect == EFFECT_TCG_INFLICT_BURN))
+      || tcgEffect == EFFECT_TCG_INFLICT_CONFUSION))
     {
         battlerDef = GetBattlerAtPosition(GetBattlerSide(battlerAtk) == B_SIDE_PLAYER
             ? B_POSITION_OPPONENT_LEFT : B_POSITION_PLAYER_LEFT);
@@ -7983,25 +7982,6 @@ void TcgMove_ApplyPostAnimationEffect(enum BattlerId battlerAtk, enum BattlerId 
             TcgEffect_ShowNoEffect(GetBattlerSide(battlerDef), 0, TRUE);
         }
         break;
-    case EFFECT_TCG_INFLICT_BURN:
-        coin = TcgMoveCoinRequirement(&ctx, infoAtk);
-        flips = (coin != 0);
-        if (flips && !TcgCoinFlipDeferred())
-        {
-            TcgEffect_ShowNoEffect(GetBattlerSide(battlerDef), 0, TRUE);
-            return;
-        }
-        if (gBattleMons[battlerDef].status1 == 0
-         && TcgSideCanReceiveStatus(GetBattlerSide(battlerDef), 0))
-        {
-            TcgStatus_Set(battlerDef, STATUS1_BURN);
-            Tcg_ShowStatusMessage(battlerDef, TCG_TEXT_BURNED);
-        }
-        else
-        {
-            TcgEffect_ShowNoEffect(GetBattlerSide(battlerDef), 0, TRUE);
-        }
-        break;
     case EFFECT_TCG_DISCARD_USER_ENERGY:
         {
             u8 atkSide = GetBattlerSide(battlerAtk);
@@ -8056,32 +8036,6 @@ void TcgMove_ApplyPostAnimationEffect(enum BattlerId battlerAtk, enum BattlerId 
         break;
     case EFFECT_TCG_RULE_POST:
         // Handled above by TcgAttackRules_ApplyPost.
-        break;
-    case EFFECT_TCG_FORCE_SWITCH:
-        {
-            u8 defSide = GetBattlerSide(battlerDef);
-            bool8 switched = FALSE;
-
-            for (u32 b = 1; b < MAX_FIELD_POKEMON; b++)
-            {
-                struct Pokemon *targetParty = gParties[(defSide == B_SIDE_PLAYER)
-                    ? B_TRAINER_PLAYER : B_TRAINER_OPPONENT_A];
-
-                if (GetMonData(&targetParty[b], MON_DATA_SPECIES) != SPECIES_NONE
-                 && GetMonData(&targetParty[b], MON_DATA_HP) > 0)
-                {
-                    // Use the same atomic swap/visual completion as Gust of
-                    // Wind, Switch, Step In and Vine Pull.
-                    switched = TcgForceSwitchSide(defSide, b);
-                    break;
-                }
-            }
-
-            if (switched)
-                TcgEffect_ShowSwitch(defSide, 0, TRUE);
-            else
-                TcgEffect_ShowNoEffect(defSide, 0, TRUE);
-        }
         break;
     default:
         break;
@@ -8174,6 +8128,20 @@ s32 ApplyModifiersAfterDmgRoll(struct DamageContext *ctx, s32 dmg)
             if (!ctx->aiCalc)
             {
                 gTcgBattleState.plusPowerBonus[ctx->battlerAtk] = 0;
+                TcgEffect_ShowBoost(GetBattlerSide(ctx->battlerAtk), 0, bonus, TRUE);
+            }
+        }
+
+        // H4.5: next-attack boosts from attacks such as Swords Dance and
+        // Focus Energy, consumed by the following damaging attack.
+        if (gTcgBattleState.nextAttackBoost[ctx->battlerAtk] > 0)
+        {
+            u16 bonus = gTcgBattleState.nextAttackBoost[ctx->battlerAtk];
+            dmg += bonus;
+            if (!ctx->aiCalc)
+            {
+                gTcgBattleState.nextAttackBoost[ctx->battlerAtk] = 0;
+                gTcgBattleState.nextAttackBoostTurn[ctx->battlerAtk] = 0;
                 TcgEffect_ShowBoost(GetBattlerSide(ctx->battlerAtk), 0, bonus, TRUE);
             }
         }
@@ -8285,6 +8253,18 @@ s32 ApplyModifiersAfterDmgRoll(struct DamageContext *ctx, s32 dmg)
                 TcgEffect_ShowStatus(GetBattlerSide(ctx->battlerDef), 0,
                     COMPOUND_STRING("'s Defender reduced the damage!"), TRUE);
         }
+
+        // H4.5 Light Screen: halve the next attack damage rounded down to 10.
+        if (gTcgBattleState.halveNextDamage[ctx->battlerDef] > 0)
+        {
+            dmg = (dmg / 20) * 10;
+            if (!ctx->aiCalc)
+            {
+                gTcgBattleState.halveNextDamage[ctx->battlerDef] = 0;
+                TcgEffect_ShowStatus(GetBattlerSide(ctx->battlerDef), 0,
+                    COMPOUND_STRING("'s Light Screen halved the damage!"), TRUE);
+            }
+        }
     }
 
     if (ctx->aiCalc)
@@ -8347,10 +8327,6 @@ s32 ApplyModifiersAfterDmgRoll(struct DamageContext *ctx, s32 dmg)
                 TcgEffect_ShowNoEffect(defSide, 0, TRUE);
         }
         break;
-    case EFFECT_TCG_SHIELD_NEXT_TURN:
-        gTcgBattleState.defenderBonus[ctx->battlerAtk] += 20;
-        TcgEffect_ShowProtection(GetBattlerSide(ctx->battlerAtk), 0, TRUE);
-        break;
     case EFFECT_TCG_MULTI_COIN_HIT:
         {
             u32 heads = 0;
@@ -8412,23 +8388,6 @@ s32 ApplyModifiersAfterDmgRoll(struct DamageContext *ctx, s32 dmg)
         // at the end of that side's turn.
         gTcgBattleState.blindTarget[ctx->battlerDef] = 1;
         TcgEffect_ShowBlind(GetBattlerSide(ctx->battlerDef), 0, TRUE);
-        break;
-    case EFFECT_TCG_DRAW_CARD:
-        if (GetBattlerSide(ctx->battlerAtk) == B_SIDE_PLAYER)
-        {
-            if (DrawCardForPlayer())
-                TcgEffect_ShowDraw(B_SIDE_PLAYER, 1, TRUE);
-            else
-                TcgEffect_ShowText(COMPOUND_STRING("The deck is empty!"), TRUE);
-        }
-        else if (DrawCardForOpponent())
-        {
-            TcgEffect_ShowDraw(B_SIDE_OPPONENT, 1, TRUE);
-        }
-        else
-        {
-            TcgEffect_ShowText(COMPOUND_STRING("The deck is empty!"), TRUE);
-        }
         break;
     case EFFECT_TCG_ENERGY_BOOST:
         {

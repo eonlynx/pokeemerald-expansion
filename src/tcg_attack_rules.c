@@ -4,6 +4,7 @@
 #include "tcg_hand.h"
 #include "tcg_message.h"
 #include "tcg_trainer_rules.h"
+#include "tcg_field.h"
 #include "battle.h"
 #include "pokemon.h"
 #include "random.h"
@@ -144,6 +145,145 @@ static const struct TcgAttackRule sTcgAttackRules[] = {
          TCG_POST_SWITCH_OPP, TCG_COND_ALWAYS, 2, 0, 0),
     RULE(CARD_TYRANITAR, 0, TCG_DMG_NONE, 0, 0, 0, 0,
          TCG_POST_MOUNTAIN_BREAKER, 0, 0, 0, 0),
+
+    // H4.5 rule-driven redesigns of former generic shield/draw/bench rows.
+    RULE(6, 0, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_SNIPE_RANDOM, 10, 3, 0, TCG_COND_ALWAYS), // H4.5 Fury Strikes
+    RULE(13, 0, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_GUARD, 1, 0, TCG_COND_HEADS, 0), // H4.5 Stiffen
+    RULE(18, 0, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_GUARD, 1, 0, TCG_COND_HEADS, 0), // H4.5 Stiffen
+    RULE(24, 0, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_DAMAGE_ACTIVE, 10, 0, TCG_COND_ALWAYS, 3), // H4.5 Stare
+    RULE(25, 0, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_ATTACK_LOCK, TCG_COND_HEADS, 0, 0, 0), // H4.5 Tail Wag
+    RULE(26, 1, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_SEARCH_DECK, 5, 0, TCG_COND_ALWAYS, 0), // H4.5 Call for Family
+    RULE(31, 0, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_NEXT_BOOST, 40, TCG_COND_ALWAYS, 0, 0), // H4.5 Focus Energy
+    RULE(40, 0, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_SNIPE_RANDOM, 10, 2, 0, TCG_COND_ALWAYS), // H4.5 Flitter
+    RULE(41, 1, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_SEARCH_DECK, 6, 0, TCG_COND_HEADS, 0), // H4.5 Sprout
+    RULE(48, 1, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_SEARCH_DECK, 6, 0, TCG_COND_ALWAYS, 0), // H4.5 Scatter Spores
+    RULE(55, 0, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_GUARD, 0, 20, TCG_COND_HEADS, 0), // H4.5 Sway
+    RULE(56, 1, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_SEARCH_DECK, 6, 0, TCG_COND_ALWAYS, 0), // H4.5 Call for Family
+    RULE(59, 0, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_SWITCH_OPP, TCG_COND_ALWAYS, 0, 0, 0), // H4.5 Lure
+    RULE(61, 1, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_GUARD, 0, 20, TCG_COND_ALWAYS, 0), // H4.5 Minimize
+    RULE(65, 0, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_SWITCH_SELF, TCG_COND_ALWAYS, 0, 0, 0), // H4.5 Teleport
+    RULE(75, 0, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_NEXT_BOOST, 30, TCG_COND_ALWAYS, 0, 0), // H4.5 Swords Dance
+    RULE(80, 0, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_GUARD, 0, 10, TCG_COND_ALWAYS, 0), // H4.5 Growl
+    RULE(87, 0, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_SWITCH_OPP, TCG_COND_ALWAYS, 0, 0, 0), // H4.5 Foxfire
+    RULE(88, 0, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_SWITCH_OPP, TCG_COND_ALWAYS, 0, 0, 0), // H4.5 Lure
+    RULE(89, 0, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_MIX_UP, 0, 0, 0, 0), // H4.5 Mix-Up
+    RULE(90, 0, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_SKIP_DRAW, TCG_COND_ALWAYS, 0, 0, 0), // H4.5 Perplex
+    RULE(92, 0, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_SEARCH_DECK, 4, 0, TCG_COND_HEADS, 1), // H4.5 Errand-Running
+    RULE(101, 1, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_GUARD, 2, 0, TCG_COND_HEADS, 0), // H4.5 Agility
+    RULE(102, 1, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_FLAME_PILLAR, 10, 0, 0, 0), // H4.5 Flame Pillar
+    RULE(110, 0, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_WILDFIRE, 2, 0, 0, 0), // H4.5 Wildfire
+    RULE(111, 0, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_DISCARD_FOE_ENERGY, TCG_COND_HEADS, 1, 0, 0), // H4.5 Dry Up
+    RULE(113, 1, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_GUARD, 2, 0, TCG_COND_HEADS, 0), // H4.5 Withdraw
+    RULE(115, 0, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_NEXT_BOOST, 20, TCG_COND_ALWAYS, 0, 0), // H4.5 Water Power
+    RULE(117, 0, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_GUARD, 2, 0, TCG_COND_HEADS, 0), // H4.5 Withdraw
+    RULE(119, 1, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_GUARD, 0, 20, TCG_COND_HEADS, 0), // H4.5 Mirror Shell
+    RULE(123, 0, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_TRAINER_LOCK, TCG_COND_ALWAYS, 0, 0, 0), // H4.5 Headache
+    RULE(124, 0, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_DRAW, 1, TCG_COND_ALWAYS, 1, 1), // H4.5 Dizziness
+    RULE(127, 0, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_ENERGY_DISCARD_DRAW, 3, 0, 0, 0), // H4.5 Third Eye
+    RULE(136, 0, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_GUARD, 0, 10, TCG_COND_ALWAYS, 0), // H4.5 Growl
+    RULE(140, 1, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_GUARD, 0, 20, TCG_COND_ALWAYS, 0), // H4.5 Hide in Shell
+    RULE(144, 0, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_SEARCH_DECK, 6, 0, TCG_COND_ALWAYS, 0), // H4.5 Call for Family
+    RULE(146, 0, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_ATTACH_ENERGY, 2, 2, 0, 16), // H4.5 Salt Water
+    RULE(148, 0, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_GUARD, 0, 30, TCG_COND_HEADS, 0), // H4.5 Hide
+    RULE(149, 1, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_GUARD, 2, 0, TCG_COND_HEADS, 0), // H4.5 Agility
+    RULE(157, 1, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_SEARCH_DECK, 3, 0, TCG_COND_ALWAYS, 1), // H4.5 Rapid Evolution
+    RULE(164, 0, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_NEXT_BOOST, 30, TCG_COND_ALWAYS, 0, 0), // H4.5 Focus Energy
+    RULE(174, 0, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_SNIPE_RANDOM, 40, 1, 1, TCG_COND_ALWAYS), // H4.5 Ice Breath
+    RULE(176, 1, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_GUARD, 2, 0, TCG_COND_HEADS, 0), // H4.5 Agility
+    RULE(178, 0, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_ATTACH_ENERGY, 3, 1, 0, 0), // H4.5 Recharge
+    RULE(180, 0, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_GUARD, 0, 10, TCG_COND_ALWAYS, 0), // H4.5 Growl
+    RULE(181, 0, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_GUARD, 0, 10, TCG_COND_ALWAYS, 0), // H4.5 Growl
+    RULE(182, 1, TCG_DMG_ALL_OR_NOTHING, 1, 0, 0, 0, TCG_POST_GUARD, 2, 0, TCG_COND_SAVED_HEADS, 0), // H4.5 Fly
+    RULE(183, 1, TCG_DMG_ALL_OR_NOTHING, 1, 0, 0, 0, TCG_POST_GUARD, 2, 0, TCG_COND_SAVED_HEADS, 0), // H4.5 Fly
+    RULE(186, 0, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_SHORT_CIRCUIT, 10, 0, 0, 0), // H4.5 Short Circuit
+    RULE(188, 0, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_GUARD, 2, 0, TCG_COND_HEADS, 0), // H4.5 Agility
+    RULE(194, 0, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_DAMAGE_ACTIVE, 10, 10, TCG_COND_ALWAYS, 0), // H4.5 Superconductivity
+    RULE(196, 0, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_DAMAGE_ACTIVE, 20, 0, TCG_COND_ALWAYS, 2), // H4.5 Microwave
+    RULE(198, 1, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_DISCARD_FOE_ENERGY, TCG_COND_ALWAYS, 1, 0, 0), // H4.5 Magnetic Lines
+    RULE(202, 1, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_ATTACH_ENERGY, 3, 1, 0, 1), // H4.5 Energy Spike
+    RULE(204, 1, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_ENERGY_BOMB, 0, 0, 0, 0), // H4.5 Energy Bomb
+    RULE(205, 0, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_HALVE_NEXT, 0, 0, 0, 0), // H4.5 Light Screen
+    RULE(214, 0, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_SNIPE_RANDOM, 70, 1, 2, TCG_COND_ALWAYS), // H4.5 Big Thunder
+    RULE(220, 0, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_BENCH_CHOOSE, 10, 1, TCG_BENCH_CHOICE_FIXED, TCG_COND_ALWAYS), // H4.5 Dig Under
+    RULE(227, 0, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_HAND_RESET, 3, 0, 0, 0), // H4.5 Mischief
+    RULE(230, 0, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_NEXT_BOOST, 30, TCG_COND_HEADS, 0, 0), // H4.5 Focused One Shot
+    RULE(233, 1, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_DAMAGE_ACTIVE, 20, 0, TCG_COND_HEADS, 0), // H4.5 Focus Blast
+    RULE(236, 0, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_SWITCH_OPP, TCG_COND_ALWAYS, 0, 0, 0), // H4.5 Drag Off
+    RULE(239, 1, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_RETURN_FOE_ACTIVE, 0, 0, 0, 0), // H4.5 Fling
+    RULE(240, 1, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_GUARD, 0, 20, TCG_COND_ALWAYS, 0), // H4.5 Harden
+    RULE(244, 0, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_GUARD, 0, 30, TCG_COND_ALWAYS, 0), // H4.5 Harden
+    RULE(246, 1, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_ROCK_BLAST, 2, 20, 0, 0), // H4.5 Rock Blast
+    RULE(247, 1, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_GUARD, 0, 30, TCG_COND_ALWAYS, 0), // H4.5 Harden
+    RULE(249, 0, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_GUARD, 0, 20, TCG_COND_ALWAYS, 0), // H4.5 Snivel
+    RULE(250, 0, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_BONE_TOSS, 30, 10, 0, 0), // H4.5 Bone Toss
+    RULE(251, 1, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_SEARCH_DECK, 1, 5, TCG_COND_ALWAYS, 0), // H4.5 Call for Friend
+    RULE(252, 0, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_ATTACK_LOCK, TCG_COND_HEADS, 0, 0, 0), // H4.5 Bone Attack
+    RULE(252, 1, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_FILL_BENCH_BASIC, 1, 0, 0, 0), // H4.5 Wail
+    RULE(255, 0, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_BENCH_CHOOSE, 20, 1, TCG_BENCH_CHOICE_FIXED, TCG_COND_ALWAYS), // H4.5 Stretch Kick
+    RULE(256, 0, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_BENCH_CHOOSE, 10, 1, TCG_BENCH_CHOICE_FIXED, TCG_COND_HEADS), // H4.5 Mach Punch
+    RULE(258, 0, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_GUARD, 0, 20, TCG_COND_ALWAYS, 0), // H4.5 Leer
+    RULE(266, 0, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_DAMAGE_ACTIVE, 10, 0, TCG_COND_ALWAYS, 2), // H4.5 Psychic Beam
+    RULE(268, 0, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_RETURN_SELF, 0, 0, 0, 0), // H4.5 Vanish
+    RULE(270, 1, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_GUARD, 0, 20, TCG_COND_ALWAYS, 0), // H4.5 Blink
+    RULE(274, 0, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_SWITCH_SELF, TCG_COND_ALWAYS, 0, 0, 0), // H4.5 Teleport Blast
+    RULE(276, 0, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_ATTACH_ENERGY, 4, 1, 0, 4), // H4.5 Afternoon Nap
+    RULE(281, 1, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_DESTINY_BOND, 20, 10, 0, 0), // H4.5 Destiny Bond
+    RULE(282, 0, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_ATTACK_LOCK, TCG_COND_ALWAYS, 0, 0, 0), // H4.5 Spookify
+    RULE(283, 1, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_ENERGY_DISCARD_DRAW, 2, 10, 0, 0), // H4.5 Energy Conversion
+    RULE(291, 0, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_DISCARD_RANDOM_FOE_HAND, TCG_COND_HEADS, 0, 0, 0), // H4.5 Push Aside
+    RULE(295, 0, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_REORDER_TOP, 3, 0, 0, 0), // H4.5 Prophecy
+    RULE(302, 0, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_ATTACH_ENERGY, 4, 1, 0, 8), // H4.5 Energy Spike
+    RULE(302, 1, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_DAMAGE_ACTIVE, 30, 0, TCG_COND_ALWAYS, 0), // H4.5 Telekinesis
+    RULE(305, 0, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_ATTACH_ENERGY, 4, 2, 0, 0), // H4.5 Energy Absorption
+    RULE(306, 0, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_ATTACH_ENERGY, 4, 2, 0, 0), // H4.5 Energy Absorption
+    RULE(310, 0, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_MYSTERY_ATTACK, 0, 0, 0, 0), // H4.5 Mystery Attack
+    RULE(311, 1, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_DEVOLVE_FOE, 0, 0, 0, 0), // H4.5 Devolution Beam
+    RULE(314, 1, TCG_DMG_OWN_DAMAGE, 40, 0, 0, 0, TCG_POST_NONE, 0, 0, 0, 0), // H4.5 Mirror Move
+    RULE(315, 1, TCG_DMG_ALL_OR_NOTHING, 1, 0, 0, 0, TCG_POST_GUARD, 2, 0, TCG_COND_SAVED_HEADS, 0), // H4.5 Fly
+    RULE(316, 0, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_SNIPE_RANDOM, 30, 1, 0, TCG_COND_ALWAYS), // H4.5 Slicing Wind
+    RULE(320, 1, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_ATTACK_LOCK, TCG_COND_HEADS, 0, 0, 0), // H4.5 Tail Wag
+    RULE(321, 1, TCG_DMG_HALF_HP, 0, 0, 0, 0, TCG_POST_NONE, 0, 0, 0, 0), // H4.5 Super Fang
+    RULE(325, 1, TCG_DMG_OWN_DAMAGE, 40, 0, 0, 0, TCG_POST_NONE, 0, 0, 0, 0), // H4.5 Mirror Move
+    RULE(327, 0, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_GUARD, 2, 0, TCG_COND_HEADS, 0), // H4.5 Agility
+    RULE(328, 0, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_NEXT_BOOST, 40, TCG_COND_ALWAYS, 0, 0), // H4.5 Fly High
+    RULE(329, 1, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_COPY_FOE_ATTACK, TCG_COND_ALWAYS, 20, 0, 0), // H4.5 Metronome
+    RULE(330, 0, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_SWITCH_OPP, TCG_COND_ALWAYS, 0, 0, 0), // H4.5 Follow Me
+    RULE(331, 0, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_COPY_FOE_ATTACK, TCG_COND_ALWAYS, 20, 0, 0), // H4.5 Metronome
+    RULE(331, 1, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_GUARD, 0, 20, TCG_COND_ALWAYS, 0), // H4.5 Minimize
+    RULE(334, 0, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_SEARCH_DECK, 2, 0, TCG_COND_HEADS, 0), // H4.5 Friendship Song
+    RULE(334, 1, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_GUARD, 0, 10, TCG_COND_ALWAYS, 0), // H4.5 Expand
+    RULE(337, 0, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_GUARD, 0, 10, TCG_COND_ALWAYS, 0), // H4.5 Expand
+    RULE(338, 0, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_BENCH_CHOOSE, 20, 1, TCG_BENCH_CHOICE_FIXED, TCG_COND_HEADS), // H4.5 Coin Hurl
+    RULE(339, 0, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_SNIPE_RANDOM, 20, 1, 0, TCG_COND_ALWAYS), // H4.5 Cat Punch
+    RULE(340, 1, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_CLEAR_PROFIT, 4, 0, 0, 0), // H4.5 Clear Profit
+    RULE(341, 0, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_DRAW, 1, TCG_COND_HEADS, 0, 0), // H4.5 Pay Day
+    RULE(343, 1, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_GUARD, 0, 10, TCG_COND_ALWAYS, 0), // H4.5 Pounce
+    RULE(344, 0, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_SWITCH_OPP, TCG_COND_HEADS, 0, 0, 0), // H4.5 Fascinate
+    RULE(345, 0, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_SWITCH_OPP, TCG_COND_HEADS, 0, 0, 0), // H4.5 Fascinate
+    RULE(348, 0, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_GUARD, 0, 10, TCG_COND_ALWAYS, 0), // H4.5 Growl
+    RULE(355, 0, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_GUARD, 0, 30, TCG_COND_ALWAYS, 0), // H4.5 Scrunch
+    RULE(358, 0, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_DRAW, 1, TCG_COND_ALWAYS, 1, 2), // H4.5 Fetch
+    RULE(364, 0, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_ATTACK_LOCK, TCG_COND_HEADS, 0, 0, 0), // H4.5 Tail Wag
+    RULE(365, 0, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_CHANGE_TYPE_FOE, 0, 0, 0, 0), // H4.5 Conversion 1
+    RULE(365, 1, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_CHANGE_TYPE_RESIST, 10, 0, 0, 0), // H4.5 Conversion 2
+    RULE(366, 1, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_CHANGE_TYPE_RESIST, 10, 0, 0, 0), // H4.5 Conversion 2
+    RULE(367, 0, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_CHANGE_TYPE_FOE, 0, 0, 0, 0), // H4.5 Conversion 1
+    RULE(368, 0, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_TEXTURE_MAGIC, 1, 0, 0, 0), // H4.5 Texture Magic
+    RULE(371, 0, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_EAT, 20, 20, 0, 0), // H4.5 Eat
+    RULE(380, 0, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_GUARD, 0, 20, TCG_COND_ALWAYS, 0), // H4.5 Snivel
+    RULE(380, 1, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_COPY_FOE_ATTACK, TCG_COND_HEADS, 20, 0, 0), // H4.5 Mini-Metronome
+    RULE(435, 0, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_SHORT_CIRCUIT, 10, 0, 0, 0), // H4.5 Short Circuit
+    RULE(438, 0, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_BENCH_CHOOSE, 10, 1, TCG_BENCH_CHOICE_FIXED, TCG_COND_HEADS), // H4.5 Mach Punch
+    RULE(440, 1, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_SEARCH_DECK, 6, 0, TCG_COND_HEADS, 0), // H4.5 Sprout
+    RULE(443, 1, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_GUARD, 2, 0, TCG_COND_HEADS, 0), // H4.5 Agility
+    RULE(445, 1, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_GUARD, 2, 0, TCG_COND_HEADS, 0), // H4.5 Agility
+    RULE(448, 0, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_DAMAGE_ACTIVE, 10, 0, TCG_COND_ALWAYS, 2), // H4.5 Psychic Beam
+    RULE(449, 0, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_SNIPE_RANDOM, 30, 1, 0, TCG_COND_ALWAYS), // H4.5 Slicing Wind
+    RULE(454, 0, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_BENCH_CHOOSE, 20, 1, TCG_BENCH_CHOICE_FIXED, TCG_COND_HEADS), // H4.5 Coin Hurl
+    RULE(455, 1, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_COPY_FOE_ATTACK, TCG_COND_ALWAYS, 20, 0, 0), // H4.5 Metronome
+    RULE(456, 1, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_GUARD, 0, 30, TCG_COND_ALWAYS, 0), // H4.5 Harden
+    RULE(457, 1, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_GUARD, 0, 20, TCG_COND_ALWAYS, 0), // H4.5 Harden
+    RULE(459, 0, TCG_DMG_NONE, 0, 0, 0, 0, TCG_POST_GUARD, 0, 20, TCG_COND_HEADS, 0), // H4.5 Sway
 };
 
 #undef RULE
@@ -524,6 +664,884 @@ static u8 RuleFlipCoins(u8 count, u8 *outTails)
     return heads;
 }
 
+
+static u16 *RuleDeck(u8 side)
+{
+    return (side == B_SIDE_PLAYER) ? gTcgBattleState.playerDeckRemaining
+                                   : gTcgBattleState.opponentDeckRemaining;
+}
+
+static u8 *RuleDeckCountPtr(u8 side)
+{
+    return (side == B_SIDE_PLAYER) ? &gTcgBattleState.playerDeckRemainingCount
+                                   : &gTcgBattleState.opponentDeckRemainingCount;
+}
+
+static u8 RuleHandCount(u8 side)
+{
+    return (side == B_SIDE_PLAYER) ? TcgHand_GetCount() : gTcgBattleState.opponentHandCount;
+}
+
+static u16 RuleHandCardAt(u8 side, u8 index)
+{
+    return (side == B_SIDE_PLAYER) ? TcgHand_GetCard(index)
+                                   : gTcgBattleState.opponentHand[index];
+}
+
+static void RuleRemoveHandAt(u8 side, u8 index)
+{
+    if (side == B_SIDE_PLAYER)
+    {
+        TcgHand_RemoveAt(index);
+        return;
+    }
+    for (u8 i = index; i + 1 < gTcgBattleState.opponentHandCount; i++)
+        gTcgBattleState.opponentHand[i] = gTcgBattleState.opponentHand[i + 1];
+    gTcgBattleState.opponentHand[--gTcgBattleState.opponentHandCount] = 0;
+}
+
+static void RuleAddHandCard(u8 side, u16 cardId)
+{
+    if (side == B_SIDE_PLAYER)
+        TcgHand_AddCard(cardId);
+    else
+        TcgOpponentHandAdd(cardId);
+}
+
+static void RuleShuffleDeck(u8 side)
+{
+    u16 *deck = RuleDeck(side);
+    u8 count = *RuleDeckCountPtr(side);
+
+    for (u8 i = count; i > 1; i--)
+    {
+        u8 j = (u8)(Random() % i);
+        u16 tmp = deck[i - 1];
+        deck[i - 1] = deck[j];
+        deck[j] = tmp;
+    }
+}
+
+static u8 RuleFirstEmptyBench(u8 side)
+{
+    for (u8 slot = 1; slot < MAX_FIELD_POKEMON; slot++)
+        if (!RuleSlotAlive(side, slot))
+            return slot;
+    return 0xFF;
+}
+
+static u8 RuleFirstAliveBench(u8 side)
+{
+    for (u8 slot = 1; slot < MAX_FIELD_POKEMON; slot++)
+        if (RuleSlotAlive(side, slot))
+            return slot;
+    return 0xFF;
+}
+
+static bool8 RulePlaceBasicOnBench(u8 side, u8 benchSlot, u16 cardId)
+{
+    struct Pokemon *party = RuleParty(side);
+    u8 trainer = (side == B_SIDE_PLAYER) ? B_TRAINER_PLAYER : B_TRAINER_OPPONENT_A;
+
+    if (benchSlot < 1 || benchSlot >= MAX_FIELD_POKEMON)
+        return FALSE;
+    DiscardEnergyFromSlot(side, benchSlot, 99);
+    CreateTempMonFromCardId(&party[benchSlot], cardId);
+    TcgSetFieldCardStack(side, benchSlot, cardId);
+    MarkMonPlaced(side, benchSlot);
+    TcgField_SyncSlotFromMon(side, benchSlot);
+    if (benchSlot >= gPartiesCount[trainer])
+        gPartiesCount[trainer] = benchSlot + 1;
+    UpdateTcgBenchHealthboxes();
+    return TRUE;
+}
+
+static bool8 RuleDiscardOneEnergy(u8 side, u8 slot)
+{
+    if (gTcgBattleState.slotEnergyCount[side][slot] == 0)
+        return FALSE;
+    DiscardEnergyFromSlot(side, slot, 1);
+    return TRUE;
+}
+
+static void RulePostGuard(const struct TcgAttackRule *rule, u8 atk)
+{
+    if (!RuleConditionMet(rule->pp[2]))
+    {
+        TcgEffect_ShowNoEffect(RuleBattlerSide(atk), 0, TRUE);
+        return;
+    }
+    if (rule->pp[0] == 0)
+        gTcgBattleState.defenderBonus[atk] += rule->pp[1];
+    else
+        gTcgBattleState.attackShield[atk] = rule->pp[0];
+    TcgEffect_ShowProtection(RuleBattlerSide(atk), 0, TRUE);
+}
+
+static void RulePostNextBoost(const struct TcgAttackRule *rule, u8 atk)
+{
+    if (!RuleConditionMet(rule->pp[1]))
+    {
+        TcgEffect_ShowNoEffect(RuleBattlerSide(atk), 0, TRUE);
+        return;
+    }
+    if (gTcgBattleState.nextAttackBoost[atk] + rule->pp[0] > 90)
+        gTcgBattleState.nextAttackBoost[atk] = 90;
+    else
+        gTcgBattleState.nextAttackBoost[atk] += rule->pp[0];
+    gTcgBattleState.nextAttackBoostTurn[atk] = gBattleTurnCounter;
+    TcgEffect_ShowBoost(RuleBattlerSide(atk), 0, rule->pp[0], TRUE);
+}
+
+static void RulePostSwitchSelf(const struct TcgAttackRule *rule, u8 atk)
+{
+    if (RuleConditionMet(rule->pp[0]))
+        RuleSelfSwitch(RuleBattlerSide(atk));
+    else
+        TcgEffect_ShowNoEffect(RuleBattlerSide(atk), 0, TRUE);
+}
+
+static void RulePostAttackLock(const struct TcgAttackRule *rule, u8 atk, u8 def)
+{
+    if (!RuleConditionMet(rule->pp[0]))
+    {
+        TcgEffect_ShowNoEffect(RuleBattlerSide(atk), 0, TRUE);
+        return;
+    }
+    gTcgBattleState.attackLockedSide[RuleBattlerSide(def)] = 1;
+    TcgEffect_ShowStatus(RuleBattlerSide(def), 0, COMPOUND_STRING(" can't attack\nnext turn!"), TRUE);
+}
+
+static void RulePostTrainerLock(const struct TcgAttackRule *rule, u8 atk, u8 def)
+{
+    if (!RuleConditionMet(rule->pp[0]))
+    {
+        TcgEffect_ShowNoEffect(RuleBattlerSide(atk), 0, TRUE);
+        return;
+    }
+    gTcgBattleState.trainerLockedSide[RuleBattlerSide(def)] = 1;
+    TcgEffect_ShowStatus(RuleBattlerSide(def), 0, COMPOUND_STRING(" can't play\nTrainers next turn!"), TRUE);
+}
+
+static void RulePostHalveNext(u8 atk)
+{
+    gTcgBattleState.halveNextDamage[atk] = 1;
+    TcgEffect_ShowProtection(RuleBattlerSide(atk), 0, TRUE);
+}
+
+static void RulePostDestinyBond(const struct TcgAttackRule *rule, u8 atk, u8 def)
+{
+    u8 atkSide = RuleBattlerSide(atk);
+    if (!RuleDiscardOneEnergy(atkSide, 0))
+    {
+        TcgEffect_ShowNoEffect(atkSide, 0, TRUE);
+        return;
+    }
+    gTcgBattleState.defenderBonus[atk] += rule->pp[0];
+    RuleDamageActive(def, rule->pp[1]);
+    TcgEffect_ShowText(COMPOUND_STRING("Destiny Bond set\na trap!"), TRUE);
+}
+
+static void RulePostMixUp(u8 atk, u8 def)
+{
+    u8 defSide = RuleBattlerSide(def);
+    u16 moved[10];
+    u8 movedCount = 0;
+
+    for (u8 i = RuleHandCount(defSide); i > 0; i--)
+    {
+        const struct TcgCardInfo *info = GetTcgCardInfo(RuleHandCardAt(defSide, i - 1));
+        if (info != NULL
+         && (info->cardType == CARD_TYPE_POKEMON_BASIC
+          || info->cardType == CARD_TYPE_POKEMON_STAGE1
+          || info->cardType == CARD_TYPE_POKEMON_STAGE2))
+        {
+            moved[movedCount++] = RuleHandCardAt(defSide, i - 1);
+            RuleRemoveHandAt(defSide, i - 1);
+        }
+    }
+    (void)atk;
+    if (movedCount == 0)
+    {
+        TcgEffect_ShowNoEffect(defSide, 0, TRUE);
+        return;
+    }
+    for (u8 i = 0; i < movedCount; i++)
+    {
+        u16 *deck = RuleDeck(defSide);
+        u8 *count = RuleDeckCountPtr(defSide);
+        if (*count < DECK_SIZE)
+            deck[(*count)++] = moved[i];
+        else
+            RecordDiscardedCard(defSide, moved[i]);
+    }
+    RuleShuffleDeck(defSide);
+    for (u8 i = 0; i < movedCount; i++)
+        RuleDrawCards(defSide, 1);
+    TcgEffect_ShowText(COMPOUND_STRING("Foe shuffled hand\nPokemon into deck!"), TRUE);
+}
+
+static void RulePostHandReset(const struct TcgAttackRule *rule, u8 atk, u8 def)
+{
+    u8 defSide = RuleBattlerSide(def);
+    u16 *deck = RuleDeck(defSide);
+    u8 *count = RuleDeckCountPtr(defSide);
+    u8 hand = RuleHandCount(defSide);
+
+    (void)atk;
+    for (u8 i = hand; i > 0; i--)
+    {
+        u16 cid = RuleHandCardAt(defSide, i - 1);
+        RuleRemoveHandAt(defSide, i - 1);
+        if (*count < DECK_SIZE)
+            deck[(*count)++] = cid;
+        else
+            RecordDiscardedCard(defSide, cid);
+    }
+    RuleShuffleDeck(defSide);
+    RuleDrawCards(defSide, rule->pp[0]);
+    TcgEffect_ShowText(COMPOUND_STRING("Foe shuffled hand\nand redrew!"), TRUE);
+}
+
+static void RulePostDiscardRandomFoeHand(const struct TcgAttackRule *rule, u8 atk, u8 def)
+{
+    u8 defSide = RuleBattlerSide(def);
+    u8 hand = RuleHandCount(defSide);
+    u16 cid;
+    u16 *deck;
+    u8 *count;
+
+    if (!RuleConditionMet(rule->pp[0]) || hand == 0)
+    {
+        TcgEffect_ShowNoEffect(RuleBattlerSide(atk), 0, TRUE);
+        return;
+    }
+    cid = RuleHandCardAt(defSide, (u8)(Random() % hand));
+    for (u8 i = 0; i < hand; i++)
+    {
+        if (RuleHandCardAt(defSide, i) == cid)
+        {
+            RuleRemoveHandAt(defSide, i);
+            break;
+        }
+    }
+    deck = RuleDeck(defSide);
+    count = RuleDeckCountPtr(defSide);
+    if (*count < DECK_SIZE)
+        deck[(*count)++] = cid;
+    else
+        RecordDiscardedCard(defSide, cid);
+    RuleShuffleDeck(defSide);
+    TcgEffect_ShowText(COMPOUND_STRING("Foe card was\nshuffled into deck!"), TRUE);
+}
+
+static void RulePostReorderTop(const struct TcgAttackRule *rule, u8 atk)
+{
+    u8 side = RuleBattlerSide(atk);
+    u16 *deck = RuleDeck(side);
+    u8 count = *RuleDeckCountPtr(side);
+    u8 top = count > rule->pp[0] ? rule->pp[0] : count;
+    u16 tmp[8];
+    u8 n = 0;
+
+    if (top == 0)
+    {
+        TcgEffect_ShowNoEffect(side, 0, TRUE);
+        return;
+    }
+    for (u8 i = 0; i < top; i++)
+        tmp[i] = deck[i];
+    for (u8 pass = 0; pass < 2; pass++)
+    {
+        for (u8 i = 0; i < top; i++)
+        {
+            const struct TcgCardInfo *info = GetTcgCardInfo(tmp[i]);
+            bool8 trainer = (pass == 0 && info != NULL
+                && (info->cardType == CARD_TYPE_TRAINER_ITEM
+                 || info->cardType == CARD_TYPE_TRAINER_SUPPORTER));
+            bool8 other = (pass == 1 && !(info != NULL
+                && (info->cardType == CARD_TYPE_TRAINER_ITEM
+                 || info->cardType == CARD_TYPE_TRAINER_SUPPORTER)));
+            if (trainer || other)
+                deck[n++] = tmp[i];
+        }
+    }
+    TcgEffect_ShowText(COMPOUND_STRING("Top cards were\nreordered!"), TRUE);
+}
+
+static void RulePostSkipDraw(const struct TcgAttackRule *rule, u8 atk, u8 def)
+{
+    if (!RuleConditionMet(rule->pp[0]))
+    {
+        TcgEffect_ShowNoEffect(RuleBattlerSide(atk), 0, TRUE);
+        return;
+    }
+    gTcgBattleState.skipDrawSide[RuleBattlerSide(def)] = 1;
+    TcgEffect_ShowStatus(RuleBattlerSide(def), 0, COMPOUND_STRING(" will skip\ntheir next draw!"), TRUE);
+}
+
+static void RulePostReturnSelf(u8 atk)
+{
+    if (TcgReturnSlotToHand(RuleBattlerSide(atk), 0))
+        TcgEffect_ShowText(COMPOUND_STRING("Returned to\nhand!"), TRUE);
+    else
+        TcgEffect_ShowNoEffect(RuleBattlerSide(atk), 0, TRUE);
+}
+
+static void RulePostChangeTypeFoe(u8 atk, u8 def)
+{
+    u8 atkSide = RuleBattlerSide(atk);
+    u8 defSide = RuleBattlerSide(def);
+    u8 newType = TcgSlotEffectiveType(defSide, 0);
+
+    if (newType >= NUM_ENERGY_TYPES)
+    {
+        TcgEffect_ShowNoEffect(atkSide, 0, TRUE);
+        return;
+    }
+    gTcgBattleState.slotTypeOverride[atkSide][0] = newType + 1;
+    TcgEffect_ShowText(COMPOUND_STRING("Type copied from\nthe foe!"), TRUE);
+}
+
+static void RulePostChangeTypeResist(const struct TcgAttackRule *rule, u8 atk, u8 def)
+{
+    u8 atkSide = RuleBattlerSide(atk);
+    u8 current = TcgSlotEffectiveType(atkSide, 0);
+    u8 next = (u8)((current + 1) % NUM_ENERGY_TYPES);
+
+    gTcgBattleState.slotTypeOverride[atkSide][0] = next + 1;
+    gTcgBattleState.defenderBonus[atk] += rule->pp[0];
+    TcgEffect_ShowProtection(atkSide, 0, TRUE);
+    (void)def;
+}
+
+static void RulePostTextureMagic(const struct TcgAttackRule *rule, u8 atk, u8 def)
+{
+    u8 atkSide = RuleBattlerSide(atk);
+    u8 defSide = RuleBattlerSide(def);
+    u8 newType = TcgSlotEffectiveType(defSide, 0);
+
+    if (newType < NUM_ENERGY_TYPES)
+        gTcgBattleState.slotTypeOverride[atkSide][0] = newType + 1;
+    RuleDrawCards(atkSide, rule->pp[0]);
+    TcgEffect_ShowText(COMPOUND_STRING("Texture copied\nand drew a card!"), TRUE);
+}
+
+static void RulePostWildfire(const struct TcgAttackRule *rule, u8 atk, u8 def)
+{
+    u8 atkSide = RuleBattlerSide(atk);
+    u8 defSide = RuleBattlerSide(def);
+    u8 fire = gTcgBattleState.slotEnergyByType[atkSide][0][ENERGY_FIRE];
+    u8 count = fire > rule->pp[0] ? rule->pp[0] : fire;
+    u16 *deck = RuleDeck(defSide);
+    u8 *deckCount = RuleDeckCountPtr(defSide);
+
+    if (count == 0)
+    {
+        TcgEffect_ShowNoEffect(atkSide, 0, TRUE);
+        return;
+    }
+    gTcgBattleState.slotEnergyByType[atkSide][0][ENERGY_FIRE] -= count;
+    gTcgBattleState.slotEnergyCount[atkSide][0] -= count;
+    for (u8 i = 0; i < count && *deckCount > 0; i++)
+    {
+        u16 cid = deck[0];
+        for (u8 j = 0; j + 1 < *deckCount; j++)
+            deck[j] = deck[j + 1];
+        deck[--(*deckCount)] = 0;
+        RecordDiscardedCard(defSide, cid);
+    }
+    TcgEffect_ShowEnergyDiscard(atkSide, 0, count, TRUE);
+}
+
+static void RulePostDiscardFoeEnergy(const struct TcgAttackRule *rule, u8 atk, u8 def)
+{
+    u8 defSide = RuleBattlerSide(def);
+
+    if (!RuleConditionMet(rule->pp[0]) || gTcgBattleState.slotEnergyCount[defSide][0] == 0)
+    {
+        TcgEffect_ShowNoEffect(RuleBattlerSide(atk), 0, TRUE);
+        return;
+    }
+    {
+        u8 count = rule->pp[1];
+        if (count > gTcgBattleState.slotEnergyCount[defSide][0])
+            count = gTcgBattleState.slotEnergyCount[defSide][0];
+        DiscardEnergyFromSlot(defSide, 0, count);
+        TcgEffect_ShowEnergyDiscard(defSide, 0, count, TRUE);
+    }
+}
+
+static void RulePostShortCircuit(const struct TcgAttackRule *rule, u8 atk, u8 def)
+{
+    u8 defSide = RuleBattlerSide(def);
+    u8 water = gTcgBattleState.slotEnergyByType[defSide][0][ENERGY_WATER];
+    u16 dmg = (u16)water * rule->pp[0];
+
+    if (dmg == 0)
+    {
+        TcgEffect_ShowNoEffect(RuleBattlerSide(atk), 0, TRUE);
+        return;
+    }
+    RuleDamageActive(def, dmg);
+    TcgEffect_ShowText(COMPOUND_STRING("Water Energy took\nthe hit!"), TRUE);
+}
+
+static void RulePostAttachEnergy(const struct TcgAttackRule *rule, u8 atk)
+{
+    u8 side = RuleBattlerSide(atk);
+    u8 target = (rule->pp[3] & 1) ? RuleFirstAliveBench(side) : 0;
+    u8 type = rule->pp[0];
+    u8 count = rule->pp[1];
+
+    if ((rule->pp[3] & 0x10) && !TcgCoinFlipDeferred())
+    {
+        TcgEffect_ShowNoEffect(side, 0, TRUE);
+        return;
+    }
+    if (target == 0xFF)
+        target = 0;
+    if (type < NUM_ENERGY_TYPES)
+    {
+        gTcgBattleState.slotEnergyByType[side][target][type] += count;
+        gTcgBattleState.slotEnergyCount[side][target] += count;
+        TcgEffect_ShowEnergyAttach(side, target, count, TRUE);
+    }
+    if (rule->pp[3] & 4)
+    {
+        struct Pokemon *party = RuleParty(side);
+        u16 hp = GetMonData(&party[target], MON_DATA_HP);
+        u16 maxHp = GetMonData(&party[target], MON_DATA_MAX_HP);
+        if (hp > 0 && hp < maxHp)
+        {
+            hp += 10;
+            if (hp > maxHp)
+                hp = maxHp;
+            TcgCard_SetHp(&party[target], hp);
+            if (target == 0)
+                gBattleMons[atk].hp = hp;
+            TcgEffect_ShowHeal(side, target, 10, TRUE);
+        }
+    }
+    if (rule->pp[3] & 8)
+        RuleDrawCards(side, 1);
+}
+
+static void RulePostEnergyDiscardDraw(const struct TcgAttackRule *rule, u8 atk)
+{
+    u8 side = RuleBattlerSide(atk);
+
+    if (!RuleDiscardOneEnergy(side, 0))
+    {
+        TcgEffect_ShowNoEffect(side, 0, TRUE);
+        return;
+    }
+    TcgEffect_ShowEnergyDiscard(side, 0, 1, TRUE);
+    RuleDrawCards(side, rule->pp[0]);
+    if (rule->pp[1] > 0)
+    {
+        u16 amount = rule->pp[1];
+        u16 hp = gBattleMons[atk].hp;
+        hp = (hp > amount) ? (hp - amount) : 0;
+        gBattleMons[atk].hp = hp;
+        TcgCard_SetHp(GetBattlerMon(atk), hp);
+        TcgEffect_ShowSelfDamage(side, 0, amount, TRUE);
+    }
+}
+
+static void RulePostSnipeRandom(const struct TcgAttackRule *rule, u8 atk, u8 def)
+{
+    u8 atkSide = RuleBattlerSide(atk);
+    u8 defSide = RuleBattlerSide(def);
+    u8 sideList[8], slotList[8];
+    u8 total = 0, hits = rule->pp[1];
+
+    if (!RuleConditionMet(rule->pp[3]))
+    {
+        TcgEffect_ShowNoEffect(atkSide, 0, TRUE);
+        return;
+    }
+    if (rule->pp[2] == 0 || rule->pp[2] == 2)
+    {
+        for (u8 s = 0; s < MAX_FIELD_POKEMON; s++)
+        {
+            if (s == 0) continue;
+            if (RuleSlotAlive(defSide, s))
+            {
+                sideList[total] = defSide;
+                slotList[total++] = s;
+            }
+        }
+        if (rule->pp[2] == 0 && RuleSlotAlive(defSide, 0))
+        {
+            sideList[total] = defSide;
+            slotList[total++] = 0;
+        }
+        if (rule->pp[2] == 2)
+        {
+            for (u8 s = 0; s < MAX_FIELD_POKEMON; s++)
+            {
+                if (!RuleSlotAlive(atkSide, s) || (atkSide == RuleBattlerSide(atk) && s == 0))
+                    continue;
+                if (atkSide == RuleBattlerSide(atk) && s == 0)
+                    continue;
+                sideList[total] = atkSide;
+                slotList[total++] = s;
+            }
+            // Include the opponent Active as well (Big Thunder hits any other Pokemon).
+            if (atkSide == RuleBattlerSide(atk) && RuleSlotAlive(defSide, 0))
+            {
+                sideList[total] = defSide;
+                slotList[total++] = 0;
+            }
+        }
+    }
+    else
+    {
+        for (u8 s = 0; s < MAX_FIELD_POKEMON; s++)
+        {
+            if (RuleSlotAlive(atkSide, s))
+            {
+                sideList[total] = atkSide;
+                slotList[total++] = s;
+            }
+        }
+    }
+    if (total == 0)
+    {
+        TcgEffect_ShowNoEffect(atkSide, 0, TRUE);
+        return;
+    }
+    for (u8 i = total; i > 1; i--)
+    {
+        u8 j = (u8)(Random() % i);
+        u8 ts = sideList[i - 1]; u8 tl = slotList[i - 1];
+        sideList[i - 1] = sideList[j]; slotList[i - 1] = slotList[j];
+        sideList[j] = ts; slotList[j] = tl;
+    }
+    if (hits > total)
+        hits = total;
+    for (u8 i = 0; i < hits; i++)
+    {
+        u8 side = sideList[i], slot = slotList[i];
+        if (slot == 0)
+            RuleDamageActive(RuleActiveBattler(side), rule->pp[0]);
+        else
+            RuleDamageBench(side, slot, rule->pp[0]);
+    }
+}
+
+static void RulePostDamageActive(const struct TcgAttackRule *rule, u8 atk, u8 def)
+{
+    u8 defSide = RuleBattlerSide(def);
+    u16 dmg = rule->pp[0];
+
+    if (!RuleConditionMet(rule->pp[2]))
+    {
+        TcgEffect_ShowNoEffect(RuleBattlerSide(atk), 0, TRUE);
+        return;
+    }
+    if (rule->pp[1] > 0 && gTcgBattleState.slotEnergyCount[defSide][0] > 0)
+        dmg += rule->pp[1];
+    if (dmg > 0)
+    {
+        RuleDamageActive(def, dmg);
+        TcgEffect_ShowStatus(defSide, 0, COMPOUND_STRING(" took the hit!"), TRUE);
+    }
+    if (rule->pp[3] == 1 || (rule->pp[3] == 2 && TcgCoinFlipDeferred()))
+        RulePostDiscardFoeEnergy(&(struct TcgAttackRule){ .pp = { TCG_COND_ALWAYS, 1 } }, atk, def);
+    else if (rule->pp[3] == 3)
+        gTcgBattleState.powerBlockedSide[defSide] = 1;
+}
+
+static void RulePostCopyFoeAttack(const struct TcgAttackRule *rule, u8 atk, u8 def)
+{
+    u8 defSide = RuleBattlerSide(def);
+    const struct TcgCardInfo *info = GetTcgCardInfo(GetMonCardId(GetBattlerMon(def)));
+    u16 dmg = 0;
+
+    if (!RuleConditionMet(rule->pp[0]))
+    {
+        TcgEffect_ShowNoEffect(RuleBattlerSide(atk), 0, TRUE);
+        return;
+    }
+    if (info != NULL)
+    {
+        dmg = info->move1Damage > info->move2Damage ? info->move1Damage : info->move2Damage;
+    }
+    if (dmg < rule->pp[1])
+        dmg = rule->pp[1];
+    RuleDamageActive(def, dmg);
+    TcgEffect_ShowStatus(defSide, 0, COMPOUND_STRING(" was hit back!"), TRUE);
+}
+
+static void RulePostMysteryAttack(u8 atk, u8 def)
+{
+    u16 dmg = (u16)((Random() % 3 + 1) * 10);
+    u8 kind = (u8)(Random() % 4 + 1);
+
+    RuleDamageActive(def, dmg);
+    if (RuleSlotAlive(RuleBattlerSide(def), 0))
+    {
+        if (kind == 1) RuleApplyStatus(def, TCG_ATTACK_STATUS_POISON);
+        else if (kind == 2) RuleApplyStatus(def, TCG_ATTACK_STATUS_SLEEP);
+        else if (kind == 3) RuleApplyStatus(def, TCG_ATTACK_STATUS_PARALYSIS);
+        else RuleApplyStatus(def, TCG_ATTACK_STATUS_CONFUSION);
+    }
+    TcgEffect_ShowText(COMPOUND_STRING("A mysterious\nattack landed!"), TRUE);
+    (void)atk;
+}
+
+static void RulePostFillBenchBasic(const struct TcgAttackRule *rule, u8 atk)
+{
+    for (u8 s = 0; s < NUM_BATTLE_SIDES; s++)
+    {
+        for (u8 n = 0; n < rule->pp[0]; n++)
+        {
+            u8 benchSlot = RuleFirstEmptyBench(s);
+            u16 *deck = RuleDeck(s);
+            u8 *count = RuleDeckCountPtr(s);
+            u8 found = 0xFF;
+            if (benchSlot == 0xFF)
+                break;
+            for (u8 i = 0; i < *count; i++)
+            {
+                const struct TcgCardInfo *info = GetTcgCardInfo(deck[i]);
+                if (info != NULL && info->cardType == CARD_TYPE_POKEMON_BASIC
+                 && info->species != SPECIES_NONE)
+                {
+                    found = i;
+                    break;
+                }
+            }
+            if (found == 0xFF)
+                break;
+            {
+                u16 cid = deck[found];
+                for (u8 i = found; i + 1 < *count; i++)
+                    deck[i] = deck[i + 1];
+                deck[--(*count)] = 0;
+                RulePlaceBasicOnBench(s, benchSlot, cid);
+            }
+        }
+    }
+    TcgEffect_ShowText(COMPOUND_STRING("Both players filled\ntheir Bench!"), TRUE);
+}
+
+static bool8 RuleSearchDeckCard(const struct TcgAttackRule *rule, u8 side, u16 attackerSpecies, u8 *outIndex)
+{
+    u16 *deck = RuleDeck(side);
+    u8 count = *RuleDeckCountPtr(side);
+    u8 matches[20];
+    u8 matchCount = 0;
+
+    for (u8 i = 0; i < count; i++)
+    {
+        const struct TcgCardInfo *info = GetTcgCardInfo(deck[i]);
+        bool8 ok = FALSE;
+        if (info == NULL)
+            continue;
+        switch (rule->pp[0])
+        {
+        case 0: ok = info->cardType == CARD_TYPE_POKEMON_BASIC && info->species != SPECIES_NONE
+                  && info->species == rule->pp[1]; break;
+        case 1: ok = info->cardType == CARD_TYPE_POKEMON_BASIC && info->species != SPECIES_NONE
+                  && info->energyType == rule->pp[1]; break;
+        case 2: ok = info->cardType == CARD_TYPE_POKEMON_BASIC && info->species != SPECIES_NONE; break;
+        case 3: ok = info->species == SPECIES_GYARADOS
+                  && (info->cardType == CARD_TYPE_POKEMON_STAGE1 || info->cardType == CARD_TYPE_POKEMON_STAGE2); break;
+        case 4: ok = info->cardType == CARD_TYPE_TRAINER_ITEM || info->cardType == CARD_TYPE_TRAINER_SUPPORTER; break;
+        case 5: ok = info->cardType == CARD_TYPE_POKEMON_BASIC
+                  && (info->species == SPECIES_NIDORAN_F || info->species == SPECIES_NIDORAN_M); break;
+        case 6: ok = info->cardType == CARD_TYPE_POKEMON_BASIC && info->species != SPECIES_NONE
+                  && info->species == attackerSpecies; break;
+        default: break;
+        }
+        if (ok)
+            matches[matchCount++] = i;
+    }
+    if (matchCount == 0)
+        return FALSE;
+    *outIndex = (rule->pp[0] == 2) ? matches[Random() % matchCount] : matches[0];
+    return TRUE;
+}
+
+static void RulePostSearchDeck(const struct TcgAttackRule *rule, u8 atk)
+{
+    u8 side = RuleBattlerSide(atk);
+    u8 attackerSpecies = SPECIES_NONE;
+    const struct TcgCardInfo *atkInfo = GetTcgCardInfo(GetMonCardId(GetBattlerMon(atk)));
+    u8 index;
+    u8 toBench = (rule->pp[0] != 3 && rule->pp[0] != 4);
+    u8 benchSlot = toBench ? RuleFirstEmptyBench(side) : 0;
+
+    if (atkInfo != NULL)
+        attackerSpecies = atkInfo->species;
+    if ((toBench && benchSlot == 0xFF)
+     || (rule->pp[3] == 1 && RuleHandCount(side) >= TCG_HAND_MAX))
+    {
+        TcgEffect_ShowNoEffect(side, 0, TRUE);
+        return;
+    }
+    if (!RuleConditionMet(rule->pp[2]) || !RuleSearchDeckCard(rule, side, attackerSpecies, &index))
+    {
+        TcgEffect_ShowNoEffect(side, 0, TRUE);
+        return;
+    }
+    {
+        u16 *deck = RuleDeck(side);
+        u8 *count = RuleDeckCountPtr(side);
+        u16 cid = deck[index];
+        for (u8 i = index; i + 1 < *count; i++)
+            deck[i] = deck[i + 1];
+        deck[--(*count)] = 0;
+        RuleShuffleDeck(side);
+        if (toBench && rule->pp[3] == 0)
+        {
+            RulePlaceBasicOnBench(side, benchSlot, cid);
+            TcgEffect_ShowText(COMPOUND_STRING("A Basic POKéMON\nwas placed!"), TRUE);
+        }
+        else
+        {
+            RuleAddHandCard(side, cid);
+            TcgEffect_ShowDraw(side, 1, TRUE);
+        }
+    }
+}
+
+static void RulePostDraw(const struct TcgAttackRule *rule, u8 atk)
+{
+    u8 side = RuleBattlerSide(atk);
+    u8 count = rule->pp[0];
+
+    if (!RuleConditionMet(rule->pp[1]))
+    {
+        TcgEffect_ShowNoEffect(side, 0, TRUE);
+        return;
+    }
+    if (rule->pp[3] == 1 && gBattleMons[atk].volatiles.confusionTimer > 0)
+        count += rule->pp[2];
+    else if (rule->pp[3] == 2 && gBattleMons[atk].hp >= gBattleMons[atk].maxHP)
+        count += rule->pp[2];
+    RuleDrawCards(side, count);
+}
+
+static void RulePostClearProfit(const struct TcgAttackRule *rule, u8 atk)
+{
+    u8 side = RuleBattlerSide(atk);
+    u8 heads = 0;
+
+    while (heads < rule->pp[0] && TcgCoinFlipDeferred())
+        heads++;
+    if (heads == 0)
+        TcgEffect_ShowNoEffect(side, 0, TRUE);
+    else
+        RuleDrawCards(side, heads);
+}
+
+static void RulePostBoneToss(const struct TcgAttackRule *rule, u8 atk, u8 def)
+{
+    if (TcgCoinFlipDeferred())
+    {
+        RuleDamageActive(def, rule->pp[0]);
+    }
+    else
+    {
+        u8 slot = RuleFirstAliveBench(RuleBattlerSide(def));
+        if (slot != 0xFF)
+            RuleDamageBench(RuleBattlerSide(def), slot, rule->pp[1]);
+        else
+            TcgEffect_ShowNoEffect(RuleBattlerSide(atk), 0, TRUE);
+    }
+}
+
+static void RulePostFlamePillar(const struct TcgAttackRule *rule, u8 atk, u8 def)
+{
+    u8 atkSide = RuleBattlerSide(atk);
+    u8 benchSlot = RuleFirstAliveBench(RuleBattlerSide(def));
+
+    if (!RuleDiscardOneEnergy(atkSide, 0) || benchSlot == 0xFF)
+    {
+        TcgEffect_ShowNoEffect(atkSide, 0, TRUE);
+        return;
+    }
+    TcgEffect_ShowEnergyDiscard(atkSide, 0, 1, TRUE);
+    RuleDamageBench(RuleBattlerSide(def), benchSlot, rule->pp[0]);
+}
+
+static void RulePostEnergyBomb(u8 atk)
+{
+    u8 side = RuleBattlerSide(atk);
+    u8 total = gTcgBattleState.slotEnergyCount[side][0];
+    u8 benchSlot = RuleFirstAliveBench(side);
+
+    if (total == 0)
+    {
+        TcgEffect_ShowNoEffect(side, 0, TRUE);
+        return;
+    }
+    if (benchSlot == 0xFF)
+    {
+        DiscardEnergyFromSlot(side, 0, 99);
+        TcgEffect_ShowEnergyDiscard(side, 0, total, TRUE);
+        return;
+    }
+    for (u8 t = 0; t < NUM_ENERGY_TYPES; t++)
+    {
+        gTcgBattleState.slotEnergyByType[side][benchSlot][t] += gTcgBattleState.slotEnergyByType[side][0][t];
+        gTcgBattleState.slotEnergyByType[side][0][t] = 0;
+    }
+    gTcgBattleState.slotEnergyCount[side][benchSlot] += total;
+    gTcgBattleState.slotEnergyCount[side][0] = 0;
+    TcgEffect_ShowEnergyAttach(side, benchSlot, total, TRUE);
+}
+
+static void RulePostReturnFoeActive(u8 atk, u8 def)
+{
+    u8 defSide = RuleBattlerSide(def);
+    if (TcgReturnSlotToHand(defSide, 0))
+        TcgEffect_ShowText(COMPOUND_STRING("Foe Active was\nreturned to hand!"), TRUE);
+    else
+        TcgEffect_ShowNoEffect(RuleBattlerSide(atk), 0, TRUE);
+}
+
+static void RulePostEat(const struct TcgAttackRule *rule, u8 atk, u8 def)
+{
+    u8 side = RuleBattlerSide(atk);
+    u16 hp = gBattleMons[atk].hp;
+    u16 maxHp = gBattleMons[atk].maxHP;
+
+    if (hp < maxHp)
+    {
+        u16 heal = rule->pp[0];
+        hp = (hp + heal > maxHp) ? maxHp : (u16)(hp + heal);
+        gBattleMons[atk].hp = hp;
+        TcgCard_SetHp(GetBattlerMon(atk), hp);
+        TcgEffect_ShowHeal(side, 0, rule->pp[0], TRUE);
+    }
+    else
+    {
+        RuleDamageActive(def, rule->pp[1]);
+        TcgEffect_ShowText(COMPOUND_STRING("Snorlax ate and\nstruck back!"), TRUE);
+    }
+}
+
+static void RulePostRockBlast(const struct TcgAttackRule *rule, u8 atk, u8 def)
+{
+    u8 side = RuleBattlerSide(atk);
+    u8 available = gTcgBattleState.slotEnergyByType[side][0][ENERGY_FIGHTING];
+    u8 count = available > rule->pp[0] ? rule->pp[0] : available;
+
+    if (count == 0 || RuleFirstAliveBench(RuleBattlerSide(def)) == 0xFF)
+    {
+        TcgEffect_ShowNoEffect(side, 0, TRUE);
+        return;
+    }
+    DiscardEnergyFromSlot(side, 0, count);
+    TcgEffect_ShowEnergyDiscard(side, 0, count, TRUE);
+    RuleDamageBenchN(RuleBattlerSide(def), rule->pp[1], count);
+}
+
 u16 TcgAttackRules_Count(void)
 {
     return ARRAY_COUNT(sTcgAttackRules);
@@ -566,8 +1584,16 @@ void TcgAttackRules_ResetSaved(void)
 bool8 TcgAttackRules_IsBenchOnly(u16 cardId, u8 moveSlot)
 {
     const struct TcgAttackRule *rule = TcgAttackRules_Get(cardId, moveSlot);
+    const struct TcgCardInfo *info = GetTcgCardInfo(cardId);
+    u16 dmg;
 
-    return rule != NULL && rule->postKind == TCG_POST_DARK_STARMIE;
+    if (rule == NULL || info == NULL)
+        return FALSE;
+    dmg = (moveSlot == 0) ? info->move1Damage : info->move2Damage;
+    if (dmg > 0)
+        return FALSE;
+    return rule->postKind == TCG_POST_DARK_STARMIE
+        || rule->postKind == TCG_POST_BENCH_CHOOSE;
 }
 
 bool8 TcgAttackRules_CanUse(const struct TcgAttackRule *rule, u8 side, u8 slot)
@@ -582,6 +1608,16 @@ bool8 TcgAttackRules_CanUse(const struct TcgAttackRule *rule, u8 side, u8 slot)
         if (rule->pp[1] == TCG_COND_ALWAYS)
             return gTcgBattleState.slotEnergyByType[side][slot][ENERGY_FIRE] >= rule->pp[0];
         return TRUE;
+    case TCG_POST_SWITCH_SELF:
+    case TCG_POST_RETURN_SELF:
+        return RuleFirstAliveBench(side) != 0xFF;
+    case TCG_POST_RETURN_FOE_ACTIVE:
+        return RuleFirstAliveBench(side ^ 1) != 0xFF && RuleHandCount(side ^ 1) < TCG_HAND_MAX;
+    case TCG_POST_DESTINY_BOND:
+    case TCG_POST_ENERGY_DISCARD_DRAW:
+        return gTcgBattleState.slotEnergyCount[side][slot] > 0;
+    case TCG_POST_DISCARD_FOE_ENERGY:
+        return gTcgBattleState.slotEnergyCount[side ^ 1][0] > 0;
     default:
         return TRUE;
     }
@@ -673,6 +1709,22 @@ s32 TcgAttackRules_ModifyDamage(const struct TcgAttackRule *rule, u8 battlerAtk,
     case TCG_DMG_POLTERGEIST:
         dmg = (s32)RuleCountTrainersInOpponentHand(atkSide) * rule->dp[0];
         break;
+    case TCG_DMG_HALF_HP:
+        {
+            u16 hp = gBattleMons[battlerDef].hp;
+            dmg = (s32)(((hp / 2 + 9) / 10) * 10);
+        }
+        break;
+    case TCG_DMG_OWN_DAMAGE:
+        {
+            u16 maxHp = gBattleMons[battlerAtk].maxHP;
+            u16 hp = gBattleMons[battlerAtk].hp;
+            s32 val = (maxHp > hp) ? (s32)(maxHp - hp) : 0;
+            if (val > rule->dp[0])
+                val = rule->dp[0];
+            dmg = val;
+        }
+        break;
     default:
         break;
     }
@@ -714,6 +1766,21 @@ static void RulePostBenchChoose(const struct TcgAttackRule *rule, u8 atk, u8 def
     u8 atkSide = RuleBattlerSide(atk);
     u8 count;
 
+    if (!RuleConditionMet(rule->pp[3]))
+    {
+        TcgEffect_ShowNoEffect(RuleBattlerSide(atk), 0, TRUE);
+        return;
+    }
+    if (TcgBenchSniper_IsConfirmed())
+    {
+        u8 target = TcgBenchSniper_GetTarget();
+        TcgBenchSniper_Clear();
+        if (TcgBenchSniper_IsValidTarget(defSide, target))
+        {
+            RuleDamageBench(defSide, target, rule->pp[0]);
+            return;
+        }
+    }
     switch (rule->pp[2])
     {
     case TCG_BENCH_CHOICE_EXTRA_WATER:
@@ -1024,6 +2091,143 @@ void TcgAttackRules_ApplyPost(const struct TcgAttackRule *rule, u8 battlerAtk,
         break;
     case TCG_POST_MASS_EXPLOSION:
         RulePostMassExplosion(rule);
+        break;
+    case TCG_POST_GUARD:
+        RulePostGuard(rule, battlerAtk);
+        break;
+    case TCG_POST_NEXT_BOOST:
+        RulePostNextBoost(rule, battlerAtk);
+        break;
+    case TCG_POST_SWITCH_SELF:
+        RulePostSwitchSelf(rule, battlerAtk);
+        break;
+    case TCG_POST_ATTACK_LOCK:
+        RulePostAttackLock(rule, battlerAtk, battlerDef);
+        break;
+    case TCG_POST_TRAINER_LOCK:
+        RulePostTrainerLock(rule, battlerAtk, battlerDef);
+        break;
+    case TCG_POST_HALVE_NEXT:
+        RulePostHalveNext(battlerAtk);
+        break;
+    case TCG_POST_DESTINY_BOND:
+        RulePostDestinyBond(rule, battlerAtk, battlerDef);
+        break;
+    case TCG_POST_MIX_UP:
+        RulePostMixUp(battlerAtk, battlerDef);
+        break;
+    case TCG_POST_HAND_RESET:
+        RulePostHandReset(rule, battlerAtk, battlerDef);
+        break;
+    case TCG_POST_DISCARD_RANDOM_FOE_HAND:
+        RulePostDiscardRandomFoeHand(rule, battlerAtk, battlerDef);
+        break;
+    case TCG_POST_REORDER_TOP:
+        RulePostReorderTop(rule, battlerAtk);
+        break;
+    case TCG_POST_SKIP_DRAW:
+        RulePostSkipDraw(rule, battlerAtk, battlerDef);
+        break;
+    case TCG_POST_RETURN_SELF:
+        RulePostReturnSelf(battlerAtk);
+        break;
+    case TCG_POST_CHANGE_TYPE_FOE:
+        RulePostChangeTypeFoe(battlerAtk, battlerDef);
+        break;
+    case TCG_POST_CHANGE_TYPE_RESIST:
+        RulePostChangeTypeResist(rule, battlerAtk, battlerDef);
+        break;
+    case TCG_POST_TEXTURE_MAGIC:
+        RulePostTextureMagic(rule, battlerAtk, battlerDef);
+        break;
+    case TCG_POST_WILDFIRE:
+        RulePostWildfire(rule, battlerAtk, battlerDef);
+        break;
+    case TCG_POST_DISCARD_FOE_ENERGY:
+        RulePostDiscardFoeEnergy(rule, battlerAtk, battlerDef);
+        break;
+    case TCG_POST_SHORT_CIRCUIT:
+        RulePostShortCircuit(rule, battlerAtk, battlerDef);
+        break;
+    case TCG_POST_ATTACH_ENERGY:
+        RulePostAttachEnergy(rule, battlerAtk);
+        break;
+    case TCG_POST_ENERGY_DISCARD_DRAW:
+        RulePostEnergyDiscardDraw(rule, battlerAtk);
+        break;
+    case TCG_POST_SNIPE_RANDOM:
+        RulePostSnipeRandom(rule, battlerAtk, battlerDef);
+        break;
+    case TCG_POST_DAMAGE_ACTIVE:
+        RulePostDamageActive(rule, battlerAtk, battlerDef);
+        break;
+    case TCG_POST_COPY_FOE_ATTACK:
+        RulePostCopyFoeAttack(rule, battlerAtk, battlerDef);
+        break;
+    case TCG_POST_MYSTERY_ATTACK:
+        RulePostMysteryAttack(battlerAtk, battlerDef);
+        break;
+    case TCG_POST_FILL_BENCH_BASIC:
+        RulePostFillBenchBasic(rule, battlerAtk);
+        break;
+    case TCG_POST_SEARCH_DECK:
+        RulePostSearchDeck(rule, battlerAtk);
+        break;
+    case TCG_POST_DRAW:
+        RulePostDraw(rule, battlerAtk);
+        break;
+    case TCG_POST_CLEAR_PROFIT:
+        RulePostClearProfit(rule, battlerAtk);
+        break;
+    case TCG_POST_BONE_TOSS:
+        RulePostBoneToss(rule, battlerAtk, battlerDef);
+        break;
+    case TCG_POST_FLAME_PILLAR:
+        RulePostFlamePillar(rule, battlerAtk, battlerDef);
+        break;
+    case TCG_POST_ENERGY_BOMB:
+        RulePostEnergyBomb(battlerAtk);
+        break;
+    case TCG_POST_RETURN_FOE_ACTIVE:
+        RulePostReturnFoeActive(battlerAtk, battlerDef);
+        break;
+    case TCG_POST_EAT:
+        RulePostEat(rule, battlerAtk, battlerDef);
+        break;
+    case TCG_POST_ROCK_BLAST:
+        RulePostRockBlast(rule, battlerAtk, battlerDef);
+        break;
+    case TCG_POST_DEVOLVE_FOE:
+        {
+            u8 defSide = RuleBattlerSide(battlerDef);
+            struct Pokemon *party = RuleParty(defSide);
+            u8 depth = gTcgBattleState.fieldCardDepth[defSide][0];
+            if (depth < 2 || RuleHandCount(defSide) >= TCG_HAND_MAX)
+            {
+                TcgEffect_ShowNoEffect(RuleBattlerSide(battlerAtk), 0, TRUE);
+                break;
+            }
+            {
+                u16 topCard = GetMonCardId(&party[0]);
+                u16 preCard = TcgPeekFieldUnderCard(defSide, 0);
+                u16 hp = GetMonData(&party[0], MON_DATA_HP);
+                u16 maxHp = GetMonData(&party[0], MON_DATA_MAX_HP);
+                u16 damage = (maxHp > hp) ? (u16)(maxHp - hp) : 0;
+                u16 newMaxHp;
+                u16 newHp;
+
+                TcgPopFieldCard(defSide, 0);
+                CreateTempMonFromCardId(&party[0], preCard);
+                newMaxHp = GetMonData(&party[0], MON_DATA_MAX_HP);
+                newHp = (newMaxHp > damage) ? (u16)(newMaxHp - damage) : 0;
+                TcgCard_SetHp(&party[0], newHp);
+                TcgField_SyncSlotFromMon(defSide, 0);
+                RuleAddHandCard(defSide, topCard);
+                SyncBattlerStructFromPartyMon(RuleActiveBattler(defSide));
+                UpdateTcgBenchHealthboxes();
+                TcgEffect_ShowText(COMPOUND_STRING("Foe Active was\ndevolved!"), TRUE);
+            }
+        }
         break;
     default:
         break;

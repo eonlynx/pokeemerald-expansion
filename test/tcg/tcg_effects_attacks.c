@@ -674,3 +674,120 @@ TEST("TCG attacks: Omastar, Rhydon, Poltergeist and Mountain Breaker")
 
     Atk_End();
 }
+
+TEST("TCG attacks: H4.5 rule-driven guards, boosts, switches and search")
+{
+    Atk_Begin();
+
+    // Stiffen (Metapod): coin heads blocks all attack damage next turn.
+    Atk_ResetBoard();
+    Atk_SetupActive(B_SIDE_PLAYER, CARD_METAPOD_LV21, 60);
+    Atk_SetupActive(B_SIDE_OPPONENT, CARD_SQUIRTLE_LV14, 50);
+    TcgTest_SetCoinOverride(1);
+    Atk_Post(CARD_METAPOD_LV21, 0);
+    EXPECT_EQ(gTcgBattleState.attackShield[B_BATTLER_0], 1);
+    Atk_ResetBoard();
+    Atk_SetupActive(B_SIDE_PLAYER, CARD_METAPOD_LV21, 60);
+    Atk_SetupActive(B_SIDE_OPPONENT, CARD_SQUIRTLE_LV14, 50);
+    TcgTest_SetCoinOverride(0);
+    Atk_Post(CARD_METAPOD_LV21, 0);
+    EXPECT_EQ(gTcgBattleState.attackShield[B_BATTLER_0], 0);
+
+    // Swords Dance: next attack deals +30.
+    Atk_ResetBoard();
+    Atk_SetupActive(B_SIDE_PLAYER, CARD_SCYTHER_LV25, 70);
+    Atk_SetupActive(B_SIDE_OPPONENT, CARD_SQUIRTLE_LV14, 50);
+    Atk_Post(CARD_SCYTHER_LV25, 0);
+    EXPECT_EQ(gTcgBattleState.nextAttackBoost[B_BATTLER_0], 30);
+
+    // Tail Wag blocks the foe Active from attacking next turn.
+    Atk_ResetBoard();
+    Atk_SetupActive(B_SIDE_PLAYER, CARD_NIDORAN_F_LV12, 50);
+    Atk_SetupActive(B_SIDE_OPPONENT, CARD_SQUIRTLE_LV14, 50);
+    TcgTest_SetCoinOverride(1);
+    Atk_Post(CARD_NIDORAN_F_LV12, 0);
+    EXPECT_EQ(gTcgBattleState.attackLockedSide[B_SIDE_OPPONENT], 1);
+    EXPECT(!TcgMove_CanUse(B_SIDE_OPPONENT, GetTcgCardInfo(CARD_SQUIRTLE_LV14), 0));
+
+    // Exeggutor Teleport switches itself with the Bench.
+    Atk_ResetBoard();
+    Atk_SetupActive(B_SIDE_PLAYER, CARD_EXEGGUTOR, 80);
+    Atk_SetupActive(B_SIDE_OPPONENT, CARD_SQUIRTLE_LV14, 50);
+    Atk_SetSlot(B_SIDE_PLAYER, 1, CARD_BULBASAUR_LV12, 50);
+    Atk_Post(CARD_EXEGGUTOR, 0);
+    EXPECT_EQ(GetMonCardId(&gParties[B_TRAINER_PLAYER][0]), CARD_BULBASAUR_LV12);
+
+    // Victreebel Lure forces the rival Bench into the Active spot.
+    Atk_ResetBoard();
+    Atk_SetupActive(B_SIDE_PLAYER, CARD_VICTREEBEL, 80);
+    Atk_SetupActive(B_SIDE_OPPONENT, CARD_SQUIRTLE_LV14, 50);
+    Atk_SetSlot(B_SIDE_OPPONENT, 1, CARD_BULBASAUR_LV12, 50);
+    Atk_Post(CARD_VICTREEBEL, 0);
+    EXPECT_EQ(GetMonCardId(&gParties[B_TRAINER_OPPONENT_A][0]), CARD_BULBASAUR_LV12);
+
+    // Dark Machamp Fling returns the foe Active to hand and promotes Bench.
+    Atk_ResetBoard();
+    Atk_SetupActive(B_SIDE_PLAYER, CARD_DARK_MACHAMP, 70);
+    Atk_SetupActive(B_SIDE_OPPONENT, CARD_SQUIRTLE_LV14, 50);
+    Atk_SetSlot(B_SIDE_OPPONENT, 1, CARD_BULBASAUR_LV12, 50);
+    Atk_Post(CARD_DARK_MACHAMP, 1);
+    EXPECT_EQ(GetMonCardId(&gParties[B_TRAINER_OPPONENT_A][0]), CARD_BULBASAUR_LV12);
+    EXPECT_EQ(gTcgBattleState.opponentHandCount, 1);
+    EXPECT_EQ(gTcgBattleState.opponentHand[0], CARD_SQUIRTLE_LV14);
+
+    // Bellsprout Call for Family searches a Basic of its own species to Bench.
+    Atk_ResetBoard();
+    Atk_SetupActive(B_SIDE_PLAYER, CARD_BELLSPROUT_LV11, 50);
+    Atk_SetupActive(B_SIDE_OPPONENT, CARD_SQUIRTLE_LV14, 50);
+    gTcgBattleState.playerDeckRemaining[0] = CARD_BULBASAUR_LV12;
+    gTcgBattleState.playerDeckRemaining[1] = CARD_BELLSPROUT_LV11;
+    gTcgBattleState.playerDeckRemainingCount = 2;
+    Atk_Post(CARD_BELLSPROUT_LV11, 1);
+    EXPECT_EQ(GetMonCardId(&gParties[B_TRAINER_PLAYER][1]), CARD_BELLSPROUT_LV11);
+    EXPECT_EQ(gTcgBattleState.playerDeckRemainingCount, 1);
+
+    // Headache blocks foe Trainer cards next turn.
+    Atk_ResetBoard();
+    Atk_SetupActive(B_SIDE_PLAYER, CARD_PSYDUCK_LV15, 50);
+    Atk_SetupActive(B_SIDE_OPPONENT, CARD_SQUIRTLE_LV14, 50);
+    Atk_Post(CARD_PSYDUCK_LV15, 0);
+    EXPECT_EQ(gTcgBattleState.trainerLockedSide[B_SIDE_OPPONENT], 1);
+    EXPECT(!TcgTrainerRules_CanUse(CARD_BILL, B_SIDE_OPPONENT));
+
+    // Super Fang deals half the defender's remaining HP rounded up to 10.
+    Atk_ResetBoard();
+    Atk_SetupActive(B_SIDE_PLAYER, CARD_RATICATE, 70);
+    Atk_SetupActive(B_SIDE_OPPONENT, CARD_SQUIRTLE_LV14, 40);
+    EXPECT_EQ(Atk_Modify(CARD_RATICATE, 1, 0, FALSE), 20);
+    TcgCard_SetHp(&gParties[B_TRAINER_OPPONENT_A][0], 30);
+    gBattleMons[B_BATTLER_1].hp = 30;
+    EXPECT_EQ(Atk_Modify(CARD_RATICATE, 1, 0, FALSE), 20);
+
+    // Squirtle Withdraw blocks all attack effects on heads.
+    Atk_ResetBoard();
+    Atk_SetupActive(B_SIDE_PLAYER, CARD_SQUIRTLE_LV8, 50);
+    Atk_SetupActive(B_SIDE_OPPONENT, CARD_SQUIRTLE_LV14, 50);
+    TcgTest_SetCoinOverride(1);
+    Atk_Post(CARD_SQUIRTLE_LV8, 1);
+    EXPECT_EQ(gTcgBattleState.attackShield[B_BATTLER_0], 2);
+
+    // Kingler Salt Water attaches 2 Water Energy on heads.
+    Atk_ResetBoard();
+    Atk_SetupActive(B_SIDE_PLAYER, CARD_KINGLER_LV33, 70);
+    Atk_SetupActive(B_SIDE_OPPONENT, CARD_SQUIRTLE_LV14, 50);
+    TcgTest_SetCoinOverride(1);
+    Atk_Post(CARD_KINGLER_LV33, 0);
+    EXPECT_EQ(gTcgBattleState.slotEnergyByType[B_SIDE_PLAYER][0][ENERGY_WATER], 2);
+
+    // Slowpoke Afternoon Nap attaches Psychic Energy and heals 10 HP.
+    Atk_ResetBoard();
+    Atk_SetupActive(B_SIDE_PLAYER, CARD_SLOWPOKE_LV16, 50);
+    Atk_SetupActive(B_SIDE_OPPONENT, CARD_SQUIRTLE_LV14, 50);
+    TcgCard_SetHp(&gParties[B_TRAINER_PLAYER][0], 30);
+    gBattleMons[B_BATTLER_0].hp = 30;
+    Atk_Post(CARD_SLOWPOKE_LV16, 0);
+    EXPECT_EQ(gTcgBattleState.slotEnergyByType[B_SIDE_PLAYER][0][ENERGY_PSYCHIC], 1);
+    EXPECT_EQ(Atk_Hp(B_SIDE_PLAYER, 0), 40);
+
+    Atk_End();
+}

@@ -8,6 +8,7 @@
 #include "tcg_bench_ui.h"
 #include "tcg_visual.h"
 #include "tcg_trainer_rules.h"
+#include "tcg_attack_rules.h"
 #include "tcg_flow.h"
 #include "tcg_message.h"
 #include "pokemon_storage_system.h"
@@ -4240,7 +4241,6 @@ static void TcgPlayer_EmitSelectedMove(enum BattlerId battler)
 
 void HandleInputChooseMove(enum BattlerId battler)
 {
-    u32 canSelectTarget = 0;
     struct ChooseMoveStruct *moveInfo = (struct ChooseMoveStruct *)(&gBattleResources->bufferA[battler][4]);
 
     if (TcgUi_IsSuspended() || TcgMessage_IsBusy())
@@ -4421,30 +4421,57 @@ void HandleInputChooseMove(enum BattlerId battler)
             }
         }
 
-        // H3.94 Rule 1: a player Bench-target attack chooses its rival Bench
-        // slot before the "used move" line and animation. B cancels cleanly
-        // back to FIGHT without spending the attack or the turn.
-        if (cardInfo != NULL
-         && !TcgBenchSniper_IsConfirmed()
-         && TcgMove_GetCardEffect(battler, moveInfo->moves[gMoveSelectionCursor[battler]],
-                                  &tcgEffect, &tcgDamage)
-         && tcgEffect == EFFECT_TCG_BENCH_SNIPER)
+        // H3.94/H4.5 Rule 1: both the legacy single-target Bench sniper and the
+        // rule-driven choose-Bench post effects pick their rival Bench slot
+        // before the "used move" line and animation. B cancels cleanly back to
+        // FIGHT without spending the attack or the turn.
         {
-            if (!TcgBenchSniper_HasLegalTarget(B_SIDE_OPPONENT))
+            bool8 wantsBenchTarget = FALSE;
+            bool8 benchOnly = FALSE;
+            u8 benchDamage = 10;
+            u8 ruleSlot = 0xFF;
+            const struct TcgAttackRule *benchRule = NULL;
+
+            if (cardInfo != NULL
+             && !TcgBenchSniper_IsConfirmed()
+             && TcgMove_GetCardEffect(battler, moveInfo->moves[gMoveSelectionCursor[battler]],
+                                      &tcgEffect, &tcgDamage))
             {
-                // Group B (Bench only) cannot resolve without a target and
-                // must not play an Active-only animation. Group A still hits
-                // the Active; its post-animation step prints "no effect".
-                if (tcgDamage == 0)
+                if (tcgEffect == EFFECT_TCG_BENCH_SNIPER)
+                {
+                    wantsBenchTarget = TRUE;
+                    benchDamage = 10;
+                    benchOnly = (tcgDamage == 0);
+                }
+                else if (activeCardInfo != NULL)
+                {
+                    ruleSlot = TcgMove_GetCardMoveSlot(battler,
+                        moveInfo->moves[gMoveSelectionCursor[battler]]);
+                    if (ruleSlot != 0xFF)
+                        benchRule = TcgAttackRules_Get(activeCardInfo->cardId, ruleSlot);
+                    if (benchRule != NULL && benchRule->postKind == TCG_POST_BENCH_CHOOSE)
+                    {
+                        wantsBenchTarget = TRUE;
+                        benchDamage = benchRule->pp[0];
+                        benchOnly = TcgAttackRules_IsBenchOnly(activeCardInfo->cardId, ruleSlot);
+                    }
+                }
+            }
+            if (wantsBenchTarget && !TcgBenchSniper_HasLegalTarget(B_SIDE_OPPONENT))
+            {
+                // A Bench-only attack cannot resolve without a target and must
+                // not play an Active-only animation. Group A still hits the
+                // Active; its post-animation step prints "no effect".
+                if (benchOnly)
                 {
                     PlaySE(SE_FAILURE);
                     TcgUi_ShowMessage(B_WIN_MSG, TCG_TEXT_NO_EFFECT);
                     return;
                 }
             }
-            else
+            else if (wantsBenchTarget)
             {
-                TcgBenchSniper_Begin(B_SIDE_PLAYER, 10);
+                TcgBenchSniper_Begin(B_SIDE_PLAYER, benchDamage);
                 if (TcgPlayer_StartBenchSniperSelection())
                     return;
                 TcgBenchSniper_Clear();

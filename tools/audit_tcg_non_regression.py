@@ -255,7 +255,7 @@ add_row(
         ("player", "TcgPlayer_StartBenchSniperSelection"),
         ("player", "TcgBenchSniper_SetTarget"),
         ("player", "TcgPlayer_EmitSelectedMove"),
-        ("resolution", "tcgDamage == 0"),
+        ("resolution", "TcgAttackRules_IsBenchOnly"),
         ("controllers", "TcgAnim_EnsureActiveVisible"),
     ],
 )

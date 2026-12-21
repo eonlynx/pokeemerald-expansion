@@ -1,8 +1,8 @@
 {
-  "version": 2,
+  "version": 3,
   "frozen_by": "H4.0",
   "phase_to_resolve": "H4.4",
-  "description": "Reference cross-check baseline v2. The catalog follows TCG 2 by default; all 21 Bench/switch families and 32 confirmed effect discrepancies are resolved in H4.4 through data-driven TcgAttackRule entries. Variant and UI-name exceptions are documented in docs/tcg_phase4_checklist.md and docs/tcg_overhaul.md section 103.",
+  "description": "Reference cross-check baseline v3. The catalog follows TCG 2 by default; all 21 Bench/switch families and 32 confirmed effect discrepancies were resolved in H4.4, and H4.5 migrated the former generic shield/draw/bench approximations to card-specific TcgAttackRule entries with updated text.",
   "catalog": {
     "base_cards": 431,
     "species_surrogates": 32,
@@ -254,13 +254,12 @@
   ],
   "catalog_effect_slot_counts": {
     "EFFECT_HIT": 153,
-    "EFFECT_TCG_BENCH_SNIPER": 30,
+    "EFFECT_TCG_BENCH_SNIPER": 3,
     "EFFECT_TCG_BLIND_TARGET": 5,
     "EFFECT_TCG_COIN_DAMAGE_BONUS": 50,
     "EFFECT_TCG_DISABLE_MOVE": 3,
     "EFFECT_TCG_DISCARD_TARGET_ENERGY": 7,
     "EFFECT_TCG_DISCARD_USER_ENERGY": 19,
-    "EFFECT_TCG_DRAW_CARD": 18,
     "EFFECT_TCG_ENERGY_BOOST": 19,
     "EFFECT_TCG_HEAL_USER": 19,
     "EFFECT_TCG_INFLICT_CONFUSION": 21,
@@ -269,11 +268,10 @@
     "EFFECT_TCG_INFLICT_SLEEP": 19,
     "EFFECT_TCG_MULTI_COIN_HIT": 43,
     "EFFECT_TCG_RAGE_DAMAGE_BOOST": 7,
-    "EFFECT_TCG_RULE_DAMAGE": 16,
-    "EFFECT_TCG_RULE_POST": 38,
+    "EFFECT_TCG_RULE_DAMAGE": 19,
+    "EFFECT_TCG_RULE_POST": 160,
     "EFFECT_TCG_SELFDESTRUCT": 5,
-    "EFFECT_TCG_SELF_DAMAGE_COIN": 9,
-    "EFFECT_TCG_SHIELD_NEXT_TURN": 80
+    "EFFECT_TCG_SELF_DAMAGE_COIN": 9
   },
   "generic_effect_limits": {
     "status": "Resolved for all frozen discrepancy slots by H4.4 TcgAttackRule data.",
@@ -281,7 +279,7 @@
     "EFFECT_TCG_RULE_POST": "Data-driven multi-Bench, own-Bench, forced switch, status, self-damage and shield resolution after animation.",
     "EFFECT_TCG_BENCH_SNIPER": "Remains for single-target flat Bench attacks only; all 21 multi-target/switch attacks migrated."
   },
-  "resolved_by": "H4.4",
+  "resolved_by": "H4.5",
   "bench_attack_allowlist": {
     "version": 2,
     "pending_entries": 0,
@@ -581,8 +579,9 @@
     "base_card_set": "TCG 2 (poketcg2-en) default",
     "tcg1_selector": "Not exposed; differences documented instead of a runtime mode switch.",
     "ui_names": "Preserved FireRed-readable names (12 differences frozen in catalog_name_differences).",
-    "powers": "TCG 2 wording; Firegiver attaches 1 Fire Energy (no Energy cards exist in the 20-card deck), Trickery cycles the top deck card (Prizes are abstract points).",
+    "powers": "TCG 2 wording plus H4.5 original redesigns: Firegiver (coin Burn + Fire Energy), Trickery (top-2 Trainer filter), Peek (top deck Basic scout), Matter Exchange (conditional draw), Special Delivery (hand card to top deck then draw 2), Clairvoyance (extra draw vs 5+ card hand).",
     "animations": "TCG 2-aligned mappings; Sonicboom uses Tearful Look, Double Kick uses LowSweep, Sharp Sickle uses Tearful Look, Teleport and Mega Punch use their native scripts.",
-    "trainers": "Sleep! and Imakuni? respect TcgSideCanReceiveStatus (Thick Skinned and Power nullification)."
+    "trainers": "Sleep! and Imakuni? respect TcgSideCanReceiveStatus (Thick Skinned and Power nullification).",
+    "attacks": "H4.5 replaces the former generic shield/draw/bench approximations with rule-driven card-specific attacks; Spark and Dark Mind keep the interactive single-target Bench sniper path."
   }
 }

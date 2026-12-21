@@ -1898,8 +1898,6 @@ const struct BattleMoveEffect gBattleMoveEffects[NUM_BATTLE_MOVE_EFFECTS] =
         { .battleScript = BattleScript_EffectHit, .battleTvScore = 0 },
     [EFFECT_TCG_BENCH_SNIPER] =
         { .battleScript = BattleScript_EffectHit, .battleTvScore = 0 },
-    [EFFECT_TCG_SHIELD_NEXT_TURN] =
-        { .battleScript = BattleScript_EffectHit, .battleTvScore = 0 },
     [EFFECT_TCG_HEAL_USER] =
         { .battleScript = BattleScript_EffectHit, .battleTvScore = 0 },
     [EFFECT_TCG_DISABLE_MOVE] =
@@ -1910,23 +1908,9 @@ const struct BattleMoveEffect gBattleMoveEffects[NUM_BATTLE_MOVE_EFFECTS] =
         { .battleScript = BattleScript_EffectHit, .battleTvScore = 0 },
     [EFFECT_TCG_SELF_DAMAGE_FIXED] =
         { .battleScript = BattleScript_EffectHit, .battleTvScore = 0 },
-    [EFFECT_TCG_DRAW_CARD] =
-        { .battleScript = BattleScript_EffectHit, .battleTvScore = 0 },
     [EFFECT_TCG_SCALING_ENERGY] =
         { .battleScript = BattleScript_EffectHit, .battleTvScore = 0 },
-    [EFFECT_TCG_SCALING_BENCH] =
-        { .battleScript = BattleScript_EffectHit, .battleTvScore = 0 },
     [EFFECT_TCG_SCALING_DAMAGE_SELF] =
-        { .battleScript = BattleScript_EffectHit, .battleTvScore = 0 },
-    [EFFECT_TCG_SCALING_DAMAGE_TARGET] =
-        { .battleScript = BattleScript_EffectHit, .battleTvScore = 0 },
-    [EFFECT_TCG_PLUS_20_NEXT_TURN] =
-        { .battleScript = BattleScript_EffectHit, .battleTvScore = 0 },
-    [EFFECT_TCG_COIN_OR_NOTHING] =
-        { .battleScript = BattleScript_EffectHit, .battleTvScore = 0 },
-    [EFFECT_TCG_DISCARD_ALL_ENERGY] =
-        { .battleScript = BattleScript_EffectHit, .battleTvScore = 0 },
-    [EFFECT_TCG_SWITCH_OPPONENT] =
         { .battleScript = BattleScript_EffectHit, .battleTvScore = 0 },
     [EFFECT_TCG_INFLICT_POISON] =
         { .battleScript = BattleScript_EffectHit, .battleTvScore = 0 },
@@ -1935,8 +1919,6 @@ const struct BattleMoveEffect gBattleMoveEffects[NUM_BATTLE_MOVE_EFFECTS] =
     [EFFECT_TCG_INFLICT_PARALYSIS] =
         { .battleScript = BattleScript_EffectHit, .battleTvScore = 0 },
     [EFFECT_TCG_INFLICT_CONFUSION] =
-        { .battleScript = BattleScript_EffectHit, .battleTvScore = 0 },
-    [EFFECT_TCG_INFLICT_BURN] =
         { .battleScript = BattleScript_EffectHit, .battleTvScore = 0 },
     [EFFECT_TCG_RULE_DAMAGE] =
         { .battleScript = BattleScript_EffectHit, .battleTvScore = 0 },

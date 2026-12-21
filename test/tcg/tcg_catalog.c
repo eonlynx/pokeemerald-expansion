@@ -218,7 +218,7 @@ TEST("TCG catalog: TCG2 data differences for Moltres, Magnemite and Meowth")
     EXPECT_EQ(moltres37->pokemonPowerId, 0);
     EXPECT_EQ(moltres37->powerName, NULL);
     EXPECT_EQ(StringCompare(moltres37->move1Name, COMPOUND_STRING("Dry Up")), 0);
-    EXPECT_EQ(moltres37->move1Effect, EFFECT_TCG_SHIELD_NEXT_TURN);
+    EXPECT_EQ(moltres37->move1Effect, EFFECT_TCG_RULE_POST);
     EXPECT_EQ(StringCompare(moltres37->move2Name, COMPOUND_STRING("Fire Wing")), 0);
     EXPECT_EQ(moltres37->move2Effect, EFFECT_HIT);
     EXPECT_EQ(moltres37->move2Damage, 50);
@@ -234,7 +234,7 @@ TEST("TCG catalog: TCG2 data differences for Moltres, Magnemite and Meowth")
     EXPECT_EQ(magnemite->pokemonPowerId, 26);
     EXPECT_EQ(StringCompare(magnemite->powerName, COMPOUND_STRING("Magnet")), 0);
     EXPECT_EQ(StringCompare(magnemite->move1Name, COMPOUND_STRING("Superconductivity")), 0);
-    EXPECT_EQ(magnemite->move1Effect, EFFECT_TCG_BENCH_SNIPER);
+    EXPECT_EQ(magnemite->move1Effect, EFFECT_TCG_RULE_POST);
     EXPECT_EQ(magnemite->move2, MOVE_NONE);
 
     // Meowth Lv14: TCG2 has Scratch 10 + Clear Profit instead of Cat Punch.
@@ -243,7 +243,7 @@ TEST("TCG catalog: TCG2 data differences for Moltres, Magnemite and Meowth")
     EXPECT_EQ(meowth->move1Effect, EFFECT_HIT);
     EXPECT_EQ(meowth->move1Damage, 10);
     EXPECT_EQ(StringCompare(meowth->move2Name, COMPOUND_STRING("Clear Profit")), 0);
-    EXPECT_EQ(meowth->move2Effect, EFFECT_TCG_DRAW_CARD);
+    EXPECT_EQ(meowth->move2Effect, EFFECT_TCG_RULE_POST);
 }
 
 TEST("TCG catalog: all 21 Bench/switch attacks use rule effects and table entries")
@@ -335,24 +335,23 @@ TEST("TCG catalog: effect slot counts match baseline v2")
 
     EXPECT_EQ(total, 644);
     EXPECT_EQ(counts[EFFECT_HIT], 153);
-    EXPECT_EQ(counts[EFFECT_TCG_BENCH_SNIPER], 30);
-    EXPECT_EQ(counts[EFFECT_TCG_RULE_DAMAGE], 16);
-    EXPECT_EQ(counts[EFFECT_TCG_RULE_POST], 38);
+    EXPECT_EQ(counts[EFFECT_TCG_BENCH_SNIPER], 3);
+    EXPECT_EQ(counts[EFFECT_TCG_RULE_DAMAGE], 19);
+    EXPECT_EQ(counts[EFFECT_TCG_RULE_POST], 160);
     EXPECT_EQ(counts[EFFECT_TCG_MULTI_COIN_HIT], 43);
     EXPECT_EQ(counts[EFFECT_TCG_COIN_DAMAGE_BONUS], 50);
-    EXPECT_EQ(counts[EFFECT_TCG_SHIELD_NEXT_TURN], 80);
     EXPECT_EQ(counts[EFFECT_TCG_INFLICT_POISON], 31);
     EXPECT_EQ(counts[EFFECT_TCG_INFLICT_PARALYSIS], 52);
     EXPECT_EQ(counts[EFFECT_TCG_INFLICT_CONFUSION], 21);
     EXPECT_EQ(counts[EFFECT_TCG_INFLICT_SLEEP], 19);
     EXPECT_EQ(counts[EFFECT_TCG_HEAL_USER], 19);
-    EXPECT_EQ(counts[EFFECT_TCG_DRAW_CARD], 18);
     EXPECT_EQ(counts[EFFECT_TCG_ENERGY_BOOST], 19);
     EXPECT_EQ(counts[EFFECT_TCG_RAGE_DAMAGE_BOOST], 7);
     EXPECT_EQ(counts[EFFECT_TCG_BLIND_TARGET], 5);
-    // Every rule slot has a matching table entry.
-    EXPECT_EQ(counts[EFFECT_TCG_RULE_DAMAGE] + counts[EFFECT_TCG_RULE_POST], 54);
-    EXPECT(TcgAttackRules_Count() >= 54);
+    // Every rule slot has a matching table entry (H4.5 migrated the former
+    // generic shield/draw/bench rows into rule-driven attacks).
+    EXPECT_EQ(counts[EFFECT_TCG_RULE_DAMAGE] + counts[EFFECT_TCG_RULE_POST], 179);
+    EXPECT(TcgAttackRules_Count() >= 179);
 }
 
 TEST("TCG catalog: animation remaps for Sonicboom, Double Kick, Sharp Sickle and Fling")

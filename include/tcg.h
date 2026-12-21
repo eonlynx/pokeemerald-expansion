@@ -32,7 +32,6 @@
 // constants/battle_move_effects.h. These aliases only keep the shorter TCG
 // names for effects that are exact synonyms.
 #define EFFECT_TCG_MULTI_COIN_HIT        EFFECT_TCG_DAMAGE_MULTI_COIN
-#define EFFECT_TCG_FORCE_SWITCH          EFFECT_TCG_SWITCH_OPPONENT
 #define EFFECT_TCG_SELFDESTRUCT          EFFECT_TCG_SELF_DAMAGE_FIXED
 #define EFFECT_TCG_ENERGY_BOOST          EFFECT_TCG_SCALING_ENERGY
 #define EFFECT_TCG_RAGE_DAMAGE_BOOST     EFFECT_TCG_SCALING_DAMAGE_SELF
@@ -221,6 +220,14 @@ struct TcgBattleState {
     u8 plusPowerBonus[MAX_BATTLERS_COUNT];
     u8 defenderBonus[MAX_BATTLERS_COUNT];
     u8 attackShield[MAX_BATTLERS_COUNT]; // 0 none, 1 damage only, 2 damage + effects
+    // H4.5: attack/Power status riders used by the rule-driven utilities.
+    u8 nextAttackBoost[MAX_BATTLERS_COUNT];
+    u8 nextAttackBoostTurn[MAX_BATTLERS_COUNT];
+    u8 halveNextDamage[MAX_BATTLERS_COUNT];
+    u8 attackLockedSide[NUM_BATTLE_SIDES];
+    u8 trainerLockedSide[NUM_BATTLE_SIDES];
+    u8 skipDrawSide[NUM_BATTLE_SIDES];
+    u8 powerBlockedSide[NUM_BATTLE_SIDES];
     u8 slotTypeOverride[NUM_BATTLE_SIDES][MAX_FIELD_POKEMON]; // type + 1, 0 = natural
     u8 fossilBonus[NUM_BATTLE_SIDES];
     u8 blindTarget[MAX_BATTLERS_COUNT];

@@ -382,13 +382,17 @@ static bool8 RuleCanUseNoTarget(u16 cardId, u8 side)
     case CARD_PROFESSOR_OAK:
     case CARD_BILL:
     case CARD_BILLS_TELEPORTER:
-    case CARD_CHALLENGE:
     case CARD_HERE_COMES_TEAM_ROCKET:
     case CARD_GAMBLER:
         return RuleDeckCount(side) > 0;
 
+    case CARD_CHALLENGE:
+        return gTcgBattleState.slotEnergyCount[other][0] > 0
+            || RuleDeckCount(side) > 0;
+
     case CARD_POKEDEX:
-        return RuleDeckCount(side) > 0;
+        return RuleTopDeckHas(side, 4, RULE_FILTER_BASIC)
+            && RuleHandCount(side) < TCG_HAND_MAX;
     case CARD_BILLS_COMPUTER:
         return RuleDeckHas(side, RULE_FILTER_EVOLUTION);
     case CARD_MOON_STONE:
@@ -865,6 +869,9 @@ bool8 TcgTrainerRules_CanUse(u16 cardId, u8 side)
     if (rule == NULL)
         return FALSE;
     if (TcgTrainerRules_IsFirstTurnSupporterBlock(cardId, side))
+        return FALSE;
+    // H4.5 Headache/Spookify: Trainer cards are locked for the foe's turn.
+    if (side < NUM_BATTLE_SIDES && gTcgBattleState.trainerLockedSide[side])
         return FALSE;
     if (info != NULL
      && info->cardType == CARD_TYPE_TRAINER_SUPPORTER

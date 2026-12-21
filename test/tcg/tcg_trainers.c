@@ -991,3 +991,82 @@ TEST("TCG trainers: chosen discard, deck and hand cards are honored")
     TcgMessage_Reset();
     Trainer_EndBattleStruct();
 }
+
+TEST("TCG trainers: H4.5 redesigned Challenge, Team Rocket!, Pokedex and Retransfer")
+{
+    u16 before[32];
+    u8 beforeCount;
+
+    // Challenge!: discards 1 Energy from the foe Active when present.
+    Trainer_SetupScenario(CARD_CHALLENGE, B_SIDE_PLAYER, TRUE);
+    beforeCount = Trainer_CollectSideIds(B_SIDE_PLAYER, before);
+    Trainer_RemoveFromActingHand(B_SIDE_PLAYER, CARD_CHALLENGE);
+    EXPECT_EQ(gTcgBattleState.slotEnergyCount[B_SIDE_OPPONENT][0], 1);
+    EXPECT(ExecuteTrainerCardEffect(CARD_CHALLENGE, B_BATTLER_0, 0));
+    EXPECT_EQ(gTcgBattleState.slotEnergyCount[B_SIDE_OPPONENT][0], 0);
+    Trainer_ExpectConservation(B_SIDE_PLAYER, before, beforeCount);
+    TcgMessage_Reset();
+    Trainer_EndBattleStruct();
+
+    // Challenge! fallback: no foe Energy means drawing 2 cards instead.
+    Trainer_SetupScenario(CARD_CHALLENGE, B_SIDE_PLAYER, TRUE);
+    beforeCount = Trainer_CollectSideIds(B_SIDE_PLAYER, before);
+    gTcgBattleState.slotEnergyCount[B_SIDE_OPPONENT][0] = 0;
+    Trainer_RemoveFromActingHand(B_SIDE_PLAYER, CARD_CHALLENGE);
+    EXPECT(ExecuteTrainerCardEffect(CARD_CHALLENGE, B_BATTLER_0, 0));
+    EXPECT_EQ(TcgHand_GetCount(), 6);
+    EXPECT_EQ(gTcgBattleState.playerDeckRemainingCount, 7);
+    Trainer_ExpectConservation(B_SIDE_PLAYER, before, beforeCount);
+    TcgMessage_Reset();
+    Trainer_EndBattleStruct();
+
+    // Team Rocket!: draws 1 per living Dark Pokemon in play (minimum 1).
+    Trainer_SetupScenario(CARD_HERE_COMES_TEAM_ROCKET, B_SIDE_PLAYER, TRUE);
+    beforeCount = Trainer_CollectSideIds(B_SIDE_PLAYER, before);
+    Trainer_RemoveFromActingHand(B_SIDE_PLAYER, CARD_HERE_COMES_TEAM_ROCKET);
+    EXPECT(ExecuteTrainerCardEffect(CARD_HERE_COMES_TEAM_ROCKET, B_BATTLER_0, 0));
+    EXPECT_EQ(TcgHand_GetCount(), 5);
+    EXPECT_EQ(gTcgBattleState.playerDeckRemainingCount, 8);
+    Trainer_ExpectConservation(B_SIDE_PLAYER, before, beforeCount);
+    TcgMessage_Reset();
+    Trainer_EndBattleStruct();
+
+    Trainer_SetupScenario(CARD_HERE_COMES_TEAM_ROCKET, B_SIDE_PLAYER, TRUE);
+    beforeCount = Trainer_CollectSideIds(B_SIDE_PLAYER, before);
+    CreateTempMonFromCardId(&gParties[B_TRAINER_PLAYER][0], CARD_DARK_ARBOK);
+    CreateTempMonFromCardId(&gParties[B_TRAINER_PLAYER][1], CARD_DARK_GOLBAT);
+    TcgField_SyncSlotFromMon(B_SIDE_PLAYER, 0);
+    TcgField_SyncSlotFromMon(B_SIDE_PLAYER, 1);
+    Trainer_RemoveFromActingHand(B_SIDE_PLAYER, CARD_HERE_COMES_TEAM_ROCKET);
+    EXPECT(ExecuteTrainerCardEffect(CARD_HERE_COMES_TEAM_ROCKET, B_BATTLER_0, 0));
+    EXPECT_EQ(TcgHand_GetCount(), 6);
+    EXPECT_EQ(gTcgBattleState.playerDeckRemainingCount, 7);
+    Trainer_ExpectConservation(B_SIDE_PLAYER, before, beforeCount);
+    TcgMessage_Reset();
+    Trainer_EndBattleStruct();
+
+    // Pokedex: takes the first Basic among the top 4 and bottoms the rest.
+    Trainer_SetupScenario(CARD_POKEDEX, B_SIDE_PLAYER, TRUE);
+    beforeCount = Trainer_CollectSideIds(B_SIDE_PLAYER, before);
+    Trainer_RemoveFromActingHand(B_SIDE_PLAYER, CARD_POKEDEX);
+    EXPECT(ExecuteTrainerCardEffect(CARD_POKEDEX, B_BATTLER_0, 0));
+    EXPECT_EQ(TcgHand_GetCount(), 5);
+    EXPECT_EQ(gTcgBattleState.playerDeckRemainingCount, 8);
+    EXPECT_EQ(gTcgBattleState.playerDeckRemaining[5], CARD_BULBASAUR_LV12);
+    EXPECT(Trainer_HandZoneHasCard(B_SIDE_PLAYER, CARD_SQUIRTLE_LV14));
+    Trainer_ExpectConservation(B_SIDE_PLAYER, before, beforeCount);
+    TcgMessage_Reset();
+    Trainer_EndBattleStruct();
+
+    // Pokemon Retransfer: shuffles an Evolution from discard into deck, draws 1.
+    Trainer_SetupScenario(CARD_POKEMON_RETRANSFER, B_SIDE_PLAYER, TRUE);
+    beforeCount = Trainer_CollectSideIds(B_SIDE_PLAYER, before);
+    Trainer_RemoveFromActingHand(B_SIDE_PLAYER, CARD_POKEMON_RETRANSFER);
+    EXPECT(ExecuteTrainerCardEffect(CARD_POKEMON_RETRANSFER, B_BATTLER_0, 0));
+    EXPECT_EQ(TcgHand_GetCount(), 5);
+    EXPECT_EQ(gTcgBattleState.playerDeckRemainingCount, 9);
+    EXPECT_EQ(gTcgBattleState.playerDiscardCount, 4);
+    Trainer_ExpectConservation(B_SIDE_PLAYER, before, beforeCount);
+    TcgMessage_Reset();
+    Trainer_EndBattleStruct();
+}

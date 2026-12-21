@@ -167,7 +167,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .description = COMPOUND_STRING(
             "Draws 1 card from your deck\n"
             "after attacking."),
-        .effect = EFFECT_TCG_DRAW_CARD,
+        .effect = EFFECT_TCG_RULE_POST,
         .power = 10,
         .type = TYPE_NORMAL,
         .accuracy = 100,
@@ -327,7 +327,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .description = COMPOUND_STRING(
             "Reduces damage taken during\n"
             "opponent's next turn."),
-        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
+        .effect = EFFECT_TCG_RULE_POST,
         .power = 0,
         .type = TYPE_NORMAL,
         .accuracy = B_UPDATED_MOVE_DATA >= GEN_3 ? 100 : 75,
@@ -359,7 +359,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .description = COMPOUND_STRING(
             "Bolsters defense and guards\n"
             "against the next attack."),
-        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
+        .effect = EFFECT_TCG_RULE_POST,
         .power = 0,
         .type = TYPE_GRASS,
         .accuracy = 0,
@@ -386,7 +386,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .description = COMPOUND_STRING(
             "Reduces damage taken during\n"
             "opponent's next turn."),
-        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
+        .effect = EFFECT_TCG_RULE_POST,
         .power = 0,
         .type = TYPE_NORMAL,
         .accuracy = 95,
@@ -495,7 +495,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .description = COMPOUND_STRING(
             "Reduces damage taken during\n"
             "opponent's next turn."),
-        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
+        .effect = EFFECT_TCG_RULE_POST,
         .power = 30,
         .type = TYPE_NORMAL,
         .accuracy = 95,
@@ -1079,7 +1079,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .description = COMPOUND_STRING(
             "Reduces damage taken during\n"
             "opponent's next turn."),
-        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
+        .effect = EFFECT_TCG_RULE_POST,
         .power = 0,
         .type = TYPE_NORMAL,
         .accuracy = 100,
@@ -1126,7 +1126,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .description = COMPOUND_STRING(
             "Reduces damage taken during\n"
             "opponent's next turn."),
-        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
+        .effect = EFFECT_TCG_RULE_POST,
         .power = 0,
         .type = TYPE_NORMAL,
         .accuracy = 100,
@@ -1151,7 +1151,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .description = COMPOUND_STRING(
             "Reduces damage taken during\n"
             "opponent's next turn."),
-        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
+        .effect = EFFECT_TCG_RULE_POST,
         .power = 0,
         .type = TYPE_NORMAL,
         .accuracy = B_UPDATED_MOVE_DATA >= GEN_6 ? 0 : 100,
@@ -2314,7 +2314,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .description = COMPOUND_STRING(
             "Bolsters defense and guards\n"
             "against the next attack."),
-        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
+        .effect = EFFECT_TCG_RULE_POST,
         .power = 0,
         .type = TYPE_PSYCHIC,
         .accuracy = 100,
@@ -2408,7 +2408,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .description = COMPOUND_STRING(
             "Reduces damage taken during\n"
             "opponent's next turn."),
-        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
+        .effect = EFFECT_TCG_RULE_POST,
         .power = 30,
         .type = TYPE_ELECTRIC,
         .accuracy = 0,
@@ -2479,7 +2479,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .description = COMPOUND_STRING(
             "Deals 10 HP damage to 1 of\n"
             "opponent's Benched Pokémon."),
-        .effect = EFFECT_TCG_BENCH_SNIPER,
+        .effect = EFFECT_TCG_RULE_POST,
         .power = 0,
         .type = TYPE_PSYCHIC,
         .accuracy = 0,
@@ -2582,7 +2582,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .description = COMPOUND_STRING(
             "Draws 1 card from your deck\n"
             "after attacking."),
-        .effect = EFFECT_TCG_DRAW_CARD,
+        .effect = EFFECT_TCG_RULE_POST,
         .power = 0,
         .type = TYPE_NORMAL,
         .accuracy = 0,
@@ -2641,7 +2641,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .description = COMPOUND_STRING(
             "Reduces damage taken during\n"
             "opponent's next turn."),
-        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
+        .effect = EFFECT_TCG_RULE_POST,
         .power = 0,
         .type = TYPE_FIGHTING,
         .accuracy = 0,
@@ -2667,7 +2667,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .description = COMPOUND_STRING(
             "Reduces damage taken during\n"
             "opponent's next turn."),
-        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
+        .effect = EFFECT_TCG_RULE_POST,
         .power = 0,
         .type = TYPE_GRASS,
         .accuracy = 0,
@@ -2741,7 +2741,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .description = COMPOUND_STRING(
             "Reduces damage taken during\n"
             "opponent's next turn."),
-        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
+        .effect = EFFECT_TCG_RULE_POST,
         .power = 0,
         .type = TYPE_WATER,
         .accuracy = 0,
@@ -2819,7 +2819,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .description = COMPOUND_STRING(
             "Reduces damage taken during\n"
             "opponent's next turn."),
-        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
+        .effect = EFFECT_TCG_RULE_POST,
         .power = 0,
         .type = TYPE_ELECTRIC,
         .accuracy = 0,
@@ -2871,7 +2871,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .description = COMPOUND_STRING(
             "Draws 1 card from your deck\n"
             "after attacking."),
-        .effect = EFFECT_TCG_DRAW_CARD,
+        .effect = EFFECT_TCG_RULE_POST,
         .power = 0,
         .type = TYPE_PSYCHIC,
         .accuracy = 0,
@@ -2897,7 +2897,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .description = COMPOUND_STRING(
             "Bolsters defense and guards\n"
             "against the next attack."),
-        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
+        .effect = EFFECT_TCG_RULE_POST,
         .power = 0,
         .type = TYPE_NORMAL,
         .accuracy = 0,
@@ -2949,7 +2949,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .description = COMPOUND_STRING(
             "Bolsters defense and guards\n"
             "against the next attack."),
-        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
+        .effect = EFFECT_TCG_RULE_POST,
         .power = 0,
         .type = TYPE_NORMAL,
         .accuracy = 0,
@@ -2980,7 +2980,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .description = COMPOUND_STRING(
             "Bolsters defense and guards\n"
             "against the next attack."),
-        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
+        .effect = EFFECT_TCG_RULE_DAMAGE,
         .power = 0,
         .type = TYPE_NORMAL,
         .accuracy = 0,
@@ -3337,7 +3337,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .description = COMPOUND_STRING(
             "Draws 1 card from your deck\n"
             "after attacking."),
-        .effect = EFFECT_TCG_DRAW_CARD,
+        .effect = EFFECT_TCG_RULE_POST,
         .power = 0,
         .type = TYPE_PSYCHIC,
         .accuracy = 80,
@@ -3361,7 +3361,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .description = COMPOUND_STRING(
             "Reduces damage taken during\n"
             "opponent's next turn."),
-        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
+        .effect = EFFECT_TCG_RULE_POST,
         .power = 0,
         .type = TYPE_NORMAL,
         .accuracy = 0,
@@ -3713,7 +3713,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .description = COMPOUND_STRING(
             "Bolsters defense and guards\n"
             "against the next attack."),
-        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
+        .effect = EFFECT_TCG_RULE_POST,
         .power = 0,
         .type = TYPE_NORMAL,
         .accuracy = B_UPDATED_MOVE_DATA >= GEN_4 ? 100 : 70,
@@ -3759,7 +3759,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .description = COMPOUND_STRING(
             "Bolsters defense and guards\n"
             "against the next attack."),
-        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
+        .effect = EFFECT_TCG_RULE_POST,
         .power = 0,
         .type = TYPE_NORMAL,
         .accuracy = 0,
@@ -3998,7 +3998,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .description = COMPOUND_STRING(
             "Reduces damage taken during\n"
             "opponent's next turn."),
-        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
+        .effect = EFFECT_TCG_RULE_POST,
         .power = 0,
         .type = TYPE_NORMAL,
         .accuracy = 0,
@@ -4072,7 +4072,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .description = COMPOUND_STRING(
             "Bolsters defense and guards\n"
             "against the next attack."),
-        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
+        .effect = EFFECT_TCG_RULE_DAMAGE,
         .power = 0,
         .type = TYPE_NORMAL,
         .accuracy = 90,
@@ -4224,7 +4224,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .description = COMPOUND_STRING(
             "Deals 10 HP damage to 1 of\n"
             "opponent's Benched Pokémon."),
-        .effect = EFFECT_TCG_BENCH_SNIPER,
+        .effect = EFFECT_TCG_RULE_POST,
         .power = 0,
         .type = TYPE_FIGHTING,
         .accuracy = 90,
@@ -4301,7 +4301,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .description = COMPOUND_STRING(
             "Draws 1 card from your deck\n"
             "after attacking."),
-        .effect = EFFECT_TCG_DRAW_CARD,
+        .effect = EFFECT_TCG_RULE_POST,
         .power = 0,
         .type = TYPE_NORMAL,
         .accuracy = B_UPDATED_MOVE_DATA >= GEN_4 ? 0 : 100,
@@ -4454,7 +4454,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .description = COMPOUND_STRING(
             "Bolsters defense and guards\n"
             "against the next attack."),
-        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
+        .effect = EFFECT_TCG_RULE_POST,
         .power = 0,
         .type = TYPE_NORMAL,
         .accuracy = 0,
@@ -4610,7 +4610,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .description = COMPOUND_STRING(
             "Bolsters defense and guards\n"
             "against the next attack."),
-        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
+        .effect = EFFECT_TCG_RULE_POST,
         .power = 0,
         .type = TYPE_NORMAL,
         .accuracy = 0,
@@ -4645,7 +4645,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .description = COMPOUND_STRING(
             "Deals 10 HP damage to 1 of\n"
             "opponent's Benched Pokémon."),
-        .effect = EFFECT_TCG_BENCH_SNIPER,
+        .effect = EFFECT_TCG_RULE_POST,
         .power = 20,
         .type = TYPE_FIGHTING,
         .accuracy = 100,
@@ -4669,7 +4669,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .description = COMPOUND_STRING(
             "Deals 10 HP damage to 1 of\n"
             "opponent's Benched Pokémon."),
-        .effect = EFFECT_TCG_BENCH_SNIPER,
+        .effect = EFFECT_TCG_RULE_POST,
         .power = 0,
         .type = TYPE_NORMAL,
         .accuracy = B_UPDATED_MOVE_DATA >= GEN_5 ? 100 : 90,
@@ -4815,7 +4815,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .description = COMPOUND_STRING(
             "Bolsters defense and guards\n"
             "against the next attack."),
-        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
+        .effect = EFFECT_TCG_RULE_POST,
         .power = 0,
         .type = TYPE_WATER,
         .accuracy = 85,
@@ -4914,7 +4914,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .description = COMPOUND_STRING(
             "Bolsters defense and guards\n"
             "against the next attack."),
-        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
+        .effect = EFFECT_TCG_RULE_POST,
         .power = 0,
         .type = TYPE_PSYCHIC,
         .accuracy = 0,
@@ -4943,7 +4943,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .description = COMPOUND_STRING(
             "Bolsters defense and guards\n"
             "against the next attack."),
-        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
+        .effect = EFFECT_TCG_RULE_POST,
         .power = 0,
         .type = TYPE_NORMAL,
         .accuracy = 0,
@@ -5133,7 +5133,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .description = COMPOUND_STRING(
             "Deals 10 HP damage to 1 of\n"
             "opponent's Benched Pokémon."),
-        .effect = EFFECT_TCG_BENCH_SNIPER,
+        .effect = EFFECT_TCG_RULE_POST,
         .power = 0,
         .type = TYPE_GRASS,
         .accuracy = 100,
@@ -5268,7 +5268,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .description = COMPOUND_STRING(
             "Bolsters defense and guards\n"
             "against the next attack."),
-        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
+        .effect = EFFECT_TCG_RULE_POST,
         .power = 0,
         .type = TYPE_NORMAL,
         .accuracy = B_UPDATED_MOVE_DATA >= GEN_7 ? 85 : 90,
@@ -5293,7 +5293,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .description = COMPOUND_STRING(
             "Reduces damage taken during\n"
             "opponent's next turn."),
-        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
+        .effect = EFFECT_TCG_RULE_POST,
         .power = 10,
         .type = TYPE_NORMAL,
         .accuracy = 0,
@@ -5452,7 +5452,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .description = COMPOUND_STRING(
             "Deals 10 HP damage to 1 of\n"
             "opponent's Benched Pokémon."),
-        .effect = EFFECT_TCG_BENCH_SNIPER,
+        .effect = EFFECT_TCG_RULE_POST,
         .power = 0,
         .type = TYPE_NORMAL,
         .accuracy = 0,
@@ -5484,7 +5484,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .description = COMPOUND_STRING(
             "Deals 10 HP damage to 1 of\n"
             "opponent's Benched Pokémon."),
-        .effect = EFFECT_TCG_BENCH_SNIPER,
+        .effect = EFFECT_TCG_RULE_POST,
         .power = 0,
         .type = TYPE_NORMAL,
         .accuracy = 0,
@@ -5512,7 +5512,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .description = COMPOUND_STRING(
             "Draws 1 card from your deck\n"
             "after attacking."),
-        .effect = EFFECT_TCG_DRAW_CARD,
+        .effect = EFFECT_TCG_RULE_POST,
         .power = 0,
         .type = TYPE_NORMAL,
         .accuracy = 100,
@@ -5535,7 +5535,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .description = COMPOUND_STRING(
             "Deals 10 HP damage to 1 of\n"
             "opponent's Benched Pokémon."),
-        .effect = EFFECT_TCG_BENCH_SNIPER,
+        .effect = EFFECT_TCG_RULE_POST,
         .power = 0,
         .type = TYPE_NORMAL,
         .accuracy = 90,
@@ -5775,7 +5775,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .description = COMPOUND_STRING(
             "Reduces damage taken during\n"
             "opponent's next turn."),
-        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
+        .effect = EFFECT_TCG_RULE_POST,
         .power = 0,
         .type = TYPE_NORMAL,
         .accuracy = 100,
@@ -5848,7 +5848,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .description = COMPOUND_STRING(
             "Draws 1 card from your deck\n"
             "after attacking."),
-        .effect = EFFECT_TCG_DRAW_CARD,
+        .effect = EFFECT_TCG_RULE_POST,
         .power = 0,
         .type = TYPE_NORMAL,
         .accuracy = 100,
@@ -6104,7 +6104,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .description = COMPOUND_STRING(
             "Bolsters defense and guards\n"
             "against the next attack."),
-        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
+        .effect = EFFECT_TCG_RULE_POST,
         .power = 0,
         .type = TYPE_WATER,
         .accuracy = 0,
@@ -6249,7 +6249,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .description = COMPOUND_STRING(
             "Bolsters defense and guards\n"
             "against the next attack."),
-        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
+        .effect = EFFECT_TCG_RULE_POST,
         .power = 0,
         .type = TYPE_NORMAL,
         .accuracy = 100,
@@ -6340,7 +6340,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
     #else
         .power = 0,
     #endif
-        .effect = EFFECT_TCG_BENCH_SNIPER,
+        .effect = EFFECT_TCG_RULE_POST,
         .type = TYPE_PSYCHIC,
         .accuracy = B_UPDATED_MOVE_DATA >= GEN_5 ? 100 : 90,
         .pp = B_UPDATED_MOVE_DATA >= GEN_5 ? 10 : 15,
@@ -6491,7 +6491,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .description = COMPOUND_STRING(
             "Bolsters defense and guards\n"
             "against the next attack."),
-        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
+        .effect = EFFECT_TCG_RULE_POST,
         .power = 0,
         .type = TYPE_NORMAL,
         .accuracy = 0,
@@ -6540,7 +6540,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .description = COMPOUND_STRING(
             "Bolsters defense and guards\n"
             "against the next attack."),
-        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
+        .effect = EFFECT_TCG_RULE_POST,
         .power = 0,
         .type = TYPE_NORMAL,
         .accuracy = 0,
@@ -6567,7 +6567,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .description = COMPOUND_STRING(
             "Deals 10 HP damage to 1 of\n"
             "opponent's Benched Pokémon."),
-        .effect = EFFECT_TCG_BENCH_SNIPER,
+        .effect = EFFECT_TCG_RULE_POST,
         .power = 10,
         .type = TYPE_FIRE,
         .accuracy = 90,
@@ -6673,7 +6673,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .description = COMPOUND_STRING(
             "Bolsters defense and guards\n"
             "against the next attack."),
-        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
+        .effect = EFFECT_TCG_RULE_POST,
         .power = 0,
         .type = TYPE_FIRE,
         .accuracy = B_UPDATED_MOVE_DATA >= GEN_6 ? 85 : 75,
@@ -6804,7 +6804,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .description = COMPOUND_STRING(
             "Deals 10 HP damage to 1 of\n"
             "opponent's Benched Pokémon."),
-        .effect = EFFECT_TCG_BENCH_SNIPER,
+        .effect = EFFECT_TCG_RULE_POST,
         .power = 0,
         .type = TYPE_NORMAL,
         .accuracy = 0,
@@ -6863,7 +6863,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .description = COMPOUND_STRING(
             "Draws 1 card from your deck\n"
             "after attacking."),
-        .effect = EFFECT_TCG_DRAW_CARD,
+        .effect = EFFECT_TCG_RULE_POST,
         .power = 0,
         .type = TYPE_ELECTRIC,
         .accuracy = 0,
@@ -6952,7 +6952,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .description = COMPOUND_STRING(
             "Bolsters defense and guards\n"
             "against the next attack."),
-        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
+        .effect = EFFECT_TCG_RULE_POST,
         .power = 0,
         .type = TYPE_PSYCHIC,
         .accuracy = 100,
@@ -7004,7 +7004,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .description = COMPOUND_STRING(
             "Bolsters defense and guards\n"
             "against the next attack."),
-        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
+        .effect = EFFECT_TCG_RULE_POST,
         .power = 0,
         .type = TYPE_NORMAL,
         .accuracy = 0,
@@ -7112,7 +7112,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .description = COMPOUND_STRING(
             "Reduces damage taken during\n"
             "opponent's next turn."),
-        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
+        .effect = EFFECT_TCG_RULE_POST,
         .power = 30,
         .type = TYPE_PSYCHIC,
         .accuracy = 0,
@@ -7496,7 +7496,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .description = COMPOUND_STRING(
             "Deals 10 HP damage to 1 of\n"
             "opponent's Benched Pokémon."),
-        .effect = EFFECT_TCG_BENCH_SNIPER,
+        .effect = EFFECT_TCG_RULE_POST,
         .power = 20,
         .type = TYPE_FIGHTING,
         .accuracy = 100,
@@ -7580,7 +7580,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .description = COMPOUND_STRING(
             "Deals 10 HP damage to 1 of\n"
             "opponent's Benched Pokémon."),
-        .effect = EFFECT_TCG_BENCH_SNIPER,
+        .effect = EFFECT_TCG_RULE_POST,
         .power = 30,
         .type = TYPE_PSYCHIC,
         .accuracy = 100,
@@ -7678,7 +7678,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .description = COMPOUND_STRING(
             "Draws 1 card from your deck\n"
             "after attacking."),
-        .effect = EFFECT_TCG_DRAW_CARD,
+        .effect = EFFECT_TCG_RULE_POST,
         .power = 0,
         .type = TYPE_FIRE,
         .accuracy = 90,
@@ -8695,7 +8695,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .description = COMPOUND_STRING(
             "Bolsters defense and guards\n"
             "against the next attack."),
-        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
+        .effect = EFFECT_TCG_RULE_POST,
         .power = 0,
         .type = TYPE_GRASS,
         .accuracy = 90,
@@ -8857,7 +8857,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .description = COMPOUND_STRING(
             "Bolsters defense and guards\n"
             "against the next attack."),
-        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
+        .effect = EFFECT_TCG_RULE_POST,
         .power = 0,
         .type = TYPE_ELECTRIC,
         .accuracy = 100,
@@ -8955,7 +8955,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .description = COMPOUND_STRING(
             "Draws 1 card from your deck\n"
             "after attacking."),
-        .effect = EFFECT_TCG_DRAW_CARD,
+        .effect = EFFECT_TCG_RULE_POST,
         .power = 0,
         .type = TYPE_GRASS,
         .accuracy = 100,
@@ -9012,7 +9012,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .description = COMPOUND_STRING(
             "Bolsters defense and guards\n"
             "against the next attack."),
-        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
+        .effect = EFFECT_TCG_RULE_POST,
         .power = 0,
         .type = TYPE_FIGHTING,
         .accuracy = B_UPDATED_MOVE_DATA >= GEN_5 ? 90 : 80,
@@ -9270,7 +9270,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .description = COMPOUND_STRING(
             "Bolsters defense and guards\n"
             "against the next attack."),
-        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
+        .effect = EFFECT_TCG_RULE_POST,
         .power = 0,
         .type = TYPE_PSYCHIC,
         .accuracy = 0,
@@ -9995,7 +9995,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .description = COMPOUND_STRING(
             "Bolsters defense and guards\n"
             "against the next attack."),
-        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
+        .effect = EFFECT_TCG_RULE_POST,
         .power = 0,
         .type = TYPE_PSYCHIC,
         .accuracy = 0,
@@ -10093,7 +10093,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .description = COMPOUND_STRING(
             "Deals 10 HP damage to 1 of\n"
             "opponent's Benched Pokémon."),
-        .effect = EFFECT_TCG_BENCH_SNIPER,
+        .effect = EFFECT_TCG_RULE_POST,
         .power = 0,
         .type = TYPE_FIGHTING,
         .accuracy = 100,
@@ -10115,7 +10115,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .description = COMPOUND_STRING(
             "Draws 1 card from your deck\n"
             "after attacking."),
-        .effect = EFFECT_TCG_DRAW_CARD,
+        .effect = EFFECT_TCG_RULE_POST,
         .power = 0,
         .type = TYPE_FIGHTING,
         .accuracy = 0,
@@ -10219,7 +10219,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .description = COMPOUND_STRING(
             "Deals 10 HP damage to 1 of\n"
             "opponent's Benched Pokémon."),
-        .effect = EFFECT_TCG_BENCH_SNIPER,
+        .effect = EFFECT_TCG_RULE_POST,
         .power = 0,
         .type = TYPE_FIGHTING,
         .accuracy = 100,
@@ -10243,7 +10243,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .description = COMPOUND_STRING(
             "Reduces damage taken during\n"
             "opponent's next turn."),
-        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
+        .effect = EFFECT_TCG_RULE_POST,
         .power = 0,
         .type = TYPE_WATER,
         .accuracy = 90,
@@ -10434,7 +10434,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .description = COMPOUND_STRING(
             "Reduces damage taken during\n"
             "opponent's next turn."),
-        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
+        .effect = EFFECT_TCG_RULE_POST,
         .power = 10,
         .type = TYPE_FIGHTING,
         .accuracy = 100,
@@ -10458,7 +10458,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .description = COMPOUND_STRING(
             "Bolsters defense and guards\n"
             "against the next attack."),
-        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
+        .effect = EFFECT_TCG_RULE_POST,
         .power = 0,
         .type = TYPE_FIGHTING,
         .accuracy = 100,
@@ -10479,7 +10479,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .description = COMPOUND_STRING(
             "Deals 10 HP damage to 1 of\n"
             "opponent's Benched Pokémon."),
-        .effect = EFFECT_TCG_BENCH_SNIPER,
+        .effect = EFFECT_TCG_RULE_POST,
         .power = 0,
         .type = TYPE_NORMAL,
         .accuracy = 70,
@@ -10878,7 +10878,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .description = COMPOUND_STRING(
             "Bolsters defense and guards\n"
             "against the next attack."),
-        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
+        .effect = EFFECT_TCG_RULE_POST,
         .power = 0,
         .type = TYPE_PSYCHIC,
         .accuracy = 100,
@@ -11817,7 +11817,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .description = COMPOUND_STRING(
             "Deals 10 HP damage to 1 of\n"
             "opponent's Benched Pokémon."),
-        .effect = EFFECT_TCG_BENCH_SNIPER,
+        .effect = EFFECT_TCG_RULE_POST,
         .power = 0,
         .type = TYPE_GRASS,
         .accuracy = 85,
@@ -11959,7 +11959,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .description = COMPOUND_STRING(
             "Bolsters defense and guards\n"
             "against the next attack."),
-        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
+        .effect = EFFECT_TCG_RULE_POST,
         .power = 0,
         .type = TYPE_PSYCHIC,
         .accuracy = 0,
@@ -12005,7 +12005,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .description = COMPOUND_STRING(
             "Bolsters defense and guards\n"
             "against the next attack."),
-        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
+        .effect = EFFECT_TCG_RULE_POST,
         .power = 0,
         .type = TYPE_PSYCHIC,
         .accuracy = 0,
@@ -12128,7 +12128,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .description = COMPOUND_STRING(
             "Deals 10 HP damage to 1 of\n"
             "opponent's Benched Pokémon."),
-        .effect = EFFECT_TCG_BENCH_SNIPER,
+        .effect = EFFECT_TCG_RULE_POST,
         .power = 0,
         .type = TYPE_PSYCHIC,
         .accuracy = 0,
@@ -12221,7 +12221,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .description = COMPOUND_STRING(
             "Deals 10 HP damage to 1 of\n"
             "opponent's Benched Pokémon."),
-        .effect = EFFECT_TCG_BENCH_SNIPER,
+        .effect = EFFECT_TCG_RULE_POST,
         .power = 30,
         .type = TYPE_FIRE,
         .accuracy = 100,
@@ -12344,7 +12344,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .description = COMPOUND_STRING(
             "Deals 10 HP damage to 1 of\n"
             "opponent's Benched Pokémon."),
-        .effect = EFFECT_TCG_BENCH_SNIPER,
+        .effect = EFFECT_TCG_RULE_POST,
         .power = 0,
         .type = TYPE_ELECTRIC,
         .accuracy = 100,
@@ -12366,7 +12366,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .description = COMPOUND_STRING(
             "Draws 1 card from your deck\n"
             "after attacking."),
-        .effect = EFFECT_TCG_DRAW_CARD,
+        .effect = EFFECT_TCG_RULE_POST,
         .power = 0,
         .type = TYPE_WATER,
         .accuracy = 100,
@@ -12443,7 +12443,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .description = COMPOUND_STRING(
             "Deals 10 HP damage to 1 of\n"
             "opponent's Benched Pokémon."),
-        .effect = EFFECT_TCG_BENCH_SNIPER,
+        .effect = EFFECT_TCG_RULE_POST,
         .power = 0,
         .type = TYPE_FIGHTING,
         .accuracy = 100,
@@ -12813,7 +12813,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .description = COMPOUND_STRING(
             "Bolsters defense and guards\n"
             "against the next attack."),
-        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
+        .effect = EFFECT_TCG_RULE_POST,
         .power = 0,
         .type = TYPE_PSYCHIC,
         .accuracy = 0,
@@ -13153,7 +13153,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .description = COMPOUND_STRING(
             "Bolsters defense and guards\n"
             "against the next attack."),
-        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
+        .effect = EFFECT_TCG_RULE_POST,
         .power = 0,
         .type = TYPE_FIRE,
         .accuracy = 100,
@@ -13179,7 +13179,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .description = COMPOUND_STRING(
             "Draws 1 card from your deck\n"
             "after attacking."),
-        .effect = EFFECT_TCG_DRAW_CARD,
+        .effect = EFFECT_TCG_RULE_POST,
         .power = 0,
         .type = TYPE_GRASS,
         .accuracy = 100,
@@ -13205,7 +13205,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .description = COMPOUND_STRING(
             "Bolsters defense and guards\n"
             "against the next attack."),
-        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
+        .effect = EFFECT_TCG_RULE_POST,
         .power = 0,
         .type = TYPE_ELECTRIC,
         .accuracy = 100,
@@ -13355,7 +13355,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .description = COMPOUND_STRING(
             "Deals 10 HP damage to 1 of\n"
             "opponent's Benched Pokémon."),
-        .effect = EFFECT_TCG_BENCH_SNIPER,
+        .effect = EFFECT_TCG_RULE_POST,
         .power = 30,
         .type = TYPE_ELECTRIC,
         .accuracy = 95,
@@ -13445,7 +13445,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .description = COMPOUND_STRING(
             "Bolsters defense and guards\n"
             "against the next attack."),
-        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
+        .effect = EFFECT_TCG_RULE_POST,
         .power = 0,
         .type = TYPE_PSYCHIC,
         .accuracy = 100,
@@ -13608,7 +13608,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .description = COMPOUND_STRING(
             "Draws 1 card from your deck\n"
             "after attacking."),
-        .effect = EFFECT_TCG_DRAW_CARD,
+        .effect = EFFECT_TCG_RULE_POST,
         .power = 0,
         .type = TYPE_GRASS,
         .accuracy = 0,
@@ -13775,7 +13775,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .description = COMPOUND_STRING(
             "Bolsters defense and guards\n"
             "against the next attack."),
-        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
+        .effect = EFFECT_TCG_RULE_POST,
         .power = 0,
         .type = TYPE_FIRE,
         .accuracy = 100,
@@ -14134,7 +14134,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .description = COMPOUND_STRING(
             "Draws 1 card from your deck\n"
             "after attacking."),
-        .effect = EFFECT_TCG_DRAW_CARD,
+        .effect = EFFECT_TCG_RULE_POST,
         .power = 0,
         .type = TYPE_ELECTRIC,
         .accuracy = 100,
@@ -14434,7 +14434,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .description = COMPOUND_STRING(
             "Deals 10 HP damage to 1 of\n"
             "opponent's Benched Pokémon."),
-        .effect = EFFECT_TCG_BENCH_SNIPER,
+        .effect = EFFECT_TCG_RULE_POST,
         .power = 30,
         .type = TYPE_ELECTRIC,
         .accuracy = 100,
@@ -16059,7 +16059,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .description = COMPOUND_STRING(
             "Deals 10 HP damage to 1 of\n"
             "opponent's Benched Pokémon."),
-        .effect = EFFECT_TCG_BENCH_SNIPER,
+        .effect = EFFECT_TCG_RULE_POST,
         .power = 0,
         .type = TYPE_GRASS,
         .accuracy = 100,
@@ -16840,7 +16840,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .description = COMPOUND_STRING(
             "Draws 1 card from your deck\n"
             "after attacking."),
-        .effect = EFFECT_TCG_DRAW_CARD,
+        .effect = EFFECT_TCG_RULE_POST,
         .power = 0,
         .type = TYPE_WATER,
         .accuracy = 100,
@@ -17082,7 +17082,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .description = COMPOUND_STRING(
             "Bolsters defense and guards\n"
             "against the next attack."),
-        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
+        .effect = EFFECT_TCG_RULE_POST,
         .power = 0,
         .type = TYPE_ELECTRIC,
         .accuracy = 100,
@@ -17731,7 +17731,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .description = COMPOUND_STRING(
             "Deals 10 HP damage to 1 of\n"
             "opponent's Benched Pokémon."),
-        .effect = EFFECT_TCG_BENCH_SNIPER,
+        .effect = EFFECT_TCG_RULE_POST,
         .power = 0,
         .type = TYPE_WATER,
         .accuracy = 100,
@@ -20342,7 +20342,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .description = COMPOUND_STRING(
             "Reduces damage taken during\n"
             "opponent's next turn."),
-        .effect = EFFECT_TCG_SHIELD_NEXT_TURN,
+        .effect = EFFECT_TCG_RULE_POST,
         .power = 30,
         .type = TYPE_NORMAL,
         .accuracy = 100,

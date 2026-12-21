@@ -23,7 +23,7 @@ import tcg_asm_parser
 
 BASELINE_PATH = ROOT / "test/tcg/reference_crosscheck_baseline.json"
 ALLOWLIST_PATH = ROOT / "test/tcg/bench_attack_allowlist.json"
-BASELINE_VERSION = 2
+BASELINE_VERSION = 3
 errors = []
 
 baseline = json.loads(BASELINE_PATH.read_text(encoding="utf-8"))
@@ -375,4 +375,4 @@ if errors:
     for error in errors:
         print(f"  ERROR {error}")
     sys.exit(1)
-print("\nOK: catalog and reference cross-check match baseline v2 (all discrepancies resolved)")
+print("\nOK: catalog and reference cross-check match baseline v3 (H4.4 + H4.5)")

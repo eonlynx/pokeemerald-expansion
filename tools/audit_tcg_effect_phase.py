@@ -75,7 +75,7 @@ if overlap:
 # H3.81: Bench damage/field-swap effects must not mutate the Benched party or
 # resolve faints inside the damage roll. They run in the post-animation phase
 # so the normal faint/turn handshake owns the result.
-for effect in ("EFFECT_TCG_BENCH_SNIPER", "EFFECT_TCG_FORCE_SWITCH"):
+for effect in ("EFFECT_TCG_BENCH_SNIPER",):
     resolved = resolve(effect)
     if resolved not in post:
         errors.append(f"{effect} must run in the post-animation phase")
@@ -112,7 +112,7 @@ if "PlayerHandleChooseMove(battler);" not in selector_body:
 # H3.94 Group B: Bench-only attacks must not play an Active-only animation.
 resolution = read(ROOT / "src/battle_move_resolution.c")
 anim_body = function_body(resolution, "static enum CancelerResult CancelerMoveAnimation(")
-if "EFFECT_TCG_BENCH_SNIPER" not in anim_body or "tcgDamage == 0" not in anim_body:
+if "TcgAttackRules_IsBenchOnly" not in anim_body:
     errors.append("CancelerMoveAnimation does not skip the Active animation for Bench-only attacks")
 
 # H3.94: the Active visibility guarantee runs at animation completion.

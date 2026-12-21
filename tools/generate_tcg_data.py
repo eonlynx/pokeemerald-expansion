@@ -362,13 +362,13 @@ def synthesize_attack_effect_and_desc(atk, texts):
         eff = 'EFFECT_TCG_BENCH_SNIPER'
         desc = 'Deals 10 HP damage to 1 of\\nopponent\'s Benched Pokémon.'
     elif 'SWITCH_OPPONENT_POKEMON' in flags:
-        eff = 'EFFECT_TCG_FORCE_SWITCH'
+        eff = 'EFFECT_TCG_RULE_POST'
         desc = 'Switches Defending Pokémon\\nwith 1 of foe\'s Benched.'
     elif 'HEAL_USER' in flags or 'remove all' in raw_low or 'remove a number of damage' in raw_low:
         eff = 'EFFECT_TCG_HEAL_USER'
         desc = 'Heals 20 HP of damage from\\nthis Pokémon.'
     elif 'DRAW_CARD' in flags or 'search your deck' in raw_low or 'draw' in raw_low:
-        eff = 'EFFECT_TCG_DRAW_CARD'
+        eff = 'EFFECT_TCG_RULE_POST'
         desc = 'Draws 1 card from your deck\\nafter attacking.'
     elif 'INFLICT_POISON' in flags or 'poisoned' in raw_low:
         eff = 'EFFECT_TCG_INFLICT_POISON'
@@ -405,7 +405,7 @@ def synthesize_attack_effect_and_desc(atk, texts):
             eff = 'EFFECT_TCG_BLIND_TARGET'
             desc = 'Foe must flip a coin to hit\\nduring their next turn.'
         else:
-            eff = 'EFFECT_TCG_SHIELD_NEXT_TURN'
+            eff = 'EFFECT_TCG_RULE_POST'
             desc = 'Reduces damage taken during\\nopponent\'s next turn.'
     elif 'BOOST_IF_TAKEN_DAMAGE' in flags:
         eff = 'EFFECT_TCG_RAGE_DAMAGE_BOOST'
@@ -420,7 +420,7 @@ def synthesize_attack_effect_and_desc(atk, texts):
         eff = 'EFFECT_HIT'
         desc = f'Deals {dmg} HP damage to the\\nDefending Pokémon.'
     else:
-        eff = 'EFFECT_TCG_SHIELD_NEXT_TURN'
+        eff = 'EFFECT_TCG_RULE_POST'
         desc = 'Bolsters defense and guards\\nagainst the next attack.'
 
     # Verify strict <= 2 lines, <= 30 chars/line (so with trailing \n it is <= 31)

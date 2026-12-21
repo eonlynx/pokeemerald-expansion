@@ -2821,25 +2821,10 @@ static enum CancelerResult CancelerMoveAnimation(struct BattleCalcValues *cv)
     // keeps the normal Active animation.
     if (gBattleTypeFlags & BATTLE_TYPE_TCG)
     {
-        u16 tcgEffect = 0;
-        u16 tcgDamage = 0;
-        bool8 benchOnly = FALSE;
+        u8 cardSlot = TcgMove_GetCardMoveSlot(cv->battlerAtk, cv->move);
 
-        if (TcgMove_GetCardEffect(cv->battlerAtk, cv->move, &tcgEffect, &tcgDamage))
-        {
-            if (tcgEffect == EFFECT_TCG_BENCH_SNIPER && tcgDamage == 0)
-            {
-                benchOnly = TRUE;
-            }
-            else
-            {
-                u8 cardSlot = TcgMove_GetCardMoveSlot(cv->battlerAtk, cv->move);
-                if (cardSlot != 0xFF
-                 && TcgAttackRules_IsBenchOnly(GetMonCardId(GetBattlerMon(cv->battlerAtk)), cardSlot))
-                    benchOnly = TRUE;
-            }
-        }
-        if (benchOnly)
+        if (cardSlot != 0xFF
+         && TcgAttackRules_IsBenchOnly(GetMonCardId(GetBattlerMon(cv->battlerAtk)), cardSlot))
         {
             gBattleScripting.animTurn++;
             gBattleScripting.animTargetsHit++;

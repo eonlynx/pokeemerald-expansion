@@ -184,32 +184,60 @@ TEST("TCG powers: H4.4 Shift, Peek, Trickery, Matter Exchange, Reel In, Special 
     EXPECT_EQ(TcgSlotEffectiveType(B_SIDE_PLAYER, 0), ENERGY_WATER);
     EXPECT(!TcgPower_IsValidTarget(B_SIDE_PLAYER, 0, 10));
 
-    // Peek is a minimal hidden-card viewer and consumes its once-per-turn use.
+    // Peek reveals the top card: a Basic goes to the Bench; otherwise the
+    // card is sent to the bottom of the deck.
+    Pow_ResetBoard();
+    Pow_Active(B_SIDE_PLAYER, CARD_MANKEY_LV7, 40);
+    Pow_Active(B_SIDE_OPPONENT, CARD_SQUIRTLE_LV14, 50);
+    gTcgBattleState.playerDeckRemaining[0] = CARD_POTION;
+    gTcgBattleState.playerDeckRemaining[1] = CARD_BILL;
+    gTcgBattleState.playerDeckRemainingCount = 2;
+    EXPECT(ExecutePokemonPower(CARD_MANKEY_LV7, 0, B_BATTLER_0));
+    EXPECT(gTcgBattleState.powerUsedThisTurn[0]);
+    EXPECT_EQ(gTcgBattleState.playerDeckRemaining[0], CARD_BILL);
+    EXPECT_EQ(gTcgBattleState.playerDeckRemaining[1], CARD_POTION);
+
     Pow_ResetBoard();
     Pow_Active(B_SIDE_PLAYER, CARD_MANKEY_LV7, 40);
     Pow_Active(B_SIDE_OPPONENT, CARD_SQUIRTLE_LV14, 50);
     gTcgBattleState.playerDeckRemaining[0] = CARD_BULBASAUR_LV12;
     gTcgBattleState.playerDeckRemainingCount = 1;
     EXPECT(ExecutePokemonPower(CARD_MANKEY_LV7, 0, B_BATTLER_0));
-    EXPECT(gTcgBattleState.powerUsedThisTurn[0]);
-    EXPECT_EQ(gTcgBattleState.playerDeckRemaining[0], CARD_BULBASAUR_LV12);
+    EXPECT_EQ(GetMonCardId(&gParties[B_TRAINER_PLAYER][1]), CARD_BULBASAUR_LV12);
+    EXPECT_EQ(gTcgBattleState.playerDeckRemainingCount, 0);
 
-    // Trickery cycles the top deck card instead of healing.
+    // Trickery reveals the top two cards: a Trainer goes to hand, the other
+    // revealed card goes to the bottom, and no healing happens.
     Pow_ResetBoard();
     Pow_Active(B_SIDE_PLAYER, CARD_RATTATA_LV12, 30);
     Pow_Active(B_SIDE_OPPONENT, CARD_SQUIRTLE_LV14, 50);
     TcgCard_SetHp(&gParties[B_TRAINER_PLAYER][0], 20);
     gBattleMons[B_BATTLER_0].hp = 20;
     gTcgBattleState.playerDeckRemaining[0] = CARD_BULBASAUR_LV12;
-    gTcgBattleState.playerDeckRemaining[1] = CARD_SQUIRTLE_LV14;
+    gTcgBattleState.playerDeckRemaining[1] = CARD_POTION;
     gTcgBattleState.playerDeckRemaining[2] = CARD_CHARMANDER_LV9;
     gTcgBattleState.playerDeckRemainingCount = 3;
     EXPECT(ExecutePokemonPower(CARD_RATTATA_LV12, 0, B_BATTLER_0));
-    EXPECT_EQ(gTcgBattleState.playerDeckRemaining[0], CARD_SQUIRTLE_LV14);
-    EXPECT_EQ(gTcgBattleState.playerDeckRemaining[2], CARD_BULBASAUR_LV12);
+    EXPECT_EQ(TcgHand_GetCount(), 1);
+    EXPECT_EQ(TcgHand_GetCard(0), CARD_POTION);
+    EXPECT_EQ(gTcgBattleState.playerDeckRemaining[0], CARD_CHARMANDER_LV9);
+    EXPECT_EQ(gTcgBattleState.playerDeckRemaining[1], CARD_BULBASAUR_LV12);
+    EXPECT_EQ(gTcgBattleState.playerDeckRemainingCount, 2);
     EXPECT_EQ(Pow_Hp(B_SIDE_PLAYER, 0), 20);
 
-    // Matter Exchange discards the chosen hand card then draws one.
+    Pow_ResetBoard();
+    Pow_Active(B_SIDE_PLAYER, CARD_RATTATA_LV12, 30);
+    Pow_Active(B_SIDE_OPPONENT, CARD_SQUIRTLE_LV14, 50);
+    gTcgBattleState.playerDeckRemaining[0] = CARD_BULBASAUR_LV12;
+    gTcgBattleState.playerDeckRemaining[1] = CARD_SQUIRTLE_LV14;
+    gTcgBattleState.playerDeckRemainingCount = 2;
+    EXPECT(ExecutePokemonPower(CARD_RATTATA_LV12, 0, B_BATTLER_0));
+    EXPECT_EQ(TcgHand_GetCount(), 0);
+    EXPECT_EQ(gTcgBattleState.playerDeckRemaining[0], CARD_BULBASAUR_LV12);
+    EXPECT_EQ(gTcgBattleState.playerDeckRemainingCount, 2);
+
+    // Matter Exchange discards the chosen hand card; a discarded Pokemon
+    // draws 2 cards, while another card type draws only 1.
     Pow_ResetBoard();
     Pow_Active(B_SIDE_PLAYER, CARD_DARK_KADABRA, 60);
     Pow_Active(B_SIDE_OPPONENT, CARD_SQUIRTLE_LV14, 50);
@@ -217,15 +245,31 @@ TEST("TCG powers: H4.4 Shift, Peek, Trickery, Matter Exchange, Reel In, Special 
     TcgHand_AddCard(CARD_BULBASAUR_LV12);
     TcgHand_AddCard(CARD_BILL);
     gTcgBattleState.playerDeckRemaining[0] = CARD_SQUIRTLE_LV14;
-    gTcgBattleState.playerDeckRemainingCount = 1;
+    gTcgBattleState.playerDeckRemaining[1] = CARD_CHARMANDER_LV9;
+    gTcgBattleState.playerDeckRemainingCount = 2;
     gTcgBattleState.pendingPowerSelections[0] = CARD_BULBASAUR_LV12;
     gTcgBattleState.pendingPowerSelectionCount = 1;
     EXPECT(ExecutePokemonPower(CARD_DARK_KADABRA, 0, B_BATTLER_0));
     EXPECT_EQ(gTcgBattleState.playerDiscardCount, 1);
     EXPECT_EQ(gTcgBattleState.playerDiscardPile[0], CARD_BULBASAUR_LV12);
-    EXPECT_EQ(TcgHand_GetCount(), 3);
+    EXPECT_EQ(TcgHand_GetCount(), 4);
     EXPECT_EQ(gTcgBattleState.playerDeckRemainingCount, 0);
     EXPECT_EQ(gTcgBattleState.pendingPowerSelectionCount, 0);
+
+    Pow_ResetBoard();
+    Pow_Active(B_SIDE_PLAYER, CARD_DARK_KADABRA, 60);
+    Pow_Active(B_SIDE_OPPONENT, CARD_SQUIRTLE_LV14, 50);
+    TcgHand_AddCard(CARD_POTION);
+    TcgHand_AddCard(CARD_BULBASAUR_LV12);
+    gTcgBattleState.playerDeckRemaining[0] = CARD_SQUIRTLE_LV14;
+    gTcgBattleState.playerDeckRemaining[1] = CARD_CHARMANDER_LV9;
+    gTcgBattleState.playerDeckRemainingCount = 2;
+    gTcgBattleState.pendingPowerSelections[0] = CARD_POTION;
+    gTcgBattleState.pendingPowerSelectionCount = 1;
+    EXPECT(ExecutePokemonPower(CARD_DARK_KADABRA, 0, B_BATTLER_0));
+    EXPECT_EQ(gTcgBattleState.playerDiscardPile[0], CARD_POTION);
+    EXPECT_EQ(TcgHand_GetCount(), 2);
+    EXPECT_EQ(gTcgBattleState.playerDeckRemainingCount, 1);
 
     // Reel In recovers the selected Pokemon cards from discard.
     Pow_ResetBoard();
@@ -243,7 +287,8 @@ TEST("TCG powers: H4.4 Shift, Peek, Trickery, Matter Exchange, Reel In, Special 
     EXPECT_EQ(gTcgBattleState.playerDiscardCount, 1);
     EXPECT_EQ(gTcgBattleState.playerDiscardPile[0], CARD_POTION);
 
-    // Special Delivery draws one card then returns the selected hand card.
+    // Special Delivery puts the selected hand card on top of the deck, then
+    // draws 2 cards (the delivered card can be drawn again).
     Pow_ResetBoard();
     Pow_Active(B_SIDE_PLAYER, CARD_DRAGONITE_LV43, 100);
     Pow_Active(B_SIDE_OPPONENT, CARD_SQUIRTLE_LV14, 50);
@@ -254,9 +299,11 @@ TEST("TCG powers: H4.4 Shift, Peek, Trickery, Matter Exchange, Reel In, Special 
     gTcgBattleState.pendingPowerSelections[0] = CARD_POTION;
     gTcgBattleState.pendingPowerSelectionCount = 1;
     EXPECT(ExecutePokemonPower(CARD_DRAGONITE_LV43, 0, B_BATTLER_0));
-    EXPECT_EQ(gTcgBattleState.playerDeckRemaining[0], CARD_POTION);
-    EXPECT_EQ(gTcgBattleState.playerDeckRemainingCount, 1);
-    EXPECT_EQ(TcgHand_GetCount(), 2);
+    EXPECT_EQ(gTcgBattleState.playerDeckRemainingCount, 0);
+    EXPECT_EQ(TcgHand_GetCount(), 3);
+    EXPECT_EQ(TcgHand_GetCard(0), CARD_BILL);
+    EXPECT_EQ(TcgHand_GetCard(1), CARD_POTION);
+    EXPECT_EQ(TcgHand_GetCard(2), CARD_SQUIRTLE_LV14);
     EXPECT_EQ(gTcgBattleState.pendingPowerSelectionCount, 0);
 
     // Selection list/cancel helpers used by the interactive Power picker.
@@ -519,14 +566,23 @@ TEST("TCG powers: on-play Powers resolve and respect state")
     EXPECT(ExecutePokemonPower(CARD_DARK_GOLBAT, 0, B_BATTLER_0));
     EXPECT_EQ(Pow_Hp(B_SIDE_OPPONENT, 1), 0);
 
-    // Firegiver attaches one Fire Energy to Moltres.
+    // Firegiver attaches one Fire Energy; heads also Burns the foe Active.
     Pow_ResetBoard();
     Pow_Active(B_SIDE_PLAYER, CARD_MOLTRES_LV40, 80);
     Pow_Active(B_SIDE_OPPONENT, CARD_SQUIRTLE_LV14, 50);
     gTcgBattleState.slotEnergyByType[B_SIDE_PLAYER][0][ENERGY_FIRE] = 1;
     gTcgBattleState.slotEnergyCount[B_SIDE_PLAYER][0] = 1;
+    TcgTest_SetCoinOverride(1);
     EXPECT(ExecutePokemonPower(CARD_MOLTRES_LV40, 0, B_BATTLER_0));
     EXPECT_EQ(gTcgBattleState.slotEnergyByType[B_SIDE_PLAYER][0][ENERGY_FIRE], 2);
+    EXPECT(gBattleMons[B_BATTLER_1].status1 & STATUS1_BURN);
+    Pow_ResetBoard();
+    Pow_Active(B_SIDE_PLAYER, CARD_MOLTRES_LV40, 80);
+    Pow_Active(B_SIDE_OPPONENT, CARD_SQUIRTLE_LV14, 50);
+    TcgTest_SetCoinOverride(0);
+    EXPECT(ExecutePokemonPower(CARD_MOLTRES_LV40, 0, B_BATTLER_0));
+    EXPECT_EQ(gTcgBattleState.slotEnergyByType[B_SIDE_PLAYER][0][ENERGY_FIRE], 1);
+    EXPECT_EQ((u32)gBattleMons[B_BATTLER_1].status1, 0);
 
     // Quickfreeze paralyzes the Defending Pokemon on heads.
     Pow_ResetBoard();
@@ -631,6 +687,24 @@ TEST("TCG powers: passive queries respect Go Underground, Aurora Veil and status
     EXPECT(TcgSideActiveHasPower(B_SIDE_OPPONENT, 55));
     gBattleMons[B_BATTLER_1].status1 = STATUS1_PARALYSIS;
     EXPECT(!TcgSideActiveHasPower(B_SIDE_OPPONENT, 55));
+
+    // Clairvoyance (Omanyte): draws an extra card at turn start when the
+    // opponent holds 5 or more cards.
+    Pow_ResetBoard();
+    Pow_Active(B_SIDE_PLAYER, CARD_OMANYTE_LV19, 40);
+    Pow_Active(B_SIDE_OPPONENT, CARD_SQUIRTLE_LV14, 50);
+    for (u8 i = 0; i < 5; i++)
+        gTcgBattleState.opponentHand[i] = CARD_SQUIRTLE_LV14;
+    gTcgBattleState.opponentHandCount = 5;
+    gTcgBattleState.playerDeckRemaining[0] = CARD_BULBASAUR_LV12;
+    gTcgBattleState.playerDeckRemaining[1] = CARD_SQUIRTLE_LV14;
+    gTcgBattleState.playerDeckRemaining[2] = CARD_CHARMANDER_LV9;
+    gTcgBattleState.playerDeckRemainingCount = 3;
+    gTcgBattleState.turnStarted = FALSE;
+    gBattleTurnCounter = 2;
+    BeginTcgTurn(B_SIDE_PLAYER);
+    EXPECT_EQ(TcgHand_GetCount(), 2);
+    EXPECT_EQ(gTcgBattleState.playerDeckRemainingCount, 1);
 
     Pow_End();
 }

@@ -498,47 +498,76 @@ static bool8 IsDarkEvolutionCard(const struct TcgCardInfo *info)
     return info != NULL && TcgTrainerRules_IsDarkEvolution(info->cardId);
 }
 
-static u8 TcgReorderPriority(u16 cardId)
+static u8 CountDarkPokemonInPlay(u8 side)
 {
-    const struct TcgCardInfo *info = GetTcgCardInfo(cardId);
+    struct Pokemon *party = (side == B_SIDE_PLAYER)
+        ? gParties[B_TRAINER_PLAYER] : gParties[B_TRAINER_OPPONENT_A];
+    u8 count = 0;
 
-    if (info == NULL)
-        return 3;
-    if (info->cardType == CARD_TYPE_POKEMON_BASIC && info->species != SPECIES_NONE)
-        return 0;
-    if (info->cardType == CARD_TYPE_POKEMON_STAGE1 || info->cardType == CARD_TYPE_POKEMON_STAGE2)
-        return 1;
-    if (info->cardType == CARD_TYPE_TRAINER_ITEM || info->cardType == CARD_TYPE_TRAINER_SUPPORTER)
-        return 2;
-    return 3;
+    for (u8 slot = 0; slot < MAX_FIELD_POKEMON; slot++)
+    {
+        const struct TcgCardInfo *cardInfo;
+        if (GetMonData(&party[slot], MON_DATA_SPECIES) == SPECIES_NONE
+         || GetMonData(&party[slot], MON_DATA_HP) == 0)
+            continue;
+        cardInfo = GetTcgCardInfo(GetMonCardId(&party[slot]));
+        if (IsDarkEvolutionCard(cardInfo)
+         || (cardInfo != NULL && cardInfo->cardId == CARD_G_RS_MEWTWO))
+            count++;
+    }
+    return count;
 }
 
-// Pokedex keeps its card-advantage-neutral behaviour: the top five cards stay
-// in the deck, but are ordered so the most playable card is on top. A full
-// manual reorder UI is outside the current battle window set.
-static void ReorderTopDeckCards(u8 side)
+// H4.5 Pokedex: look at the top four cards, take one Basic Pokemon to hand
+// and put the remaining revealed cards on the bottom of the deck.
+static bool8 TakeTopBasicToHand(u8 side)
 {
     u16 *deck = (side == B_SIDE_PLAYER)
-        ? gTcgBattleState.playerDeckRemaining
-        : gTcgBattleState.opponentDeckRemaining;
-    u8 count = (side == B_SIDE_PLAYER)
-        ? gTcgBattleState.playerDeckRemainingCount
-        : gTcgBattleState.opponentDeckRemainingCount;
-    u8 n = (count < 5) ? count : 5;
+        ? gTcgBattleState.playerDeckRemaining : gTcgBattleState.opponentDeckRemaining;
+    u8 *deckCount = (side == B_SIDE_PLAYER)
+        ? &gTcgBattleState.playerDeckRemainingCount : &gTcgBattleState.opponentDeckRemainingCount;
+    u8 reveal = (*deckCount > 4) ? 4 : *deckCount;
+    u16 bottom[4];
+    u8 bottomCount = 0;
+    s16 chosen = -1;
+    u16 chosenId = 0;
+    u8 next = 0;
 
-    for (u8 i = 1; i < n; i++)
+    if (reveal == 0)
+        return FALSE;
+    if (side == B_SIDE_PLAYER && TcgHand_GetCount() >= TCG_HAND_MAX)
+        return FALSE;
+    if (side == B_SIDE_OPPONENT && gTcgBattleState.opponentHandCount >= 10)
+        return FALSE;
+
+    for (u8 i = 0; i < reveal; i++)
     {
-        u16 key = deck[i];
-        u8 keyPriority = TcgReorderPriority(key);
-        s8 j = i - 1;
-
-        while (j >= 0 && TcgReorderPriority(deck[j]) > keyPriority)
+        const struct TcgCardInfo *info = GetTcgCardInfo(deck[i]);
+        if (info != NULL && info->cardType == CARD_TYPE_POKEMON_BASIC
+         && info->species != SPECIES_NONE)
         {
-            deck[j + 1] = deck[j];
-            j--;
+            chosen = (s16)i;
+            chosenId = deck[i];
+            break;
         }
-        deck[j + 1] = key;
     }
+    if (chosen < 0)
+        return FALSE;
+
+    for (u8 i = 0; i < reveal; i++)
+        if (i != (u8)chosen)
+            bottom[bottomCount++] = deck[i];
+    for (u8 i = reveal; i < *deckCount; i++)
+        deck[next++] = deck[i];
+    for (u8 i = 0; i < bottomCount; i++)
+        deck[next++] = bottom[i];
+    *deckCount = next;
+
+    if (side == B_SIDE_PLAYER)
+        TcgHand_AddCard(chosenId);
+    else
+        TcgOpponentHandAdd(chosenId);
+    return TRUE;
 }
 
 static void TcgDealTenToActive(enum BattlerId battler)
@@ -1004,6 +1033,8 @@ bool8 ExecuteOpponentTrainerCardEffect(u16 cardId)
     gTcgBattleState.pendingTrainerSelectionCount = 0;
     if (!info)
         return FALSE;
+    if (gTcgBattleState.trainerLockedSide[B_SIDE_OPPONENT])
+        return FALSE;
 
     enum BattlerId oppBattler = GetBattlerAtPosition(B_POSITION_OPPONENT_LEFT);
     struct Pokemon *oppParty = gParties[B_TRAINER_OPPONENT_A];
@@ -1021,9 +1052,19 @@ bool8 ExecuteOpponentTrainerCardEffect(u16 cardId)
     switch (cardId)
     {
     case CARD_BILL:
-    case CARD_CHALLENGE:
-    case CARD_HERE_COMES_TEAM_ROCKET:
         DrawCardsToOpponentHand(2);
+        break;
+    case CARD_CHALLENGE:
+        if (gTcgBattleState.slotEnergyCount[B_SIDE_PLAYER][0] > 0)
+            DiscardEnergyFromSlot(B_SIDE_PLAYER, 0, 1);
+        else
+            DrawCardsToOpponentHand(2);
+        break;
+    case CARD_HERE_COMES_TEAM_ROCKET:
+        {
+            u8 dark = CountDarkPokemonInPlay(B_SIDE_OPPONENT);
+            DrawCardsToOpponentHand(dark == 0 ? 1 : (dark > 4 ? 4 : dark));
+        }
         break;
     case CARD_PROFESSOR_OAK:
         DiscardOpponentHandCards(gTcgBattleState.opponentHandCount);
@@ -1158,13 +1199,15 @@ bool8 ExecuteOpponentTrainerCardEffect(u16 cardId)
                 for (u32 j = i - 1; j + 1 < gTcgBattleState.opponentDiscardCount; j++)
                     gTcgBattleState.opponentDiscardPile[j] = gTcgBattleState.opponentDiscardPile[j + 1];
                 gTcgBattleState.opponentDiscardCount--;
-                PutCardOnTopOfOpponentDeck(rec);
+                gTcgBattleState.opponentDeckRemaining[gTcgBattleState.opponentDeckRemainingCount++] = rec;
                 moved = TRUE;
                 break;
             }
         }
         if (!moved)
             { success = FALSE; goto opponent_trainer_done; }
+        ShuffleOpponentDeckRemaining();
+        DrawCardForOpponent();
         break;
     }
     case CARD_NIGHTLY_GARBAGE_RUN:
@@ -1199,7 +1242,8 @@ bool8 ExecuteOpponentTrainerCardEffect(u16 cardId)
         PutCardOnTopOfOpponentDeck(gTcgBattleState.opponentDiscardPile[--gTcgBattleState.opponentDiscardCount]);
         break;
     case CARD_POKEDEX:
-        ReorderTopDeckCards(B_SIDE_OPPONENT);
+        if (!TakeTopBasicToHand(B_SIDE_OPPONENT))
+            { success = FALSE; goto opponent_trainer_done; }
         break;
     case CARD_POTION:
     case CARD_SUPER_POTION:
@@ -1551,6 +1595,8 @@ bool8 ExecuteTrainerCardEffect(u16 cardId, u8 battler, u8 targetSlot)
            sizeof(gTcgBattleState.pendingTrainerSelections));
     gTcgBattleState.pendingTrainerSelectionCount = 0;
     if (!info)
+        return FALSE;
+    if (gTcgBattleState.trainerLockedSide[B_SIDE_PLAYER])
         return FALSE;
 
     if (targetSlot >= MAX_FIELD_POKEMON)
@@ -2078,13 +2124,12 @@ bool8 ExecuteTrainerCardEffect(u16 cardId, u8 battler, u8 targetSlot)
         break;
 
     case CARD_POKEDEX:
-        if (gTcgBattleState.playerDeckRemainingCount == 0)
+        if (!TakeTopBasicToHand(B_SIDE_PLAYER))
         {
             PlaySE(SE_FAILURE);
             success = FALSE;
             break;
         }
-        ReorderTopDeckCards(B_SIDE_PLAYER);
         PlaySE(SE_SELECT);
         success = TRUE;
         break;
@@ -2098,7 +2143,25 @@ bool8 ExecuteTrainerCardEffect(u16 cardId, u8 battler, u8 targetSlot)
         break;
 
     case CARD_POKEMON_RETRANSFER:
-        success = PutChosenPlayerDiscardOnTopDeck(choice0, CHOICE_EVOLUTION);
+        {
+            s16 idx = ChoiceFindCardIndex(gTcgBattleState.playerDiscardPile,
+                                          gTcgBattleState.playerDiscardCount,
+                                          choice0, CHOICE_EVOLUTION, 0, TRUE);
+            if (idx < 0 || gTcgBattleState.playerDeckRemainingCount >= DECK_SIZE)
+            {
+                success = FALSE;
+            }
+            else
+            {
+                u16 evoId = gTcgBattleState.playerDiscardPile[idx];
+                ChoiceRemoveAt(gTcgBattleState.playerDiscardPile,
+                               &gTcgBattleState.playerDiscardCount, (u8)idx);
+                gTcgBattleState.playerDeckRemaining[gTcgBattleState.playerDeckRemainingCount++] = evoId;
+                ShufflePlayerDeckRemaining();
+                DrawCardForPlayer();
+                success = TRUE;
+            }
+        }
         PlaySE(success ? SE_SELECT : SE_FAILURE);
         break;
 
@@ -2176,8 +2239,18 @@ bool8 ExecuteTrainerCardEffect(u16 cardId, u8 battler, u8 targetSlot)
         break;
 
     case CARD_CHALLENGE:
+        if (gTcgBattleState.slotEnergyCount[B_SIDE_OPPONENT][0] > 0)
+            DiscardEnergyFromSlot(B_SIDE_OPPONENT, 0, 1);
+        else
+            DrawCardsToPlayerHand(2);
+        PlaySE(SE_SELECT);
+        success = TRUE;
+        break;
     case CARD_HERE_COMES_TEAM_ROCKET:
-        DrawCardsToPlayerHand(2);
+        {
+            u8 dark = CountDarkPokemonInPlay(B_SIDE_PLAYER);
+            DrawCardsToPlayerHand(dark == 0 ? 1 : (dark > 4 ? 4 : dark));
+        }
         PlaySE(SE_SELECT);
         success = TRUE;
         break;
