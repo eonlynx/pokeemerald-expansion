@@ -21,9 +21,18 @@ os.chdir(ROOT)
 import tcg_asm_parser
 
 ALLOWLIST_PATH = ROOT / "test/tcg/bench_attack_allowlist.json"
-ALLOWLIST_VERSION = 1
+ALLOWLIST_VERSION = 2
 errors = []
 reports = []
+RESOLVED_BENCH_SLOTS = {
+    (14, "Whirlwind"), (22, "Terror Strike"), (24, "Poison Vapor"),
+    (53, "Stir Up Twister"), (100, "Kick Away"), (156, "Spinning Shower"),
+    (173, "Blizzard"), (189, "Gigashock"), (190, "Surprise Thunder"),
+    (203, "Chain Lightning"), (222, "Earthquake"), (223, "Earth Wave"),
+    (236, "Knock Back"), (237, "Fling"), (242, "Boulder Smash"),
+    (243, "Earthquake"), (253, "Bone Headbutt"), (312, "Whirlwind"),
+    (314, "Whirlwind"), (316, "Gale"), (332, "Dark Song"),
+}
 
 texts = tcg_asm_parser.load_texts()
 cards = tcg_asm_parser.parse_cards(texts)
@@ -82,6 +91,18 @@ if allowlist.get("version") != ALLOWLIST_VERSION:
         f"bench attack allowlist version is {allowlist.get('version')!r}, "
         f"expected {ALLOWLIST_VERSION}"
     )
+if allowlist.get("entries"):
+    errors.append(
+        "bench attack allowlist must have 0 pending entries after H4.4; "
+        f"found {len(allowlist['entries'])}"
+    )
+for cid, move in sorted(RESOLVED_BENCH_SLOTS):
+    effect = generated.get(cid, {}).get(move, (None, 0))[0]
+    if effect != "EFFECT_TCG_RULE_POST":
+        errors.append(
+            f"resolved Bench attack {cid} / {move} uses {effect}, "
+            "expected EFFECT_TCG_RULE_POST"
+        )
 allowed = {}
 for entry in allowlist.get("entries", []):
     key = (
@@ -96,11 +117,16 @@ for entry in allowlist.get("entries", []):
     allowed[key] = entry
 
 current = {tuple(report): report for report in reports}
+if reports:
+    errors.append(
+        f"unresolved multi-target/switch Bench attacks still use "
+        f"EFFECT_TCG_BENCH_SNIPER: {len(reports)}"
+    )
 for key in sorted(current.keys() - allowed.keys()):
     errors.append(
         "unlisted multi-target/switch Bench attack "
         f"{key[0]} {key[1]} / {key[2]} ({key[4]}, active={key[3]}); "
-        "add it to the versioned allowlist or implement its real effect family"
+        "implement its real effect family and keep the allowlist empty"
     )
 for key in sorted(allowed.keys() - current.keys()):
     errors.append(
@@ -111,8 +137,9 @@ for key in sorted(allowed.keys() - current.keys()):
 
 print(f"Attack effect parity: {len(cards)} ASM cards checked")
 print(
-    f"  frozen multi-target/switch Bench attacks (allowlist v{ALLOWLIST_VERSION}): "
-    f"{len(reports)} / {len(allowed)}"
+    f"  resolved multi-target/switch Bench attacks (allowlist v{ALLOWLIST_VERSION}): "
+    f"{len(RESOLVED_BENCH_SLOTS)} / {len(RESOLVED_BENCH_SLOTS)}; "
+    f"pending: {len(reports)}"
 )
 for cid, card, move, damage, kind in reports:
     print(f"    {cid:3d} {card:18s} {move:16s} {kind:11s} active={damage}")
@@ -122,4 +149,4 @@ if errors:
     for error in errors:
         print(f"  ERROR {error}")
     sys.exit(1)
-print("\nOK: every Blind/Disable attack matches its ASM description and the Bench allowlist is frozen")
+print("\nOK: every Blind/Disable attack matches its ASM description and all 21 Bench/switch attacks are resolved")

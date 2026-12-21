@@ -1448,7 +1448,7 @@ bool8 ExecuteOpponentTrainerCardEffect(u16 cardId)
         }
         { success = FALSE; goto opponent_trainer_done; }
     case CARD_SLEEP:
-        if (!TcgCoinFlip())
+        if (!TcgCoinFlip() || !TcgSideCanReceiveStatus(B_SIDE_PLAYER, 0))
             { success = FALSE; goto opponent_trainer_done; }
         {
             enum BattlerId playerBattler = GetBattlerAtPosition(B_POSITION_PLAYER_LEFT);
@@ -1456,6 +1456,8 @@ bool8 ExecuteOpponentTrainerCardEffect(u16 cardId)
         }
         break;
     case CARD_IMAKUNI:
+        if (!TcgSideCanReceiveStatus(B_SIDE_OPPONENT, 0))
+            { success = FALSE; goto opponent_trainer_done; }
         TcgStatus_SetConfusion(oppBattler, 3);
         break;
     case CARD_GOOP_GAS_ATTACK:
@@ -1945,6 +1947,12 @@ bool8 ExecuteTrainerCardEffect(u16 cardId, u8 battler, u8 targetSlot)
         break;
 
     case CARD_IMAKUNI:
+        if (!TcgSideCanReceiveStatus(B_SIDE_PLAYER, 0))
+        {
+            PlaySE(SE_FAILURE);
+            success = FALSE;
+            break;
+        }
         TcgStatus_SetConfusion(battler, 3);
         PlaySE(SE_USE_ITEM);
         success = TRUE;
@@ -1968,7 +1976,8 @@ bool8 ExecuteTrainerCardEffect(u16 cardId, u8 battler, u8 targetSlot)
         break;
 
     case CARD_SLEEP:
-        if (!TcgCoinFlip() || opponent >= gBattlersCount)
+        if (!TcgCoinFlip() || opponent >= gBattlersCount
+         || !TcgSideCanReceiveStatus(B_SIDE_OPPONENT, 0))
         {
             PlaySE(SE_FAILURE);
             success = FALSE;

@@ -13,6 +13,7 @@
 #include "battle_anim_scripts.h"
 #include "item.h"
 #include "tcg.h"
+#include "tcg_attack_rules.h"
 #include "tcg_message.h"
 #include "battle_controllers.h"
 #include "move.h"
@@ -2822,10 +2823,23 @@ static enum CancelerResult CancelerMoveAnimation(struct BattleCalcValues *cv)
     {
         u16 tcgEffect = 0;
         u16 tcgDamage = 0;
+        bool8 benchOnly = FALSE;
 
-        if (TcgMove_GetCardEffect(cv->battlerAtk, cv->move, &tcgEffect, &tcgDamage)
-         && tcgEffect == EFFECT_TCG_BENCH_SNIPER
-         && tcgDamage == 0)
+        if (TcgMove_GetCardEffect(cv->battlerAtk, cv->move, &tcgEffect, &tcgDamage))
+        {
+            if (tcgEffect == EFFECT_TCG_BENCH_SNIPER && tcgDamage == 0)
+            {
+                benchOnly = TRUE;
+            }
+            else
+            {
+                u8 cardSlot = TcgMove_GetCardMoveSlot(cv->battlerAtk, cv->move);
+                if (cardSlot != 0xFF
+                 && TcgAttackRules_IsBenchOnly(GetMonCardId(GetBattlerMon(cv->battlerAtk)), cardSlot))
+                    benchOnly = TRUE;
+            }
+        }
+        if (benchOnly)
         {
             gBattleScripting.animTurn++;
             gBattleScripting.animTargetsHit++;

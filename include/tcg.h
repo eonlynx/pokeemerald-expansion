@@ -220,6 +220,8 @@ struct TcgBattleState {
     u8 opponentDiscardCount;
     u8 plusPowerBonus[MAX_BATTLERS_COUNT];
     u8 defenderBonus[MAX_BATTLERS_COUNT];
+    u8 attackShield[MAX_BATTLERS_COUNT]; // 0 none, 1 damage only, 2 damage + effects
+    u8 slotTypeOverride[NUM_BATTLE_SIDES][MAX_FIELD_POKEMON]; // type + 1, 0 = natural
     u8 fossilBonus[NUM_BATTLE_SIDES];
     u8 blindTarget[MAX_BATTLERS_COUNT];
     u16 pendingTrainerCard;
@@ -229,6 +231,10 @@ struct TcgBattleState {
     // discard Pokemon. Empty selections fall back to the AI/first match.
     u16 pendingTrainerSelections[3];
     u8 pendingTrainerSelectionCount;
+    // H4.4: interactive Power picks for Matter Exchange, Reel In and
+    // Special Delivery. Empty selections keep the deterministic fallback.
+    u16 pendingPowerSelections[3];
+    u8 pendingPowerSelectionCount;
     u16 pendingPlacedCard;
     u8 pendingPlacedSlot;
     u16 pendingFieldCard;
@@ -330,6 +336,12 @@ void TcgTriggerOnPlayPower(u8 side, u8 slot, u16 cardId);
 bool8 TcgPowerIsManuallyActivatable(u16 powerId);
 bool8 TcgPower_NeedsFieldTarget(u16 powerId);
 bool8 TcgPower_IsValidTarget(u8 side, u8 slot, u16 powerId);
+bool8 TcgPower_SelectionRequired(u16 powerId);
+u8 TcgPower_GetSelectionStageCount(u16 powerId);
+u8 TcgPower_BuildSelectionList(u16 powerId, u8 side, u8 stage,
+                               const u16 *chosen, u8 chosenCount,
+                               u16 *out, u8 max);
+void TcgPower_CancelPendingUse(u8 side);
 bool8 TcgSideActiveHasPower(u8 side, u16 powerId);
 u8 GetTcgPlayerRetreatCost(void);
 bool8 HasEnoughEnergyForAttack(u8 side, u8 slot, const struct TcgAttackCost *cost);
@@ -371,6 +383,7 @@ const u8 *TcgMove_GetCardMoveName(enum BattlerId battler, enum Move move);
 bool8 TcgMove_GetCardEffect(enum BattlerId battler, enum Move move, u16 *effect, u16 *damage);
 u8 TcgSlotEnergyCountOfType(u8 side, u8 slot, u8 energyType);
 bool8 TcgSlotHasEnergyBurn(u8 side, u8 slot);
+u8 TcgSlotEffectiveType(u8 side, u8 slot);
 bool8 TcgBenchSniper_IsPending(void);
 void TcgBenchSniper_Begin(u8 attackerSide, u8 damage);
 void TcgBenchSniper_SetTarget(u8 slot);

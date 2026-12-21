@@ -29,6 +29,7 @@
 #include "task.h"
 #include "test_runner.h"
 #include "tcg.h"
+#include "tcg_attack_rules.h"
 #include "tcg_field.h"
 #include "tcg_mon.h"
 #include "tcg_message.h"
@@ -7868,10 +7869,10 @@ void TcgMove_ApplyPostAnimationEffect(enum BattlerId battlerAtk, enum BattlerId 
     u16 tcgEffect = 0;
     s8 coin;
     bool8 flips;
+    u8 cardSlot;
+    const struct TcgAttackRule *attackRule = NULL;
 
     if (infoAtk == NULL || !TcgMove_IsCardMove(battlerAtk, move))
-        return;
-    if (gBattleMons[battlerDef].hp == 0)
         return;
     if (gBattleStruct->moveResultFlags[battlerDef]
      & (MOVE_RESULT_MISSED | MOVE_RESULT_FAILED | MOVE_RESULT_DOESNT_AFFECT_FOE | MOVE_RESULT_PROTECTED))
@@ -7879,6 +7880,16 @@ void TcgMove_ApplyPostAnimationEffect(enum BattlerId battlerAtk, enum BattlerId 
 
     if (!TcgMove_GetCardEffect(battlerAtk, move, &tcgEffect, NULL))
         return;
+
+    cardSlot = TcgMove_GetCardMoveSlot(battlerAtk, move);
+    if (cardSlot != 0xFF)
+        attackRule = TcgAttackRules_Get(infoAtk->cardId, cardSlot);
+    if (attackRule != NULL)
+    {
+        TcgAttackRules_ApplyPost(attackRule, battlerAtk, battlerDef);
+        TcgEffect_FlushMessages();
+        return;
+    }
 
     // All five TCG condition riders target the Defending Pokémon. If a shared
     // vanilla target table resolved the move to the user, retarget the opposing
@@ -8043,6 +8054,9 @@ void TcgMove_ApplyPostAnimationEffect(enum BattlerId battlerAtk, enum BattlerId 
     case EFFECT_TCG_BENCH_SNIPER:
         TcgApplyBenchSniper(battlerAtk, battlerDef);
         break;
+    case EFFECT_TCG_RULE_POST:
+        // Handled above by TcgAttackRules_ApplyPost.
+        break;
     case EFFECT_TCG_FORCE_SWITCH:
         {
             u8 defSide = GetBattlerSide(battlerDef);
@@ -8084,6 +8098,23 @@ s32 ApplyModifiersAfterDmgRoll(struct DamageContext *ctx, s32 dmg)
     u16 cardIdDef = GetMonCardId(GetBattlerMon(ctx->battlerDef));
     const struct TcgCardInfo *infoAtk = GetTcgEffectiveBattleCard(ctx->battlerAtk);
     const struct TcgCardInfo *infoDef = GetTcgCardInfo(cardIdDef);
+    const struct TcgAttackRule *attackRule = NULL;
+    u16 tcgEffect = 0;
+    bool8 hasCardEffect = TcgMove_GetCardEffect(ctx->battlerAtk, ctx->move, &tcgEffect, NULL);
+
+    if (!hasCardEffect)
+        tcgEffect = GetMoveEffect(ctx->move);
+    if (infoAtk != NULL && hasCardEffect)
+    {
+        u8 cardSlot = TcgMove_GetCardMoveSlot(ctx->battlerAtk, ctx->move);
+        if (cardSlot != 0xFF)
+            attackRule = TcgAttackRules_Get(infoAtk->cardId, cardSlot);
+    }
+    // H4.4 custom rules compute their base/multiplier damage before Weakness,
+    // PlusPower and passive modifiers are applied.
+    if (attackRule != NULL)
+        dmg = TcgAttackRules_ModifyDamage(attackRule, ctx->battlerAtk,
+                                          ctx->battlerDef, dmg, ctx->aiCalc);
 
     // Sandslash: Blind. The blinded side flips when it attacks; tails makes
     // the attack do nothing. The flag is one-shot and also expires at checkup.
@@ -8100,22 +8131,31 @@ s32 ApplyModifiersAfterDmgRoll(struct DamageContext *ctx, s32 dmg)
     }
 
     // TCG Pocket: Weakness adds flat +20 damage only to active Pokémon (never bench) and only if base damage > 0
+    // Dark Blastoise / Sandslash / Mewtwo attack shields.
+    if (gTcgBattleState.attackShield[ctx->battlerDef] != 0 && dmg > 0)
+    {
+        if (!ctx->aiCalc)
+            TcgEffect_ShowText(COMPOUND_STRING("The attack was prevented!"), TRUE);
+        return 0;
+    }
+
     if (dmg > 0 && ctx->battlerDef == gBattlerTarget)
     {
+        u8 atkSide = GetBattlerSide(ctx->battlerAtk);
+        u8 defSide = GetBattlerSide(ctx->battlerDef);
+        u8 atkType = TcgSlotEffectiveType(atkSide, 0);
         bool8 ignoreWeakness = FALSE;
-        if (infoAtk && infoAtk->pokemonPowerId == 46)
+
+        if (TcgSideHasPowerOnField(B_SIDE_PLAYER, 46)
+         || TcgSideHasPowerOnField(B_SIDE_OPPONENT, 46))
             ignoreWeakness = TRUE; // Mr. Mime: Dampening Shield
-        if (infoDef)
-        {
-            if (infoDef->pokemonPowerId == 46)
-                ignoreWeakness = TRUE;
-            if (infoDef->pokemonPowerId == 4 && infoDef->energyType == ENERGY_GRASS)
-                ignoreWeakness = TRUE; // Metapod: Green Shield
-        }
+        if (TcgSideHasPowerOnField(defSide, 4)
+         && TcgSlotEffectiveType(defSide, 0) == ENERGY_GRASS)
+            ignoreWeakness = TRUE; // Metapod: Green Shield
 
         if (!ignoreWeakness && infoAtk && infoDef && infoDef->weaknessType != NUM_ENERGY_TYPES)
         {
-            if (infoAtk->energyType == infoDef->weaknessType)
+            if (atkType == infoDef->weaknessType)
             {
                 dmg += 20;
                 if (!ctx->aiCalc)
@@ -8141,15 +8181,14 @@ s32 ApplyModifiersAfterDmgRoll(struct DamageContext *ctx, s32 dmg)
         // Passive Pokémon Powers that modify damage.
         if (infoAtk != NULL)
         {
-            u8 atkSide = GetBattlerSide(ctx->battlerAtk);
-
             // Dark Wave is a team-wide passive, not a self-only bonus.
-            if (infoAtk->energyType == ENERGY_DARKNESS
+            if (atkType == ENERGY_DARKNESS
              && TcgSideHasPowerOnField(atkSide, 48))
             {
-                dmg += 10; // Team Rocket's Mewtwo: Dark Wave
-                if (!ctx->aiCalc)
-                    TcgEffect_ShowStatus(atkSide, 0, COMPOUND_STRING("'s Dark Wave added 10 damage!"), TRUE);
+                u16 bonus = ctx->aiCalc ? 10 : (u16)((Random() % 3) * 10);
+                dmg += bonus; // Team Rocket's Mewtwo: Dark Wave (0, 10 or 20)
+                if (!ctx->aiCalc && bonus > 0)
+                    TcgEffect_ShowBoost(atkSide, 0, bonus, TRUE);
             }
             if (infoAtk->pokemonPowerId == 31 && gBattleMons[ctx->battlerAtk].volatiles.confusionTimer > 0)
             {
@@ -8199,12 +8238,15 @@ s32 ApplyModifiersAfterDmgRoll(struct DamageContext *ctx, s32 dmg)
                 if (!ctx->aiCalc)
                     TcgEffect_ShowStatus(defSide, 0, COMPOUND_STRING("'s Kabuto Armor halved the damage!"), TRUE);
             }
-            else if (infoDef->energyType == ENERGY_DARKNESS
+            else if (TcgSlotEffectiveType(defSide, 0) == ENERGY_DARKNESS
                   && TcgSideHasPowerOnField(defSide, 51))
             {
-                dmg -= 10; // Dark Clefable: Darkness Veil (team-wide)
-                if (!ctx->aiCalc)
-                    TcgEffect_ShowStatus(defSide, 0, COMPOUND_STRING("'s Darkness Veil reduced damage by 10!"), TRUE);
+                u16 reduce = ctx->aiCalc ? 10 : (u16)((Random() % 3) * 10);
+                dmg -= reduce; // Dark Clefable: Darkness Veil (0, 10 or 20)
+                if (dmg < 0)
+                    dmg = 0;
+                if (!ctx->aiCalc && reduce > 0)
+                    TcgEffect_ShowStatus(defSide, 0, COMPOUND_STRING("'s Darkness Veil reduced damage!"), TRUE);
             }
             else if (infoDef->pokemonPowerId == 47 && dmg >= 30)
             {
@@ -8251,10 +8293,6 @@ s32 ApplyModifiersAfterDmgRoll(struct DamageContext *ctx, s32 dmg)
     // TCG Pocket 1:1 Move Effects (execute for damaging and non-damaging moves).
     // Card data is authoritative: several cards can share one vanilla move for
     // animation purposes, so the move's own effect is only a fallback.
-    u16 tcgEffect = 0;
-    if (!TcgMove_GetCardEffect(ctx->battlerAtk, ctx->move, &tcgEffect, NULL))
-        tcgEffect = GetMoveEffect(ctx->move);
-
     switch (tcgEffect)
     {
     case EFFECT_TCG_COIN_DAMAGE_BONUS:
@@ -8415,6 +8453,9 @@ s32 ApplyModifiersAfterDmgRoll(struct DamageContext *ctx, s32 dmg)
                     TcgEffect_ShowBoost(GetBattlerSide(ctx->battlerAtk), 0, boost, TRUE);
             }
         }
+        break;
+    case EFFECT_TCG_RULE_DAMAGE:
+        // Handled above by TcgAttackRules_ModifyDamage before Weakness.
         break;
     default:
         break;

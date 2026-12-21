@@ -132,6 +132,7 @@ TEST("Baseline H4.4: Sleep and Imakuni? must respect status immunity")
 
     ExecuteTrainerCardEffect(CARD_IMAKUNI_CARD, B_BATTLER_0, 0);
     EXPECT(gBattleMons[B_BATTLER_0].volatiles.confusionTimer == 0);
+    TcgMessage_Reset();
 }
 
 TEST("Baseline H4.4: Sleep precondition rejects a status-immune Active")
@@ -164,4 +165,5 @@ TEST("Baseline H4.4: Go Underground must not block Power damage/counters")
 
     ExecutePokemonPower(CARD_DARK_GOLBAT, 0, B_BATTLER_0);
     EXPECT_EQ(GetMonData(dugtrio, MON_DATA_HP), 10);
+    TcgMessage_Reset();
 }

@@ -1938,4 +1938,8 @@ const struct BattleMoveEffect gBattleMoveEffects[NUM_BATTLE_MOVE_EFFECTS] =
         { .battleScript = BattleScript_EffectHit, .battleTvScore = 0 },
     [EFFECT_TCG_INFLICT_BURN] =
         { .battleScript = BattleScript_EffectHit, .battleTvScore = 0 },
+    [EFFECT_TCG_RULE_DAMAGE] =
+        { .battleScript = BattleScript_EffectHit, .battleTvScore = 0 },
+    [EFFECT_TCG_RULE_POST] =
+        { .battleScript = BattleScript_EffectHit, .battleTvScore = 0 },
 };

@@ -664,6 +664,9 @@ static void TcgPlayerFlow_Recover(enum BattlerId battler)
     gTcgBattleState.pendingPowerId = 0;
     gTcgBattleState.pendingPowerSourceSlot = 0;
     gTcgBattleState.pendingPowerTargetSlot = 0xFF;
+    memset(gTcgBattleState.pendingPowerSelections, 0,
+           sizeof(gTcgBattleState.pendingPowerSelections));
+    gTcgBattleState.pendingPowerSelectionCount = 0;
     TcgBenchSniper_Clear();
 
     sTcgFieldSelectAction = TCG_FIELD_ACTION_NONE;
@@ -1392,6 +1395,72 @@ static bool8 TcgPowerSlotAllowed(u16 powerId, u8 slot)
 
 static bool8 TcgPlayer_TryUsePower(enum BattlerId battler, u8 slot);
 
+// H4.4: player picker for Matter Exchange, Reel In and Special Delivery. It
+// reuses the same message-window list UI as the Trainer picker; the picked
+// card IDs are stored in pendingPowerSelections and consumed by
+// ExecutePokemonPower. If no card is selectable the Power falls back to its
+// deterministic resolution path.
+#define TCG_POWER_PICKER_MAX 20
+static EWRAM_DATA u16 sTcgPowerPickerCards[TCG_POWER_PICKER_MAX];
+
+static u16 TcgPlayer_TaskPowerId(u8 taskId)
+{
+    u8 slot = gTasks[taskId].data[2];
+    const struct TcgCardInfo *info;
+
+    if (slot >= PARTY_SIZE)
+        return 0;
+    info = GetTcgCardInfo(GetMonCardId(&gParties[B_TRAINER_PLAYER][slot]));
+    return (info != NULL) ? info->pokemonPowerId : 0;
+}
+
+static void TcgPlayer_PowerPickerPrint(u16 powerId, u8 count, u8 cursor)
+{
+    const struct TcgCardInfo *info = GetTcgCardInfo(sTcgPowerPickerCards[cursor]);
+    u8 line[96];
+    u8 *ptr;
+
+    (void)powerId;
+    StringCopy(line, (info != NULL && info->name != NULL) ? info->name : COMPOUND_STRING("Card"));
+    ptr = line + StringLength(line);
+    *ptr++ = CHAR_SPACE;
+    ptr = ConvertIntToDecimalStringN(ptr, cursor + 1, STR_CONV_MODE_LEFT_ALIGN, 2);
+    *ptr++ = CHAR_SLASH;
+    ConvertIntToDecimalStringN(ptr, count, STR_CONV_MODE_LEFT_ALIGN, 2);
+    ptr = line + StringLength(line);
+    *ptr++ = CHAR_NEWLINE;
+    ptr = StringCopy(ptr, COMPOUND_STRING("A:OK  B:CANCEL"));
+    *ptr = EOS;
+
+    gBattle_BG0_X = 0;
+    gBattle_BG0_Y = 0;
+    TcgMessage_Print(B_WIN_MSG, line);
+}
+
+static bool8 TcgPlayer_PowerPickerLoad(u8 taskId, enum BattlerId battler)
+{
+    s16 *data = gTasks[taskId].data;
+    u16 powerId = TcgPlayer_TaskPowerId(taskId);
+    u8 stage = (u8)data[6];
+    u8 count;
+
+    (void)battler;
+    count = TcgPower_BuildSelectionList(powerId, B_SIDE_PLAYER, stage,
+        gTcgBattleState.pendingPowerSelections,
+        gTcgBattleState.pendingPowerSelectionCount,
+        sTcgPowerPickerCards, TCG_POWER_PICKER_MAX);
+    if (count == 0)
+        return FALSE;
+
+    data[8] = count; // option count
+    data[7] = 0;     // cursor
+    data[9] = 4;     // input lock
+    data[0] = 3;     // picker input state
+    TcgPlayerFlow_EndWatch();
+    TcgPlayer_PowerPickerPrint(powerId, count, 0);
+    return TRUE;
+}
+
 static void Task_TcgPlayerPowerAnimation(u8 taskId)
 {
     s16 *data = gTasks[taskId].data;
@@ -1405,7 +1474,8 @@ static void Task_TcgPlayerPowerAnimation(u8 taskId)
         gBattlerControllerFuncs[battler] = BattleControllerDummy;
         if (slot == 0)
         {
-            TcgAnim_StartTablePair(battler, battler, TcgPowerAnimation(data[4]));
+            // data[4] already holds the mapped Power animation id.
+            TcgAnim_StartTablePair(battler, battler, data[4]);
         }
         else
         {
@@ -1432,7 +1502,71 @@ static void Task_TcgPlayerPowerAnimation(u8 taskId)
             FillAroundBattleWindows();
         }
         TcgField_RefreshVisuals();
+        if (TcgPower_SelectionRequired(TcgPlayer_TaskPowerId(taskId)))
+        {
+            data[6] = 0; // stage
+            data[7] = 0; // cursor
+            data[8] = 0; // option count
+            data[9] = 0; // input lock
+            memset(gTcgBattleState.pendingPowerSelections, 0,
+                   sizeof(gTcgBattleState.pendingPowerSelections));
+            gTcgBattleState.pendingPowerSelectionCount = 0;
+            if (TcgPlayer_PowerPickerLoad(taskId, battler))
+                break;
+        }
         data[0] = 2;
+        break;
+    case 3:
+        {
+            u16 powerId = TcgPlayer_TaskPowerId(taskId);
+            u8 count = data[8];
+            u8 cursor = data[7];
+            u8 stage = data[6];
+
+            if (data[9] > 0)
+            {
+                data[9]--;
+                return;
+            }
+            if (JOY_NEW(DPAD_LEFT | DPAD_UP))
+            {
+                cursor = (cursor == 0) ? count - 1 : cursor - 1;
+                PlaySE(SE_SELECT);
+                data[7] = cursor;
+                TcgPlayer_PowerPickerPrint(powerId, count, cursor);
+            }
+            else if (JOY_NEW(DPAD_RIGHT | DPAD_DOWN))
+            {
+                cursor = (cursor + 1 >= count) ? 0 : cursor + 1;
+                PlaySE(SE_SELECT);
+                data[7] = cursor;
+                TcgPlayer_PowerPickerPrint(powerId, count, cursor);
+            }
+            else if (JOY_NEW(A_BUTTON))
+            {
+                PlaySE(SE_SELECT);
+                if (gTcgBattleState.pendingPowerSelectionCount < TCG_TRAINER_MAX_SELECTIONS)
+                {
+                    gTcgBattleState.pendingPowerSelections[gTcgBattleState.pendingPowerSelectionCount++] =
+                        sTcgPowerPickerCards[cursor];
+                }
+                stage++;
+                data[6] = stage;
+                if (stage >= TcgPower_GetSelectionStageCount(powerId)
+                 || !TcgPlayer_PowerPickerLoad(taskId, battler))
+                    data[0] = 2;
+            }
+            else if (JOY_NEW(B_BUTTON))
+            {
+                PlaySE(SE_SELECT);
+                TcgMessage_Reset();
+                TcgUi_ClearWindowWithBattleFill(B_WIN_MSG);
+                TcgPower_CancelPendingUse(B_SIDE_PLAYER);
+                TcgPlayerFlow_EndWatch();
+                TcgFlow_ReturnToMainMenu(battler);
+                DestroyTask(taskId);
+            }
+        }
         break;
     case 2:
         TcgPlayerFlow_SetStage(TCG_FLOW_STAGE_RESOLVING);
@@ -1503,6 +1637,24 @@ static bool8 TcgPlayer_TryUsePower(enum BattlerId battler, u8 slot)
         PlaySE(SE_FAILURE);
         TcgUi_ShowMessage(B_WIN_MSG, TcgPower_GetBlockText(info->pokemonPowerId));
         return FALSE;
+    }
+
+    // H4.4: Shift falls back to any opponent non-Colorless Pok mon when the
+    // own field has no valid type target.
+    if (info->pokemonPowerId == 10 && gTcgBattleState.pendingPowerTargetSlot == 0xFF)
+    {
+        bool8 hasOwnTarget = FALSE;
+        gTcgBattleState.pendingPowerSourceSlot = slot;
+        for (u8 s = 0; s < MAX_FIELD_POKEMON; s++)
+        {
+            if (TcgPower_IsValidTarget(B_SIDE_PLAYER, s, 10))
+            {
+                hasOwnTarget = TRUE;
+                break;
+            }
+        }
+        if (!hasOwnTarget)
+            return TcgPlayer_StartPowerResolution(battler, slot);
     }
 
     // H3.85: a Power whose card text lets the player choose the field target
@@ -1589,6 +1741,7 @@ static bool8 TcgPlayer_StartPowerTargetSelection(enum BattlerId battler, u8 slot
 {
     u8 target = 0xFF;
 
+    gTcgBattleState.pendingPowerSourceSlot = slot;
     for (u8 s = 0; s < MAX_FIELD_POKEMON; s++)
     {
         if (TcgPower_IsValidTarget(B_SIDE_PLAYER, s, powerId))

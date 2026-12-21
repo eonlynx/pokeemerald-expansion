@@ -8,9 +8,9 @@ Runs three independent layers and prints one summary:
      arguments in pure Python, and executes each TCG ROM test file directly in
      tools/mgba/mgba-rom-test.exe (no manual ELF patching or hydra needed).
 
-The H4.4 portion of the native baseline and test/tcg/tcg_effects_baseline.c
-still intentionally fails until Phase 4; those failures are not hidden. The
-passing H4.1/H4.2/H4.3 ROM suites must stay green.
+All H4.1-H4.4 layers are expected to be green: native harness, 19 static
+audits and every TCG ROM suite (baseline, attack rules, Powers, catalog,
+render, invariants, flow and Trainers).
 """
 
 import argparse
@@ -34,6 +34,7 @@ HOST_SOURCES = [
     "src/tcg_trainer_rules.c",
     "src/tcg_trainer_cards.c",
     "src/tcg_flow.c",
+    "src/tcg_attack_rules.c",
 ]
 
 ROM_TEST_SUPPORT = [
@@ -43,13 +44,16 @@ ROM_TEST_SUPPORT = [
     "test/test_test_runner.c",
 ]
 
-# Only the green TCG ROM suites run by default. The H4.4 effects baseline
-# remains intentionally red and can still be run explicitly with --rom-test.
+# Every TCG ROM suite runs by default; all are expected to be green.
 ROM_TEST_FILES = [
     "test/tcg/tcg_render_baseline.c",
     "test/tcg/tcg_invariants.c",
     "test/tcg/tcg_flow.c",
     "test/tcg/tcg_trainers.c",
+    "test/tcg/tcg_effects_baseline.c",
+    "test/tcg/tcg_effects_attacks.c",
+    "test/tcg/tcg_powers.c",
+    "test/tcg/tcg_catalog.c",
 ]
 
 TEST_ELF = ROOT / "pokefirered-test.elf"
@@ -103,9 +107,13 @@ def build_native_host():
         [main_c.stat().st_mtime]
         + [p.stat().st_mtime for p in stub_dir.rglob("*.h")]
         + [(ROOT / src).stat().st_mtime for src in HOST_SOURCES]
+        + [(ROOT / path).stat().st_mtime
+           for path in ("src/tcg.c", "src/data/tcg_cards.h", "src/data/moves_info.h")
+           if (ROOT / path).is_file()]
         + [(ROOT / "include" / header).stat().st_mtime
            for header in ("tcg_flow.h", "tcg_hand.h", "tcg_turn.h", "tcg_field.h",
-                          "tcg_trainer_rules.h", "tcg_visual.h", "tcg_message.h")
+                          "tcg_trainer_rules.h", "tcg_visual.h", "tcg_message.h",
+                          "tcg_attack_rules.h")
            if (ROOT / "include" / header).is_file()]
     )
     if HOST_EXE.is_file() and HOST_EXE.stat().st_mtime >= newest_source:
@@ -116,6 +124,9 @@ def build_native_host():
         "-std=gnu17",
         "-O0",
         "-g",
+        "-ffunction-sections",
+        "-fdata-sections",
+        "-Wl,--gc-sections",
         "-include",
         str(stub_dir / "global.h"),
         "-include",
@@ -446,10 +457,7 @@ def main():
         print(f"  {status:4} {label:22} {detail}")
 
     if any(status == "FAIL" for _, status, _, _ in results):
-        print(
-            "\nFAIL: at least one layer failed. The H4.4 native baseline "
-            "failures are intentionally still open until Phase 4 lands."
-        )
+        print("\nFAIL: at least one TCG test layer failed.")
         return 1
     print("\nPASS: every available TCG test layer passed")
     return 0

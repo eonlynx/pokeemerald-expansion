@@ -1,29 +1,8 @@
 {
-  "version": 1,
+  "version": 2,
   "frozen_by": "H4.0",
+  "resolved_by": "H4.4",
   "phase_to_resolve": "H4.4",
-  "description": "Frozen inventory of the 21 TCG2/TCG1 multi-target, own-Bench or switch-Bench attacks that still use the single-target EFFECT_TCG_BENCH_SNIPER model. Any change must update this versioned allowlist deliberately.",
-  "entries": [
-    {"card_id": 14, "card": "Butterfree", "move": "Whirlwind", "family": "switch", "active_damage": 20},
-    {"card_id": 22, "card": "Arbok", "move": "Terror Strike", "family": "switch", "active_damage": 10},
-    {"card_id": 24, "card": "Dark Arbok", "move": "Poison Vapor", "family": "multi-bench", "active_damage": 10},
-    {"card_id": 53, "card": "Venomoth", "move": "Stir Up Twister", "family": "switch", "active_damage": 20},
-    {"card_id": 100, "card": "Rapidash", "move": "Kick Away", "family": "switch", "active_damage": 20},
-    {"card_id": 156, "card": "Dark Starmie", "move": "Spinning Shower", "family": "multi-bench", "active_damage": 0},
-    {"card_id": 173, "card": "Articuno", "move": "Blizzard", "family": "own-bench", "active_damage": 50},
-    {"card_id": 189, "card": "Raichu", "move": "Gigashock", "family": "multi-bench", "active_damage": 30},
-    {"card_id": 190, "card": "Dark Raichu", "move": "Surprise Thunder", "family": "multi-bench", "active_damage": 30},
-    {"card_id": 203, "card": "Electrode", "move": "Chain Lightning", "family": "multi-bench", "active_damage": 20},
-    {"card_id": 222, "card": "Dugtrio", "move": "Earthquake", "family": "own-bench", "active_damage": 70},
-    {"card_id": 223, "card": "Dugtrio", "move": "Earth Wave", "family": "multi-bench", "active_damage": 30},
-    {"card_id": 236, "card": "Dark Machoke", "move": "Knock Back", "family": "switch", "active_damage": 30},
-    {"card_id": 237, "card": "Machamp", "move": "Fling", "family": "switch", "active_damage": 50},
-    {"card_id": 242, "card": "Graveler", "move": "Boulder Smash", "family": "multi-bench", "active_damage": 30},
-    {"card_id": 243, "card": "Graveler", "move": "Earthquake", "family": "own-bench", "active_damage": 50},
-    {"card_id": 253, "card": "Dark Marowak", "move": "Bone Headbutt", "family": "switch", "active_damage": 20},
-    {"card_id": 312, "card": "Pidgey", "move": "Whirlwind", "family": "switch", "active_damage": 10},
-    {"card_id": 314, "card": "Pidgeotto", "move": "Whirlwind", "family": "switch", "active_damage": 20},
-    {"card_id": 316, "card": "Pidgeot", "move": "Gale", "family": "switch", "active_damage": 20},
-    {"card_id": 332, "card": "Dark Clefable", "move": "Dark Song", "family": "multi-bench", "active_damage": 20}
-  ]
+  "description": "Zero pending attacks. The 21 frozen multi-target/own-Bench/switch attacks were migrated to EFFECT_TCG_RULE_POST and TcgAttackRule data in H4.4; audit_tcg_effect_parity.py now fails if any multi-target/switch attack falls back to EFFECT_TCG_BENCH_SNIPER.",
+  "entries": []
 }

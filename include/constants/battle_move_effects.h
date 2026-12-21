@@ -314,6 +314,9 @@ enum  BattleMoveEffects
     EFFECT_TCG_INFLICT_PARALYSIS,
     EFFECT_TCG_INFLICT_CONFUSION,
     EFFECT_TCG_INFLICT_BURN,
+    // H4.4 data-driven rules (parameters live in TcgAttackRule table).
+    EFFECT_TCG_RULE_DAMAGE,
+    EFFECT_TCG_RULE_POST,
 
     NUM_BATTLE_MOVE_EFFECTS,
 };

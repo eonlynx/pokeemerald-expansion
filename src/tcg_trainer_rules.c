@@ -436,11 +436,13 @@ static bool8 RuleCanUseNoTarget(u16 cardId, u8 side)
 
     case CARD_IMAKUNI_CARD:
         return RuleActiveAlive(side)
+            && TcgSideCanReceiveStatus(side, 0)
             && gBattleMons[GetBattlerAtPosition(side == B_SIDE_PLAYER
                 ? B_POSITION_PLAYER_LEFT : B_POSITION_OPPONENT_LEFT)].volatiles.confusionTimer == 0;
 
     case CARD_SLEEP:
         return RuleActiveAlive(other)
+            && TcgSideCanReceiveStatus(other, 0)
             && !(gBattleMons[GetBattlerAtPosition(other == B_SIDE_PLAYER
                 ? B_POSITION_PLAYER_LEFT : B_POSITION_OPPONENT_LEFT)].status1 & STATUS1_SLEEP);
 

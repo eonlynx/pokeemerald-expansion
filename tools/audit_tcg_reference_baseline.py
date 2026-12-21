@@ -23,7 +23,7 @@ import tcg_asm_parser
 
 BASELINE_PATH = ROOT / "test/tcg/reference_crosscheck_baseline.json"
 ALLOWLIST_PATH = ROOT / "test/tcg/bench_attack_allowlist.json"
-BASELINE_VERSION = 1
+BASELINE_VERSION = 2
 errors = []
 
 baseline = json.loads(BASELINE_PATH.read_text(encoding="utf-8"))
@@ -216,8 +216,8 @@ if len(catalog) != baseline["catalog"]["total_cards"]:
     )
 
 allowlist = json.loads(ALLOWLIST_PATH.read_text(encoding="utf-8"))
-if allowlist.get("version") != 1 or len(allowlist.get("entries", [])) != 21:
-    errors.append("bench_attack_allowlist.json must remain version 1 with 21 entries")
+if allowlist.get("version") != 2 or allowlist.get("entries"):
+    errors.append("bench_attack_allowlist.json must be version 2 with 0 pending entries")
 
 effect_counts = {}
 for cid in base_ids:
@@ -237,7 +237,13 @@ if effect_counts != baseline["catalog_effect_slot_counts"]:
                 f"  {effect}: current={effect_counts.get(effect)} baseline={expected.get(effect)}"
             )
 
-for entry in baseline["confirmed_effect_discrepancies"]:
+resolved = baseline.get("resolved_effect_discrepancies", [])
+if len(resolved) != 32:
+    errors.append(f"expected 32 resolved effect discrepancies, found {len(resolved)}")
+rules_c = read_reference(ROOT / "src/tcg_attack_rules.c")
+if "sTcgAttackRules[]" not in rules_c or "TcgAttackRules_ModifyDamage" not in rules_c:
+    errors.append("H4.4 attack rule table/resolver is missing from src/tcg_attack_rules.c")
+for entry in resolved:
     cid = int(entry["card_id"])
     card = catalog.get(cid)
     if card is None:
@@ -249,11 +255,10 @@ for entry in baseline["confirmed_effect_discrepancies"]:
         errors.append(
             f"effect discrepancy card {cid} {entry['card']}: move {entry['move']!r} not found"
         )
-    elif card[effect_field] != entry["current_effect"]:
+    elif card[effect_field] != entry["resolved_effect"]:
         errors.append(
-            f"effect discrepancy card {cid} {entry['card']} / {entry['move']}: "
-            f"effect changed from {entry['current_effect']} to {card[effect_field]}; "
-            "resolve it and bump the baseline version deliberately"
+            f"resolved effect discrepancy card {cid} {entry['card']} / {entry['move']}: "
+            f"expected {entry['resolved_effect']}, found {card[effect_field]}"
         )
 
 # Reference-side checks run when both local decompilations are present.
@@ -360,7 +365,7 @@ else:
 
 print(f"TCG reference baseline v{BASELINE_VERSION}")
 print(f"  catalog cards: {len(catalog)} ({len(base_ids)} base + {len(surrogate_ids)} surrogates)")
-print(f"  confirmed effect discrepancies frozen: {len(baseline['confirmed_effect_discrepancies'])}")
+print(f"  resolved effect discrepancies: {len(resolved)}")
 print(f"  card data differences: {len(baseline['card_data_differences'])}")
 print(f"  animation differences: {len(baseline['animation_differences'])}")
 print(f"  name differences: {len(baseline['catalog_name_differences'])}")
@@ -370,4 +375,4 @@ if errors:
     for error in errors:
         print(f"  ERROR {error}")
     sys.exit(1)
-print("\nOK: catalog and reference cross-check match the frozen baseline")
+print("\nOK: catalog and reference cross-check match baseline v2 (all discrepancies resolved)")

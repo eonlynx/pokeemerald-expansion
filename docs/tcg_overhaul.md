@@ -10884,3 +10884,149 @@ changes. The detailed reports are `docs/tcg_phase0_baseline.md` and
   identical build with `FILE_NAME=pokefirered_verify` completed **EXIT 0** with
   the same object set, sizes and memory usage.
 - `git diff --check`: **PASS**.
+
+## 103. H4.4: Phase 4 catalog, Bench/switch attacks, Powers and reference parity
+
+H4.4 closes the Phase 4 checklist: all 21 frozen Bench/switch attack families
+and all 32 confirmed effect discrepancies use card-specific rule data, the
+Pokémon Power and Trainer status discrepancies are resolved, the catalog and
+animations follow the documented TCG 2 baseline, and the H4.4 baseline tests
+are green.
+
+### 103.1 Data-driven attack rules
+
+- New `include/tcg_attack_rules.h` and `src/tcg_attack_rules.c` define
+  `struct TcgAttackRule` and a 58-entry `sTcgAttackRules[]` table. It covers the
+  21 Bench/switch families, the 32 discrepancy slots (Poison Vapor is shared
+  between both lists) and 6 species-surrogate/Jigglypuff slots (`Gyarados`,
+  `Jigglypuff`, `Hoothoot`, `Houndoom`, `Noctowl`, `Tyranitar`).
+- Damage-phase kinds (`TCG_DMG_MULTI_COIN`, `…ALL_OR_NOTHING`,
+  `…DAMAGE_COUNTERS`, `…POISON_BONUS`, `…MASS_EXPLOSION`, `…POLTERGEIST`)
+  compute base/coin/scaled damage in `TcgAttackRules_ModifyDamage()` before
+  Weakness, PlusPower and passive Power modifiers in
+  `ApplyModifiersAfterDmgRoll()`.
+- Post-phase kinds (`TCG_POST_SWITCH_OPP`, `…BENCH_ALL_OPP`, `…BENCH_ALL_OWN`,
+  `…BLIZZARD`, `…BENCH_CHOOSE`, `…BENCH_RANDOM_EACH`, `…CHAIN_LIGHTNING`,
+  `…DARK_STARMIE`, `…STATUS_DUAL`, `…SELF_DAMAGE`, `…SAND_VEIL`,
+  `…ROCKET_TACKLE`, `…BARRIER`, `…DISCARD_FIRE`, `…ZAPDOS_THUNDERSTORM`,
+  `…MOUNTAIN_BREAKER`, `…OMASTAR_GRIP`, `…MASS_EXPLOSION`) run through
+  `TcgAttackRules_ApplyPost()` in `TcgMove_ApplyPostAnimationEffect()`.
+  Post rules run before the legacy single-target `EFFECT_TCG_BENCH_SNIPER`
+  fallback, and the Active defender being KOed no longer early-returns before
+  switch/self-damage riders (Ram, Knock Back, etc.).
+- `attackShield[MAX_BATTLERS_COUNT]` models all-damage/all-effect attack
+  shields (`Sand Veil`, `Rocket Tackle`, `Barrier`) with the same next-turn
+  expiry as Defender; `slotTypeOverride[][]` stores Shift's effective type.
+- `TcgAttackRules_CanUse()` enforces Barrier's Psychic Energy and Flames of
+  Rage's 2 Fire Energy discard preconditions through `TcgMove_CanUse()`.
+- `test/tcg/bench_attack_allowlist.json` is version 2 with **0 pending
+  entries**. `tools/audit_tcg_effect_parity.py` now requires the empty
+  allowlist, all 21 slots to use `EFFECT_TCG_RULE_POST`, and zero unresolved
+  multi-target/switch attacks on `EFFECT_TCG_BENCH_SNIPER`.
+- `test/tcg/reference_crosscheck_baseline.json` is version 2:
+  `confirmed_effect_discrepancies` became `resolved_effect_discrepancies`
+  (all 32 rows kept with their `resolved_effect`), plus updated effect-slot
+  counts, `variant_policy` and `bench_attack_allowlist` metadata.
+- Card data and move rows were patched directly in `src/data/tcg_cards.h` and
+  `src/data/moves_info.h`; `tools/generate_tcg_data.py` was left at HEAD
+  because regeneration produced unrelated description/deck-name churn. The
+  catalog test and baseline audit verify the edited data directly.
+
+### 103.2 Pokémon Powers and status Trainers
+
+- **Go Underground:** removed the Bench guard from `TcgPowerDamageSlot()`;
+  attack resolution and Bench targeting still respect Go Underground, while
+  Power damage and damage-counter movement reach Benched Diglett/Dugtrio.
+- **Active Power status rule:** active/field Power queries now fail while the
+  owning Active is Asleep, Paralyzed or Confused; `Thick Skinned` respects Goop
+  Gas Attack/Toxic Gas.
+- **Manual/UI Powers:** `Shift` (field selector + opponent non-Colorless
+  fallback, effective type tracking), `Peek` (minimal hidden-card viewer;
+  top deck / foe hand / foe deck), and `Trickery` (cycles the top deck card
+  instead of healing) are manually activatable. `Peal of Thunder` targets any
+  other living Pokémon in play; `Final Beam` scales 20 damage per attached
+  Water Energy (capped at 255).
+- **Interactive Power picker:** `pendingPowerSelections[3]` and
+  `pendingPowerSelectionCount` plus `TcgPower_SelectionRequired()`,
+  `TcgPower_GetSelectionStageCount()`, `TcgPower_BuildSelectionList()` and
+  `TcgPower_CancelPendingUse()` back a picker in
+  `Task_TcgPlayerPowerAnimation` state 3 for `Matter Exchange` (1 stage),
+  `Reel In` (up to 3 stages) and `Special Delivery` (1 stage). It reuses the
+  Trainer message-list UI (`Card x/y`, `A:OK  B:CANCEL`, D-pad cycle, `B`
+  cancels and clears pending state); AI/empty selections keep deterministic
+  fallbacks. `TcgReturnSlotToHand()` returns the full evolution stack with
+  hand-capacity checks and transfers the type override.
+- **Passive Powers:** `Dark Wave` and `Darkness Veil` roll 0/10/20
+  bonus/reduction (10 deterministic for AI); `Dampening Shield` and
+  `Green Shield` use field-wide Power queries and effective types.
+- **Power animations:** fixed the player Power animation path, which was
+  passing the already-mapped animation id through `TcgPowerAnimation()` a
+  second time; the table now yields its intended animation (with
+  `B_ANIM_STATS_CHANGE` only for Frenzy 31).
+- **Trainers:** `Sleep!` and `Imakuni?` effects and `CanUse` preconditions call
+  `TcgSideCanReceiveStatus()`; `TcgStatus_Set()`/`TcgStatus_SetConfusion()`
+  refuse immune targets (Thick Skinned, Aurora Veil, etc.).
+
+### 103.3 Catalog and animation remaps
+
+- `MoltresLv37` (80 HP, retreat 1, Dry Up + Fire Wing, no Power),
+  `MagnemiteLv15` (Magnet + Superconductivity) and `MeowthLv14` (Scratch 10 +
+  Clear Profit) follow TCG 2; the TCG 1-style Moltres layout remains available
+  as `MoltresLv40` (Firegiver + Dive Bomb).
+- Animation remaps: Sonicboom cards -> `MOVE_TEARFUL_LOOK`
+  (`gBattleAnimMove_TearfulLook`), Double Kick cards -> `MOVE_THUNDEROUS_KICK`
+  (`gBattleAnimMove_LowSweep`), Sharp Sickle -> the repurposed `MOVE_MEMENTO`
+  row with `gBattleAnimMove_TearfulLook`, Dark Machamp Fling ->
+  `MOVE_NIGHT_SLASH`, while Teleport and Mega Punch keep their matching native
+  scripts.
+- Justified exceptions are recorded in `docs/tcg_phase4_checklist.md`
+  section 5: TCG 2 default with no runtime TCG 1 switch, 12 preserved UI
+  names, Firegiver attaching 1 Fire Energy in the Energy-less 20-card deck
+  model, Trickery cycling the top deck card because Prizes are abstract
+  points, and Peek as a minimal message viewer.
+
+### 103.4 Deterministic tests
+
+- `test/tcg/tcg_effects_attacks.c` (6 tests): rule indexing, 21 Bench/switch
+  families (forced switch, all-Bench, own-Bench, chosen/random Bench, Blizzard,
+  Chain Lightning, Spinning Shower, Bone Headbutt, Zapdos Thunderstorm),
+  coin/scaling/poison/board-count damage, dual-status/shield/self-damage
+  riders, and Omastar/Rhydon/Poltergeist/Mountain Breaker.
+- `test/tcg/tcg_powers.c` (5 tests): 60-id classification (26 manual, 8
+  on-play, 26 passive) and animation ids; Shift, Peek, Trickery, Matter
+  Exchange, Reel In and Special Delivery; manual utility Powers; on-play
+  Powers; passive queries for Go Underground, Aurora Veil, Thick Skinned,
+  Goop Gas, Energy Burn and active status blocking.
+- `test/tcg/tcg_catalog.c` (6 tests): 463 cards (431 base + 32 surrogates),
+  48 Trainers, 60 Power ids, TCG 2 data differences, all 21 Bench and 32
+  discrepancy rule rows, v2 effect-slot counts and animation remaps.
+- `test/tcg/tcg_effects_baseline.c`: all four H4.3/H4.4 baselines are green
+  (message tasks are reset at the end of the immunity/Power baseline tests).
+- `test/tcg/tcg_flow.c`: the chained-KO Final Beam fixture now attaches one
+  Water Energy, matching the corrected per-Water-Energy scaling.
+- Host harness (`build/tcg_host_test/main.c`, ignored by git) now compiles
+  `src/tcg_attack_rules.c` with section GC and covers the 58-entry rule table,
+  Bench/switch metadata, preconditions, damage scaling, the catalog/Power
+  source invariants and the 21/32 slot counts: **542 checks, 0 failures**.
+- `tools/run_tcg_tests.py` adds the three new ROM suites plus the H4.4
+  baseline to the default list, compiles `tcg_attack_rules.c` into the native
+  harness, and no longer describes H4.4 as intentionally failing.
+
+### 103.5 Phase 4 validation
+
+- `py -3 tools/run_tcg_tests.py`: **EXIT 0**
+  - native host harness: **542 checks, 0 failures**;
+  - static audits and deck validation: **PASS (19/19)**, including NR-01..NR-32
+    and `Powers: 60 catalog ids | 26 manual | 8 on-play | 26 passive | 0 UI-dependent`;
+  - ROM `tcg_render_baseline.c`: **PASS (5/5)**;
+  - ROM `tcg_invariants.c`: **PASS (2/2)**;
+  - ROM `tcg_flow.c`: **PASS (13/13)**;
+  - ROM `tcg_trainers.c`: **PASS (10/10)**;
+  - ROM `tcg_effects_baseline.c`: **PASS (4/4)**;
+  - ROM `tcg_effects_attacks.c`: **PASS (6/6)**;
+  - ROM `tcg_powers.c`: **PASS (5/5)**;
+  - ROM `tcg_catalog.c`: **PASS (6/6)**.
+- `make firered -j12 FILE_NAME=pokefirered_verify`: **EXIT 0**
+  (EWRAM 250,968 B / 256 KB, IWRAM 28,784 B / 32 KB, ROM 15,614,936 B /
+  46.54%).
+- `git diff --check`: **PASS**.

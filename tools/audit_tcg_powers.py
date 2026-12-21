@@ -72,13 +72,19 @@ for pid in sorted(onplay):
     if pid in manual:
         errors.append(f"on-play Power {pid} must not be in the manual list")
 
-# Shift and Peek are manually activatable in the Game Boy games but need a
-# type-change or hidden-card viewer that this port does not have. They are
-# tracked as a separate UI-dependent class, not silently called passive.
-ui_dependent = {10, 30}
+# H4.4 resolves Shift (type selector) and Peek (minimal hidden-card viewer) as
+# manual Powers, so no UI-dependent exception class remains.
+ui_dependent = set()
 passive = set(range(1, 61)) - manual - onplay - ui_dependent
 if not passive:
     errors.append("no passive Powers classified")
+if 10 not in manual or 30 not in manual:
+    errors.append("H4.4: Shift (10) and Peek (30) must be manually activatable")
+if len(manual) != 26 or len(onplay) != 8 or len(passive) != 26:
+    errors.append(
+        f"expected 26 manual / 8 on-play / 26 passive Powers, found "
+        f"{len(manual)} / {len(onplay)} / {len(passive)}"
+    )
 
 # These continuous Powers are consumed by dedicated queries. Requiring a
 # reference prevents a regeneration or refactor from silently dropping them.

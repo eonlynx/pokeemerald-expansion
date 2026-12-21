@@ -287,6 +287,11 @@ TEST("TCG flow: chained KO Final Beam promotes once without double resolve")
     gBattleMons[B_BATTLER_0].hp = 0;
     gBattleMons[B_BATTLER_1].hp = 10;
 
+    // H4.4: Final Beam deals 20 per Water Energy attached to Dark Gyarados;
+    // attach one so its heads trigger KOs the 10-HP Snorlax.
+    gTcgBattleState.slotEnergyByType[B_SIDE_PLAYER][0][ENERGY_WATER] = 1;
+    gTcgBattleState.slotEnergyCount[B_SIDE_PLAYER][0] = 1;
+
     Flow_SetCoinHeads();
     EXPECT(Tcg_ResolveFaints(FALSE));
     EXPECT_EQ(gTcgBattleState.pendingFinalBeamAmount, 0);
