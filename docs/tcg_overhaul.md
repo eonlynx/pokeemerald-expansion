@@ -10770,3 +10770,117 @@ changes. The detailed reports are `docs/tcg_phase0_baseline.md` and
 - `make firered -j12`: **EXIT 0** (EWRAM 250,856 B / 256 KB, IWRAM 28,780 B /
   32 KB, ROM 15,602,392 B / 46.50%).
 - `git diff --check`: **PASS**.
+
+## 102. H4.3: Phase 3 Trainer conservation, selectors and state cleanup
+
+### 102.1 Trainer card conservation on every exit
+
+- Both `ExecuteTrainerCardEffect()` and `ExecuteOpponentTrainerCardEffect()`
+  now resolve through a single finalizer (`player_trainer_done` /
+  `opponent_trainer_done`). Every path that removes the acting card from hand
+  reaches that finalizer; when `TcgTrainerRules_ShouldConsume(cardId, success)`
+  is true the card is recorded in the acting side's discard pile, and when it
+  is false the controller returns the card to hand (or discards it only if the
+  hand is full). All 48 current Trainer rules use `CONSUME_ON_USE`, so a
+  consumed card that fails its coin flip or target check (`Bill's Teleporter`
+  tails, `Sleep!` tails, `Recycle` tails, missing targets, full hand/deck,
+  etc.) now lands in discard instead of disappearing.
+- Precondition rejection and cancellation before execution still return the
+  card intact: `TcgTrainerCards_CancelPendingUse()` and
+  `Tcg_ReturnPendingCardToHand()` restore the pending card, clear
+  `pendingTrainerCard`, `pendingTrainerTarget`, `pendingTrainerSelections`,
+  `pendingTrainerSelectionCount`, `pendingFieldCard`, `pendingFieldAction`
+  and `TcgTurn_SetBusy()`. The player recovery path returns a pending card only
+  when the flow failed before `TCG_FLOW_STAGE_RESOLVING`, so an executed card
+  is never duplicated. Opponent task cancellation returns an unexecuted card
+  if the turn boundary kills the task before state 2.
+- `CARD_SCOOP_UP`, `CARD_SUPER_SCOOP_UP` and `CARD_MR_FUJI` now collect every
+  card in the target's evolution stack (base plus under-cards) before moving
+  it to hand or deck, and fail without touching the field if the destination
+  cannot hold the entire stack. The opponent `Devolution Spray` no longer
+  fabricates a pre-evolution card from the card database: it requires the real
+  under-card in the field stack, matching the player path. `Pokemon Breeder`
+  effects also guard the three-card stack depth. These close stack-card loss
+  paths that the single-card fixtures would not catch.
+- Rules/data fixes exposed by the deterministic suite:
+  - `Poke Receiver`'s precondition now uses `RULE_FILTER_BASIC_NOT_SPECIAL`
+    (excluding Mysterious Fossil and Clefairy Doll), matching its effect.
+  - `Pokedex` now requires a non-empty deck before it is usable.
+  - Dark evolution detection (`The Boss's Way`, deck filters and the opponent
+    evolution draw) uses the authoritative card-ID table in
+    `TcgTrainerRules_IsDarkEvolution()` instead of comparing raw name bytes;
+    card names are charmap-encoded at runtime, so the old ASCII prefix check
+    never matched on ROM builds.
+
+### 102.2 Interactive Trainer selectors and cancellation
+
+- `TcgBattleState` gains `pendingTrainerSelections[3]` and
+  `pendingTrainerSelectionCount` (`TCG_TRAINER_MAX_SELECTIONS = 3`).
+  `TcgTrainerCards_GetSelectionStageCount()`,
+  `TcgTrainerCards_SelectionRequired()` and
+  `TcgTrainerCards_BuildSelectionList()` define the deterministic choice lists
+  for 15 search/recovery cards: `Item Finder`, `Computer Search`,
+  `Pokemon Trader` (two stages: hand then deck), `Master Ball` (top seven),
+  `Recycle`, `Pokemon Recall`, `Bill's PC`, `Moon Stone`, `The Boss's Way`,
+  `Poke Receiver`, `Fossil Excavation`, `Revive`, `Max Revive`,
+  `Pokemon Flute` and `Nightly Garbage Run` (up to three picks). Lists exclude
+  already-picked occurrences by count, so duplicate card IDs work correctly.
+- `Task_TcgTrainerActivate` state `6` is the player picker: `TcgMessage_Print`
+  shows `Card x/y` plus `A:OK  B:CANCEL`; D-pad cycles the list, `A` records
+  the choice and advances to the next stage (or to effect execution on the
+  final stage), and `B` calls `TcgPlayer_CancelTrainerPicker()`, which resets
+  the message/window, calls `TcgTrainerCards_CancelPendingUse()` (returning the
+  card intact and clearing pending/busy/field state), disarms the flow watch
+  and returns to the main menu. While a human is choosing, the player flow
+  watchdog is disarmed so an idle picker is not treated as a stall.
+- Player effects honor the selected card IDs for deck/discard/hand search and
+  recovery (`TakeCardFromPlayerDeck`, `TakeCardFromPlayerDiscardToHand`,
+  `TradePokemonCardWithDeck`, `PutChosenPlayerDiscardOnTopDeck`, and the
+  `Nightly Garbage Run`/`Revive`/`Pokemon Flute` paths). The opponent remains
+  deterministic first-legal while sharing the same conservation finalizer.
+- `TcgTest_SetCoinOverride()` (compiled only under `TESTING`) forces heads or
+  tails for ROM tests even when shuffles consume RNG. Its storage is
+  zero-initialized in `.bss` because the test linker script does not map
+  `.data` for `src/*.o`.
+
+### 102.3 Deterministic Trainer tests
+
+- New `test/tcg/tcg_trainers.c` covers all 48 Trainer rules for both player
+  and rival, on both forced coin outcomes, with 20-card multiset conservation
+  checks (`hand + deck + discard + field stacks`), acting-card discard
+  placement, empty-precondition rejection, invalid target slots, pending
+  selector cleanup and B-button cancellation for every card. It also checks
+  the 15 selector cards' list building/stage counts, honors non-default chosen
+  cards for Recycle/Master Ball/Computer Search/Pokemon Trader, and verifies
+  evolved field stacks through Scoop Up, Super Scoop Up and Mr. Fuji (including
+  full-hand refusal).
+- `tools/run_tcg_tests.py` adds `test/tcg/tcg_trainers.c` to the default green
+  ROM suite list; its comments and failure summary now identify only H4.4 as
+  intentionally open until Phase 4.
+- The host harness (`build/tcg_host_test/main.c`, ignored by git) adds
+  selector-list/cancellation checks for the new API, reaching 122 checks with
+  only the 3 intentional H4.4 baseline failures remaining.
+  `test/tcg/tcg_effects_baseline.c`'s H4.3 conservation test now passes; the
+  three H4.4 tests remain red as planned.
+
+### 102.4 Phase 3 validation
+
+- `py -3 tools/run_tcg_audits.py`: **PASS** (19/19 scripts, including all
+  NR-01..NR-32 non-regression rows).
+- `py -3 tools/run_tcg_tests.py --rebuild-rom`:
+  - native host harness: 122 checks / 3 intentional H4.4 baseline failures;
+  - static audits: **PASS** (19/19);
+  - ROM `tcg_render_baseline.c`: **PASS** (5/5);
+  - ROM `tcg_invariants.c`: **PASS** (2/2);
+  - ROM `tcg_flow.c`: **PASS** (13/13);
+  - ROM `tcg_trainers.c`: **PASS** (10/10).
+- `py -3 tools/run_tcg_tests.py --skip-native --skip-audits --rom-test
+  test/tcg/tcg_effects_baseline.c`: H4.3 baseline **PASS** (1/1); 3 H4.4
+  failures intact for Phase 4.
+- `make firered -j12`: compilation and link **EXIT 0** (EWRAM 250,904 B /
+  256 KB, IWRAM 28,780 B / 32 KB, ROM 15,606,488 B / 46.51%). The standard
+  target's final `objcopy` copy to `pokefirered.gba` reported `Invalid
+  argument` because a running mGBA GUI held that file open; repeating the
+  identical build with `FILE_NAME=pokefirered_verify` completed **EXIT 0** with
+  the same object set, sizes and memory usage.
+- `git diff --check`: **PASS**.

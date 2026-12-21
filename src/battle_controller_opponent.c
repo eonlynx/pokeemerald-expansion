@@ -985,14 +985,23 @@ static s8 FindOpponentTrainerCard(void)
 
 static void Task_OpponentTrainerCard(u8 taskId)
 {
-    if (gTcgBattleState.currentTurnSide != B_SIDE_OPPONENT)
-    {
-        DestroyTask(taskId);
-        return;
-    }
     s16 *data = gTasks[taskId].data;
     u16 cardId = data[3];
     u8 line[64];
+
+    if (gTcgBattleState.currentTurnSide != B_SIDE_OPPONENT)
+    {
+        // The card left the rival's hand before this task started. If the
+        // turn ended before state 2 executed the effect, return it so the
+        // 20-card invariant survives the cancelled task.
+        if (data[0] < 2 && cardId != 0)
+        {
+            if (!TcgOpponentHandAdd(cardId))
+                RecordDiscardedCard(B_SIDE_OPPONENT, cardId);
+        }
+        DestroyTask(taskId);
+        return;
+    }
 
     if (data[11] != data[0])
     {
@@ -1121,6 +1130,11 @@ static void Task_OpponentTrainerCard(u8 taskId)
             else
             {
                 PlaySE(SE_FAILURE);
+                if (!TcgTrainerRules_ShouldConsume(cardId, FALSE))
+                {
+                    if (!TcgOpponentHandAdd(cardId))
+                        RecordDiscardedCard(B_SIDE_OPPONENT, cardId);
+                }
                 StringCopy(line, TCG_TEXT_NO_EFFECT);
             }
             TcgUi_ShowMessageEx(B_WIN_MSG, line, 90);

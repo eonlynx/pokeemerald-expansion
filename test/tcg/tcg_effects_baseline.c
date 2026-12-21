@@ -7,6 +7,7 @@
 #include "test/test.h"
 #include "tcg.h"
 #include "tcg_hand.h"
+#include "tcg_message.h"
 #include "tcg_trainer_rules.h"
 #include "constants/battle.h"
 #include "constants/species.h"
@@ -115,6 +116,9 @@ TEST("Baseline H4.3: a failed consumed Trainer card stays in hand or discard")
         EXPECT(!success);
         EXPECT(EffectsBaseline_PlayerHasCard(cardId));
     }
+    // Direct effect calls do not pump the battle message task; clear the
+    // coin-flip message left queued so the leak check does not flag it.
+    TcgMessage_Reset();
 }
 
 TEST("Baseline H4.4: Sleep and Imakuni? must respect status immunity")

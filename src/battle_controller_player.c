@@ -656,6 +656,9 @@ static void TcgPlayerFlow_Recover(enum BattlerId battler)
         Tcg_ReturnPendingCardToHand();
     gTcgBattleState.pendingTrainerCard = 0;
     gTcgBattleState.pendingTrainerTarget = 0;
+    memset(gTcgBattleState.pendingTrainerSelections, 0,
+           sizeof(gTcgBattleState.pendingTrainerSelections));
+    gTcgBattleState.pendingTrainerSelectionCount = 0;
     gTcgBattleState.pendingFieldCard = 0;
     gTcgBattleState.pendingFieldAction = TCG_FIELD_ACTION_NONE;
     gTcgBattleState.pendingPowerId = 0;
@@ -988,10 +991,14 @@ static u8 Tcg_FindFirstTrainerTarget(u16 cardId)
 
 static void Tcg_ReturnPendingCardToHand(void)
 {
-    if (gTcgBattleState.pendingTrainerCard != 0)
-        TcgHand_ReturnCard(gTcgBattleState.pendingTrainerCard);
+    if (gTcgBattleState.pendingTrainerCard != 0
+     && !TcgHand_ReturnCard(gTcgBattleState.pendingTrainerCard))
+        RecordDiscardedCard(B_SIDE_PLAYER, gTcgBattleState.pendingTrainerCard);
     gTcgBattleState.pendingTrainerCard = 0;
     gTcgBattleState.pendingTrainerTarget = 0;
+    memset(gTcgBattleState.pendingTrainerSelections, 0,
+           sizeof(gTcgBattleState.pendingTrainerSelections));
+    gTcgBattleState.pendingTrainerSelectionCount = 0;
 }
 
 static void Tcg_GetSlotNickname(u8 side, u8 slot, u8 *out)
@@ -1004,6 +1011,70 @@ static void Tcg_GetSlotNickname(u8 side, u8 slot, u8 *out)
 
     GetMonData(&party[slot], MON_DATA_NICKNAME, out);
     StringGet_Nickname(out);
+}
+
+#define TCG_TRAINER_PICKER_MAX 20
+static EWRAM_DATA u16 sTcgTrainerPickerCards[TCG_TRAINER_PICKER_MAX];
+
+static void TcgPlayer_TrainerPickerPrint(u16 cardId, u8 count, u8 cursor)
+{
+    const struct TcgCardInfo *info = GetTcgCardInfo(cardId);
+    u8 line[96];
+    u8 *ptr;
+
+    StringCopy(line, (info != NULL && info->name != NULL) ? info->name : COMPOUND_STRING("Card"));
+    ptr = line + StringLength(line);
+    *ptr++ = CHAR_SPACE;
+    ptr = ConvertIntToDecimalStringN(ptr, cursor + 1, STR_CONV_MODE_LEFT_ALIGN, 2);
+    *ptr++ = CHAR_SLASH;
+    ConvertIntToDecimalStringN(ptr, count, STR_CONV_MODE_LEFT_ALIGN, 2);
+    ptr = line + StringLength(line);
+    *ptr++ = CHAR_NEWLINE;
+    ptr = StringCopy(ptr, COMPOUND_STRING("A:OK  B:CANCEL"));
+    *ptr = EOS;
+
+    gBattle_BG0_X = 0;
+    gBattle_BG0_Y = 0;
+    TcgMessage_Print(B_WIN_MSG, line);
+}
+
+static void TcgPlayer_TrainerPickerLoad(u8 taskId, enum BattlerId battler)
+{
+    s16 *data = gTasks[taskId].data;
+    u16 cardId = gTcgBattleState.pendingTrainerCard;
+    u8 stage = (u8)data[4];
+    u8 count;
+
+    (void)battler;
+    count = TcgTrainerCards_BuildSelectionList(cardId, B_SIDE_PLAYER, stage,
+        gTcgBattleState.pendingTrainerSelections,
+        gTcgBattleState.pendingTrainerSelectionCount,
+        sTcgTrainerPickerCards, TCG_TRAINER_PICKER_MAX);
+    if (count == 0)
+    {
+        data[0] = 2;
+        return;
+    }
+
+    data[3] = count;
+    data[5] = 0;
+    data[6] = 4;
+    data[0] = 6;
+    // The picker waits for human input; do not treat an idle selection as a
+    // stalled engine flow. The card remains pending in hand/limbo until A.
+    TcgPlayerFlow_EndWatch();
+    TcgPlayer_TrainerPickerPrint(cardId, count, 0);
+}
+
+static void TcgPlayer_CancelTrainerPicker(u8 taskId, enum BattlerId battler)
+{
+    PlaySE(SE_SELECT);
+    TcgMessage_Reset();
+    TcgUi_ClearWindowWithBattleFill(B_WIN_MSG);
+    TcgTrainerCards_CancelPendingUse(B_SIDE_PLAYER);
+    TcgPlayerFlow_EndWatch();
+    TcgFlow_ReturnToMainMenu(battler);
+    DestroyTask(taskId);
 }
 
 static void Task_TcgTrainerActivate(u8 taskId)
@@ -1060,7 +1131,66 @@ static void Task_TcgTrainerActivate(u8 taskId)
             TcgBattlerVisual_Settle(B_SIDE_PLAYER);
             TcgBattlerVisual_Settle(B_SIDE_OPPONENT);
             TcgMessage_PrepareWindow(B_WIN_MSG);
-            data[0] = 2;
+            if (TcgTrainerCards_SelectionRequired(cardId))
+            {
+                data[4] = 0; // selector stage
+                data[5] = 0; // cursor
+                data[6] = 0; // input lock
+                memset(gTcgBattleState.pendingTrainerSelections, 0,
+                       sizeof(gTcgBattleState.pendingTrainerSelections));
+                gTcgBattleState.pendingTrainerSelectionCount = 0;
+                TcgPlayer_TrainerPickerLoad(taskId, battler);
+            }
+            else
+            {
+                data[0] = 2;
+            }
+        }
+        break;
+    case 6:
+        {
+            u8 count = data[3];
+            u8 cursor = data[5];
+            u8 stage = data[4];
+
+            if (data[6] > 0)
+            {
+                data[6]--;
+                return;
+            }
+            if (JOY_NEW(DPAD_LEFT | DPAD_UP))
+            {
+                cursor = (cursor == 0) ? count - 1 : cursor - 1;
+                PlaySE(SE_SELECT);
+                data[5] = cursor;
+                TcgPlayer_TrainerPickerPrint(cardId, count, cursor);
+            }
+            else if (JOY_NEW(DPAD_RIGHT | DPAD_DOWN))
+            {
+                cursor = (cursor + 1 >= count) ? 0 : cursor + 1;
+                PlaySE(SE_SELECT);
+                data[5] = cursor;
+                TcgPlayer_TrainerPickerPrint(cardId, count, cursor);
+            }
+            else if (JOY_NEW(A_BUTTON))
+            {
+                PlaySE(SE_SELECT);
+                if (gTcgBattleState.pendingTrainerSelectionCount < TCG_TRAINER_MAX_SELECTIONS)
+                {
+                    gTcgBattleState.pendingTrainerSelections[gTcgBattleState.pendingTrainerSelectionCount++] =
+                        sTcgTrainerPickerCards[cursor];
+                }
+                stage++;
+                data[4] = stage;
+                if (stage >= TcgTrainerCards_GetSelectionStageCount(cardId))
+                    data[0] = 2;
+                else
+                    TcgPlayer_TrainerPickerLoad(taskId, battler);
+            }
+            else if (JOY_NEW(B_BUTTON))
+            {
+                TcgPlayer_CancelTrainerPicker(taskId, battler);
+            }
         }
         break;
     case 2:
@@ -1114,6 +1244,11 @@ static void Task_TcgTrainerActivate(u8 taskId)
             return;
         gTcgBattleState.pendingTrainerCard = 0;
         gTcgBattleState.pendingTrainerTarget = 0;
+        memset(gTcgBattleState.pendingTrainerSelections, 0,
+               sizeof(gTcgBattleState.pendingTrainerSelections));
+        gTcgBattleState.pendingTrainerSelectionCount = 0;
+        gTcgBattleState.pendingFieldCard = 0;
+        gTcgBattleState.pendingFieldAction = TCG_FIELD_ACTION_NONE;
         gTcgBattleState.fieldTargetBlinkState = 0;
         TcgTurn_SetBusy(FALSE);
         UpdateTcgBenchHealthboxes();
@@ -1164,6 +1299,9 @@ static void Tcg_StartTrainerCardFlow(enum BattlerId battler)
 
     TcgTurn_SetBusy(TRUE);
     gTcgBattleState.fieldTargetBlinkState = 0;
+    memset(gTcgBattleState.pendingTrainerSelections, 0,
+           sizeof(gTcgBattleState.pendingTrainerSelections));
+    gTcgBattleState.pendingTrainerSelectionCount = 0;
 
     if (Tcg_TrainerNeedsTarget(cardId))
     {

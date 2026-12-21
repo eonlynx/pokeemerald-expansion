@@ -3067,9 +3067,32 @@ bool8 TcgSideCanReceiveStatus(u8 side, u8 slot)
     return info == NULL || info->pokemonPowerId != 54;
 }
 
+#if TESTING
+// Zero-initialized so the test linker script (which does not map .data for
+// src/*.o) keeps this in .bss. 0 = real RNG, 1 = tails, 2 = heads.
+static u8 sTcgTestCoinOverride;
+
+void TcgTest_SetCoinOverride(s8 value)
+{
+    sTcgTestCoinOverride = (value < 0) ? 0 : (value != 0 ? 2 : 1);
+}
+
+static bool32 TcgCoinRoll(void)
+{
+    if (sTcgTestCoinOverride != 0)
+        return sTcgTestCoinOverride == 2;
+    return (Random() % 2) == 0;
+}
+#else
+static bool32 TcgCoinRoll(void)
+{
+    return (Random() % 2) == 0;
+}
+#endif
+
 bool32 TcgCoinFlip(void)
 {
-    bool32 heads = (Random() % 2) == 0;
+    bool32 heads = TcgCoinRoll();
 
     TcgUi_ShowMessage(B_WIN_MSG, heads ? TCG_TEXT_COIN_HEADS : TCG_TEXT_COIN_TAILS);
     return heads;
@@ -4958,7 +4981,7 @@ void Tcg_ShowBattlerText(enum BattlerId battler, const u8 *suffix)
 
 bool32 TcgCoinFlipDeferred(void)
 {
-    bool32 heads = (Random() % 2) == 0;
+    bool32 heads = TcgCoinRoll();
     TcgEffect_QueueMessage(heads ? TCG_TEXT_COIN_HEADS : TCG_TEXT_COIN_TAILS);
     return heads;
 }

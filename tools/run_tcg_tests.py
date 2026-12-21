@@ -8,9 +8,9 @@ Runs three independent layers and prints one summary:
      arguments in pure Python, and executes each TCG ROM test file directly in
      tools/mgba/mgba-rom-test.exe (no manual ELF patching or hydra needed).
 
-The Phase 0 baseline still intentionally fails on the open H4.3/H4.4 bugs in
-the native harness and in test/tcg/tcg_effects_baseline.c; those failures are
-not hidden. The passing H4.1/H4.2 ROM suites must stay green.
+The H4.4 portion of the native baseline and test/tcg/tcg_effects_baseline.c
+still intentionally fails until Phase 4; those failures are not hidden. The
+passing H4.1/H4.2/H4.3 ROM suites must stay green.
 """
 
 import argparse
@@ -43,12 +43,13 @@ ROM_TEST_SUPPORT = [
     "test/test_test_runner.c",
 ]
 
-# Only the green TCG ROM suites run by default. The H4.3/H4.4 effects baseline
+# Only the green TCG ROM suites run by default. The H4.4 effects baseline
 # remains intentionally red and can still be run explicitly with --rom-test.
 ROM_TEST_FILES = [
     "test/tcg/tcg_render_baseline.c",
     "test/tcg/tcg_invariants.c",
     "test/tcg/tcg_flow.c",
+    "test/tcg/tcg_trainers.c",
 ]
 
 TEST_ELF = ROOT / "pokefirered-test.elf"
@@ -446,8 +447,8 @@ def main():
 
     if any(status == "FAIL" for _, status, _, _ in results):
         print(
-            "\nFAIL: at least one layer failed. The H4.3/H4.4 native baseline "
-            "failures are intentionally still open until those phases land."
+            "\nFAIL: at least one layer failed. The H4.4 native baseline "
+            "failures are intentionally still open until Phase 4 lands."
         )
         return 1
     print("\nPASS: every available TCG test layer passed")

@@ -224,6 +224,11 @@ struct TcgBattleState {
     u8 blindTarget[MAX_BATTLERS_COUNT];
     u16 pendingTrainerCard;
     u8 pendingTrainerTarget;
+    // H4.3: cards picked in the interactive Trainer card selector. Trader uses
+    // [0]=hand Pokemon and [1]=deck Pokemon; Nightly Garbage Run uses up to 3
+    // discard Pokemon. Empty selections fall back to the AI/first match.
+    u16 pendingTrainerSelections[3];
+    u8 pendingTrainerSelectionCount;
     u16 pendingPlacedCard;
     u8 pendingPlacedSlot;
     u16 pendingFieldCard;
@@ -297,13 +302,23 @@ bool8 TcgSideHasPowerOnField(u8 side, u16 powerId);
 bool8 TcgToxicGasActive(void);
 bool8 TcgSideCanReceiveStatus(u8 side, u8 slot);
 bool32 TcgCoinFlip(void);
+#if TESTING
+void TcgTest_SetCoinOverride(s8 value);
+#endif
 void BuildTemporaryTrainerDeck(u16 trainerId, struct TcgDeck *destDeck);
 void UnlockGymLeaderDeck(u16 trainerId);
 void GiveStarterDeck(u8 starterNum);
 void Script_GiveStarterDeck(void);
+#define TCG_TRAINER_MAX_SELECTIONS 3
 bool8 ExecuteTrainerCardEffect(u16 cardId, u8 battler, u8 targetSlot);
 bool8 ExecuteOpponentTrainerCardEffect(u16 cardId);
 u8 TcgTrainerCards_GetOpponentHealTarget(u16 cardId);
+u8 TcgTrainerCards_GetSelectionStageCount(u16 cardId);
+u8 TcgTrainerCards_BuildSelectionList(u16 cardId, u8 side, u8 stage,
+                                      const u16 *chosen, u8 chosenCount,
+                                      u16 *out, u8 max);
+bool8 TcgTrainerCards_SelectionRequired(u16 cardId);
+void TcgTrainerCards_CancelPendingUse(u8 side);
 bool8 ExecutePokemonPower(u16 cardId, u8 slot, u8 battler);
 // Central effect precondition for manually activatable Pokémon Powers. Used by
 // the FIGHT menu (gray state), the player action handler, the rival AI and the

@@ -133,13 +133,30 @@ static u16 RuleHandCard(u8 side, u8 index)
                                    : gTcgBattleState.opponentHand[index];
 }
 
+static const u16 sDarkEvolutionCardIds[] = {
+    6, 10, 24, 40, 44, 46, 63, 71, 82, 85, 90, 102, 109, 119, 122,
+    127, 156, 161, 166, 190, 198, 204, 210, 224, 229, 236, 239, 253,
+    271, 274, 280, 288, 291, 296, 322, 328, 332, 344, 345, 375, 379,
+};
+
+bool8 TcgTrainerRules_IsDarkEvolution(u16 cardId)
+{
+    const struct TcgCardInfo *info = GetTcgCardInfo(cardId);
+
+    if (info == NULL
+     || (info->cardType != CARD_TYPE_POKEMON_STAGE1
+      && info->cardType != CARD_TYPE_POKEMON_STAGE2))
+        return FALSE;
+
+    for (u32 i = 0; i < ARRAY_COUNT(sDarkEvolutionCardIds); i++)
+        if (sDarkEvolutionCardIds[i] == cardId)
+            return TRUE;
+    return FALSE;
+}
+
 static bool8 RuleIsDarkEvolution(const struct TcgCardInfo *info)
 {
-    return info != NULL
-        && (info->cardType == CARD_TYPE_POKEMON_STAGE1 || info->cardType == CARD_TYPE_POKEMON_STAGE2)
-        && info->name != NULL
-        && info->name[0] == 'D' && info->name[1] == 'a' && info->name[2] == 'r'
-        && info->name[3] == 'k' && info->name[4] == ' ';
+    return info != NULL && TcgTrainerRules_IsDarkEvolution(info->cardId);
 }
 
 static bool8 RuleCardMatchesFilter(u16 cardId, u8 filter)
@@ -370,6 +387,8 @@ static bool8 RuleCanUseNoTarget(u16 cardId, u8 side)
     case CARD_GAMBLER:
         return RuleDeckCount(side) > 0;
 
+    case CARD_POKEDEX:
+        return RuleDeckCount(side) > 0;
     case CARD_BILLS_COMPUTER:
         return RuleDeckHas(side, RULE_FILTER_EVOLUTION);
     case CARD_MOON_STONE:
@@ -379,7 +398,7 @@ static bool8 RuleCanUseNoTarget(u16 cardId, u8 side)
     case CARD_MASTER_BALL:
         return RuleTopDeckHas(side, 7, RULE_FILTER_POKEMON);
     case CARD_POKE_RECEIVER:
-        return RuleDeckHas(side, RULE_FILTER_BASIC);
+        return RuleDeckHas(side, RULE_FILTER_BASIC_NOT_SPECIAL);
 
     case CARD_FOSSIL_EXCAVATION:
         return RuleHandCount(side) < TCG_HAND_MAX
@@ -617,6 +636,18 @@ const struct TcgTrainerRule *TcgTrainerRules_Get(u16 cardId)
         if (sTcgTrainerRules[i].cardId == cardId)
             return &sTcgTrainerRules[i];
     return NULL;
+}
+
+const struct TcgTrainerRule *TcgTrainerRules_GetByIndex(u16 index)
+{
+    if (index >= ARRAY_COUNT(sTcgTrainerRules))
+        return NULL;
+    return &sTcgTrainerRules[index];
+}
+
+u16 TcgTrainerRules_GetCount(void)
+{
+    return ARRAY_COUNT(sTcgTrainerRules);
 }
 
 u8 TcgTrainerRules_TargetType(u16 cardId)
