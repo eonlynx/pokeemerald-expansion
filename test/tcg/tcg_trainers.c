@@ -17,6 +17,7 @@
 #include "tcg_turn.h"
 #include "tcg_visual.h"
 #include "constants/battle.h"
+#include "constants/battle_anim.h"
 #include "constants/rgb.h"
 #include "constants/species.h"
 #include "constants/tcg_cards.h"
@@ -1148,4 +1149,40 @@ TEST("TCG trainers: Poke Receiver and Recycle resolve coin-first without a selec
         TcgMessage_Reset();
         Trainer_EndBattleStruct();
     }
+}
+
+TEST("TCG trainers: only PlusPower uses the stat-change animation")
+{
+    static const u16 nonStatCards[] =
+    {
+        CARD_IMAKUNI_CARD,
+        CARD_PROFESSOR_OAK,
+        CARD_COMPUTER_SEARCH,
+        CARD_POKEMON_FLUTE,
+        CARD_BILL,
+        CARD_POKE_RECEIVER,
+        CARD_HERE_COMES_TEAM_ROCKET,
+    };
+
+    // PlusPower really adds damage to the Active, so the attack-rose stat-up
+    // visual stays reserved for it.
+    EXPECT_EQ(TcgTrainerRules_GetAnimation(CARD_PLUS_POWER), B_ANIM_STATS_CHANGE);
+
+    for (u32 i = 0; i < ARRAY_COUNT(nonStatCards); i++)
+    {
+        u8 anim = TcgTrainerRules_GetAnimation(nonStatCards[i]);
+        EXPECT(anim != B_ANIM_STATS_CHANGE);
+        EXPECT(anim != B_ANIM_SNATCH_MOVE);
+    }
+
+    EXPECT_EQ(TcgTrainerRules_GetAnimation(CARD_BILL), B_ANIM_HELD_ITEM_EFFECT);
+    EXPECT_EQ(TcgTrainerRules_GetAnimation(CARD_PROFESSOR_OAK), B_ANIM_RAINBOW);
+    EXPECT_EQ(TcgTrainerRules_GetAnimation(CARD_COMPUTER_SEARCH), B_ANIM_ITEM_STEAL);
+    EXPECT_EQ(TcgTrainerRules_GetAnimation(CARD_POKE_RECEIVER), B_ANIM_ITEM_STEAL);
+    EXPECT_EQ(TcgTrainerRules_GetAnimation(CARD_POKEMON_FLUTE), B_ANIM_AQUA_RING_HEAL);
+    EXPECT_EQ(TcgTrainerRules_GetAnimation(CARD_IMAKUNI_CARD), B_ANIM_MON_SCARED);
+    EXPECT_EQ(TcgTrainerRules_GetAnimation(CARD_HERE_COMES_TEAM_ROCKET), B_ANIM_FOG_CONTINUES);
+
+    // Unknown Trainer ids must not fall back to the attack-rose animation.
+    EXPECT(TcgTrainerRules_GetAnimation(0xFFFF) != B_ANIM_STATS_CHANGE);
 }

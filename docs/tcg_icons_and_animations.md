@@ -23,9 +23,9 @@ The existing 50-item TCG atlas (48 Trainers plus Clefairy Doll/Mysterious Fossil
 | Card | Icon | Icon pocket | Animation | Why | Restoration |
 |:--|:--|:--|:--|:--|:--|
 | Super Potion | ITEM_SUPER_POTION | POCKET_TCG_ITEMS | B_ANIM_SIMPLE_HEAL | Healing item art | BG/textbox, battler gfx and bench refresh after animation |
-| Imakuni? | ITEM_FOCUS_BAND | POCKET_TCG_SUPPORTERS | B_ANIM_STATS_CHANGE | Effect-appropriate thematic icon | BG/textbox, battler gfx and bench refresh after animation |
+| Imakuni? | ITEM_FOCUS_BAND | POCKET_TCG_SUPPORTERS | B_ANIM_MON_SCARED | Confusion/shudder art | BG/textbox, battler gfx and bench refresh after animation |
 | Energy Removal | ITEM_REPEL | POCKET_TCG_ITEMS | B_ANIM_LEECH_SEED_DRAIN | Removal/repel art | BG/textbox, battler gfx and bench refresh after animation |
-| Professor Oak | ITEM_CLEANSE_TAG | POCKET_TCG_SUPPORTERS | B_ANIM_SILPH_SCOPED | Character/disguise token | BG/textbox, battler gfx and bench refresh after animation |
+| Professor Oak | ITEM_CLEANSE_TAG | POCKET_TCG_SUPPORTERS | B_ANIM_RAINBOW | Draw/support art | BG/textbox, battler gfx and bench refresh after animation |
 | Fossil Excavation | ITEM_CLAW_FOSSIL | POCKET_TCG_ITEMS | B_ANIM_ROCK_THROW | Effect-appropriate thematic icon | BG/textbox, battler gfx and bench refresh after animation |
 | Potion | ITEM_POTION | POCKET_TCG_ITEMS | B_ANIM_WISH_HEAL | Healing item art | BG/textbox, battler gfx and bench refresh after animation |
 | Gambler | ITEM_LUCKY_EGG | POCKET_TCG_SUPPORTERS | B_ANIM_RAINBOW | Effect-appropriate thematic icon | BG/textbox, battler gfx and bench refresh after animation |
@@ -44,10 +44,10 @@ The existing 50-item TCG atlas (48 Trainers plus Clefairy Doll/Mysterious Fossil
 | Imposter Prof Oak | ITEM_ODD_INCENSE | POCKET_TCG_SUPPORTERS | B_ANIM_FORM_CHANGE_INSTANT | Character/disguise token | BG/textbox, battler gfx and bench refresh after animation |
 | Sleep! | ITEM_AWAKENING | POCKET_ITEMS_LEG | B_ANIM_FOG_CONTINUES | Effect-appropriate thematic icon | BG/textbox, battler gfx and bench refresh after animation |
 | Computer Error | ITEM_RED_CARD | POCKET_TCG_SUPPORTERS | B_ANIM_ZMOVE_ACTIVATE | Data/computer art | BG/textbox, battler gfx and bench refresh after animation |
-| Computer Search | ITEM_UPGRADE | POCKET_TCG_ITEMS | B_ANIM_FOCUS_PUNCH_SETUP | Data/computer art | BG/textbox, battler gfx and bench refresh after animation |
+| Computer Search | ITEM_UPGRADE | POCKET_TCG_ITEMS | B_ANIM_ITEM_STEAL | Data/computer search art | BG/textbox, battler gfx and bench refresh after animation |
 | Digger | ITEM_SOFT_SAND | POCKET_TCG_ITEMS | B_ANIM_BEAK_BLAST_SETUP | Effect-appropriate thematic icon | BG/textbox, battler gfx and bench refresh after animation |
 | Mr. Fuji | ITEM_SACRED_ASH | POCKET_TCG_SUPPORTERS | B_ANIM_SAFARI_REACTION | Effect-appropriate thematic icon | BG/textbox, battler gfx and bench refresh after animation |
-| PlusPower | ITEM_X_ATTACK | POCKET_TCG_ITEMS | B_ANIM_STRONG_WINDS | Effect-appropriate thematic icon | BG/textbox, battler gfx and bench refresh after animation |
+| PlusPower | ITEM_X_ATTACK | POCKET_TCG_ITEMS | B_ANIM_STATS_CHANGE | Attack boost stat-up art | BG/textbox, battler gfx and bench refresh after animation |
 | Switch | ITEM_ESCAPE_ROPE | POCKET_TCG_ITEMS | B_ANIM_SLIDE_OFFSCREEN | Movement/switch art | BG/textbox, battler gfx and bench refresh after animation |
 | Scoop Up | ITEM_EJECT_PACK | POCKET_TCG_ITEMS | B_ANIM_MON_SCARED | Effect-appropriate thematic icon | BG/textbox, battler gfx and bench refresh after animation |
 | Pokémon Trader | ITEM_LINKING_CORD | POCKET_TCG_SUPPORTERS | B_ANIM_HANGED_ON | Effect-appropriate thematic icon | BG/textbox, battler gfx and bench refresh after animation |
@@ -55,23 +55,23 @@ The existing 50-item TCG atlas (48 Trainers plus Clefairy Doll/Mysterious Fossil
 | Pokédex | ITEM_DEEP_SEA_TOOTH | POCKET_TCG_ITEMS | B_ANIM_GHOST_GET_OUT | Effect-appropriate thematic icon | BG/textbox, battler gfx and bench refresh after animation |
 | Pokémon Center | ITEM_FULL_RESTORE | POCKET_TCG_ITEMS | B_ANIM_POKEBLOCK_THROW | Effect-appropriate thematic icon | BG/textbox, battler gfx and bench refresh after animation |
 | Pokémon Breeder | ITEM_RARE_CANDY | POCKET_ITEMS_LEG | B_ANIM_PRIMAL_REVERSION | Growth/recovery art | BG/textbox, battler gfx and bench refresh after animation |
-| Pokémon Flute | ITEM_BLUE_FLUTE | POCKET_TCG_ITEMS | B_ANIM_SUBSTITUTE_APPEAR | Effect-appropriate thematic icon | BG/textbox, battler gfx and bench refresh after animation |
+| Pokémon Flute | ITEM_BLUE_FLUTE | POCKET_TCG_ITEMS | B_ANIM_AQUA_RING_HEAL | Revive/placement art | BG/textbox, battler gfx and bench refresh after animation |
 | The Boss's Way | ITEM_DARK_MEMORY | POCKET_ITEMS_LEG | B_ANIM_SWAMP | Effect-appropriate thematic icon | BG/textbox, battler gfx and bench refresh after animation |
 | Goop Gas Attack | ITEM_TOXIC_ORB | POCKET_TCG_ITEMS | B_ANIM_SEA_OF_FIRE | Effect-appropriate thematic icon | BG/textbox, battler gfx and bench refresh after animation |
-| Bill | ITEM_EXP_SHARE | POCKET_TCG_SUPPORTERS | B_ANIM_SNATCH_MOVE | Draw/support art | BG/textbox, battler gfx and bench refresh after animation |
+| Bill | ITEM_EXP_SHARE | POCKET_TCG_SUPPORTERS | B_ANIM_HELD_ITEM_EFFECT | Draw/support art | BG/textbox, battler gfx and bench refresh after animation |
 | Bill's Teleporter | ITEM_AMULET_COIN | POCKET_TCG_SUPPORTERS | B_ANIM_TURN_TRAP | Draw/support art | BG/textbox, battler gfx and bench refresh after animation |
 | Bill's PC | ITEM_DUBIOUS_DISC | POCKET_TCG_ITEMS | B_ANIM_HELD_ITEM_EFFECT | Draw/support art | BG/textbox, battler gfx and bench refresh after animation |
 | Master Receiver | ITEM_DEEP_SEA_SCALE | POCKET_TCG_ITEMS | B_ANIM_MON_HIT | Search/receiver art | BG/textbox, battler gfx and bench refresh after animation |
 | Lass | ITEM_DESTINY_KNOT | POCKET_TCG_SUPPORTERS | B_ANIM_TRICK_ROOM | Effect-appropriate thematic icon | BG/textbox, battler gfx and bench refresh after animation |
 | Maintenance | ITEM_LEFTOVERS | POCKET_TCG_ITEMS | B_ANIM_WONDER_ROOM | Effect-appropriate thematic icon | BG/textbox, battler gfx and bench refresh after animation |
-| Poké Receiver | ITEM_LIGHT_BALL | POCKET_TCG_ITEMS | B_ANIM_MAGIC_ROOM | Search/receiver art | BG/textbox, battler gfx and bench refresh after animation |
+| Poké Receiver | ITEM_LIGHT_BALL | POCKET_TCG_ITEMS | B_ANIM_ITEM_STEAL | Search/receiver art | BG/textbox, battler gfx and bench refresh after animation |
 | Nightly Garbage Run | ITEM_RELIC_VASE | POCKET_ITEMS_LEG | B_ANIM_SALT_CURE_DAMAGE | Effect-appropriate thematic icon | BG/textbox, battler gfx and bench refresh after animation |
 | Recycle | ITEM_ETHER | POCKET_TCG_ITEMS | B_ANIM_SYRUP_BOMB_SPEED_DROP | Effect-appropriate thematic icon | BG/textbox, battler gfx and bench refresh after animation |
 | Rocket Sneak Atk | ITEM_BLACK_GLASSES | POCKET_TCG_SUPPORTERS | B_ANIM_GULP_MISSILE | Effect-appropriate thematic icon | BG/textbox, battler gfx and bench refresh after animation |
-| Team Rocket! | ITEM_RAZOR_CLAW | POCKET_TCG_SUPPORTERS | B_ANIM_SHELL_TRAP_SETUP | Effect-appropriate thematic icon | BG/textbox, battler gfx and bench refresh after animation |
+| Team Rocket! | ITEM_RAZOR_CLAW | POCKET_TCG_SUPPORTERS | B_ANIM_FOG_CONTINUES | Draw/support art | BG/textbox, battler gfx and bench refresh after animation |
 | The Rocket's Trap | ITEM_IRON_BALL | POCKET_TCG_ITEMS | B_ANIM_ULTRA_BURST | Effect-appropriate thematic icon | BG/textbox, battler gfx and bench refresh after animation |
 
-All 48 animations are unique general-animation ids. The post-animation path resets BG0 scroll, reloads the textbox/background, reloads battler graphics and healthboxes, and refreshes `TcgBenchUi`.
+All 48 Trainer rules map to a defined general animation id; related draw/search/support effects may share one, while `B_ANIM_STATS_CHANGE` is reserved for PlusPower. The post-animation path resets BG0 scroll, reloads the textbox/background, reloads battler graphics and healthboxes, and refreshes `TcgBenchUi`.
 
 ## 3. Pokémon Power animations
 

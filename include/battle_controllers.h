@@ -426,7 +426,11 @@ void MoveSelectionDestroyCursorAt(u8 cursorPosition);
 void PlayerHandleChooseMove(enum BattlerId battler);
 void HandleInputChooseMove(enum BattlerId battler);
 void TcgPlayer_CancelPendingMoveSelection(enum BattlerId battler);
+bool8 TcgPlayer_StartRetreatSelection(enum BattlerId battler);
 void TcgPlayer_HideMoveSelectionUi(void);
+#if TESTING
+bool8 Test_TcgPlayer_IsFieldSelectionOwner(enum BattlerId battler);
+#endif
 void HandleInputChooseTarget(enum BattlerId battler);
 void HandleInputShowEntireFieldTargets(enum BattlerId battler);
 void HandleInputShowTargets(enum BattlerId battler);

@@ -25,6 +25,12 @@ VISUAL = ROOT / "src/tcg_visual.c"
 errors = []
 warnings = []
 
+# B_ANIM_STATS_CHANGE is the attack-rose stat-up visual. It is reserved for
+# Trainer effects that really modify battle stats (PlusPower); draw, search,
+# support and status cards must use a general animation that matches their
+# effect instead.
+STATS_CHANGE_ALLOWED = {"CARD_PLUS_POWER"}
+
 
 def read(path):
     return path.read_text(encoding="utf-8", errors="replace")
@@ -97,6 +103,13 @@ for card, anim in rules:
         continue
     if "Background" in scripts[script] and anim not in bg_anims:
         errors.append(f"{card}: {anim} loads a background but is missing from TcgAnim_ChangesBackground")
+    if anim == "B_ANIM_STATS_CHANGE" and card not in STATS_CHANGE_ALLOWED:
+        errors.append(f"{card}: B_ANIM_STATS_CHANGE is reserved for stat-boost effects like PlusPower")
+    if anim == "B_ANIM_SNATCH_MOVE":
+        errors.append(f"{card}: B_ANIM_SNATCH_MOVE is a move-specific animation and must not be used for Trainer cards")
+
+if "return rule ? rule->animationId : B_ANIM_STATS_CHANGE;" in read(RULES):
+    errors.append("default Trainer animation fallback must not request B_ANIM_STATS_CHANGE")
 
 # Card-id based coverage: the generated data indexes rules by card id, and two
 # rules can legitimately share an item (e.g. aliases), so compare by id set.
@@ -124,4 +137,4 @@ if errors:
     print(f"\nFAILED with {len(errors)} error(s)")
     sys.exit(1)
 
-print("\nOK: every Trainer rule has a defined, visible general animation")
+print("\nOK: every Trainer rule has a defined, visible, effect-appropriate general animation")

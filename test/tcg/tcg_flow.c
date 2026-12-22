@@ -753,6 +753,62 @@ TEST("TCG flow: Between Turns only prints when a real checkup message occurs")
     Flow_Cleanup();
 }
 
+TEST("TCG flow: Retreat from the move list cancels the pending CHOOSEMOVE reply")
+{
+    struct BattleResources *savedResources = gBattleResources;
+    struct BattleResources *resources;
+    void (*savedFunc)(enum BattlerId) = gBattlerControllerFuncs[B_BATTLER_0];
+    u32 savedExecFlags = gBattleControllerExecFlags;
+    bool8 started;
+
+    Flow_ResetBattleContext();
+    Flow_BeginBattleStruct();
+    Flow_SetupActivePair(CARD_BULBASAUR_LV12, CARD_SNORLAX_LV20);
+    Flow_SetSlot(B_SIDE_PLAYER, 1, CARD_SQUIRTLE_LV14, GetTcgCardInfo(CARD_SQUIRTLE_LV14)->maxHp);
+    gBattleStruct->trainerSlideSpriteIds[B_BATTLER_0] = MAX_SPRITES;
+    resources = AllocZeroed(sizeof(*resources));
+    EXPECT(resources != NULL);
+    if (resources == NULL)
+    {
+        Flow_Cleanup();
+        return;
+    }
+    gBattleResources = resources;
+    gBattleControllerExecFlags = (1u << B_BATTLER_0);
+    gBattlerControllerFuncs[B_BATTLER_0] = HandleInputChooseMove;
+
+    // Picking Retreat answered the pending CONTROLLER_CHOSEMOVE with the move
+    // list open. The Bench selector must take ownership and the engine reply
+    // must be completed with the cancel sentinel; otherwise the next FIGHT
+    // press is consumed as the stale move selection and skips the selector.
+    started = TcgPlayer_StartRetreatSelection(B_BATTLER_0);
+    EXPECT(started);
+    if (started)
+        TcgPlayer_CancelPendingMoveSelection(B_BATTLER_0);
+
+    EXPECT_EQ(resources->bufferB[B_BATTLER_0][1], B_ACTION_EXEC_SCRIPT);
+    EXPECT_EQ(resources->bufferB[B_BATTLER_0][2], 0xFF);
+    EXPECT_EQ(resources->bufferB[B_BATTLER_0][3], 0xFF);
+    EXPECT(!(gBattleControllerExecFlags & (1u << B_BATTLER_0)));
+    EXPECT(Test_TcgPlayer_IsFieldSelectionOwner(B_BATTLER_0));
+    EXPECT_EQ(gTcgBattleState.selectedFieldSlot, 1);
+
+    // With no living Bench the helper refuses without touching the engine
+    // handshake or replacing the current controller owner.
+    Flow_SetSlot(B_SIDE_PLAYER, 1, CARD_SQUIRTLE_LV14, 0);
+    gBattleControllerExecFlags = (1u << B_BATTLER_0);
+    gBattlerControllerFuncs[B_BATTLER_0] = HandleInputChooseMove;
+    EXPECT(!TcgPlayer_StartRetreatSelection(B_BATTLER_0));
+    EXPECT(gBattleControllerExecFlags & (1u << B_BATTLER_0));
+    EXPECT(gBattlerControllerFuncs[B_BATTLER_0] == HandleInputChooseMove);
+
+    gBattleResources = savedResources;
+    Free(resources);
+    gBattlerControllerFuncs[B_BATTLER_0] = savedFunc;
+    gBattleControllerExecFlags = savedExecFlags;
+    Flow_Cleanup();
+}
+
 TEST("TCG flow: Power from the move list cancels the pending CHOOSEMOVE reply")
 {
     struct BattleResources *savedResources = gBattleResources;

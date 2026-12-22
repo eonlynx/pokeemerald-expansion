@@ -2337,7 +2337,7 @@ static u8 TcgPlayer_FindLivingBenchAway(u8 current, s8 direction)
     return current;
 }
 
-static void TcgPlayer_StartRetreatSelection(enum BattlerId battler)
+bool8 TcgPlayer_StartRetreatSelection(enum BattlerId battler)
 {
     u8 slot = TcgPlayer_FindFirstLivingBench();
 
@@ -2345,7 +2345,7 @@ static void TcgPlayer_StartRetreatSelection(enum BattlerId battler)
     {
         PlaySE(SE_FAILURE);
         TcgUi_ShowMessage(B_WIN_MSG, TCG_TEXT_NO_BENCH);
-        return;
+        return FALSE;
     }
 
     TryToHideMoveInfoWindow();
@@ -2370,6 +2370,7 @@ static void TcgPlayer_StartRetreatSelection(enum BattlerId battler)
     TcgFieldSelection_RefreshCursor(B_SIDE_PLAYER, slot);
     TcgPlayerFlow_EndWatch();
     gBattlerControllerFuncs[battler] = Task_HandleFieldSelection;
+    return TRUE;
 }
 
 bool8 TcgPlayer_StartFaintPromotionSelection(void)
@@ -4417,7 +4418,12 @@ void HandleInputChooseMove(enum BattlerId battler)
                 // B_ACTION_SWITCH or open the vanilla party menu: the party
                 // menu and Cmd_getswitchedmondata would swap the party and the
                 // attached Energy a second time.
-                TcgPlayer_StartRetreatSelection(battler);
+                // H4.5: Retreat is chosen from the engine-driven move list, so
+                // its CONTROLLER_CHOSEMOVE reply must be cancelled before the
+                // field selector takes over. Otherwise the next FIGHT reply is
+                // parsed as this move selection and skips the Bench selector.
+                if (TcgPlayer_StartRetreatSelection(battler))
+                    TcgPlayer_CancelPendingMoveSelection(battler);
                 return;
             }
             else if (move != MOVE_NONE)
@@ -7096,3 +7102,11 @@ static void MoveSelectionDisplayMoveEffectiveness(u32 foeEffectiveness, enum Bat
 
     BattlePutTextOnWindow(gDisplayedStringBattle, B_WIN_PP);
 }
+
+#if TESTING
+bool8 Test_TcgPlayer_IsFieldSelectionOwner(enum BattlerId battler)
+{
+    return battler < MAX_BATTLERS_COUNT
+        && gBattlerControllerFuncs[battler] == Task_HandleFieldSelection;
+}
+#endif

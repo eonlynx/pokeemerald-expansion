@@ -57,6 +57,7 @@ FILES = {
     "anim_h": read("include/constants/battle_anim.h"),
     "flow_test": read("test/tcg/tcg_flow.c"),
     "render_test": read("test/tcg/tcg_render_baseline.c"),
+    "trainers_test": read("test/tcg/tcg_trainers.c"),
 }
 
 
@@ -573,6 +574,46 @@ add_row(
     ],
     forbidden=[
         ("party", "if (*slotPtr == PARTY_SIZE)\n    {\n        gPartyMenu.task(taskId);"),
+    ],
+)
+
+add_row(
+    "NR-42", "Retreat from the move list cancels CHOOSEMOVE before opening the Bench selector", "H4.5",
+    [
+        ("player", "bool8 TcgPlayer_StartRetreatSelection(enum BattlerId battler)"),
+        ("player", "if (TcgPlayer_StartRetreatSelection(battler))\n                    TcgPlayer_CancelPendingMoveSelection(battler);"),
+        ("player", "gBattlerControllerFuncs[battler] = Task_HandleFieldSelection;\n    return TRUE;"),
+        ("flow_test", "TEST(\"TCG flow: Retreat from the move list cancels the pending CHOOSEMOVE reply\")"),
+        ("flow_test", "EXPECT(Test_TcgPlayer_IsFieldSelectionOwner(B_BATTLER_0));"),
+        ("flow_test", "EXPECT_EQ(gTcgBattleState.selectedFieldSlot, 1);"),
+    ],
+    forbidden=[
+        ("player", "TcgPlayer_StartRetreatSelection(battler);\n                return;"),
+    ],
+)
+
+add_row(
+    "NR-43", "Trainer draw/search cards avoid the attack-rose stat-change animation", "H4.5",
+    [
+        ("rules_calls", "TCG_TRAINER_RULE(CARD_PLUS_POWER,          TCG_TRAINER_TARGET_OWN_ACTIVE, B_ANIM_STATS_CHANGE)"),
+        ("rules_calls", "TCG_TRAINER_RULE(CARD_BILL,                TCG_TRAINER_TARGET_NONE,       B_ANIM_HELD_ITEM_EFFECT)"),
+        ("rules_calls", "TCG_TRAINER_RULE(CARD_PROFESSOR_OAK,       TCG_TRAINER_TARGET_NONE,       B_ANIM_RAINBOW)"),
+        ("rules_calls", "TCG_TRAINER_RULE(CARD_COMPUTER_SEARCH,     TCG_TRAINER_TARGET_DECK,       B_ANIM_ITEM_STEAL)"),
+        ("rules_calls", "TCG_TRAINER_RULE(CARD_POKE_RECEIVER,       TCG_TRAINER_TARGET_DECK,       B_ANIM_ITEM_STEAL)"),
+        ("rules_calls", "TCG_TRAINER_RULE(CARD_POKEMON_FLUTE,       TCG_TRAINER_TARGET_DISCARD,    B_ANIM_AQUA_RING_HEAL)"),
+        ("rules_calls", "TCG_TRAINER_RULE(CARD_IMAKUNI_CARD,        TCG_TRAINER_TARGET_NONE,       B_ANIM_MON_SCARED)"),
+        ("rules_calls", "TCG_TRAINER_RULE(CARD_HERE_COMES_TEAM_ROCKET, TCG_TRAINER_TARGET_NONE,    B_ANIM_FOG_CONTINUES)"),
+        ("rules", "return rule ? rule->animationId : B_ANIM_HELD_ITEM_EFFECT;"),
+        ("trainers_test", "TEST(\"TCG trainers: only PlusPower uses the stat-change animation\")"),
+        ("trainers_test", "EXPECT_EQ(TcgTrainerRules_GetAnimation(CARD_PLUS_POWER), B_ANIM_STATS_CHANGE);"),
+    ],
+    forbidden=[
+        ("rules_calls", "TCG_TRAINER_RULE(CARD_IMAKUNI_CARD,        TCG_TRAINER_TARGET_NONE,       B_ANIM_STATS_CHANGE)"),
+        ("rules_calls", "TCG_TRAINER_RULE(CARD_PROFESSOR_OAK,       TCG_TRAINER_TARGET_NONE,       B_ANIM_STATS_CHANGE)"),
+        ("rules_calls", "TCG_TRAINER_RULE(CARD_BILL,                TCG_TRAINER_TARGET_NONE,       B_ANIM_STATS_CHANGE)"),
+        ("rules_calls", "TCG_TRAINER_RULE(CARD_HERE_COMES_TEAM_ROCKET, TCG_TRAINER_TARGET_NONE,    B_ANIM_STATS_CHANGE)"),
+        ("rules_calls", "B_ANIM_SNATCH_MOVE"),
+        ("rules", "return rule ? rule->animationId : B_ANIM_STATS_CHANGE;"),
     ],
 )
 

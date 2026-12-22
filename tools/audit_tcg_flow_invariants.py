@@ -321,6 +321,18 @@ if "u8 TcgEvolveTurnFailureReason(u8 side, u8 slot)" not in turn:
 if "TcgEvolveTurnFailureReason(side, slot)" not in read(ROOT / "src/tcg_field.c"):
     errors.append("H4.5: evolution failure reason duplicates turn rules")
 
+# H4.5: Retreat picked from the engine move list must complete the pending
+# CHOOSEMOVE reply (cancel sentinel) while the Bench field selector keeps
+# ownership; otherwise the next FIGHT reply skips the selector.
+if "bool8 TcgPlayer_StartRetreatSelection(enum BattlerId battler)" not in player:
+    errors.append("H4.5: retreat field selection helper does not report success")
+if "if (TcgPlayer_StartRetreatSelection(battler))\n                    TcgPlayer_CancelPendingMoveSelection(battler);" not in player:
+    errors.append("H4.5: Retreat from the move menu does not cancel the CHOOSEMOVE reply")
+if "TcgPlayer_StartRetreatSelection(battler);\n                return;" in player:
+    errors.append("H4.5: Retreat still leaves the CHOOSEMOVE reply pending")
+if "gBattlerControllerFuncs[battler] = Task_HandleFieldSelection;\n    return TRUE;" not in player:
+    errors.append("H4.5: successful Retreat does not keep Task_HandleFieldSelection as owner")
+
 print("TCG flow/rule/UX invariant audit (H3.61-H3.79, H3.78b, H4.2)")
 if errors:
     for error in errors:
