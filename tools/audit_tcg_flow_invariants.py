@@ -215,6 +215,22 @@ move_clear = player.find("TcgPlayer_ClearPendingMoveCommand(battler);", choose_a
 if choose_action < 0 or promotion_check < 0 or move_clear < 0 or move_clear < promotion_check:
     errors.append("H3.89b: pending move cleanup runs before the promotion check")
 
+# H4.5: selecting a Power from the engine move list must complete the pending
+# CHOOSEMOVE reply (cancel sentinel) so the next FIGHT opens a fresh move list,
+# and leaving for the action menu must hide the Move Info hint.
+if "void TcgPlayer_CancelPendingMoveSelection(enum BattlerId battler)" not in player:
+    errors.append("H4.5: missing pending move-selection cancel reply helper")
+if "B_ACTION_EXEC_SCRIPT, 0xFFFF" not in player:
+    errors.append("H4.5: move-selection cancel reply does not send the 0xFFFF sentinel")
+if "TcgPlayer_CancelPendingMoveSelection(battler);" not in player:
+    errors.append("H4.5: Power from the move menu does not cancel the CHOOSEMOVE reply")
+if "void TcgPlayer_HideMoveSelectionUi(void)" not in player:
+    errors.append("H4.5: missing move-selection UI cleanup helper")
+if "TcgPlayer_HideMoveSelectionUi();\n    TcgBenchUi_HideSelection();" not in player:
+    errors.append("H4.5: returning to the main menu does not hide Move Info/move UI")
+if "gBattleStruct->moveInfoSpriteId >= MAX_SPRITES" not in iface:
+    errors.append("H4.5: TryToHideMoveInfoWindow indexes the move-info sentinel")
+
 # H3.89: a confirmed Bench promotion must always commit and clear the pending
 # KO state, never bounce back into the selector.
 if "pendingPromotionSide == 0xFF && gBattleOutcome == 0" not in player:

@@ -4211,7 +4211,7 @@ void TryAddLastUsedBallItemSprites(void)
                                                            LAST_BALL_WIN_X_0,
                                                            LAST_USED_WIN_Y, 5);
             gSprites[gBattleStruct->ballSpriteIds[1]].sHide = FALSE;
-            gSprites[gBattleStruct->moveInfoSpriteId].sHide = TRUE;
+            TryToHideMoveInfoWindow();
             gLastUsedBallMenuPresent = TRUE;
         }
         gSprites[gBattleStruct->ballSpriteIds[1]].oam.paletteNum = paletteIndex;
@@ -4265,8 +4265,9 @@ static u32 EnsureAbilityPopUpPalette(void)
 void TryToAddMoveInfoWindow(void)
 {
     u32 paletteIndex;
+    u8 spriteId;
 
-    if (!B_SHOW_MOVE_DESCRIPTION)
+    if (!B_SHOW_MOVE_DESCRIPTION || gBattleStruct == NULL)
         return;
 
     if (B_MOVE_DESCRIPTION_BUTTON == L_BUTTON && gSaveBlock2Ptr->optionsButtonMode == OPTIONS_BUTTON_MODE_L_EQUALS_A)
@@ -4279,20 +4280,25 @@ void TryToAddMoveInfoWindow(void)
     if (GetSpriteTileStartByTag(MOVE_INFO_WINDOW_TAG) == 0xFFFF)
         LoadSpriteSheet(&sSpriteSheet_MoveInfoWindow);
 
-    if (gBattleStruct->moveInfoSpriteId == MAX_SPRITES)
+    if (gBattleStruct->moveInfoSpriteId >= MAX_SPRITES
+     || !gSprites[gBattleStruct->moveInfoSpriteId].inUse)
     {
-        gBattleStruct->moveInfoSpriteId = CreateSprite(&sSpriteTemplate_MoveInfoWindow, LAST_BALL_WIN_X_0, LAST_USED_WIN_Y + 32, 6);
-        gSprites[gBattleStruct->moveInfoSpriteId].sHide = FALSE;
+        spriteId = CreateSprite(&sSpriteTemplate_MoveInfoWindow, LAST_BALL_WIN_X_0, LAST_USED_WIN_Y + 32, 6);
+        if (spriteId == MAX_SPRITES)
+            return;
+        gBattleStruct->moveInfoSpriteId = spriteId;
     }
-    else
-    {
-        gSprites[gBattleStruct->moveInfoSpriteId].sHide = FALSE;
-    }
+    gSprites[gBattleStruct->moveInfoSpriteId].sHide = FALSE;
     gSprites[gBattleStruct->moveInfoSpriteId].oam.paletteNum = paletteIndex;
 }
 
 void TryToHideMoveInfoWindow(void)
 {
+    if (gBattleStruct == NULL
+     || gBattleStruct->moveInfoSpriteId >= MAX_SPRITES
+     || !gSprites[gBattleStruct->moveInfoSpriteId].inUse)
+        return;
+
     gSprites[gBattleStruct->moveInfoSpriteId].sHide = TRUE;
 }
 

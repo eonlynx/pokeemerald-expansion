@@ -255,6 +255,17 @@ if "cache->tileNum == tileNum" not in iface or "StringCompare(cache->text, text)
 if iface.count("TcgHealthboxCardCache_Reset();") < 3:
     errors.append("H4.5: card-number cache is not reset at battle/healthbox boundaries")
 
+# H4.5 follow-up: leaving the move list for a Power/menu return must hide the
+# Move Info hint safely and clear move-selection presentation state.
+if "void TcgPlayer_HideMoveSelectionUi(void)" not in player:
+    errors.append("H4.5: missing move-selection UI hide helper")
+if "TryToHideMoveInfoWindow();" not in player:
+    errors.append("H4.5: move-selection UI hide helper does not hide Move Info")
+if "gBattleStruct == NULL\n     || gBattleStruct->moveInfoSpriteId >= MAX_SPRITES" not in iface:
+    errors.append("H4.5: TryToHideMoveInfoWindow indexes a missing/sentinel move-info sprite")
+if "if (spriteId == MAX_SPRITES)\n            return;" not in iface:
+    errors.append("H4.5: TryToAddMoveInfoWindow indexes a failed sprite creation")
+
 # H4.5 follow-up: direct engine prints strip page-wait controls and the shared
 # printer wait has a bounded TCG escape before completing the controller.
 msg_print = msg[msg.find("void TcgMessage_Print("):]

@@ -1,5 +1,6 @@
 #include "global.h"
 #include "battle.h"
+#include "battle_controllers.h"
 #include "battle_interface.h"
 #include "main.h"
 #include "malloc.h"
@@ -656,5 +657,56 @@ TEST("TCG flow: Between Turns only prints when a real checkup message occurs")
     EXPECT(TcgMessage_GetPendingCount() > 0);
     TcgMessage_Reset();
     TcgStatus_Reset();
+    Flow_Cleanup();
+}
+
+TEST("TCG flow: Power from the move list cancels the pending CHOOSEMOVE reply")
+{
+    struct BattleResources *savedResources = gBattleResources;
+    struct BattleResources *resources;
+    void (*savedFunc)(enum BattlerId) = gBattlerControllerFuncs[B_BATTLER_0];
+    u32 savedExecFlags = gBattleControllerExecFlags;
+
+    Flow_ResetBattleContext();
+    Flow_BeginBattleStruct();
+    resources = AllocZeroed(sizeof(*resources));
+    EXPECT(resources != NULL);
+    if (resources == NULL)
+    {
+        Flow_Cleanup();
+        return;
+    }
+    gBattleResources = resources;
+    SetControllerToPlayer(B_BATTLER_0);
+
+    // A Power picked from the engine-driven move list hands control to its
+    // own owner (here the animation/field-selector dummy) and must answer the
+    // pending CONTROLLER_CHOSEMOVE with the same cancel sentinel as B.
+    gBattleControllerExecFlags = (1u << B_BATTLER_0);
+    gBattlerControllerFuncs[B_BATTLER_0] = BattleControllerDummy;
+    TcgPlayer_CancelPendingMoveSelection(B_BATTLER_0);
+
+    EXPECT_EQ(resources->bufferB[B_BATTLER_0][1], B_ACTION_EXEC_SCRIPT);
+    EXPECT_EQ(resources->bufferB[B_BATTLER_0][2], 0xFF);
+    EXPECT_EQ(resources->bufferB[B_BATTLER_0][3], 0xFF);
+    EXPECT(!(gBattleControllerExecFlags & (1u << B_BATTLER_0)));
+    EXPECT(gBattlerControllerFuncs[B_BATTLER_0] == BattleControllerDummy);
+
+    // The immediate-resolution path keeps the move input; HandleInputChooseMove
+    // then returns to the main action menu with the engine handshake clear.
+    gBattleControllerExecFlags = (1u << B_BATTLER_0);
+    gBattlerControllerFuncs[B_BATTLER_0] = HandleInputChooseMove;
+    TcgPlayer_CancelPendingMoveSelection(B_BATTLER_0);
+
+    EXPECT_EQ(resources->bufferB[B_BATTLER_0][1], B_ACTION_EXEC_SCRIPT);
+    EXPECT_EQ(resources->bufferB[B_BATTLER_0][2], 0xFF);
+    EXPECT_EQ(resources->bufferB[B_BATTLER_0][3], 0xFF);
+    EXPECT(!(gBattleControllerExecFlags & (1u << B_BATTLER_0)));
+    EXPECT(gBattlerControllerFuncs[B_BATTLER_0] == HandleInputChooseMove);
+
+    gBattleResources = savedResources;
+    Free(resources);
+    gBattlerControllerFuncs[B_BATTLER_0] = savedFunc;
+    gBattleControllerExecFlags = savedExecFlags;
     Flow_Cleanup();
 }

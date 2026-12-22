@@ -36,3 +36,4 @@ NR-34	H4.7	Coin-first Trainers, message layer, healthbox cache and rival turns	a
 NR-35	H4.5	Bench HP cache plus bounded TCG string/move-animation waits and completion-task cleanup	audit_tcg_non_regression.py; audit_tcg_render_lifecycle.py; test/tcg/tcg_render_baseline.c
 NR-36	H4.5	Active healthbox card-number cache	audit_tcg_non_regression.py; audit_tcg_render_lifecycle.py; test/tcg/tcg_render_baseline.c
 NR-37	H4.5	Bench HP animation priority and icon/HP blink parity	audit_tcg_non_regression.py; audit_tcg_render_lifecycle.py; test/tcg/tcg_render_baseline.c
+NR-38	H4.5	Power from the move list cancels CHOOSEMOVE and hides Move Info	audit_tcg_non_regression.py; audit_tcg_flow_invariants.py; audit_tcg_render_lifecycle.py; test/tcg/tcg_flow.c; test/tcg/tcg_render_baseline.c

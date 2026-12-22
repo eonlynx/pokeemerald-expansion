@@ -300,6 +300,50 @@ TEST("Baseline H4.1: Bench HP follows frame priority and blinks with its icon")
     EXPECT(!gSprites[hpSpriteId].invisible);
 }
 
+TEST("Baseline H4.5: hiding the Move Info hint cleans the sprite and tolerates absence")
+{
+    struct BattleStruct *savedBattleStruct = gBattleStruct;
+    struct BattleStruct *battleStruct;
+    u8 savedCategoryIcon = gCategoryIconSpriteId;
+    u8 spriteId;
+
+    ResetSpriteData();
+    RenderBaseline_ResetBattleContext();
+    FreeAllSpritePalettes();
+    battleStruct = AllocZeroed(sizeof(*battleStruct));
+    EXPECT(battleStruct != NULL);
+    if (battleStruct == NULL)
+        return;
+    gBattleStruct = battleStruct;
+    gBattleStruct->moveInfoSpriteId = MAX_SPRITES;
+    gBattleStruct->gimmick.triggerSpriteId = 0xFF;
+    gCategoryIconSpriteId = 0xFF;
+
+    TryToAddMoveInfoWindow();
+    spriteId = gBattleStruct->moveInfoSpriteId;
+    EXPECT_NE(spriteId, MAX_SPRITES);
+    if (spriteId != MAX_SPRITES)
+    {
+        EXPECT(!gSprites[spriteId].data[0]);
+        TryToHideMoveInfoWindow();
+        EXPECT(gSprites[spriteId].data[0]);
+
+        // One step before the off-screen X destroys the hint and clears the id.
+        gSprites[spriteId].x = -13;
+        gSprites[spriteId].callback(&gSprites[spriteId]);
+        EXPECT_EQ(gBattleStruct->moveInfoSpriteId, MAX_SPRITES);
+        EXPECT(!gSprites[spriteId].inUse);
+    }
+
+    // Hiding an absent window is a safe no-op (no sentinel write/OOB).
+    TryToHideMoveInfoWindow();
+    EXPECT_EQ(gBattleStruct->moveInfoSpriteId, MAX_SPRITES);
+
+    gBattleStruct = savedBattleStruct;
+    gCategoryIconSpriteId = savedCategoryIcon;
+    Free(battleStruct);
+}
+
 #define RENDER_CARDNO_TILE_TAG 0xD7E0
 static const u8 sRenderCardNoTestGfx[8 * 32] = {0};
 static const struct OamData sRenderCardNoTestOam =

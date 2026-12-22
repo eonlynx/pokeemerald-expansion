@@ -2677,6 +2677,12 @@ static void Task_HandleFieldSelection(enum BattlerId battler)
             Tcg_ReturnPendingCardToHand();
             TcgTurn_SetBusy(FALSE);
         }
+        else if (sTcgFieldSelectAction == TCG_FIELD_ACTION_POWER_TARGET)
+        {
+            TcgPower_CancelPendingUse(B_SIDE_PLAYER);
+            TcgMessage_Reset();
+            TcgUi_ClearWindowWithBattleFill(B_WIN_MSG);
+        }
 
         gTcgBattleState.pendingFieldCard = 0;
         gTcgBattleState.pendingFieldAction = TCG_FIELD_ACTION_NONE;
@@ -4234,6 +4240,50 @@ static void TcgPlayer_EmitSelectedMove(enum BattlerId battler)
     }
 }
 
+// H4.5: a Power selected from the engine-driven move list must finish the
+// pending CONTROLLER_CHOSEMOVE handshake before returning to the action menu.
+// Otherwise the engine stays in STATE_WAIT_ACTION_CASE_CHOSEN and the next
+// FIGHT reply (B_ACTION_USE_MOVE with data 0) is parsed as the result of the
+// stale move selection, executing slot 0 instead of opening a fresh move list.
+void TcgPlayer_CancelPendingMoveSelection(enum BattlerId battler)
+{
+    void (*nextFunc)(enum BattlerId);
+
+    if (battler >= MAX_BATTLERS_COUNT)
+        return;
+
+    nextFunc = gBattlerControllerFuncs[battler];
+    BtlController_EmitTwoReturnValues(battler, B_COMM_TO_ENGINE, B_ACTION_EXEC_SCRIPT, 0xFFFF);
+    BtlController_Complete(battler);
+    // Complete() resets the controller to PlayerBufferRunCommand. Keep the
+    // owner installed by the Power (field selector, animation task, or the move
+    // input itself for an immediate resolution).
+    gBattlerControllerFuncs[battler] = nextFunc;
+}
+
+// H4.5: every exit from the move list/Power selector must drop the "L MOVE
+// INFO" hint and the move-menu transient state, otherwise the hint sprite can
+// stay on screen in the main action menu.
+void TcgPlayer_HideMoveSelectionUi(void)
+{
+    TryToHideMoveInfoWindow();
+    if (gBattleStruct == NULL)
+        return;
+
+    gBattleStruct->descriptionSubmenu = FALSE;
+    gBattleStruct->zmove.viewing = FALSE;
+    gBattleStruct->gimmick.playerSelect = FALSE;
+
+    if (gCategoryIconSpriteId != 0xFF
+     && gCategoryIconSpriteId < MAX_SPRITES
+     && gSprites[gCategoryIconSpriteId].inUse)
+        DestroySprite(&gSprites[gCategoryIconSpriteId]);
+    gCategoryIconSpriteId = 0xFF;
+
+    if (IsGimmickTriggerSpriteActive())
+        HideGimmickTriggerSprite();
+}
+
 void HandleInputChooseMove(enum BattlerId battler)
 {
     struct ChooseMoveStruct *moveInfo = (struct ChooseMoveStruct *)(&gBattleResources->bufferA[battler][4]);
@@ -4288,9 +4338,18 @@ void HandleInputChooseMove(enum BattlerId battler)
         // TCG Pocket Rule: Pokémon Power in Slot 1 cannot be used while Asleep, Paralyzed, or Confused
         if (slot == 0 && activeCardInfo && activeCardInfo->pokemonPowerId != 0)
         {
-            if (TcgPlayer_TryUsePower(battler, 0)
-             && gBattlerControllerFuncs[battler] == HandleInputChooseMove)
-                TcgFlow_ReturnToMainMenu(battler);
+            if (TcgPlayer_TryUsePower(battler, 0))
+            {
+                bool8 returnToMainMenu = (gBattlerControllerFuncs[battler] == HandleInputChooseMove);
+
+                TcgPlayer_HideMoveSelectionUi();
+                if (gBattleOutcome == 0)
+                {
+                    TcgPlayer_CancelPendingMoveSelection(battler);
+                    if (returnToMainMenu)
+                        TcgFlow_ReturnToMainMenu(battler);
+                }
+            }
             return;
         }
         else if (cardInfo != NULL)
@@ -4490,7 +4549,7 @@ void HandleInputChooseMove(enum BattlerId battler)
             BtlController_EmitTwoReturnValues(battler, B_COMM_TO_ENGINE, B_ACTION_EXEC_SCRIPT, 0xFFFF);
             HideGimmickTriggerSprite();
             BtlController_Complete(battler);
-            TryToHideMoveInfoWindow();
+            TcgPlayer_HideMoveSelectionUi();
         }
     }
     else if (JOY_NEW(DPAD_LEFT) && !gBattleStruct->zmove.viewing)
@@ -5688,7 +5747,7 @@ static void TcgBenchMoveMenu_Close(enum BattlerId battler)
     for (i = 0; i < MAX_MON_MOVES; i++)
         MoveSelectionDestroyCursorAt(i);
 
-    TryToHideMoveInfoWindow();
+    TcgPlayer_HideMoveSelectionUi();
     sTcgBenchMoveSlot = 0xFF;
     gBattle_BG0_X = 0;
     gBattle_BG0_Y = DISPLAY_HEIGHT;
@@ -5783,7 +5842,7 @@ static void TcgBenchMoveMenu_HandleInput(enum BattlerId battler)
                 // A successful Power owns its resolution (immediate or
                 // animation task). Clear the bench selector state before the
                 // normal action-menu return.
-                TryToHideMoveInfoWindow();
+                TcgPlayer_HideMoveSelectionUi();
                 sTcgBenchMoveSlot = 0xFF;
                 if (gBattlerControllerFuncs[battler] == TcgBenchMoveMenu_HandleInput)
                     TcgFlow_ReturnToMainMenu(battler);
@@ -6445,6 +6504,7 @@ static void TcgFlow_ReturnToMainMenu(enum BattlerId battler)
     // Single return point from every TCG submenu/target/Trainer task. The
     // caller owns and destroys its own task; this function only normalizes the
     // presentation and hands control back to the action-menu controller.
+    TcgPlayer_HideMoveSelectionUi();
     TcgBenchUi_HideSelection();
     TcgBenchUi_HideActionCursor();
     gTcgBattleState.fieldTargetBlinkState = 0;

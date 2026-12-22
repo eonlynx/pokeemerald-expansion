@@ -53,6 +53,8 @@ FILES = {
     "pokeball": read("src/pokeball.c"),
     "effects_h": read("include/constants/battle_move_effects.h"),
     "anim_h": read("include/constants/battle_anim.h"),
+    "flow_test": read("test/tcg/tcg_flow.c"),
+    "render_test": read("test/tcg/tcg_render_baseline.c"),
 }
 
 
@@ -502,6 +504,20 @@ add_row(
         ("iface", "gSprites[spriteId].oam.priority = gSprites[benchFrameId].oam.priority;"),
         ("iface", "UpdateTcgBenchIcon(side, slot, mon, leftId, !blinkTarget);"),
         ("iface", "HideTcgBenchHp(side, slot);"),
+    ],
+)
+
+add_row(
+    "NR-38", "Power from the move list cancels CHOOSEMOVE and hides Move Info", "H4.5",
+    [
+        ("player", "void TcgPlayer_CancelPendingMoveSelection(enum BattlerId battler)"),
+        ("player", "BtlController_EmitTwoReturnValues(battler, B_COMM_TO_ENGINE, B_ACTION_EXEC_SCRIPT, 0xFFFF);"),
+        ("player", "void TcgPlayer_HideMoveSelectionUi(void)"),
+        ("player", "TcgPlayer_HideMoveSelectionUi();\n    TcgBenchUi_HideSelection();"),
+        ("player", "TcgPlayer_CancelPendingMoveSelection(battler);"),
+        ("iface", "gBattleStruct == NULL\n     || gBattleStruct->moveInfoSpriteId >= MAX_SPRITES"),
+        ("flow_test", "TcgPlayer_CancelPendingMoveSelection(B_BATTLER_0);"),
+        ("render_test", "TryToHideMoveInfoWindow();"),
     ],
 )
 
