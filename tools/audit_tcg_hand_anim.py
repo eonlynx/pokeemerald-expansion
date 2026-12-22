@@ -72,6 +72,20 @@ if "if (monIndex > maxMonIndex)\n            monIndex = maxMonIndex;" not in sum
 if "MON_DATA_SPECIES) == SPECIES_NONE" not in summary:
     errors.append("H3.73: summary navigation does not skip empty slots")
 
+# 7. H4.5: HAND slot 6 (seventh card) must not enter the vanilla Confirm
+#    path. gPartyMenu.task is not set for battle hand menus, so treating slot 6
+#    as Confirm called a null/stale task and reset the game on A.
+if "static bool8 IsPartyMenuConfirmSlot(s8 slot)" not in party:
+    errors.append("H4.5: missing HAND-safe Confirm slot predicate")
+if "return !sViewingTcgHand && slot == PARTY_SIZE;" not in party:
+    errors.append("H4.5: HAND slot 6 still aliases the vanilla Confirm slot")
+if "if (IsPartyMenuConfirmSlot(*slotPtr))" not in party:
+    errors.append("H4.5: HandleChooseMonSelection does not use the Confirm predicate")
+if "if (*slotPtr == PARTY_SIZE)\n    {\n        gPartyMenu.task(taskId);" in party:
+    errors.append("H4.5: unguarded PARTY_SIZE Confirm call remains in party menu")
+if "bool8 Test_IsPartyMenuConfirmSlot(bool8 viewingTcgHand, s8 slot)" not in party:
+    errors.append("H4.5: missing ROM test hook for the HAND Confirm predicate")
+
 print("TCG hand/animation boundary audit")
 if errors:
     for error in errors:

@@ -219,7 +219,6 @@ u8 TcgField_EvolveFailureReason(u8 side, u8 slot, const struct TcgCardInfo *info
     struct TcgFieldSlot *fieldSlot = TcgField_GetSlot(side, slot);
     struct Pokemon *mon = TcgField_GetMon(side, slot);
     u16 species, hp, cardId;
-    u8 index;
 
     if (side >= NUM_BATTLE_SIDES || slot >= PARTY_SIZE
      || fieldSlot == NULL || mon == NULL || info == NULL)
@@ -250,16 +249,7 @@ u8 TcgField_EvolveFailureReason(u8 side, u8 slot, const struct TcgCardInfo *info
     if (TcgSideActiveHasPower(side ^ 1, 35))
         return TCG_EVOLVE_POWER_BLOCKED;
 
-    if (gBattleTurnCounter <= 1)
-        return TCG_EVOLVE_FIRST_TURN;
-
-    index = side * PARTY_SIZE + slot;
-    if (gTcgBattleState.turnMonPlaced[index] == gBattleTurnCounter)
-        return TCG_EVOLVE_SAME_TURN;
-    if (gTcgBattleState.turnMonEvolved[index] == gBattleTurnCounter)
-        return TCG_EVOLVE_ALREADY_EVOLVED;
-
-    return TCG_EVOLVE_OK;
+    return TcgEvolveTurnFailureReason(side, slot);
 }
 
 u8 TcgField_FindEvolveSlot(u8 side, const struct TcgCardInfo *info)

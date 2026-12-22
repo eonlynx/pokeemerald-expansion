@@ -5,6 +5,7 @@
 #include "main.h"
 #include "malloc.h"
 #include "palette.h"
+#include "party_menu.h"
 #include "pokemon.h"
 #include "random.h"
 #include "sprite.h"
@@ -615,6 +616,98 @@ TEST("TCG flow: rival Bench evolution reports its own slot and cannot repeat")
     EXPECT_EQ(StringCompare(line, COMPOUND_STRING("Foe Ivysaur on\nthe Bench evolved!")), 0);
     EXPECT(!TcgField_CanEvolve(B_SIDE_OPPONENT, 1, GetTcgCardInfo(CARD_IVYSAUR_LV20)));
     Flow_Cleanup();
+}
+
+TEST("TCG flow: new duel clears a stale turn counter before Active placement")
+{
+    Flow_ResetBattleContext();
+    Flow_BeginBattleStruct();
+
+    // InitTcgBattleState() -> TcgTurn_Reset() runs before the intro Active is
+    // placed. A counter left at 2 by the previous duel used to stamp
+    // turnMonPlaced = 2 and reject the Active on the player's second turn.
+    gBattleTurnCounter = 2;
+    TcgTurn_Reset();
+    EXPECT_EQ(gBattleTurnCounter, 0);
+
+    gTcgBattleState.firstTurnFirstPlayer = TRUE;
+    Flow_SetSlot(B_SIDE_PLAYER, 0, CARD_SQUIRTLE_LV8, GetTcgCardInfo(CARD_SQUIRTLE_LV8)->maxHp);
+    Flow_SyncBattleMon(B_BATTLER_0, B_SIDE_PLAYER, 0);
+    MarkMonPlaced(B_SIDE_PLAYER, 0);
+    EXPECT_EQ(gTcgBattleState.turnMonPlaced[B_SIDE_PLAYER * PARTY_SIZE], 0);
+
+    // Player's first turn (round 0): first-turn rule blocks evolution.
+    gBattleTurnCounter = 0;
+    EXPECT_EQ(TcgField_EvolveFailureReason(B_SIDE_PLAYER, 0, GetTcgCardInfo(CARD_WARTORTLE_LV22)),
+              TCG_EVOLVE_FIRST_TURN);
+    // Rival's first turn (round 1): still a first turn for both sides.
+    gBattleTurnCounter = 1;
+    EXPECT_EQ(TcgField_EvolveFailureReason(B_SIDE_PLAYER, 0, GetTcgCardInfo(CARD_WARTORTLE_LV22)),
+              TCG_EVOLVE_FIRST_TURN);
+    // Player's second turn (round 2) after the rival turn: the Active was
+    // placed on an earlier turn and must evolve.
+    gBattleTurnCounter = 2;
+    EXPECT_EQ(TcgField_EvolveFailureReason(B_SIDE_PLAYER, 0, GetTcgCardInfo(CARD_WARTORTLE_LV22)),
+              TCG_EVOLVE_OK);
+    EXPECT(TcgField_CanEvolve(B_SIDE_PLAYER, 0, GetTcgCardInfo(CARD_WARTORTLE_LV22)));
+    EXPECT(TcgField_Evolve(B_SIDE_PLAYER, 0, CARD_WARTORTLE_LV22));
+    EXPECT_EQ(GetMonCardId(&gParties[B_TRAINER_PLAYER][0]), CARD_WARTORTLE_LV22);
+
+    // Same-turn placement is still rejected for a Basic placed this turn.
+    Flow_SetSlot(B_SIDE_PLAYER, 1, CARD_SQUIRTLE_LV8, GetTcgCardInfo(CARD_SQUIRTLE_LV8)->maxHp);
+    MarkMonPlaced(B_SIDE_PLAYER, 1);
+    EXPECT_EQ(TcgField_EvolveFailureReason(B_SIDE_PLAYER, 1, GetTcgCardInfo(CARD_WARTORTLE_LV22)),
+              TCG_EVOLVE_SAME_TURN);
+    gBattleTurnCounter = 4;
+    EXPECT_EQ(TcgField_EvolveFailureReason(B_SIDE_PLAYER, 1, GetTcgCardInfo(CARD_WARTORTLE_LV22)),
+              TCG_EVOLVE_OK);
+    Flow_Cleanup();
+}
+
+TEST("TCG flow: rival-first opening allows evolution on the rival's second turn")
+{
+    Flow_ResetBattleContext();
+    Flow_BeginBattleStruct();
+    gTcgBattleState.firstTurnFirstPlayer = FALSE;
+
+    // Rival opening Active is in play before the intro opening turn (round 0).
+    Flow_SetSlot(B_SIDE_OPPONENT, 0, CARD_BULBASAUR_LV12, GetTcgCardInfo(CARD_BULBASAUR_LV12)->maxHp);
+    Flow_SyncBattleMon(B_BATTLER_1, B_SIDE_OPPONENT, 0);
+    MarkMonPlaced(B_SIDE_OPPONENT, 0);
+    EXPECT_EQ(gBattleTurnCounter, 0);
+    EXPECT_EQ(TcgField_EvolveFailureReason(B_SIDE_OPPONENT, 0, GetTcgCardInfo(CARD_IVYSAUR_LV20)),
+              TCG_EVOLVE_FIRST_TURN);
+
+    // The player's first turn also starts at round 0 after the intro reset.
+    Flow_SetSlot(B_SIDE_PLAYER, 0, CARD_SQUIRTLE_LV8, GetTcgCardInfo(CARD_SQUIRTLE_LV8)->maxHp);
+    Flow_SyncBattleMon(B_BATTLER_0, B_SIDE_PLAYER, 0);
+    MarkMonPlaced(B_SIDE_PLAYER, 0);
+    EXPECT_EQ(TcgField_EvolveFailureReason(B_SIDE_PLAYER, 0, GetTcgCardInfo(CARD_WARTORTLE_LV22)),
+              TCG_EVOLVE_FIRST_TURN);
+
+    // Round 1 is already the rival's second turn, so evolution is allowed.
+    gBattleTurnCounter = 1;
+    EXPECT_EQ(TcgField_EvolveFailureReason(B_SIDE_OPPONENT, 0, GetTcgCardInfo(CARD_IVYSAUR_LV20)),
+              TCG_EVOLVE_OK);
+    EXPECT(TcgField_Evolve(B_SIDE_OPPONENT, 0, CARD_IVYSAUR_LV20));
+    EXPECT_EQ(GetMonCardId(&gParties[B_TRAINER_OPPONENT_A][0]), CARD_IVYSAUR_LV20);
+
+    // The player's second turn (round 2) is also allowed.
+    gBattleTurnCounter = 2;
+    EXPECT_EQ(TcgField_EvolveFailureReason(B_SIDE_PLAYER, 0, GetTcgCardInfo(CARD_WARTORTLE_LV22)),
+              TCG_EVOLVE_OK);
+    Flow_Cleanup();
+}
+
+TEST("TCG flow: seventh HAND card is not the party Confirm slot")
+{
+    // Slot 6 (the seventh card) is a real card in HAND, not PARTY_SIZE's
+    // vanilla Confirm button whose task pointer is unset in battle.
+    EXPECT(!Test_IsPartyMenuConfirmSlot(TRUE, PARTY_SIZE));
+    EXPECT(!Test_IsPartyMenuConfirmSlot(TRUE, 0));
+    EXPECT(Test_IsPartyMenuConfirmSlot(FALSE, PARTY_SIZE));
+    EXPECT(!Test_IsPartyMenuConfirmSlot(FALSE, PARTY_SIZE - 1));
+    EXPECT(!Test_IsPartyMenuConfirmSlot(FALSE, PARTY_SIZE + 1));
 }
 
 TEST("TCG flow: Between Turns only prints when a real checkup message occurs")

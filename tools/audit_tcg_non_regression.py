@@ -22,6 +22,7 @@ def read(path):
 FILES = {
     "turn": read("src/tcg_turn.c"),
     "tcg": read("src/tcg.c"),
+    "field": read("src/tcg_field.c"),
     "player": read("src/battle_controller_player.c"),
     "opp": read("src/battle_controller_opponent.c"),
     "controllers": read("src/battle_controllers.c"),
@@ -537,6 +538,41 @@ add_row(
         ("bench_ui", "gSprites[sTcgBenchArrowSpriteId].subpriority = TCG_BENCH_SUBPRIO_ARROW;"),
         ("bench_ui", "sTcgBenchArrowSpriteId = MAX_SPRITES;"),
         ("render_test", "TEST(\"Baseline H4.5: Bench icon, HP and arrow keep one stable layer across priority transitions\")"),
+    ],
+)
+
+add_row(
+    "NR-40", "New duel clears the stale turn counter before intro Active placement", "H4.5",
+    [
+        ("turn", "gBattleTurnCounter = 0;"),
+        ("tcg", "TcgTurn_Reset();"),
+        ("turn", "u8 TcgEvolveTurnFailureReason(u8 side, u8 slot)"),
+        ("turn", "gBattleTurnCounter == 1\n        && gTcgBattleState.firstTurnFirstPlayer"),
+        ("tcg_h", "u8 TcgEvolveTurnFailureReason(u8 side, u8 slot);"),
+        ("field", "return TcgEvolveTurnFailureReason(side, slot);"),
+        ("flow_test", "TEST(\"TCG flow: new duel clears a stale turn counter before Active placement\")"),
+        ("flow_test", "TEST(\"TCG flow: rival-first opening allows evolution on the rival's second turn\")"),
+        ("flow_test", "gBattleTurnCounter = 2;\n    TcgTurn_Reset();\n    EXPECT_EQ(gBattleTurnCounter, 0);"),
+    ],
+    forbidden=[
+        ("tcg", "if (gBattleTurnCounter <= 1)"),
+        ("field", "if (gBattleTurnCounter <= 1)"),
+    ],
+)
+
+add_row(
+    "NR-41", "Seventh HAND card is a card, not the vanilla Confirm button", "H4.5",
+    [
+        ("party", "static bool8 IsPartyMenuConfirmSlot(s8 slot)"),
+        ("party", "return !sViewingTcgHand && slot == PARTY_SIZE;"),
+        ("party", "if (IsPartyMenuConfirmSlot(*slotPtr))"),
+        ("party", "bool8 Test_IsPartyMenuConfirmSlot(bool8 viewingTcgHand, s8 slot)"),
+        ("party", "*slotPtr = GetPartyMenuCancelSlot();"),
+        ("flow_test", "TEST(\"TCG flow: seventh HAND card is not the party Confirm slot\")"),
+        ("flow_test", "EXPECT(!Test_IsPartyMenuConfirmSlot(TRUE, PARTY_SIZE));"),
+    ],
+    forbidden=[
+        ("party", "if (*slotPtr == PARTY_SIZE)\n    {\n        gPartyMenu.task(taskId);"),
     ],
 )
 

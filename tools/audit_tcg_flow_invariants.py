@@ -306,6 +306,21 @@ for name in ("tcg_render_baseline.c", "tcg_invariants.c", "tcg_flow.c"):
     if not (ROOT / "test/tcg" / name).is_file():
         errors.append(f"H4.2: missing green ROM suite {name}")
 
+# H4.5: battle setup must clear the previous duel's gBattleTurnCounter before
+# the intro Active placement stamps turnMonPlaced. InitTcgBattleState calls
+# TcgTurn_Reset, which resets it to 0.
+if "gBattleTurnCounter = 0;" not in turn:
+    errors.append("H4.5: TcgTurn_Reset does not clear gBattleTurnCounter")
+tcg_src = read(ROOT / "src/tcg.c")
+init_start = tcg_src.find("void InitTcgBattleState(void)")
+init_body = tcg_src[init_start:init_start + 600] if init_start >= 0 else ""
+if "TcgTurn_Reset();" not in init_body:
+    errors.append("H4.5: InitTcgBattleState does not call TcgTurn_Reset before intro placement")
+if "u8 TcgEvolveTurnFailureReason(u8 side, u8 slot)" not in turn:
+    errors.append("H4.5: evolution turn ownership is not centralized")
+if "TcgEvolveTurnFailureReason(side, slot)" not in read(ROOT / "src/tcg_field.c"):
+    errors.append("H4.5: evolution failure reason duplicates turn rules")
+
 print("TCG flow/rule/UX invariant audit (H3.61-H3.79, H3.78b, H4.2)")
 if errors:
     for error in errors:

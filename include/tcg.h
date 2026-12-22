@@ -306,6 +306,7 @@ void BeginTcgTurn(u8 side);
 void GenerateTurnEnergy(u8 side);
 void RunPokemonCheckup(void);
 bool8 CanMonEvolveThisTurn(u8 side, u8 slot);
+u8 TcgEvolveTurnFailureReason(u8 side, u8 slot);
 void MarkMonEvolved(u8 side, u8 slot);
 void MarkMonPlaced(u8 side, u8 slot);
 bool8 CanSideRetreatThisTurn(u8 side);

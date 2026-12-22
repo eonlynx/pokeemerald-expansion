@@ -152,6 +152,7 @@ bool32 SetUpFieldMove_RockClimb(void);
 
 #if TESTING
 s8 Test_UpdatePartySelectionSingleLayout(s8 slotId, s8 movementDir, bool8 chooseHalf, u8 lastSelectedSlot);
+bool8 Test_IsPartyMenuConfirmSlot(bool8 viewingTcgHand, s8 slot);
 #endif
 
 #endif // GUARD_PARTY_MENU_H

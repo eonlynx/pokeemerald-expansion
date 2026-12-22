@@ -5745,42 +5745,23 @@ void RunPokemonCheckup(void)
     gTcgBattleState.retreatedThisTurn = 0;
 }
 
-static u8 TcgTurnMonIndex(u8 side, u8 slot)
-{
-    return side * PARTY_SIZE + slot;
-}
-
 bool8 CanMonEvolveThisTurn(u8 side, u8 slot)
 {
-    u8 index;
-
-    if (side >= NUM_BATTLE_SIDES || slot >= PARTY_SIZE)
-        return FALSE;
-    if (gBattleTurnCounter <= 1)
-        return FALSE; // Cannot evolve on either player's first turn
-
-    index = TcgTurnMonIndex(side, slot);
-    if (gTcgBattleState.turnMonPlaced[index] == gBattleTurnCounter)
-        return FALSE; // Cannot evolve on the turn placed
-
-    if (gTcgBattleState.turnMonEvolved[index] == gBattleTurnCounter)
-        return FALSE; // Max 1 evolution per mon per turn
-
-    return TRUE;
+    return TcgEvolveTurnFailureReason(side, slot) == TCG_EVOLVE_OK;
 }
 
 void MarkMonEvolved(u8 side, u8 slot)
 {
-    u8 index = TcgTurnMonIndex(side, slot);
+    u8 index = side * PARTY_SIZE + slot;
     if (index < ARRAY_COUNT(gTcgBattleState.turnMonEvolved))
-        gTcgBattleState.turnMonEvolved[index] = gBattleTurnCounter;
+        gTcgBattleState.turnMonEvolved[index] = (u8)gBattleTurnCounter;
 }
 
 void MarkMonPlaced(u8 side, u8 slot)
 {
-    u8 index = TcgTurnMonIndex(side, slot);
+    u8 index = side * PARTY_SIZE + slot;
     if (index < ARRAY_COUNT(gTcgBattleState.turnMonPlaced))
-        gTcgBattleState.turnMonPlaced[index] = gBattleTurnCounter;
+        gTcgBattleState.turnMonPlaced[index] = (u8)gBattleTurnCounter;
 }
 
 bool8 CanSideRetreatThisTurn(u8 side)

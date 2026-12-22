@@ -13,6 +13,42 @@ void TcgTurn_Reset(void)
 {
     sTcgTurnBusy = FALSE;
     gTcgBattleState.busyOwner = TCG_BUSY_NONE;
+    // InitTcgBattleState() runs this at battle setup, before the intro Active
+    // is placed. The intro placement stamps turnMonPlaced, so a counter left
+    // over from the previous duel would make the Active look as if it had
+    // been placed on a future turn of this duel.
+    gBattleTurnCounter = 0;
+}
+
+static bool8 TcgIsFirstEvolutionTurn(void)
+{
+    // Neither player may evolve on their first turn. When the player goes
+    // first, engine rounds 0 and 1 are the two players' first turns. When the
+    // rival goes first, its opening turn runs during the intro at 0, the
+    // player's first turn also starts at 0 after the intro reset, and engine
+    // round 1 is already the rival's second turn.
+    if (gBattleTurnCounter == 0)
+        return TRUE;
+    return gBattleTurnCounter == 1
+        && gTcgBattleState.firstTurnFirstPlayer;
+}
+
+u8 TcgEvolveTurnFailureReason(u8 side, u8 slot)
+{
+    u8 index;
+
+    if (side >= NUM_BATTLE_SIDES || slot >= PARTY_SIZE)
+        return TCG_EVOLVE_NO_TARGET;
+    if (TcgIsFirstEvolutionTurn())
+        return TCG_EVOLVE_FIRST_TURN;
+
+    index = side * PARTY_SIZE + slot;
+    if (gTcgBattleState.turnMonPlaced[index] == (u8)gBattleTurnCounter)
+        return TCG_EVOLVE_SAME_TURN;
+    if (gTcgBattleState.turnMonEvolved[index] == (u8)gBattleTurnCounter)
+        return TCG_EVOLVE_ALREADY_EVOLVED;
+
+    return TCG_EVOLVE_OK;
 }
 
 bool32 TcgTurn_StartSide(enum BattleSide side)

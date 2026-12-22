@@ -1803,9 +1803,17 @@ static s8 *GetCurrentPartySlotPtr(void)
         return &gPartyMenu.slotId;
 }
 
+static bool8 IsPartyMenuConfirmSlot(s8 slot)
+{
+    // In HAND, PARTY_SIZE is the seventh card slot, not the vanilla Confirm
+    // button. Treating it as Confirm called the unset gPartyMenu.task and
+    // reset the game when the player used that card.
+    return !sViewingTcgHand && slot == PARTY_SIZE;
+}
+
 static void HandleChooseMonSelection(u8 taskId, s8 *slotPtr)
 {
-    if (*slotPtr == PARTY_SIZE)
+    if (IsPartyMenuConfirmSlot(*slotPtr))
     {
         gPartyMenu.task(taskId);
     }
@@ -1987,7 +1995,7 @@ static void HandleChooseMonCancel(u8 taskId, s8 *slotPtr)
             if (!MenuHelpers_IsLinkActive())
                 gSpecialVar_0x8004 = PARTY_SIZE + 1;
             gPartyMenuUseExitCallback = FALSE;
-            *slotPtr = PARTY_SIZE + 1;
+            *slotPtr = GetPartyMenuCancelSlot();
             Task_ClosePartyMenu(taskId);
         }
         break;
@@ -9361,5 +9369,16 @@ s8 Test_UpdatePartySelectionSingleLayout(s8 slotId, s8 movementDir, bool8 choose
 
     sPartyMenuInternal = savedInternal;
     return slotId;
+}
+
+bool8 Test_IsPartyMenuConfirmSlot(bool8 viewingTcgHand, s8 slot)
+{
+    bool8 saved = sViewingTcgHand;
+    bool8 result;
+
+    sViewingTcgHand = viewingTcgHand;
+    result = IsPartyMenuConfirmSlot(slot);
+    sViewingTcgHand = saved;
+    return result;
 }
 #endif
