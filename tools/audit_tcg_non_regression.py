@@ -40,6 +40,7 @@ FILES = {
     "visual_h": read("include/tcg_visual.h"),
     "iface_h": read("include/battle_interface.h"),
     "bench_ui": read("src/tcg_bench_ui.c"),
+    "bench_ui_h": read("include/tcg_bench_ui.h"),
     "rules": read("src/tcg_trainer_rules.c"),
     "rules_calls": "\n".join(
         line for line in read("src/tcg_trainer_rules.c").splitlines()
@@ -431,8 +432,8 @@ add_row(
         ("iface", "if (palNum == 0xFF)"),
         ("iface", "gSprites[iconId].oam.paletteNum = palNum;"),
         ("iface", "void TcgBench_RestoreGroupPriority(void)"),
-        ("iface", "gSprites[hpId].oam.priority = 0;"),
-        ("iface", "if (sTcgBenchPriorityOverrideActive)\n        TcgBench_SetGroupPriority(sTcgBenchPriorityOverrideValue);"),
+        ("iface", "TcgBench_ApplyGroupPriority(1);"),
+        ("iface", "TcgBench_ApplyGroupPriority(sTcgBenchPriorityOverrideValue);"),
     ],
 )
 add_row(
@@ -451,7 +452,7 @@ add_row(
     [
         ("party", "In HAND, slots 6/7/8/9 are real cards"),
         ("party", "if (spriteId < MAX_SPRITES && gSprites[spriteId].inUse)"),
-        ("bench_ui", "gSprites[sTcgBenchArrowSpriteId].subpriority = 0;"),
+        ("bench_ui", "gSprites[sTcgBenchArrowSpriteId].subpriority = TCG_BENCH_SUBPRIO_ARROW;"),
         ("iface", "void TcgBench_SetGroupPriority(u8 priority)"),
     ],
 )
@@ -501,7 +502,7 @@ add_row(
 add_row(
     "NR-37", "Bench HP animation layer and icon/HP blink parity", "H4.5",
     [
-        ("iface", "gSprites[spriteId].oam.priority = gSprites[benchFrameId].oam.priority;"),
+        ("iface", "gSprites[spriteId].oam.priority = TcgBench_GetEffectivePriority();"),
         ("iface", "UpdateTcgBenchIcon(side, slot, mon, leftId, !blinkTarget);"),
         ("iface", "HideTcgBenchHp(side, slot);"),
     ],
@@ -518,6 +519,24 @@ add_row(
         ("iface", "gBattleStruct == NULL\n     || gBattleStruct->moveInfoSpriteId >= MAX_SPRITES"),
         ("flow_test", "TcgPlayer_CancelPendingMoveSelection(B_BATTLER_0);"),
         ("render_test", "TryToHideMoveInfoWindow();"),
+    ],
+)
+
+add_row(
+    "NR-39", "Bench icon/HP/arrow share one OAM layer with fixed subpriority order", "H4.5",
+    [
+        ("bench_ui_h", "#define TCG_BENCH_SUBPRIO_ARROW 0"),
+        ("bench_ui_h", "#define TCG_BENCH_SUBPRIO_HP    1"),
+        ("bench_ui_h", "#define TCG_BENCH_SUBPRIO_ICON  2"),
+        ("bench_ui_h", "#define TCG_BENCH_SUBPRIO_FRAME 3"),
+        ("iface", "static void TcgBench_ApplyGroupPriority(u8 priority)"),
+        ("iface", "gSprites[hpId].subpriority = TCG_BENCH_SUBPRIO_HP;"),
+        ("iface", "gSprites[iconId].subpriority = TCG_BENCH_SUBPRIO_ICON;"),
+        ("iface", "gSprites[leftId].subpriority = TCG_BENCH_SUBPRIO_FRAME;"),
+        ("iface", "TcgBench_ApplyGroupPriority(1);"),
+        ("bench_ui", "gSprites[sTcgBenchArrowSpriteId].subpriority = TCG_BENCH_SUBPRIO_ARROW;"),
+        ("bench_ui", "sTcgBenchArrowSpriteId = MAX_SPRITES;"),
+        ("render_test", "TEST(\"Baseline H4.5: Bench icon, HP and arrow keep one stable layer across priority transitions\")"),
     ],
 )
 

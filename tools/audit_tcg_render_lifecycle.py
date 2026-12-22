@@ -202,9 +202,26 @@ if "TcgUi_RestoreBattlePalettes();" not in visual:
     errors.append("H4.1: animation restore paths do not restore the battle palettes")
 if "TcgBenchUi_SetPriority" not in bench_ui_h or "void TcgBenchUi_SetPriority(u8 priority)" not in bench_ui:
     errors.append("H4.1: Bench arrow has no owned OAM priority setter")
-for marker in ("TcgBenchUi_SetPriority(priority);", "TcgBenchUi_SetPriority(1);"):
-    if marker not in iface:
-        errors.append(f"H4.1: healthbox/Bench priority owner misses {marker}")
+if "TcgBenchUi_SetPriority(priority);" not in iface:
+    errors.append("H4.1: healthbox/Bench priority owner misses TcgBenchUi_SetPriority")
+if "static void TcgBench_ApplyGroupPriority(u8 priority)" not in iface:
+    errors.append("H4.5: Bench group has no single OAM layer owner")
+for marker in ("TCG_BENCH_SUBPRIO_ARROW", "TCG_BENCH_SUBPRIO_HP",
+               "TCG_BENCH_SUBPRIO_ICON", "TCG_BENCH_SUBPRIO_FRAME"):
+    if marker not in bench_ui_h:
+        errors.append(f"H4.5: missing fixed Bench layer {marker}")
+if "gSprites[hpId].subpriority = TCG_BENCH_SUBPRIO_HP;" not in iface:
+    errors.append("H4.5: Bench HP does not use its owned front layer")
+if "gSprites[iconId].subpriority = TCG_BENCH_SUBPRIO_ICON;" not in iface:
+    errors.append("H4.5: Bench icon does not use its owned layer")
+if "gSprites[leftId].subpriority = TCG_BENCH_SUBPRIO_FRAME;" not in iface:
+    errors.append("H4.5: Bench frame does not use its owned back layer")
+if "gSprites[sTcgBenchArrowSpriteId].subpriority = TCG_BENCH_SUBPRIO_ARROW;" not in bench_ui:
+    errors.append("H4.5: Bench arrow does not use the front subpriority")
+if "TcgBench_ApplyGroupPriority(1);" not in iface:
+    errors.append("H4.5: RestoreGroupPriority does not apply canonical priority 1")
+if "DestroySprite(&gSprites[sTcgBenchArrowSpriteId]);\n    sTcgBenchArrowSpriteId = MAX_SPRITES;" not in bench_ui:
+    errors.append("H4.5: TcgBenchUi_Reset can leave a stale arrow sprite id")
 if "static const u8 sTcgBenchArrowGfx[0x40]" not in bench_ui or "BG_CHAR_ADDR(0)" in bench_ui:
     errors.append("H4.1: arrow graphics still clone live BG0 VRAM instead of a static asset")
 if "if (LoadSpritePalette(&palette) == 0xFF)" not in bench_ui:
@@ -237,10 +254,12 @@ destroy_body = destroy_body[:destroy_body.find("\n}")]
 if "sTcgBenchHpTextCache[side][slot - 1].valid = FALSE;" not in destroy_body:
     errors.append("H4.5: DestroyTcgBenchHpSprite leaves a stale cache entry")
 
-# H4.5 follow-up: Bench HP labels follow their frame's animation priority and
+# H4.5 follow-up: Bench HP labels follow the single Bench group priority and
 # Bench target blink hides/restores the icon together with the HP label.
-if "gSprites[spriteId].oam.priority = gSprites[benchFrameId].oam.priority;" not in iface:
-    errors.append("H4.5: Bench HP label does not follow the bench frame priority")
+if "gSprites[spriteId].oam.priority = TcgBench_GetEffectivePriority();" not in iface:
+    errors.append("H4.5: Bench HP label does not follow the Bench group priority")
+if "priority = gSprites[frameId].oam.priority;" not in iface:
+    errors.append("H4.5: Bench group refresh does not follow the live frame priority")
 if "UpdateTcgBenchIcon(side, slot, mon, leftId, !blinkTarget);" not in iface:
     errors.append("H4.5: Bench target blink does not hide the icon with the HP label")
 if "bool8 blinkTarget = gTcgBattleState.fieldTargetBlinkState" not in iface:

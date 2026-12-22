@@ -121,16 +121,14 @@ static bool32 TcgBenchUi_EnsureArrowGraphics(void)
 
 void TcgBenchUi_Reset(void)
 {
+    // A menu/transition can free sprites without clearing the cached arrow id.
+    // Always drop the stale id even when the old slot is no longer in use, or
+    // a recycled sprite would later receive the arrow's layer writes.
     if (!sTcgBenchInitialized)
-    {
-        sTcgBenchArrowSpriteId = MAX_SPRITES;
         sTcgBenchInitialized = TRUE;
-    }
     else if (sTcgBenchArrowSpriteId < MAX_SPRITES && gSprites[sTcgBenchArrowSpriteId].inUse)
-    {
         DestroySprite(&gSprites[sTcgBenchArrowSpriteId]);
-        sTcgBenchArrowSpriteId = MAX_SPRITES;
-    }
+    sTcgBenchArrowSpriteId = MAX_SPRITES;
 
     sTcgBenchSelectedSide = B_SIDE_PLAYER;
     sTcgBenchSelectedSlot = 0;
@@ -167,10 +165,8 @@ void TcgBenchUi_SetPriority(u8 priority)
     if (sTcgBenchArrowSpriteId < MAX_SPRITES && gSprites[sTcgBenchArrowSpriteId].inUse)
     {
         gSprites[sTcgBenchArrowSpriteId].oam.priority = priority;
-        // Lower subpriority renders in front. The Bench frame is subpriority
-        // 1, so the selector must share the icon/HP bucket (0) to stay above
-        // the frame instead of disappearing behind the healthbox.
-        gSprites[sTcgBenchArrowSpriteId].subpriority = 0;
+        // Selection must always render in front of the Bench icon/HP/frame.
+        gSprites[sTcgBenchArrowSpriteId].subpriority = TCG_BENCH_SUBPRIO_ARROW;
     }
 }
 
@@ -240,7 +236,16 @@ static void TcgBenchUi_UpdateArrow(void)
     TcgBenchUi_GetSlotLayout(side, slot, baseX, baseY, &layout);
     gSprites[sTcgBenchArrowSpriteId].x = layout.iconX - 6;
     gSprites[sTcgBenchArrowSpriteId].y = layout.iconY + 8;
-    TcgBenchUi_SetPriority(1);
+    // Follow the Bench group's current OAM priority (0 during move animations,
+    // canonical 1 otherwise) instead of a separate hardcoded layer.
+    {
+        u8 priority = 1;
+        u8 benchFrameId = gHealthboxSpriteIds[2 + side];
+
+        if (benchFrameId < MAX_SPRITES && gSprites[benchFrameId].inUse)
+            priority = gSprites[benchFrameId].oam.priority;
+        TcgBenchUi_SetPriority(priority);
+    }
     gSprites[sTcgBenchArrowSpriteId].invisible = FALSE;
 }
 

@@ -13,6 +13,13 @@ struct TcgBenchSlotLayout
     s16 hpY;
 };
 
+// Bench OAM layers share one OAM priority per frame. Lower subpriority draws
+// in front, so this order is fixed: selection arrow, HP digits, icon, frame.
+#define TCG_BENCH_SUBPRIO_ARROW 0
+#define TCG_BENCH_SUBPRIO_HP    1
+#define TCG_BENCH_SUBPRIO_ICON  2
+#define TCG_BENCH_SUBPRIO_FRAME 3
+
 // Bench geometry and the action-menu arrow. The visible 32x32 bench icons and
 // their HP labels are owned by battle_interface.c; this unit only provides the
 // slot layout and the selection cursor used by the action menus.

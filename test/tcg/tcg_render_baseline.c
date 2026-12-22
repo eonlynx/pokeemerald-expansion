@@ -68,6 +68,26 @@ static u8 RenderBaseline_FindBenchIcon(u16 species, u32 personality)
     return MAX_SPRITES;
 }
 
+static void RenderBaseline_ExpectBenchLayer(u8 frameLeft, u8 frameRight, u8 iconId,
+                                            u8 hpId, u8 arrowId, u8 priority)
+{
+    EXPECT(gSprites[frameLeft].oam.priority == priority);
+    EXPECT(gSprites[frameRight].oam.priority == priority);
+    EXPECT(gSprites[iconId].oam.priority == priority);
+    EXPECT(gSprites[hpId].oam.priority == priority);
+    EXPECT(gSprites[arrowId].oam.priority == priority);
+
+    EXPECT_EQ(gSprites[frameLeft].subpriority, TCG_BENCH_SUBPRIO_FRAME);
+    EXPECT_EQ(gSprites[frameRight].subpriority, TCG_BENCH_SUBPRIO_FRAME);
+    EXPECT_EQ(gSprites[iconId].subpriority, TCG_BENCH_SUBPRIO_ICON);
+    EXPECT_EQ(gSprites[hpId].subpriority, TCG_BENCH_SUBPRIO_HP);
+    EXPECT_EQ(gSprites[arrowId].subpriority, TCG_BENCH_SUBPRIO_ARROW);
+    EXPECT(gSprites[hpId].subpriority < gSprites[iconId].subpriority);
+    EXPECT(gSprites[arrowId].subpriority < gSprites[iconId].subpriority);
+    EXPECT(gSprites[arrowId].subpriority < gSprites[hpId].subpriority);
+    EXPECT(gSprites[iconId].subpriority < gSprites[frameLeft].subpriority);
+}
+
 TEST("Baseline H4.1: TcgAnim_Reset restores Active visibility, position and priority")
 {
     u8 spriteId;
@@ -486,17 +506,17 @@ TEST("Baseline H4.1: healthbox, BG window and Bench group priority invariants")
     EXPECT(gSprites[benchRightId].oam.priority == 1);
     EXPECT(gSprites[iconId].oam.priority == 1);
 
-    // YES/NO override: frames stay behind BG0 windows but above BG2/BG3.
+    // YES/NO override: the whole Bench group shares one OAM priority; the
+    // fixed subpriority order keeps frames behind digits behind the arrow.
     TcgBench_SetGroupPriority(1);
     EXPECT(gSprites[benchLeftId].oam.priority == 1);
-    EXPECT(gSprites[benchLeftId].subpriority == 1);
+    EXPECT(gSprites[benchLeftId].subpriority == TCG_BENCH_SUBPRIO_FRAME);
     EXPECT(gSprites[benchRightId].oam.priority == 1);
-    EXPECT(gSprites[benchRightId].subpriority == 1);
+    EXPECT(gSprites[benchRightId].subpriority == TCG_BENCH_SUBPRIO_FRAME);
     EXPECT(gSprites[iconId].oam.priority == 1);
-    EXPECT(gSprites[iconId].subpriority == 0);
+    EXPECT(gSprites[iconId].subpriority == TCG_BENCH_SUBPRIO_ICON);
 
-    // The Bench selection arrow must stay in front of the frame (frame
-    // subpriority 1; lower subpriority draws in front).
+    // The Bench selection arrow must stay in front of the icon/HP/frame.
     TcgBenchUi_SetSelection(B_SIDE_PLAYER, 1);
     {
         u16 tileStart = GetSpriteTileStartByTag(55233);
@@ -516,22 +536,111 @@ TEST("Baseline H4.1: healthbox, BG window and Bench group priority invariants")
         EXPECT_NE(arrowId, MAX_SPRITES);
         if (arrowId != MAX_SPRITES)
         {
-            EXPECT_EQ(gSprites[arrowId].subpriority, 0);
+            EXPECT_EQ(gSprites[arrowId].subpriority, TCG_BENCH_SUBPRIO_ARROW);
+            EXPECT(gSprites[arrowId].oam.priority == gSprites[iconId].oam.priority);
             TcgBench_SetGroupPriority(1);
-            EXPECT_EQ(gSprites[arrowId].subpriority, 0);
+            EXPECT_EQ(gSprites[arrowId].subpriority, TCG_BENCH_SUBPRIO_ARROW);
             TcgBench_RestoreGroupPriority();
-            EXPECT_EQ(gSprites[arrowId].subpriority, 0);
+            EXPECT_EQ(gSprites[arrowId].subpriority, TCG_BENCH_SUBPRIO_ARROW);
         }
         TcgBenchUi_HideSelection();
     }
 
-    // Normal close restores icon/HP priority 0 and frame priority 1.
+    // Normal close restores the canonical priority 1 group with the same
+    // fixed layer order for frames, icons, HP labels and the selection arrow.
     TcgBench_RestoreGroupPriority();
     EXPECT(gSprites[benchLeftId].oam.priority == 1);
+    EXPECT(gSprites[benchLeftId].subpriority == TCG_BENCH_SUBPRIO_FRAME);
     EXPECT(gSprites[benchRightId].oam.priority == 1);
-    EXPECT(gSprites[iconId].oam.priority == 0);
-    EXPECT(gSprites[iconId].subpriority == 0);
+    EXPECT(gSprites[benchRightId].subpriority == TCG_BENCH_SUBPRIO_FRAME);
+    EXPECT(gSprites[iconId].oam.priority == 1);
+    EXPECT(gSprites[iconId].subpriority == TCG_BENCH_SUBPRIO_ICON);
 
     // The TCG BG cursor palette is private from the textbox palette.
     EXPECT(TcgCursor_GetPalette() == TCG_CURSOR_PALETTE);
+}
+
+TEST("Baseline H4.5: Bench icon, HP and arrow keep one stable layer across priority transitions")
+{
+    u8 benchLeftId;
+    u8 benchRightId;
+    u8 iconId;
+    u8 hpId = MAX_SPRITES;
+    u8 arrowId = MAX_SPRITES;
+    u16 hpTileStart;
+    u16 arrowTileStart;
+    u32 personality;
+
+    ResetSpriteData();
+    RenderBaseline_ResetBattleContext();
+    CreateTempMonFromCardId(&gParties[B_TRAINER_PLAYER][1], CARD_LAPRAS_LV31);
+    gPartiesCount[B_TRAINER_PLAYER] = 2;
+    personality = GetMonData(&gParties[B_TRAINER_PLAYER][1], MON_DATA_PERSONALITY);
+    ResetTcgBenchIcons();
+    UpdateTcgBenchHealthboxes();
+
+    benchLeftId = gHealthboxSpriteIds[2];
+    EXPECT_NE(benchLeftId, MAX_SPRITES);
+    if (benchLeftId == MAX_SPRITES)
+        return;
+    benchRightId = gSprites[benchLeftId].oam.affineParam;
+    iconId = RenderBaseline_FindBenchIcon(SPECIES_LAPRAS, personality);
+    hpTileStart = GetSpriteTileStartByTag(0xD7C8);
+    TcgBenchUi_SetSelection(B_SIDE_PLAYER, 1);
+    arrowTileStart = GetSpriteTileStartByTag(55233);
+    EXPECT_NE(benchRightId, MAX_SPRITES);
+    EXPECT_NE(iconId, MAX_SPRITES);
+    EXPECT_NE(hpTileStart, 0xFFFF);
+    EXPECT_NE(arrowTileStart, 0xFFFF);
+    for (u8 i = 0; i < MAX_SPRITES; i++)
+    {
+        if (gSprites[i].inUse
+         && gSprites[i].oam.tileNum == hpTileStart
+         && gSprites[i].oam.shape == SPRITE_SHAPE(32x16)
+         && gSprites[i].oam.size == SPRITE_SIZE(32x16))
+            hpId = i;
+    }
+    for (u8 i = 0; i < MAX_SPRITES; i++)
+    {
+        if (gSprites[i].inUse
+         && gSprites[i].oam.tileNum == arrowTileStart
+         && gSprites[i].oam.shape == SPRITE_SHAPE(8x16)
+         && gSprites[i].oam.size == SPRITE_SIZE(8x16))
+            arrowId = i;
+    }
+    EXPECT_NE(hpId, MAX_SPRITES);
+    EXPECT_NE(arrowId, MAX_SPRITES);
+    if (benchRightId == MAX_SPRITES || iconId == MAX_SPRITES
+     || hpId == MAX_SPRITES || arrowId == MAX_SPRITES)
+        return;
+
+    // Canonical refresh: all layers share the same priority; HP digit sprite
+    // is in front of the Lapras icon and the arrow is in front of both.
+    RenderBaseline_ExpectBenchLayer(benchLeftId, benchRightId, iconId, hpId, arrowId, 1);
+
+    // Menu close/refresh cycles used to leave the icon and HP on different
+    // priorities depending on update order.
+    TcgBench_RestoreGroupPriority();
+    UpdateTcgBenchHealthboxes();
+    RenderBaseline_ExpectBenchLayer(benchLeftId, benchRightId, iconId, hpId, arrowId, 1);
+
+    // Move animation start/end priority changes must carry the entire group.
+    gSprites[benchLeftId].oam.priority = 0;
+    gSprites[benchRightId].oam.priority = 0;
+    UpdateTcgBenchHealthboxes();
+    RenderBaseline_ExpectBenchLayer(benchLeftId, benchRightId, iconId, hpId, arrowId, 0);
+
+    gSprites[benchLeftId].oam.priority = 1;
+    gSprites[benchRightId].oam.priority = 1;
+    UpdateTcgBenchHealthboxes();
+    RenderBaseline_ExpectBenchLayer(benchLeftId, benchRightId, iconId, hpId, arrowId, 1);
+
+    TcgBench_SetGroupPriority(1);
+    UpdateTcgBenchHealthboxes();
+    RenderBaseline_ExpectBenchLayer(benchLeftId, benchRightId, iconId, hpId, arrowId, 1);
+
+    TcgBench_RestoreGroupPriority();
+    UpdateTcgBenchHealthboxes();
+    RenderBaseline_ExpectBenchLayer(benchLeftId, benchRightId, iconId, hpId, arrowId, 1);
+    TcgBenchUi_HideSelection();
 }

@@ -693,6 +693,14 @@ static EWRAM_DATA u8 sTcgBenchPriorityOverrideValue;
 #define TAG_TCG_WILD_ESCAPE_ICON  55251
 static EWRAM_DATA u8 sTcgWildShortcutSpriteIds[2] = {0, 0};
 static EWRAM_DATA bool8 sTcgWildShortcutInitialized = FALSE;
+static EWRAM_DATA u8 sTcgBenchGroupPriority;
+
+static u8 TcgBench_GetEffectivePriority(void)
+{
+    return sTcgBenchPriorityOverrideActive
+        ? sTcgBenchPriorityOverrideValue
+        : sTcgBenchGroupPriority;
+}
 
 static void DestroyTcgWildShortcutIcons(void)
 {
@@ -760,8 +768,8 @@ static void UpdateTcgWildShortcutIcons(bool8 visible, s16 boxX, s16 boxY)
         gSprites[spriteId].y = layout.iconY + 8;
         gSprites[spriteId].x2 = 0;
         gSprites[spriteId].y2 = 0;
-        gSprites[spriteId].oam.priority = 0;
-        gSprites[spriteId].subpriority = 1;
+        gSprites[spriteId].oam.priority = TcgBench_GetEffectivePriority();
+        gSprites[spriteId].subpriority = TCG_BENCH_SUBPRIO_ICON;
         gSprites[spriteId].invisible = !visible;
     }
 }
@@ -791,6 +799,68 @@ static const struct OamData sTcgBenchHpOam =
 static EWRAM_DATA u8 sTcgBenchHpSpriteIds[NUM_BATTLE_SIDES][3];
 static EWRAM_DATA bool8 sTcgBenchHpSheetLoaded[NUM_BATTLE_SIDES][3];
 static EWRAM_DATA bool8 sTcgBenchHpInitialized = FALSE;
+
+// H4.5: one owner for the complete Bench layer. Icon and HP used to update
+// their OAM priorities independently, so frame/HP priority changes could put
+// the icon in front on one refresh and the HP digits in front on the next
+// (visible as Lapras' icon/HP flipping every frame). Apply the same OAM
+// priority to the whole group and encode the fixed front-to-back order in
+// subpriority: arrow (0) > HP (1) > icon (2) > frame (3).
+static void TcgBench_ApplyGroupPriority(u8 priority)
+{
+    if (!(gBattleTypeFlags & BATTLE_TYPE_TCG) || !sTcgBenchIconsInitialized)
+        return;
+
+    for (u8 side = 0; side < 2; side++)
+    {
+        u8 leftId = gHealthboxSpriteIds[2 + side];
+        u8 rightId = sTcgBenchRightSpriteIds[side];
+
+        if (leftId < MAX_SPRITES && gSprites[leftId].inUse)
+        {
+            gSprites[leftId].oam.priority = priority;
+            gSprites[leftId].subpriority = TCG_BENCH_SUBPRIO_FRAME;
+        }
+        if (rightId < MAX_SPRITES && gSprites[rightId].inUse)
+        {
+            gSprites[rightId].oam.priority = priority;
+            gSprites[rightId].subpriority = TCG_BENCH_SUBPRIO_FRAME;
+        }
+
+        for (u8 slot = 0; slot < 3; slot++)
+        {
+            u8 hpId = sTcgBenchHpSpriteIds[side][slot];
+            u8 iconId = sTcgBenchIconSpriteIds[side][slot];
+
+            if (hpId < MAX_SPRITES && gSprites[hpId].inUse)
+            {
+                gSprites[hpId].oam.priority = priority;
+                gSprites[hpId].subpriority = TCG_BENCH_SUBPRIO_HP;
+            }
+            if (iconId < MAX_SPRITES && gSprites[iconId].inUse)
+            {
+                gSprites[iconId].oam.priority = priority;
+                gSprites[iconId].subpriority = TCG_BENCH_SUBPRIO_ICON;
+            }
+        }
+    }
+
+    if (sTcgWildShortcutInitialized)
+    {
+        for (u8 i = 0; i < 2; i++)
+        {
+            u8 spriteId = sTcgWildShortcutSpriteIds[i];
+
+            if (spriteId < MAX_SPRITES && gSprites[spriteId].inUse)
+            {
+                gSprites[spriteId].oam.priority = priority;
+                gSprites[spriteId].subpriority = TCG_BENCH_SUBPRIO_ICON;
+            }
+        }
+    }
+
+    TcgBenchUi_SetPriority(priority);
+}
 
 // Every healthbox is two linked OAM sprites: the left half in
 // gHealthboxSpriteIds[] and the right half in its oam.affineParam. Destroy both
@@ -917,6 +987,7 @@ void TcgBattle_ResetAllRuntimeState(void)
     sTcgWildShortcutInitialized = FALSE;
     sTcgBenchPriorityOverrideActive = FALSE;
     sTcgBenchPriorityOverrideValue = 0;
+    sTcgBenchGroupPriority = 1;
 
     gTcgBattleState.pendingPowerId = 0;
     gTcgBattleState.pendingPowerSourceSlot = 0xFF;
@@ -957,8 +1028,8 @@ static u8 CreateTcgBenchHpSprite(u8 side, u8 slot)
     spriteId = CreateSprite(spriteTemplate, 0, 0, 0);
     if (spriteId < MAX_SPRITES)
     {
-        gSprites[spriteId].oam.priority = 0;
-        gSprites[spriteId].subpriority = 0;
+        gSprites[spriteId].oam.priority = TcgBench_GetEffectivePriority();
+        gSprites[spriteId].subpriority = TCG_BENCH_SUBPRIO_HP;
     }
     return spriteId;
 }
@@ -989,16 +1060,10 @@ static void DrawTcgBenchHp(u8 side, u8 slot, const u8 *text, s16 x, s16 y, bool3
     gSprites[spriteId].x = x;
     gSprites[spriteId].y = y;
     gSprites[spriteId].invisible = !visible;
-    // Move animations drop the bench frame to priority 0; keep the HP label on
-    // the same layer as its frame (and above it via subpriority 0) so the frame
-    // cannot paint over the digits during the animation.
-    {
-        u8 benchFrameId = gHealthboxSpriteIds[2 + side];
-
-        if (benchFrameId < MAX_SPRITES && gSprites[benchFrameId].inUse)
-            gSprites[spriteId].oam.priority = gSprites[benchFrameId].oam.priority;
-    }
-    gSprites[spriteId].subpriority = 0;
+    // Keep the HP label on the same Bench layer as its icon/frame; the fixed
+    // subpriority order puts the digits in front of the icon at all times.
+    gSprites[spriteId].oam.priority = TcgBench_GetEffectivePriority();
+    gSprites[spriteId].subpriority = TCG_BENCH_SUBPRIO_HP;
     if (!visible)
     {
         cache->valid = FALSE;
@@ -1077,6 +1142,8 @@ void ResetTcgBenchIcons(void)
     FreeMonIconPalettes();
     sTcgBenchIconsInitialized = TRUE;
     sTcgBenchPriorityOverrideActive = FALSE;
+    sTcgBenchPriorityOverrideValue = 0;
+    sTcgBenchGroupPriority = 1;
 }
 
 // Every bench icon uses the same 32x32 OAM cell and the exact slot anchor.
@@ -1088,8 +1155,7 @@ static void TcgBenchUi_PlaceIcon(struct Sprite *sprite, s16 x, s16 y)
     sprite->y = y;
     sprite->x2 = 0;
     sprite->y2 = 0;
-    sprite->oam.priority = 0;
-    sprite->subpriority = 0;
+    sprite->subpriority = TCG_BENCH_SUBPRIO_ICON;
     CalcCenterToCornerVec(sprite, sprite->oam.shape, sprite->oam.size, sprite->oam.affineMode);
 }
 
@@ -1186,44 +1252,7 @@ void TcgBench_SetGroupPriority(u8 priority)
 
     sTcgBenchPriorityOverrideActive = TRUE;
     sTcgBenchPriorityOverrideValue = priority;
-
-    for (u8 side = 0; side < 2; side++)
-    {
-        u8 leftId = gHealthboxSpriteIds[2 + side];
-        u8 rightId = sTcgBenchRightSpriteIds[side];
-
-        if (leftId < MAX_SPRITES && gSprites[leftId].inUse)
-        {
-            gSprites[leftId].oam.priority = priority;
-            gSprites[leftId].subpriority = 1;
-        }
-        if (rightId < MAX_SPRITES && gSprites[rightId].inUse)
-        {
-            gSprites[rightId].oam.priority = priority;
-            gSprites[rightId].subpriority = 1;
-        }
-
-        for (u8 slot = 0; slot < 3; slot++)
-        {
-            u8 hpId = sTcgBenchHpSpriteIds[side][slot];
-            u8 iconId = sTcgBenchIconSpriteIds[side][slot];
-
-            if (hpId < MAX_SPRITES && gSprites[hpId].inUse)
-            {
-                gSprites[hpId].oam.priority = priority;
-                gSprites[hpId].subpriority = 0;
-            }
-            if (iconId < MAX_SPRITES && gSprites[iconId].inUse)
-            {
-                gSprites[iconId].oam.priority = priority;
-                gSprites[iconId].subpriority = 0;
-            }
-        }
-    }
-    // The selection arrow shares the Bench group's OAM layer, in front of the
-    // frames (subpriority 0 vs 1) and behind BG0 dialogue windows when the
-    // group is pushed to priority 1.
-    TcgBenchUi_SetPriority(priority);
+    TcgBench_ApplyGroupPriority(priority);
 }
 
 void TcgBench_RestoreGroupPriority(void)
@@ -1232,43 +1261,8 @@ void TcgBench_RestoreGroupPriority(void)
         return;
 
     sTcgBenchPriorityOverrideActive = FALSE;
-
-    for (u8 side = 0; side < 2; side++)
-    {
-        u8 leftId = gHealthboxSpriteIds[2 + side];
-        u8 rightId = sTcgBenchRightSpriteIds[side];
-
-        if (leftId < MAX_SPRITES && gSprites[leftId].inUse)
-        {
-            gSprites[leftId].oam.priority = 1;
-            gSprites[leftId].subpriority = 1;
-        }
-        if (rightId < MAX_SPRITES && gSprites[rightId].inUse)
-        {
-            gSprites[rightId].oam.priority = 1;
-            gSprites[rightId].subpriority = 1;
-        }
-
-        for (u8 slot = 0; slot < 3; slot++)
-        {
-            u8 hpId = sTcgBenchHpSpriteIds[side][slot];
-            u8 iconId = sTcgBenchIconSpriteIds[side][slot];
-
-            if (hpId < MAX_SPRITES && gSprites[hpId].inUse)
-            {
-                gSprites[hpId].oam.priority = 0;
-                gSprites[hpId].subpriority = 0;
-            }
-            if (iconId < MAX_SPRITES && gSprites[iconId].inUse)
-            {
-                gSprites[iconId].oam.priority = 0;
-                gSprites[iconId].subpriority = 0;
-            }
-        }
-    }
-    // Restore the normal palette-cursor layer: priority 1 sits behind BG0
-    // windows but above the restored bench icons and frames.
-    TcgBenchUi_SetPriority(1);
+    sTcgBenchGroupPriority = 1;
+    TcgBench_ApplyGroupPriority(1);
 }
 
 bool32 PartyStatusSummary_IsActive(void)
@@ -1380,8 +1374,8 @@ void UpdateTcgBenchHealthboxes(void)
 
         gSprites[leftId].invisible = FALSE;
         gSprites[rightId].invisible = FALSE;
-        gSprites[leftId].subpriority = 1;
-        gSprites[rightId].subpriority = 1;
+        gSprites[leftId].subpriority = TCG_BENCH_SUBPRIO_FRAME;
+        gSprites[rightId].subpriority = TCG_BENCH_SUBPRIO_FRAME;
 
         if (side == B_SIDE_OPPONENT && Tcg_IsWildBattle())
         {
@@ -1440,10 +1434,31 @@ void UpdateTcgBenchHealthboxes(void)
             }
     }
 
-    // A newly created icon/HP sprite starts at its default priority. While a
-    // Yes/No window is open, keep the whole bench group behind BG0.
+    // A newly created icon/HP sprite starts at its default priority, and a
+    // move animation may have changed only the Bench frame. Re-apply one
+    // common OAM priority + fixed subpriority order to the whole Bench group
+    // on every refresh so icons, HP labels and the selection arrow never swap.
     if (sTcgBenchPriorityOverrideActive)
-        TcgBench_SetGroupPriority(sTcgBenchPriorityOverrideValue);
+    {
+        TcgBench_ApplyGroupPriority(sTcgBenchPriorityOverrideValue);
+    }
+    else
+    {
+        u8 priority = sTcgBenchGroupPriority;
+
+        for (u8 side = 0; side < 2; side++)
+        {
+            u8 frameId = gHealthboxSpriteIds[2 + side];
+
+            if (frameId < MAX_SPRITES && gSprites[frameId].inUse)
+            {
+                priority = gSprites[frameId].oam.priority;
+                break;
+            }
+        }
+        sTcgBenchGroupPriority = priority;
+        TcgBench_ApplyGroupPriority(priority);
+    }
 }
 
 u8 CreateBattlerHealthboxSprites(enum BattlerId battler)
@@ -1777,11 +1792,11 @@ void UpdateOamPriorityInAllHealthboxes(u8 priority, bool32 hideHPBoxes)
             {
                 u8 bRight = gSprites[bLeft].oam.affineParam;
                 gSprites[bLeft].oam.priority = priority;
-                gSprites[bLeft].subpriority = 1;
+                gSprites[bLeft].subpriority = TCG_BENCH_SUBPRIO_FRAME;
                 if (bRight < MAX_SPRITES && gSprites[bRight].inUse)
                 {
                     gSprites[bRight].oam.priority = priority;
-                    gSprites[bRight].subpriority = 1;
+                    gSprites[bRight].subpriority = TCG_BENCH_SUBPRIO_FRAME;
                 }
                 if (B_HIDE_HEALTHBOX_IN_ANIMS == TRUE && hideHPBoxes
                  && !(gBattleTypeFlags & BATTLE_TYPE_TCG))
@@ -1800,8 +1815,9 @@ void UpdateOamPriorityInAllHealthboxes(u8 priority, bool32 hideHPBoxes)
     // healthbox path can never leave the icons behind or invisible.
     if ((gBattleTypeFlags & BATTLE_TYPE_TCG) && !IsDoubleBattle())
     {
+        if (!sTcgBenchPriorityOverrideActive)
+            sTcgBenchGroupPriority = priority;
         UpdateTcgBenchHealthboxes();
-        TcgBenchUi_SetPriority(priority);
     }
 
     // H3.86: when an animation restores the boxes, make the whole TCG group
@@ -1841,33 +1857,8 @@ void TcgBattle_EnsureHealthboxPriority(void)
         UpdateIndicatorOamPriority(id, 1);
     }
 
-    for (u8 side = 0; side < NUM_BATTLE_SIDES; side++)
-    {
-        u8 rightId = sTcgBenchRightSpriteIds[side];
-
-        if (rightId < MAX_SPRITES && gSprites[rightId].inUse)
-        {
-            gSprites[rightId].oam.priority = 1;
-            gSprites[rightId].subpriority = 1;
-        }
-        for (u8 slot = 0; slot < 3; slot++)
-        {
-            u8 hpId = sTcgBenchHpSpriteIds[side][slot];
-            u8 iconId = sTcgBenchIconSpriteIds[side][slot];
-
-            if (hpId < MAX_SPRITES && gSprites[hpId].inUse)
-            {
-                gSprites[hpId].oam.priority = 1;
-                gSprites[hpId].subpriority = 0;
-            }
-            if (iconId < MAX_SPRITES && gSprites[iconId].inUse)
-            {
-                gSprites[iconId].oam.priority = 1;
-                gSprites[iconId].subpriority = 0;
-            }
-        }
-    }
-    TcgBenchUi_SetPriority(1);
+    sTcgBenchGroupPriority = 1;
+    TcgBench_ApplyGroupPriority(TcgBench_GetEffectivePriority());
 }
 
 static const s16 sBattlerHealthboxCoords[BATTLE_COORDS_COUNT][MAX_BATTLERS_COUNT][2] =
