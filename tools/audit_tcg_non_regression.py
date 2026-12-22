@@ -496,6 +496,15 @@ add_row(
     ],
 )
 
+add_row(
+    "NR-37", "Bench HP animation layer and icon/HP blink parity", "H4.5",
+    [
+        ("iface", "gSprites[spriteId].oam.priority = gSprites[benchFrameId].oam.priority;"),
+        ("iface", "UpdateTcgBenchIcon(side, slot, mon, leftId, !blinkTarget);"),
+        ("iface", "HideTcgBenchHp(side, slot);"),
+    ],
+)
+
 CHECKLIST = ROOT / "test/tcg/non_regression_checklist.tsv"
 if not CHECKLIST.exists():
     errors.append("missing versioned non-regression checklist test/tcg/non_regression_checklist.tsv")

@@ -237,6 +237,15 @@ destroy_body = destroy_body[:destroy_body.find("\n}")]
 if "sTcgBenchHpTextCache[side][slot - 1].valid = FALSE;" not in destroy_body:
     errors.append("H4.5: DestroyTcgBenchHpSprite leaves a stale cache entry")
 
+# H4.5 follow-up: Bench HP labels follow their frame's animation priority and
+# Bench target blink hides/restores the icon together with the HP label.
+if "gSprites[spriteId].oam.priority = gSprites[benchFrameId].oam.priority;" not in iface:
+    errors.append("H4.5: Bench HP label does not follow the bench frame priority")
+if "UpdateTcgBenchIcon(side, slot, mon, leftId, !blinkTarget);" not in iface:
+    errors.append("H4.5: Bench target blink does not hide the icon with the HP label")
+if "bool8 blinkTarget = gTcgBattleState.fieldTargetBlinkState" not in iface:
+    errors.append("H4.5: missing shared Bench icon/HP blink predicate")
+
 # H4.5 follow-up: the active healthbox card number uses the same cache so
 # repeated HEALTHBOX_LEVEL/ALL refreshes do not clear and reprint it.
 if "struct TcgHealthboxCardCache" not in iface:

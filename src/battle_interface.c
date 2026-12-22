@@ -989,6 +989,16 @@ static void DrawTcgBenchHp(u8 side, u8 slot, const u8 *text, s16 x, s16 y, bool3
     gSprites[spriteId].x = x;
     gSprites[spriteId].y = y;
     gSprites[spriteId].invisible = !visible;
+    // Move animations drop the bench frame to priority 0; keep the HP label on
+    // the same layer as its frame (and above it via subpriority 0) so the frame
+    // cannot paint over the digits during the animation.
+    {
+        u8 benchFrameId = gHealthboxSpriteIds[2 + side];
+
+        if (benchFrameId < MAX_SPRITES && gSprites[benchFrameId].inUse)
+            gSprites[spriteId].oam.priority = gSprites[benchFrameId].oam.priority;
+    }
+    gSprites[spriteId].subpriority = 0;
     if (!visible)
     {
         cache->valid = FALSE;
@@ -1401,10 +1411,12 @@ void UpdateTcgBenchHealthboxes(void)
                     HideTcgBenchHp(side, slot);
                     continue;
                 }
-                UpdateTcgBenchIcon(side, slot, mon, leftId, TRUE);
-                if (gTcgBattleState.fieldTargetBlinkState
-                 && gTcgBattleState.selectedFieldSide == side
-                 && gTcgBattleState.selectedFieldSlot == slot)
+                bool8 blinkTarget = gTcgBattleState.fieldTargetBlinkState
+                                 && gTcgBattleState.selectedFieldSide == side
+                                 && gTcgBattleState.selectedFieldSlot == slot;
+
+                UpdateTcgBenchIcon(side, slot, mon, leftId, !blinkTarget);
+                if (blinkTarget)
                 {
                     HideTcgBenchHp(side, slot);
                     continue;

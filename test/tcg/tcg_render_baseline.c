@@ -235,6 +235,71 @@ TEST("Baseline H4.1: unchanged Bench HP label skips the VRAM clear/redraw")
     EXPECT_EQ(*marker, 0x0000);
 }
 
+TEST("Baseline H4.1: Bench HP follows frame priority and blinks with its icon")
+{
+    struct Pokemon *benchMon;
+    u16 hp = 10;
+    u16 tileStart;
+    u8 hpSpriteId = MAX_SPRITES;
+    u8 iconId;
+    u8 frameId;
+
+    ResetSpriteData();
+    RenderBaseline_ResetBattleContext();
+    CreateTempMonFromCardId(&gParties[B_TRAINER_PLAYER][1], CARD_BULBASAUR_LV12);
+    benchMon = &gParties[B_TRAINER_PLAYER][1];
+    gPartiesCount[B_TRAINER_PLAYER] = 2;
+    SetMonData(benchMon, MON_DATA_HP, &hp);
+
+    ResetTcgBenchIcons();
+    UpdateTcgBenchHealthboxes();
+
+    frameId = gHealthboxSpriteIds[2];
+    tileStart = GetSpriteTileStartByTag(0xD7C8);
+    EXPECT_NE(frameId, MAX_SPRITES);
+    EXPECT_NE(tileStart, 0xFFFF);
+    for (u8 i = 0; i < MAX_SPRITES; i++)
+    {
+        if (gSprites[i].inUse
+         && gSprites[i].oam.tileNum == tileStart
+         && gSprites[i].oam.shape == SPRITE_SHAPE(32x16)
+         && gSprites[i].oam.size == SPRITE_SIZE(32x16))
+        {
+            hpSpriteId = i;
+            break;
+        }
+    }
+    iconId = RenderBaseline_FindBenchIcon(SPECIES_BULBASAUR,
+        GetMonData(benchMon, MON_DATA_PERSONALITY));
+    EXPECT_NE(hpSpriteId, MAX_SPRITES);
+    EXPECT_NE(iconId, MAX_SPRITES);
+    if (frameId == MAX_SPRITES || hpSpriteId == MAX_SPRITES || iconId == MAX_SPRITES)
+        return;
+
+    // Move animations drop the Bench frame to priority 0. The HP label must
+    // follow it so an opaque frame cannot cover the digits.
+    gSprites[frameId].oam.priority = 0;
+    UpdateTcgBenchHealthboxes();
+    EXPECT(gSprites[hpSpriteId].oam.priority == 0);
+
+    gSprites[frameId].oam.priority = 1;
+    UpdateTcgBenchHealthboxes();
+    EXPECT(gSprites[hpSpriteId].oam.priority == 1);
+
+    // Selecting a Bench target blinks icon + HP together, then restores both.
+    gTcgBattleState.selectedFieldSide = B_SIDE_PLAYER;
+    gTcgBattleState.selectedFieldSlot = 1;
+    gTcgBattleState.fieldTargetBlinkState = 1;
+    UpdateTcgBenchHealthboxes();
+    EXPECT(gSprites[iconId].invisible);
+    EXPECT(gSprites[hpSpriteId].invisible);
+
+    gTcgBattleState.fieldTargetBlinkState = 0;
+    UpdateTcgBenchHealthboxes();
+    EXPECT(!gSprites[iconId].invisible);
+    EXPECT(!gSprites[hpSpriteId].invisible);
+}
+
 #define RENDER_CARDNO_TILE_TAG 0xD7E0
 static const u8 sRenderCardNoTestGfx[8 * 32] = {0};
 static const struct OamData sRenderCardNoTestOam =
