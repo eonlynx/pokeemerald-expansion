@@ -39,6 +39,7 @@ static void SpriteCB_TrainerSlideVertical(struct Sprite *sprite);
 static bool8 ShouldAnimBeDoneRegardlessOfSubstitute(u8 animId);
 static void Task_ClearBitWhenBattleTableAnimDone(u8 taskId);
 static void Task_ClearBitWhenSpecialAnimDone(u8 taskId);
+static void BattleAnim_NoOpCallback(void);
 static void ClearSpritesBattlerHealthboxAnimData(void);
 
 // const rom data
@@ -543,9 +544,30 @@ bool8 TryHandleLaunchBattleTableAnimation(u8 activeBattler, u8 atkBattler, u8 de
     return FALSE;
 }
 
+static void BattleAnim_NoOpCallback(void)
+{
+}
+
+// The completion callbacks drive the shared animation script themselves. Once
+// a reset has cleared that script they must not keep calling it (a moved/stranded
+// task used to run with a NULL script pointer on the next frame). Cancel every
+// pending completion task before BattleAnim_ResetAll() clears the script state.
+void BattleAnim_CancelCompletionTasks(void)
+{
+    for (u8 t = 0; t < NUM_TASKS; t++)
+    {
+        if (!gTasks[t].isActive)
+            continue;
+        if (gTasks[t].func == Task_ClearBitWhenBattleTableAnimDone
+         || gTasks[t].func == Task_ClearBitWhenSpecialAnimDone)
+            DestroyTask(t);
+    }
+}
+
 static void Task_ClearBitWhenBattleTableAnimDone(u8 taskId)
 {
-    gAnimScriptCallback();
+    if (gAnimScriptActive)
+        gAnimScriptCallback();
     if (!gAnimScriptActive)
     {
         gBattleSpritesDataPtr->healthBoxesData[gTasks[taskId].tBattlerId].animFromTableActive = 0;
@@ -588,13 +610,24 @@ void InitAndLaunchSpecialAnimation(enum BattlerId activeBattler, enum BattlerId 
     gBattleAnimTarget = defBattler;
     LaunchBattleAnimation(ANIM_TYPE_SPECIAL, tableId);
     taskId = CreateTask(Task_ClearBitWhenSpecialAnimDone, 10);
+    if (taskId >= NUM_TASKS || !gTasks[taskId].isActive
+     || gTasks[taskId].func != Task_ClearBitWhenSpecialAnimDone)
+    {
+        // Task table exhausted: fail open instead of writing a stale task id
+        // (task 0) and leaving specialAnimActive stuck forever.
+        gAnimScriptActive = FALSE;
+        gAnimScriptCallback = BattleAnim_NoOpCallback;
+        gBattleSpritesDataPtr->healthBoxesData[activeBattler].specialAnimActive = 0;
+        return;
+    }
     gTasks[taskId].tBattlerId = activeBattler;
     gBattleSpritesDataPtr->healthBoxesData[gTasks[taskId].tBattlerId].specialAnimActive = 1;
 }
 
 static void Task_ClearBitWhenSpecialAnimDone(u8 taskId)
 {
-    gAnimScriptCallback();
+    if (gAnimScriptActive)
+        gAnimScriptCallback();
     if (!gAnimScriptActive)
     {
         gBattleSpritesDataPtr->healthBoxesData[gTasks[taskId].tBattlerId].specialAnimActive = 0;

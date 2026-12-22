@@ -833,6 +833,25 @@ static void TcgHealthboxNickCache_Reset(void)
     sTcgHealthboxNickCacheInitialized = TRUE;
 }
 
+// Same flicker class as the healthbox nickname: the bench HP label sprite is
+// cleared and redrawn on every UpdateTcgBenchHealthboxes() call. During
+// animations that function runs repeatedly, so mid-frame VRAM clears can tear
+// pixels out of the digits. Skip the redraw when the exact label is unchanged.
+struct TcgBenchHpTextCache
+{
+    u8 valid;
+    u8 spriteId;
+    u16 tileNum;
+    u8 text[16];
+};
+
+static EWRAM_DATA struct TcgBenchHpTextCache sTcgBenchHpTextCache[NUM_BATTLE_SIDES][3];
+
+static void TcgBenchHpTextCache_Reset(void)
+{
+    memset(sTcgBenchHpTextCache, 0, sizeof(sTcgBenchHpTextCache));
+}
+
 // H3.78b/H3.80: battle-boundary cleanup for every TCG-owned healthbox/bench
 // sprite id. ResetTcgBenchIcons() intentionally preserves the bench pair while
 // a menu temporarily closes the battle screen; this function is the one that
@@ -843,6 +862,7 @@ void TcgBattle_ResetAllRuntimeState(void)
     bool32 tcg = (gBattleTypeFlags & BATTLE_TYPE_TCG) != 0;
 
     TcgHealthboxNickCache_Reset();
+    TcgBenchHpTextCache_Reset();
     for (u8 b = 0; b < MAX_BATTLERS_COUNT; b++)
     {
         if (tcg)
@@ -924,6 +944,7 @@ static void HideTcgBenchHp(u8 side, u8 slot)
 {
     u8 spriteId = sTcgBenchHpSpriteIds[side][slot - 1];
 
+    sTcgBenchHpTextCache[side][slot - 1].valid = FALSE;
     if (spriteId < MAX_SPRITES && gSprites[spriteId].inUse)
         gSprites[spriteId].invisible = TRUE;
 }
@@ -931,11 +952,13 @@ static void HideTcgBenchHp(u8 side, u8 slot)
 static void DrawTcgBenchHp(u8 side, u8 slot, const u8 *text, s16 x, s16 y, bool32 visible)
 {
     u8 spriteId = sTcgBenchHpSpriteIds[side][slot - 1];
+    struct TcgBenchHpTextCache *cache = &sTcgBenchHpTextCache[side][slot - 1];
 
     if (spriteId >= MAX_SPRITES || !gSprites[spriteId].inUse)
     {
         spriteId = CreateTcgBenchHpSprite(side, slot);
         sTcgBenchHpSpriteIds[side][slot - 1] = spriteId;
+        cache->valid = FALSE;
     }
     if (spriteId >= MAX_SPRITES)
         return;
@@ -944,16 +967,31 @@ static void DrawTcgBenchHp(u8 side, u8 slot, const u8 *text, s16 x, s16 y, bool3
     gSprites[spriteId].y = y;
     gSprites[spriteId].invisible = !visible;
     if (!visible)
+    {
+        cache->valid = FALSE;
+        return;
+    }
+
+    u16 tileNum = gSprites[spriteId].oam.tileNum;
+    if (cache->valid
+     && cache->spriteId == spriteId
+     && cache->tileNum == tileNum
+     && StringCompare(cache->text, text) == 0)
         return;
 
-    CpuFill32(0, (void *)(OBJ_VRAM0 + gSprites[spriteId].oam.tileNum * TILE_SIZE_4BPP), 8 * TILE_SIZE_4BPP);
+    CpuFill32(0, (void *)(OBJ_VRAM0 + tileNum * TILE_SIZE_4BPP), 8 * TILE_SIZE_4BPP);
     AddSpriteTextPrinterParameterized6(spriteId, FONT_SMALL_NARROW, 0, 1, 0, 0, sHealthBoxTextColor, 0, text);
+    cache->valid = TRUE;
+    cache->spriteId = spriteId;
+    cache->tileNum = tileNum;
+    StringCopy(cache->text, text);
 }
 
 static void DestroyTcgBenchHpSprite(u8 side, u8 slot)
 {
     u8 spriteId = sTcgBenchHpSpriteIds[side][slot - 1];
 
+    sTcgBenchHpTextCache[side][slot - 1].valid = FALSE;
     if (spriteId < MAX_SPRITES && gSprites[spriteId].inUse)
         DestroySprite(&gSprites[spriteId]);
     sTcgBenchHpSpriteIds[side][slot - 1] = MAX_SPRITES;

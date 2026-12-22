@@ -24,6 +24,8 @@ bench_ui = read(ROOT / "src/tcg_bench_ui.c")
 bench_ui_h = read(ROOT / "include/tcg_bench_ui.h")
 anim = read(ROOT / "src/battle_anim.c")
 anim_h = read(ROOT / "include/battle_anim.h")
+gfx = read(ROOT / "src/battle_gfx_sfx_util.c")
+controllers = read(ROOT / "src/battle_controllers.c")
 card_icons = read(ROOT / "src/tcg_card_icons.c")
 
 if "bool32 TcgBench_IsVisible(u8 side)" not in iface or "TcgBench_IsVisible" not in iface_h:
@@ -89,7 +91,7 @@ if "TcgAnim_ChangesBackground(animationId)" not in visual:
     errors.append("H4.7: background restore helper lost its animation whitelist")
 if "TcgUi_ClearWindowWithBattleFill(B_WIN_MSG);" not in visual:
     errors.append("H4.7: background restore does not rebuild the B_WIN_MSG window")
-if "BattlePutTextOnWindow(text, windowId | B_WIN_COPYTOVRAM);" not in read(ROOT / "src/tcg_message.c"):
+if "BattlePutTextOnWindow(sTcgPrintedText, windowId | B_WIN_COPYTOVRAM);" not in read(ROOT / "src/tcg_message.c"):
     errors.append("H4.7: TcgMessage_Print still fills/copies the window twice")
 if "EnsureAbilityPopUpPalette" not in iface:
     errors.append("H3.79: shared popup palette has no single owner")
@@ -218,7 +220,63 @@ if "healthboxLeftSpriteId >= MAX_SPRITES || !gSprites[healthboxLeftSpriteId].inU
 if "healthboxLeftSpriteId >= MAX_SPRITES || !gSprites[healthboxLeftSpriteId].inUse" not in iface[iface.find("TryToggleHealboxVisibility"):iface.find("UpdateOamPriorityInAllHealthboxes")]:
     errors.append("H4.1: TryToggleHealboxVisibility still indexes unchecked healthbox ids")
 
-print("TCG render lifecycle audit (Phase F + H3.69/H3.74/H3.75/H3.76/H3.79/H3.83/H3.84/H3.86/H3.91 + H4.1)")
+# H4.5 follow-up: Bench HP labels must use the same unchanged-text cache as
+# healthbox nicknames so repeated animation refreshes cannot clear pixels.
+if "struct TcgBenchHpTextCache" not in iface:
+    errors.append("H4.5: missing Bench HP text cache")
+if "cache->tileNum == tileNum" not in iface or "StringCompare(cache->text, text) == 0" not in iface:
+    errors.append("H4.5: DrawTcgBenchHp does not skip unchanged sprite/tile/text redraws")
+if "TcgBenchHpTextCache_Reset();" not in iface:
+    errors.append("H4.5: Bench HP cache is not reset at battle boundaries")
+hp_hide = iface[iface.find("static void HideTcgBenchHp"):]
+hp_hide = hp_hide[:hp_hide.find("\n}")]
+if "sTcgBenchHpTextCache[side][slot - 1].valid = FALSE;" not in hp_hide:
+    errors.append("H4.5: HideTcgBenchHp leaves a stale cache entry")
+destroy_body = iface[iface.find("static void DestroyTcgBenchHpSprite"):]
+destroy_body = destroy_body[:destroy_body.find("\n}")]
+if "sTcgBenchHpTextCache[side][slot - 1].valid = FALSE;" not in destroy_body:
+    errors.append("H4.5: DestroyTcgBenchHpSprite leaves a stale cache entry")
+
+# H4.5 follow-up: direct engine prints strip page-wait controls and the shared
+# printer wait has a bounded TCG escape before completing the controller.
+msg_print = msg[msg.find("void TcgMessage_Print("):]
+msg_print = msg_print[:msg_print.find("\n}")]
+if "CHAR_PROMPT_CLEAR" not in msg_print or "CHAR_PROMPT_SCROLL" not in msg_print:
+    errors.append("H4.5: TcgMessage_Print does not strip trailing prompt controls")
+if "BattlePutTextOnWindow(sTcgPrintedText" not in msg_print:
+    errors.append("H4.5: TcgMessage_Print does not print the sanitized copy")
+if "TCG_STRING_WAIT_TIMEOUT_FRAMES" not in controllers:
+    errors.append("H4.5: missing bounded TCG string-wait watchdog")
+wait_body = controllers[controllers.find("void Controller_WaitForString"):]
+wait_body = wait_body[:wait_body.find("\n}")]
+if "DeactivateTextPrinterOnWindow(B_WIN_MSG);" not in wait_body:
+    errors.append("H4.5: string-wait timeout does not release the stuck printer")
+if "BtlController_Complete(battler);" not in wait_body:
+    errors.append("H4.5: string-wait timeout does not complete the controller")
+
+# H4.5 follow-up: resetting an animation cancels its completion driver, guards
+# lost task creation, and has a bounded move-animation controller escape.
+if "void BattleAnim_CancelCompletionTasks(void)" not in gfx or "BattleAnim_CancelCompletionTasks" not in anim_h:
+    errors.append("H4.5: missing animation completion-task cancellation helper")
+reset_anim = anim[anim.find("void BattleAnim_ResetAll(void)"):]
+reset_anim = reset_anim[:reset_anim.find("\n}")]
+if "BattleAnim_CancelCompletionTasks();" not in reset_anim:
+    errors.append("H4.5: BattleAnim_ResetAll leaves stale completion tasks")
+if "gAnimScriptCallback = Nop;" not in reset_anim:
+    errors.append("H4.5: BattleAnim_ResetAll leaves the old script callback active")
+special = gfx[gfx.find("void InitAndLaunchSpecialAnimation"):]
+special = special[:special.find("\n}")]
+if "taskId >= NUM_TASKS" not in special or "specialAnimActive = 0;" not in special:
+    errors.append("H4.5: InitAndLaunchSpecialAnimation does not fail open when task table is full")
+for task_name in ("Task_ClearBitWhenBattleTableAnimDone", "Task_ClearBitWhenSpecialAnimDone"):
+    body = gfx[gfx.find("static void " + task_name + "(u8 taskId)\n{"):]
+    body = body[:body.find("\n}")]
+    if "if (gAnimScriptActive)\n        gAnimScriptCallback();" not in body:
+        errors.append(f"H4.5: {task_name} still drives an inactive/NULL script")
+if "TCG_MOVE_ANIM_TIMEOUT_FRAMES" not in controllers or "BattleAnim_AbortAll();" not in controllers:
+    errors.append("H4.5: missing bounded TCG move-animation watchdog")
+
+print("TCG render lifecycle audit (Phase F + H3.69/H3.74/H3.75/H3.76/H3.79/H3.83/H3.84/H3.86/H3.91 + H4.1 + H4.5)")
 if errors:
     for error in errors:
         print(f"  ERROR {error}")

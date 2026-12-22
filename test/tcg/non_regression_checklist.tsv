@@ -33,3 +33,4 @@ NR-31	H3.55-H3.58	Bench icon visibility, palette rebind and OAM subpriority	audi
 NR-32	H3.46/H3.48/H3.50	AI handshake recovery, stale submit sentinel and bounded hand	audit_tcg_non_regression.py
 NR-33	H3.91/H4.7	HAND 7-10 animation, sprite bounds and Bench arrow layer	audit_tcg_non_regression.py; test/tcg/tcg_render_baseline.c; build/tcg_host_test/main.c
 NR-34	H4.7	Coin-first Trainers, message layer, healthbox cache and rival turns	audit_tcg_non_regression.py; test/tcg/tcg_flow.c; test/tcg/tcg_trainers.c; build/tcg_host_test/main.c
+NR-35	H4.5	Bench HP cache plus bounded TCG string/move-animation waits and completion-task cleanup	audit_tcg_non_regression.py; audit_tcg_render_lifecycle.py; test/tcg/tcg_render_baseline.c

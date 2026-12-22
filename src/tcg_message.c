@@ -157,20 +157,46 @@ void TcgMessage_PrepareWindow(u8 windowId)
     TcgUi_ClearWindowWithBattleFill(windowId);
 }
 
+static EWRAM_DATA u8 sTcgPrintedText[256];
+
 void TcgMessage_Print(u8 windowId, const u8 *text)
 {
+    u32 len = 0;
+
+    // The TCG message layer owns every advance (engine waitmessage timeouts
+    // and the queued auto-advance). A trailing page-wait control code would
+    // park the text printer in RENDER_STATE_WAIT/CLEAR and leave
+    // Controller_WaitForString waiting forever. Copy/strip it here so direct
+    // engine prints follow the same contract as TcgMessage_Copy().
+    if (text != NULL)
+    {
+        while (len < ARRAY_COUNT(sTcgPrintedText) - 1 && text[len] != EOS)
+        {
+            sTcgPrintedText[len] = text[len];
+            len++;
+        }
+        while (len > 0
+            && (sTcgPrintedText[len - 1] == CHAR_PROMPT_CLEAR
+             || sTcgPrintedText[len - 1] == CHAR_PROMPT_SCROLL))
+            len--;
+        sTcgPrintedText[len] = EOS;
+    }
+    else
+    {
+        sTcgPrintedText[0] = EOS;
+    }
+
     // Single print pipeline: palette -> fill/place -> printer. Keeping this in
     // one function prevents engine prints, TcgMessage and TcgUi from restoring
     // the palette or placing the window in different orders.
     TCG_LOG(
-        "[TCG-MSG] print win=%d len=%d bg0=%d/%d",
-        windowId, text != NULL ? StringLength(text) : 0,
-        gBattle_BG0_X, gBattle_BG0_Y);
+        "[TCG-MSG] print win=%d len=%u bg0=%d/%d",
+        windowId, len, gBattle_BG0_X, gBattle_BG0_Y);
     TcgMessage_PrepareWindow(windowId);
     // PrepareWindow already filled, placed and copied the window. Tell the
     // battle printer not to fill/tilemap/copy it a second time; glyph updates
     // only need the window tile data copy performed by RunTextPrinters.
-    BattlePutTextOnWindow(text, windowId | B_WIN_COPYTOVRAM);
+    BattlePutTextOnWindow(sTcgPrintedText, windowId | B_WIN_COPYTOVRAM);
 }
 
 static void TcgMessage_TouchProgress(void)

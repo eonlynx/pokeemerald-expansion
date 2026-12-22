@@ -28,6 +28,7 @@
 #include "task.h"
 #include "tcg.h"
 #include "tcg_message.h"
+#include "tcg_visual.h"
 #include "test_runner.h"
 #include "text.h"
 #include "trainer.h"
@@ -41,6 +42,11 @@
 
 static EWRAM_DATA u8 sLinkSendTaskId = 0;
 static EWRAM_DATA u8 sLinkReceiveTaskId = 0;
+
+#define TCG_STRING_WAIT_TIMEOUT_FRAMES 600
+#define TCG_MOVE_ANIM_TIMEOUT_FRAMES   900
+static EWRAM_DATA u16 sTcgStringWaitFrames[MAX_BATTLERS_COUNT];
+static EWRAM_DATA u16 sTcgMoveAnimWaitFrames[MAX_BATTLERS_COUNT];
 
 COMMON_DATA void (*gBattlerControllerFuncs[MAX_BATTLERS_COUNT])(enum BattlerId battler) = {0};
 COMMON_DATA u8 gBattleControllerData[MAX_BATTLERS_COUNT] = {0}; // Used by the battle controllers to store misc sprite/task IDs for each battler
@@ -2186,8 +2192,35 @@ static void Controller_FaintOpponentMon(enum BattlerId battler)
 static void Controller_DoMoveAnimation(enum BattlerId battler)
 {
     enum Move move = gBattleResources->bufferA[battler][1] | (gBattleResources->bufferA[battler][2] << 8);
+    u8 animationState = gBattleSpritesDataPtr->healthBoxesData[battler].animationState;
 
-    switch (gBattleSpritesDataPtr->healthBoxesData[battler].animationState)
+    if (gBattleTypeFlags & BATTLE_TYPE_TCG)
+    {
+        if (animationState == 0)
+        {
+            sTcgMoveAnimWaitFrames[battler] = 0;
+        }
+        else if (++sTcgMoveAnimWaitFrames[battler] > TCG_MOVE_ANIM_TIMEOUT_FRAMES)
+        {
+            // A lost special/table completion owner could leave
+            // specialAnimActive or gAnimScriptActive set forever, parking the
+            // whole turn on "<mon> used <move>!". Release the moved script and
+            // restore the battle layer instead of hanging indefinitely.
+            TCG_LOG(
+                "[TCG-HANG] move-anim-timeout b=%d state=%d script=%d special=%d exec=%08X",
+                battler, animationState, gAnimScriptActive,
+                gBattleSpritesDataPtr->healthBoxesData[battler].specialAnimActive,
+                gBattleControllerExecFlags);
+            BattleAnim_AbortAll();
+            TcgAnim_Reset();
+            gBattleSpritesDataPtr->healthBoxesData[battler].animationState = 0;
+            sTcgMoveAnimWaitFrames[battler] = 0;
+            BtlController_Complete(battler);
+            return;
+        }
+    }
+
+    switch (animationState)
     {
     case 0:
         if (gBattleSpritesDataPtr->battlerData[battler].behindSubstitute
@@ -2231,6 +2264,7 @@ static void Controller_DoMoveAnimation(enum BattlerId battler)
             // Active. Restore every living Active before handing control back.
             TcgAnim_EnsureActiveVisible();
             gBattleSpritesDataPtr->healthBoxesData[battler].animationState = 0;
+            sTcgMoveAnimWaitFrames[battler] = 0;
             BtlController_Complete(battler);
         }
         break;
@@ -2304,7 +2338,26 @@ static void Controller_WaitForTrainerPic(enum BattlerId battler)
 void Controller_WaitForString(enum BattlerId battler)
 {
     if (!IsTextPrinterActiveOnWindow(B_WIN_MSG))
+    {
+        sTcgStringWaitFrames[battler] = 0;
         BtlController_Complete(battler);
+        return;
+    }
+    if (gBattleTypeFlags & BATTLE_TYPE_TCG)
+    {
+        if (++sTcgStringWaitFrames[battler] > TCG_STRING_WAIT_TIMEOUT_FRAMES)
+        {
+            TCG_LOG(
+                "[TCG-HANG] wait-string-timeout b=%d frames=%u exec=%08X",
+                battler, sTcgStringWaitFrames[battler], gBattleControllerExecFlags);
+            // Never leave the turn parked on a printer that cannot finish
+            // (for example a malformed page-wait string). Drop its printer and
+            // let the engine continue with the already-visible message.
+            DeactivateTextPrinterOnWindow(B_WIN_MSG);
+            sTcgStringWaitFrames[battler] = 0;
+            BtlController_Complete(battler);
+        }
+    }
 }
 
 static void Controller_WaitForPartyStatusSummary(enum BattlerId battler)
@@ -2764,6 +2817,7 @@ void BtlController_HandlePrintString(enum BattlerId battler)
         }
     }
 
+    sTcgStringWaitFrames[battler] = 0;
     gBattlerControllerFuncs[battler] = Controller_WaitForString;
     if (ShouldUpdateTvData(battler))
         BattleTv_SetDataBasedOnString(*stringId);

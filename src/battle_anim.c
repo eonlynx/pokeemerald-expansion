@@ -726,6 +726,12 @@ void BattleAnim_ResetAll(void)
     // active move animation; clearing them under Controller_HandleMoveAnimation
     // left the post-animation wait stuck (Squirtle used Pound! softlock).
     BattleAnim_ClearMonBgTasks();
+    // A timed-out/reset special/table animation leaves its completion task
+    // behind; it would drive the next engine move animation a second time (and
+    // dereference a NULL script after ResetAll). Cancel it and make the reset
+    // callback inert until LaunchBattleAnimation installs a new script.
+    BattleAnim_CancelCompletionTasks();
+    gAnimScriptCallback = Nop;
 
     sBattleAnimScriptPtr = NULL;
     sBattleAnimScriptCallDepth = 0;

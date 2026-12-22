@@ -460,11 +460,29 @@ add_row(
         ("player", "optionCardId = sTcgTrainerPickerCards[cursor];"),
         ("tcg", "STATUS1_POISON | STATUS1_TOXIC_POISON | STATUS1_BURN | STATUS1_SLEEP"),
         ("msg", "void TcgMessage_BuildOpponentEvolve(u8 slot, u8 *line)"),
-        ("msg", "BattlePutTextOnWindow(text, windowId | B_WIN_COPYTOVRAM);"),
+        ("msg", "BattlePutTextOnWindow(sTcgPrintedText, windowId | B_WIN_COPYTOVRAM);"),
         ("iface", "struct TcgHealthboxNickCache"),
         ("visual", "void TcgAnim_RestoreBattleLayerForAnimation(u16 animationId)"),
         ("opp", "TcgMessage_BuildOpponentEvolve(slot, line);"),
         ("opp", "if (TcgTableAnimationActive(0) || TcgAnim_IsBusy() || !IsBattleAnimScriptIdle())"),
+    ],
+)
+
+add_row(
+    "NR-35", "Bench HP cache and bounded message/animation waits", "H4.5",
+    [
+        ("iface", "struct TcgBenchHpTextCache"),
+        ("iface", "cache->tileNum == tileNum"),
+        ("iface", "StringCompare(cache->text, text) == 0"),
+        ("msg", "sTcgPrintedText[len - 1] == CHAR_PROMPT_CLEAR"),
+        ("controllers", "TCG_STRING_WAIT_TIMEOUT_FRAMES"),
+        ("controllers", "DeactivateTextPrinterOnWindow(B_WIN_MSG);"),
+        ("controllers", "TCG_MOVE_ANIM_TIMEOUT_FRAMES"),
+        ("controllers", "BattleAnim_AbortAll();"),
+        ("anim", "BattleAnim_CancelCompletionTasks();"),
+        ("anim", "gAnimScriptCallback = Nop;"),
+        ("gfx", "taskId >= NUM_TASKS || !gTasks[taskId].isActive"),
+        ("gfx", "if (gAnimScriptActive)\n        gAnimScriptCallback();"),
     ],
 )
 

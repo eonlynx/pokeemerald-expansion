@@ -182,6 +182,58 @@ TEST("Baseline H4.1: Bench icon palette reload must not bind a missing palette (
         FreeSpritePaletteByTag(60000 + i);
 }
 
+TEST("Baseline H4.1: unchanged Bench HP label skips the VRAM clear/redraw")
+{
+    struct Pokemon *benchMon;
+    u16 hp = 10;
+    u16 tileStart;
+    u8 hpSpriteId = MAX_SPRITES;
+    volatile u16 *marker;
+
+    ResetSpriteData();
+    RenderBaseline_ResetBattleContext();
+    CreateTempMonFromCardId(&gParties[B_TRAINER_PLAYER][1], CARD_BULBASAUR_LV12);
+    benchMon = &gParties[B_TRAINER_PLAYER][1];
+    gPartiesCount[B_TRAINER_PLAYER] = 2;
+    SetMonData(benchMon, MON_DATA_HP, &hp);
+
+    ResetTcgBenchIcons();
+    UpdateTcgBenchHealthboxes();
+
+    tileStart = GetSpriteTileStartByTag(0xD7C8);
+    EXPECT_NE(tileStart, 0xFFFF);
+    for (u8 i = 0; i < MAX_SPRITES; i++)
+    {
+        if (gSprites[i].inUse
+         && gSprites[i].oam.tileNum == tileStart
+         && gSprites[i].oam.shape == SPRITE_SHAPE(32x16)
+         && gSprites[i].oam.size == SPRITE_SIZE(32x16))
+        {
+            hpSpriteId = i;
+            break;
+        }
+    }
+    EXPECT_NE(hpSpriteId, MAX_SPRITES);
+    if (hpSpriteId == MAX_SPRITES)
+        return;
+
+    // GBA VRAM only accepts 16/32-bit stores; use the last halfword of the
+    // 8-tile HP sheet as the sentinel for the synchronous CpuFill32 clear.
+    marker = (volatile u16 *)(OBJ_VRAM0 + gSprites[hpSpriteId].oam.tileNum * TILE_SIZE_4BPP) + (8 * TILE_SIZE_4BPP / sizeof(u16)) - 1;
+    *marker = 0x5A5A;
+
+    // Same label on the next animation-driven refresh: the cache must skip
+    // CpuFill32 + AddSpriteTextPrinterParameterized6 so digit pixels survive.
+    UpdateTcgBenchHealthboxes();
+    EXPECT_EQ(*marker, 0x5A5A);
+
+    // A real HP change still invalidates the cache and redraws the label.
+    hp = 20;
+    SetMonData(benchMon, MON_DATA_HP, &hp);
+    UpdateTcgBenchHealthboxes();
+    EXPECT_EQ(*marker, 0x0000);
+}
+
 TEST("Baseline H4.1: healthbox, BG window and Bench group priority invariants")
 {
     u8 activeBoxId;
