@@ -42,3 +42,6 @@ NR-40	H4.5	New duel clears stale turn counter before intro Active placement	audi
 NR-41	H4.5	Seventh HAND card is a card, not vanilla Confirm button	audit_tcg_non_regression.py; audit_tcg_hand_anim.py; test/tcg/tcg_flow.c
 NR-42	H4.5	Retreat from the move list cancels CHOOSEMOVE before opening the Bench selector	audit_tcg_non_regression.py; audit_tcg_flow_invariants.py; test/tcg/tcg_flow.c
 NR-43	H4.5	Trainer draw/search cards avoid the attack-rose stat-change animation	audit_tcg_non_regression.py; audit_tcg_trainer_animations.py; test/tcg/tcg_trainers.c
+NR-44	H4.5	Battle-end message reset does not restore battle palettes after the fade	audit_tcg_non_regression.py; audit_tcg_render_lifecycle.py; test/tcg/tcg_render_baseline.c
+NR-45	H4.5	Status healthbox icons wait for the queued status message	audit_tcg_non_regression.py; audit_tcg_flow_invariants.py; test/tcg/tcg_flow.c
+NR-46	H4.5	Unused Energy attach prompt defaults to Yes	audit_tcg_non_regression.py; audit_tcg_flow_invariants.py; test/tcg/tcg_flow.c

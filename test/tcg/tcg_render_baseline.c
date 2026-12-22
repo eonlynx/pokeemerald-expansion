@@ -10,6 +10,7 @@
 #include "tcg.h"
 #include "tcg_bench_ui.h"
 #include "tcg_cursor.h"
+#include "tcg_message.h"
 #include "tcg_visual.h"
 #include "test/test.h"
 #include "constants/battle.h"
@@ -318,6 +319,43 @@ TEST("Baseline H4.1: Bench HP follows frame priority and blinks with its icon")
     UpdateTcgBenchHealthboxes();
     EXPECT(!gSprites[iconId].invisible);
     EXPECT(!gSprites[hpSpriteId].invisible);
+}
+
+TEST("Baseline H4.5: battle-end message reset keeps faded palettes black")
+{
+    u32 i;
+    bool32 restored = FALSE;
+
+    ResetSpriteData();
+    RenderBaseline_ResetBattleContext();
+    TcgMessage_Reset();
+
+    // After the battle fade reaches black, teardown must cancel TCG message
+    // ownership without reloading the battle textbox/window palettes into the
+    // faded buffer, which would flash "You got away safely!" on the black
+    // screen before the map load clears VRAM.
+    for (i = 0; i < PLTT_BUFFER_SIZE; i++)
+    {
+        gPlttBufferFaded[i] = 0x7FFF;
+        gPlttBufferUnfaded[i] = 0x7FFF;
+    }
+    TcgMessage_ResetForBattleEnd();
+    EXPECT_EQ(gPlttBufferFaded[BG_PLTT_ID(0)], 0x7FFF);
+    EXPECT_EQ(gPlttBufferFaded[BG_PLTT_ID(1)], 0x7FFF);
+    EXPECT_EQ(gPlttBufferFaded[BG_PLTT_ID(5)], 0x7FFF);
+    EXPECT_EQ(gPlttBufferUnfaded[BG_PLTT_ID(0)], 0x7FFF);
+
+    // The normal in-battle reset still restores the shared battle palettes.
+    TcgMessage_Reset();
+    for (i = 0; i <= BG_PLTT_ID(5); i++)
+    {
+        if (gPlttBufferFaded[i] != 0x7FFF)
+        {
+            restored = TRUE;
+            break;
+        }
+    }
+    EXPECT(restored);
 }
 
 TEST("Baseline H4.5: hiding the Move Info hint cleans the sprite and tolerates absence")

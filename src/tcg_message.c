@@ -270,14 +270,8 @@ static void TcgUi_End(void)
     TcgUi_RestoreBattlePalettes();
 }
 
-void TcgMessage_Reset(void)
+static void TcgMessage_ResetInternal(bool8 restoreBattleUi)
 {
-    TCG_LOG(
-        "[TCG-MSG] reset count=%d cur=%d task=%d susp=%d fallback=%d age=%u",
-        sTcgMessageCount, sTcgCurrentActive, sTcgMessageTaskId,
-        sTcgUiSuspended, sTcgFallbackActive,
-        gMain.vblankCounter1 - sTcgMessageLastProgressFrame);
-
     if (sTcgMessageTaskId < NUM_TASKS
      && gTasks[sTcgMessageTaskId].isActive
      && gTasks[sTcgMessageTaskId].func == Task_TcgMessage)
@@ -296,9 +290,48 @@ void TcgMessage_Reset(void)
     sTcgMessageDroppedCount = 0;
     sTcgEffectDroppedCount = 0;
     TcgEffect_ResetMessages();
-    TcgUi_End();
-    DeactivateAllTextPrinters();
-    TcgUi_RestoreBattlePalettes();
+
+    if (restoreBattleUi)
+    {
+        TcgStatus_FlushPendingIcons();
+        TcgUi_End();
+        DeactivateAllTextPrinters();
+        TcgUi_RestoreBattlePalettes();
+    }
+    else
+    {
+        // Battle teardown happens after the screen is already faded to black.
+        // Cancel ownership without clearing windows or reloading battle
+        // palettes; LoadPalette writes gPlttBufferFaded directly and would
+        // flash the old textbox on the black screen before the map loads.
+        TcgStatus_ClearPendingIcons();
+        sTcgUiSuspended = FALSE;
+        sTcgUiMessageWindow = 0xFF;
+        sTcgUiSavedBg0X = 0;
+        sTcgUiSavedBg0Y = 0;
+        DeactivateAllTextPrinters();
+    }
+}
+
+void TcgMessage_Reset(void)
+{
+    TCG_LOG(
+        "[TCG-MSG] reset count=%d cur=%d task=%d susp=%d fallback=%d age=%u",
+        sTcgMessageCount, sTcgCurrentActive, sTcgMessageTaskId,
+        sTcgUiSuspended, sTcgFallbackActive,
+        gMain.vblankCounter1 - sTcgMessageLastProgressFrame);
+
+    TcgMessage_ResetInternal(TRUE);
+}
+
+void TcgMessage_ResetForBattleEnd(void)
+{
+    TCG_LOG(
+        "[TCG-MSG] battle-end-reset count=%d cur=%d task=%d susp=%d fallback=%d",
+        sTcgMessageCount, sTcgCurrentActive, sTcgMessageTaskId,
+        sTcgUiSuspended, sTcgFallbackActive);
+
+    TcgMessage_ResetInternal(FALSE);
 }
 
 bool32 TcgMessage_Cancel(u8 owner)
@@ -521,6 +554,7 @@ bool32 TcgMessage_IsBusy(void)
         sTcgFallbackWindow = 0xFF;
         sTcgFallbackDeadlineFrame = 0;
         TcgUi_End();
+        TcgStatus_FlushPendingIcons();
     }
 
     // UI suspension is only ever opened by the queue/fallback owner. If no
@@ -553,6 +587,7 @@ static void Task_TcgMessage(u8 taskId)
             sTcgCurrentActive = FALSE;
             sTcgMessageTaskId = TASK_NONE;
             TcgUi_End();
+            TcgStatus_FlushPendingIcons();
             DestroyTask(taskId);
             return;
         }

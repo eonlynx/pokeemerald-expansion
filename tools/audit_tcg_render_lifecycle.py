@@ -193,11 +193,17 @@ palette_body = palette_body[:palette_body.find("\n}")]
 for palette_id in ("BG_PLTT_ID(0)", "BG_PLTT_ID(1)", "BG_PLTT_ID(5)"):
     if palette_id not in palette_body:
         errors.append(f"H4.1: central palette restore misses {palette_id}")
-for fn_name in ("TcgUi_ClearWindowWithBattleFill", "TcgMessage_Reset"):
+for fn_name in ("TcgUi_ClearWindowWithBattleFill", "TcgMessage_ResetInternal"):
     body = msg[msg.find("void " + fn_name + "("):]
+    if body.find("\n{") < 0:
+        body = msg[msg.find("static void " + fn_name + "("):]
     body = body[:body.find("\n}")]
     if "TcgUi_RestoreBattlePalettes();" not in body:
         errors.append(f"H4.1: {fn_name} does not restore the battle palettes")
+if "void TcgMessage_ResetForBattleEnd(void)" not in msg_h or "void TcgMessage_ResetForBattleEnd(void)" not in msg:
+    errors.append("H4.5: missing palette-free battle-end message reset")
+if "TcgStatus_ClearPendingIcons();\n        sTcgUiSuspended = FALSE;" not in msg:
+    errors.append("H4.5: battle-end message reset still restores battle palettes")
 if "TcgUi_RestoreBattlePalettes();" not in visual:
     errors.append("H4.1: animation restore paths do not restore the battle palettes")
 if "TcgBenchUi_SetPriority" not in bench_ui_h or "void TcgBenchUi_SetPriority(u8 priority)" not in bench_ui:

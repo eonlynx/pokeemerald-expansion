@@ -8196,7 +8196,7 @@ s32 ApplyModifiersAfterDmgRoll(struct DamageContext *ctx, s32 dmg)
             }
             else if (infoDef->pokemonPowerId == 5 && dmg > 0 && !ctx->aiCalc)
             {
-                // Koffing/Weezing: Poison Fluid poisons the attacker.
+                // Kakuna: Poison Fluid poisons the attacker when hit.
                 TcgStatus_Set(ctx->battlerAtk, gBattleMons[ctx->battlerAtk].status1 | STATUS1_POISON);
                 TcgEffect_ShowStatus(GetBattlerSide(ctx->battlerAtk), 0, TCG_TEXT_POISONED, TRUE);
             }

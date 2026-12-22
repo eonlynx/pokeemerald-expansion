@@ -679,7 +679,7 @@ static bool8 sPartyIsBackedUp = FALSE;
 void RestorePlayerPartyAfterBattle(void)
 {
     TcgTurn_Reset();
-    TcgMessage_Reset();
+    TcgMessage_ResetForBattleEnd();
     TcgAnim_Reset();
     ResetTcgPartyMenuState();
     TcgBenchUi_Reset();
@@ -2898,19 +2898,51 @@ static void TcgPowerDamageSlot(u8 side, u8 slot, u16 amount)
 }
 
 static EWRAM_DATA u8 sTcgParalysisAppliedSide[MAX_BATTLERS_COUNT];
+// Status feedback is queued behind coin-flip/effect lines. Keep the model
+// update immediate for battle rules, but defer the healthbox icon pixels until
+// the matching message queue drains so the condition never appears before the
+// narration that announces it.
+static EWRAM_DATA u32 sTcgStatusIconDirtyMask;
 
 void TcgStatus_Reset(void)
 {
     for (u8 i = 0; i < MAX_BATTLERS_COUNT; i++)
         sTcgParalysisAppliedSide[i] = 0xFF;
+    sTcgStatusIconDirtyMask = 0;
 }
 
 static void TcgStatus_RefreshIcon(enum BattlerId battler)
 {
+    if (battler < MAX_BATTLERS_COUNT)
+        sTcgStatusIconDirtyMask &= ~(1u << battler);
     if (battler < gBattlersCount
      && gHealthboxSpriteIds[battler] < MAX_SPRITES
      && gSprites[gHealthboxSpriteIds[battler]].inUse)
         UpdateHealthboxAttribute(gHealthboxSpriteIds[battler], GetBattlerMon(battler), HEALTHBOX_STATUS_ICON);
+}
+
+void TcgStatus_FlushPendingIcons(void)
+{
+    u32 mask = sTcgStatusIconDirtyMask;
+
+    if (mask == 0)
+        return;
+    for (enum BattlerId b = 0; b < MAX_BATTLERS_COUNT; b++)
+    {
+        if (mask & (1u << b))
+            TcgStatus_RefreshIcon(b);
+    }
+}
+
+void TcgStatus_ClearPendingIcons(void)
+{
+    sTcgStatusIconDirtyMask = 0;
+}
+
+bool32 TcgStatus_IsIconRefreshPending(enum BattlerId battler)
+{
+    return battler < MAX_BATTLERS_COUNT
+        && (sTcgStatusIconDirtyMask & (1u << battler)) != 0;
 }
 
 void TcgStatus_Set(enum BattlerId battler, u32 status)
@@ -2924,7 +2956,7 @@ void TcgStatus_Set(enum BattlerId battler, u32 status)
         sTcgParalysisAppliedSide[battler] = gTcgBattleState.currentTurnSide;
     gBattleMons[battler].status1 = status;
     SetMonData(GetBattlerMon(battler), MON_DATA_STATUS, &gBattleMons[battler].status1);
-    TcgStatus_RefreshIcon(battler);
+    sTcgStatusIconDirtyMask |= (1u << battler);
 }
 
 void TcgStatus_Clear(enum BattlerId battler, u32 status)
@@ -2955,9 +2987,12 @@ void TcgStatus_SyncFromParty(enum BattlerId battler)
 
     // A menu rebuild or a field refresh can rewrite gBattleMons from the
     // party. Re-read the authoritative status before the next action so a
-    // condition applied by the previous move cannot be lost.
+    // condition applied by the previous move cannot be lost. While a status
+    // message is still queued, keep the healthbox icon pending for the
+    // message drain instead of exposing it early.
     gBattleMons[battler].status1 = GetMonData(GetBattlerMon(battler), MON_DATA_STATUS);
-    TcgStatus_RefreshIcon(battler);
+    if (!TcgStatus_IsIconRefreshPending(battler))
+        TcgStatus_RefreshIcon(battler);
 }
 
 void TcgStatus_SetConfusion(enum BattlerId battler, u8 turns)

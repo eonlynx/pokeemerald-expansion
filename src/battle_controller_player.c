@@ -3592,8 +3592,10 @@ static void TcgPlayer_ShowEnergyFightPrompt(enum BattlerId battler)
 
     HandleBattleWindow(YESNOBOX_X_Y, 0);
     BattlePutTextOnWindow(gText_BattleYesNoChoice, B_WIN_YESNO);
-    gMultiUsePlayerCursor = 1;
-    BattleCreateYesNoCursorAt(1);
+    // Default to YES: attaching the unused Energy before FIGHT is the common
+    // intent, so A immediately attaches and continues to the move menu.
+    gMultiUsePlayerCursor = 0;
+    BattleCreateYesNoCursorAt(0);
 
     gBattlerControllerFuncs[battler] = TcgPlayer_EnergyFightPromptInput;
 }
@@ -7108,5 +7110,10 @@ bool8 Test_TcgPlayer_IsFieldSelectionOwner(enum BattlerId battler)
 {
     return battler < MAX_BATTLERS_COUNT
         && gBattlerControllerFuncs[battler] == Task_HandleFieldSelection;
+}
+
+void Test_TcgPlayer_ShowEnergyFightPrompt(enum BattlerId battler)
+{
+    TcgPlayer_ShowEnergyFightPrompt(battler);
 }
 #endif

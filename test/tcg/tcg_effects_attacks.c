@@ -1,6 +1,7 @@
 #include "global.h"
 #include "battle.h"
 #include "battle_interface.h"
+#include "battle_util.h"
 #include "main.h"
 #include "malloc.h"
 #include "palette.h"
@@ -387,6 +388,29 @@ TEST("TCG attacks: self-switch and random Bench families")
 TEST("TCG attacks: coin scaling, poison bonus and board-count damage")
 {
     Atk_Begin();
+
+    // Kakuna Lv20's printed Pokemon Power Poison Fluid poisons the attacker
+    // when it damages Kakuna. This is card data, not a leftover vanilla
+    // ability: TCG battle mons have ABILITY_NONE.
+    {
+        struct DamageContext ctx = {0};
+
+        Atk_ResetBoard();
+        Atk_SetupActive(B_SIDE_PLAYER, CARD_SQUIRTLE_LV14, 50);
+        Atk_SetupActive(B_SIDE_OPPONENT, CARD_KAKUNA_LV20, 60);
+        gBattleMons[B_BATTLER_0].ability = ABILITY_NONE;
+        gBattleMons[B_BATTLER_1].ability = ABILITY_NONE;
+        ctx.battlerAtk = B_BATTLER_0;
+        ctx.battlerDef = B_BATTLER_1;
+        ctx.move = MOVE_ROLLOUT;
+        gBattlerAttacker = B_BATTLER_0;
+        gBattlerTarget = B_BATTLER_1;
+        ApplyModifiersAfterDmgRoll(&ctx, 20);
+        EXPECT_EQ(GetTcgCardInfo(CARD_KAKUNA_LV20)->pokemonPowerId, 5);
+        EXPECT(!(gBattleMons[B_BATTLER_1].status1 & STATUS1_POISON));
+        EXPECT(gBattleMons[B_BATTLER_0].status1 & STATUS1_POISON);
+        TcgMessage_Reset();
+    }
 
     Atk_ResetBoard();
     Atk_SetupActive(B_SIDE_PLAYER, CARD_BEEDRILL, 80);

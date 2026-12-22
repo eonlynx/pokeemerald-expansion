@@ -753,6 +753,60 @@ TEST("TCG flow: Between Turns only prints when a real checkup message occurs")
     Flow_Cleanup();
 }
 
+TEST("TCG flow: status healthbox icon waits for the queued status message")
+{
+    Flow_ResetBattleContext();
+    Flow_BeginBattleStruct();
+    Flow_SetupActivePair(CARD_BULBASAUR_LV12, CARD_SNORLAX_LV20);
+    TcgMessage_Reset();
+    TcgStatus_Reset();
+
+    // Applying the condition changes the authoritative battle state, but the
+    // icon must stay deferred while the attack feedback is still queued.
+    TcgStatus_Set(B_BATTLER_0, STATUS1_PARALYSIS);
+    EXPECT(gBattleMons[B_BATTLER_0].status1 & STATUS1_PARALYSIS);
+    EXPECT(TcgStatus_IsIconRefreshPending(B_BATTLER_0));
+
+    // A generic HEALTHBOX_ALL refresh (menus/animations) must not leak the
+    // pending icon before the coin/status narration appears.
+    TcgField_RefreshVisuals();
+    EXPECT(TcgStatus_IsIconRefreshPending(B_BATTLER_0));
+
+    TcgEffect_QueueMessage(TCG_TEXT_COIN_HEADS);
+    TcgEffect_ShowStatus(B_SIDE_PLAYER, 0, TCG_TEXT_PARALYZED, TRUE);
+    TcgEffect_FlushMessages();
+    EXPECT_EQ(TcgMessage_GetPendingCount(), 2);
+    EXPECT(TcgStatus_IsIconRefreshPending(B_BATTLER_0));
+
+    // The message drain hook releases the deferred icon refresh.
+    TcgStatus_FlushPendingIcons();
+    EXPECT(!TcgStatus_IsIconRefreshPending(B_BATTLER_0));
+
+    // Clearing a condition is allowed to reflect immediately.
+    TcgStatus_Set(B_BATTLER_0, STATUS1_POISON);
+    EXPECT(TcgStatus_IsIconRefreshPending(B_BATTLER_0));
+    TcgStatus_Clear(B_BATTLER_0, STATUS1_POISON);
+    EXPECT(!TcgStatus_IsIconRefreshPending(B_BATTLER_0));
+
+    TcgMessage_Reset();
+    Flow_Cleanup();
+}
+
+TEST("TCG flow: unused Energy prompt defaults to Yes")
+{
+    Flow_ResetBattleContext();
+    Flow_BeginBattleStruct();
+    Flow_SetupActivePair(CARD_SQUIRTLE_LV8, CARD_SNORLAX_LV20);
+    gActionSelectionCursor[B_BATTLER_0] = 0;
+    gMultiUsePlayerCursor = 1;
+
+    Test_TcgPlayer_ShowEnergyFightPrompt(B_BATTLER_0);
+    EXPECT_EQ(gMultiUsePlayerCursor, 0);
+
+    TcgMessage_Reset();
+    Flow_Cleanup();
+}
+
 TEST("TCG flow: Retreat from the move list cancels the pending CHOOSEMOVE reply")
 {
     struct BattleResources *savedResources = gBattleResources;

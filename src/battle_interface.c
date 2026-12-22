@@ -3261,7 +3261,8 @@ void UpdateHealthboxAttribute(u8 healthboxSpriteId, struct Pokemon *mon, u8 elem
         }
         if (elementId == HEALTHBOX_NICK || elementId == HEALTHBOX_ALL)
             UpdateNickInHealthbox(healthboxSpriteId, mon);
-        if (elementId == HEALTHBOX_STATUS_ICON || elementId == HEALTHBOX_ALL)
+        if ((elementId == HEALTHBOX_STATUS_ICON || elementId == HEALTHBOX_ALL)
+         && !TcgStatus_IsIconRefreshPending(battler))
             UpdateStatusIconInHealthbox(healthboxSpriteId);
         if (elementId == HEALTHBOX_SAFARI_ALL_TEXT)
             UpdateSafariBallsTextOnHealthbox(healthboxSpriteId);
@@ -3288,7 +3289,8 @@ void UpdateHealthboxAttribute(u8 healthboxSpriteId, struct Pokemon *mon, u8 elem
         }
         if (elementId == HEALTHBOX_NICK || elementId == HEALTHBOX_ALL)
             UpdateNickInHealthbox(healthboxSpriteId, mon);
-        if (elementId == HEALTHBOX_STATUS_ICON || elementId == HEALTHBOX_ALL)
+        if ((elementId == HEALTHBOX_STATUS_ICON || elementId == HEALTHBOX_ALL)
+         && !TcgStatus_IsIconRefreshPending(battler))
             UpdateStatusIconInHealthbox(healthboxSpriteId);
     }
     UpdateTcgBenchHealthboxes();

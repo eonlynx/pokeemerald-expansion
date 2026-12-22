@@ -617,6 +617,54 @@ add_row(
     ],
 )
 
+add_row(
+    "NR-44", "Battle-end message reset does not restore battle palettes after the fade", "H4.5",
+    [
+        ("msg_h", "void TcgMessage_ResetForBattleEnd(void);"),
+        ("msg", "void TcgMessage_ResetForBattleEnd(void)"),
+        ("msg", "TcgMessage_ResetInternal(FALSE);"),
+        ("msg", "TcgStatus_ClearPendingIcons();\n        sTcgUiSuspended = FALSE;"),
+        ("tcg", "TcgMessage_ResetForBattleEnd();"),
+        ("main", "if (gBattleTypeFlags & BATTLE_TYPE_TCG)\n            TcgMessage_ResetForBattleEnd();\n        BeginFastPaletteFade(3);"),
+        ("render_test", "TEST(\"Baseline H4.5: battle-end message reset keeps faded palettes black\")"),
+        ("render_test", "TcgMessage_ResetForBattleEnd();\n    EXPECT_EQ(gPlttBufferFaded[BG_PLTT_ID(0)], 0x7FFF);"),
+    ],
+    forbidden=[
+        ("tcg", "TcgTurn_Reset();\n    TcgMessage_Reset();\n    TcgAnim_Reset();"),
+    ],
+)
+
+add_row(
+    "NR-45", "Status healthbox icons wait for the queued status message", "H4.5",
+    [
+        ("tcg", "static EWRAM_DATA u32 sTcgStatusIconDirtyMask;"),
+        ("tcg", "void TcgStatus_FlushPendingIcons(void)"),
+        ("tcg", "sTcgStatusIconDirtyMask |= (1u << battler);"),
+        ("tcg_h", "bool32 TcgStatus_IsIconRefreshPending(enum BattlerId battler);"),
+        ("iface", "&& !TcgStatus_IsIconRefreshPending(battler))"),
+        ("msg", "TcgUi_End();\n            TcgStatus_FlushPendingIcons();"),
+        ("msg", "TcgUi_End();\n        TcgStatus_FlushPendingIcons();"),
+        ("flow_test", "TEST(\"TCG flow: status healthbox icon waits for the queued status message\")"),
+        ("flow_test", "TcgField_RefreshVisuals();\n    EXPECT(TcgStatus_IsIconRefreshPending(B_BATTLER_0));"),
+    ],
+    forbidden=[
+        ("tcg", "gBattleMons[battler].status1 = status;\n    SetMonData(GetBattlerMon(battler), MON_DATA_STATUS, &gBattleMons[battler].status1);\n    TcgStatus_RefreshIcon(battler);"),
+    ],
+)
+
+add_row(
+    "NR-46", "Unused Energy attach prompt defaults to Yes", "H4.5",
+    [
+        ("player", "// Default to YES: attaching the unused Energy before FIGHT is the common\n    // intent, so A immediately attaches and continues to the move menu.\n    gMultiUsePlayerCursor = 0;\n    BattleCreateYesNoCursorAt(0);"),
+        ("player", "void Test_TcgPlayer_ShowEnergyFightPrompt(enum BattlerId battler)"),
+        ("flow_test", "TEST(\"TCG flow: unused Energy prompt defaults to Yes\")"),
+        ("flow_test", "Test_TcgPlayer_ShowEnergyFightPrompt(B_BATTLER_0);\n    EXPECT_EQ(gMultiUsePlayerCursor, 0);"),
+    ],
+    forbidden=[
+        ("player", "gMultiUsePlayerCursor = 1;\n    BattleCreateYesNoCursorAt(1);\n\n    gBattlerControllerFuncs[battler] = TcgPlayer_EnergyFightPromptInput;"),
+    ],
+)
+
 CHECKLIST = ROOT / "test/tcg/non_regression_checklist.tsv"
 if not CHECKLIST.exists():
     errors.append("missing versioned non-regression checklist test/tcg/non_regression_checklist.tsv")

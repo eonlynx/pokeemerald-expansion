@@ -430,6 +430,7 @@ bool8 TcgPlayer_StartRetreatSelection(enum BattlerId battler);
 void TcgPlayer_HideMoveSelectionUi(void);
 #if TESTING
 bool8 Test_TcgPlayer_IsFieldSelectionOwner(enum BattlerId battler);
+void Test_TcgPlayer_ShowEnergyFightPrompt(enum BattlerId battler);
 #endif
 void HandleInputChooseTarget(enum BattlerId battler);
 void HandleInputShowEntireFieldTargets(enum BattlerId battler);

@@ -63,9 +63,14 @@ elif tcg.find("gameDecided") > tcg.find("TcgPromoteBenchToActive(side, promote)"
 if "opponentOpeningTurnActive" not in iface or "BATTLE_TYPE_TCG) ? TRUE" not in iface:
     errors.append("H3.67: bench visibility is not permanent in TCG")
 
-# H3.68 unused-energy prompt.
+# H3.68 unused-energy prompt. Attaching the leftover Energy is the common
+# intent, so the Yes option is the default selection.
 if "Energy unused! Attach" not in player or "TcgPlayer_ShowEnergyFightPrompt" not in player:
     errors.append("H3.68: FIGHT does not prompt for unused Energy")
+energy_prompt = player[player.find("static void TcgPlayer_ShowEnergyFightPrompt(enum BattlerId battler)\n{"):]
+energy_prompt = energy_prompt[:energy_prompt.find("\n}")]
+if "gMultiUsePlayerCursor = 0;\n    BattleCreateYesNoCursorAt(0);" not in energy_prompt:
+    errors.append("H3.68: unused Energy prompt does not default to Yes")
 
 # H3.71 turn/message ordering and message suppression.
 if ("if (turnWillStart)\n        TcgTurn_ShowBanner(B_SIDE_PLAYER);\n"

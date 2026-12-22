@@ -5590,6 +5590,12 @@ static void HandleEndTurn_FinishBattle(void)
             TryPutBreakingNewsOnAir();
         }
 
+        // The TCG textbox is still on screen while the battle fades out. Stop
+        // its message owner before starting the fade, but do not reload the
+        // battle palettes here: the final narration is already printed by the
+        // engine printer and fade must be allowed to black it out cleanly.
+        if (gBattleTypeFlags & BATTLE_TYPE_TCG)
+            TcgMessage_ResetForBattleEnd();
         BeginFastPaletteFade(3);
         FadeOutMapMusic(5);
         TryRestoreHeldItems();
