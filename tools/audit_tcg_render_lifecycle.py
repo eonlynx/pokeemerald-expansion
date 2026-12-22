@@ -237,6 +237,15 @@ destroy_body = destroy_body[:destroy_body.find("\n}")]
 if "sTcgBenchHpTextCache[side][slot - 1].valid = FALSE;" not in destroy_body:
     errors.append("H4.5: DestroyTcgBenchHpSprite leaves a stale cache entry")
 
+# H4.5 follow-up: the active healthbox card number uses the same cache so
+# repeated HEALTHBOX_LEVEL/ALL refreshes do not clear and reprint it.
+if "struct TcgHealthboxCardCache" not in iface:
+    errors.append("H4.5: missing active healthbox card-number cache")
+if "cache->tileNum == tileNum" not in iface or "StringCompare(cache->text, text) == 0" not in iface:
+    errors.append("H4.5: UpdateLvlInHealthbox does not skip unchanged card-number redraws")
+if iface.count("TcgHealthboxCardCache_Reset();") < 3:
+    errors.append("H4.5: card-number cache is not reset at battle/healthbox boundaries")
+
 # H4.5 follow-up: direct engine prints strip page-wait controls and the shared
 # printer wait has a bounded TCG escape before completing the controller.
 msg_print = msg[msg.find("void TcgMessage_Print("):]

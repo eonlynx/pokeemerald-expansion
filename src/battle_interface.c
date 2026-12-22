@@ -833,6 +833,28 @@ static void TcgHealthboxNickCache_Reset(void)
     sTcgHealthboxNickCacheInitialized = TRUE;
 }
 
+// The card number on the right healthbox half goes through the same
+// FillSpriteRectColor + synchronous text redraw on every HEALTHBOX_LEVEL/ALL
+// refresh. Cache the exact rendered label so animation settle refreshes do not
+// clear and reprint the card number pixels.
+struct TcgHealthboxCardCache
+{
+    u8 valid;
+    u8 healthboxSpriteId;
+    u8 spriteId;
+    u16 tileNum;
+    u8 text[16];
+};
+
+static EWRAM_DATA struct TcgHealthboxCardCache sTcgHealthboxCardCache[MAX_BATTLERS_COUNT];
+static EWRAM_DATA bool8 sTcgHealthboxCardCacheInitialized;
+
+static void TcgHealthboxCardCache_Reset(void)
+{
+    memset(sTcgHealthboxCardCache, 0, sizeof(sTcgHealthboxCardCache));
+    sTcgHealthboxCardCacheInitialized = TRUE;
+}
+
 // Same flicker class as the healthbox nickname: the bench HP label sprite is
 // cleared and redrawn on every UpdateTcgBenchHealthboxes() call. During
 // animations that function runs repeatedly, so mid-frame VRAM clears can tear
@@ -862,6 +884,7 @@ void TcgBattle_ResetAllRuntimeState(void)
     bool32 tcg = (gBattleTypeFlags & BATTLE_TYPE_TCG) != 0;
 
     TcgHealthboxNickCache_Reset();
+    TcgHealthboxCardCache_Reset();
     TcgBenchHpTextCache_Reset();
     for (u8 b = 0; b < MAX_BATTLERS_COUNT; b++)
     {
@@ -1417,6 +1440,7 @@ u8 CreateBattlerHealthboxSprites(enum BattlerId battler)
     u8 healthboxLeftSpriteId, healthboxRightSpriteId;
 
     TcgHealthboxNickCache_Reset();
+    TcgHealthboxCardCache_Reset();
     u8 healthbarSpriteId;
     struct Sprite *healthBarSpritePtr;
 
@@ -1870,6 +1894,7 @@ void InitBattlerHealthboxCoords(enum BattlerId battler)
 static void UpdateLvlInHealthbox(u8 healthboxSpriteId, u8 lvl)
 {
     u8 text[16];
+    struct TcgHealthboxCardCache *cache = NULL;
     enum BattlerId battler = gSprites[healthboxSpriteId].hMain_Battler;
     u32 spriteId = gSprites[healthboxSpriteId].oam.affineParam;
 
@@ -1909,6 +1934,46 @@ static void UpdateLvlInHealthbox(u8 healthboxSpriteId, u8 lvl)
 
         ConvertIntToDecimalStringN(text + 2, lvl, STR_CONV_MODE_LEFT_ALIGN, 3);
         UpdateIndicatorVisibilityAndType(healthboxSpriteId, TRUE);
+    }
+
+    if (gBattleTypeFlags & BATTLE_TYPE_TCG)
+    {
+        u16 tileNum = gSprites[spriteId].oam.tileNum;
+
+        if (!sTcgHealthboxCardCacheInitialized)
+            TcgHealthboxCardCache_Reset();
+        for (u8 i = 0; i < MAX_BATTLERS_COUNT; i++)
+        {
+            if (sTcgHealthboxCardCache[i].valid
+             && sTcgHealthboxCardCache[i].healthboxSpriteId == healthboxSpriteId)
+            {
+                cache = &sTcgHealthboxCardCache[i];
+                break;
+            }
+        }
+        if (cache != NULL
+         && cache->spriteId == spriteId
+         && cache->tileNum == tileNum
+         && StringCompare(cache->text, text) == 0)
+            return;
+        if (cache == NULL)
+        {
+            for (u8 i = 0; i < MAX_BATTLERS_COUNT; i++)
+            {
+                if (!sTcgHealthboxCardCache[i].valid)
+                {
+                    cache = &sTcgHealthboxCardCache[i];
+                    break;
+                }
+            }
+        }
+        if (cache == NULL)
+            cache = &sTcgHealthboxCardCache[0];
+        cache->valid = TRUE;
+        cache->healthboxSpriteId = healthboxSpriteId;
+        cache->spriteId = spriteId;
+        cache->tileNum = tileNum;
+        StringCopy(cache->text, text);
     }
 
     u32 width = GetStringWidth(FONT_SMALL, text, 0);

@@ -2,6 +2,7 @@
 #include "battle.h"
 #include "battle_interface.h"
 #include "main.h"
+#include "malloc.h"
 #include "palette.h"
 #include "pokemon.h"
 #include "pokemon_icon.h"
@@ -232,6 +233,87 @@ TEST("Baseline H4.1: unchanged Bench HP label skips the VRAM clear/redraw")
     SetMonData(benchMon, MON_DATA_HP, &hp);
     UpdateTcgBenchHealthboxes();
     EXPECT_EQ(*marker, 0x0000);
+}
+
+#define RENDER_CARDNO_TILE_TAG 0xD7E0
+static const u8 sRenderCardNoTestGfx[8 * 32] = {0};
+static const struct OamData sRenderCardNoTestOam =
+{
+    .y = 0,
+    .affineMode = ST_OAM_AFFINE_OFF,
+    .objMode = ST_OAM_OBJ_NORMAL,
+    .mosaic = FALSE,
+    .bpp = ST_OAM_4BPP,
+    .shape = SPRITE_SHAPE(32x16),
+    .x = 0,
+    .size = SPRITE_SIZE(32x16),
+    .tileNum = 0,
+    .priority = 1,
+    .paletteNum = 0,
+    .affineParam = 0,
+};
+static const struct SpriteTemplate sRenderCardNoTestTemplate =
+{
+    .tileTag = RENDER_CARDNO_TILE_TAG,
+    .paletteTag = TAG_NONE,
+    .oam = &sRenderCardNoTestOam,
+    .anims = NULL,
+    .images = NULL,
+    .affineAnims = NULL,
+    .callback = SpriteCallbackDummy,
+};
+
+TEST("Baseline H4.1: unchanged active card number skips the VRAM clear/redraw")
+{
+    struct BattleStruct *savedBattleStruct = gBattleStruct;
+    struct BattleStruct *cardBattleStruct = AllocZeroed(sizeof(*cardBattleStruct));
+    struct SpriteSheet sheet;
+    u8 leftId, rightId;
+    volatile u16 *marker;
+
+    EXPECT_NE(cardBattleStruct, NULL);
+    if (cardBattleStruct == NULL)
+        return;
+    gBattleStruct = cardBattleStruct;
+    ResetSpriteData();
+    RenderBaseline_ResetBattleContext();
+
+    sheet.data = sRenderCardNoTestGfx;
+    sheet.size = sizeof(sRenderCardNoTestGfx);
+    sheet.tag = RENDER_CARDNO_TILE_TAG;
+    LoadSpriteSheet(&sheet);
+
+    leftId = CreateSprite(&sRenderCardNoTestTemplate, 0, 0, 1);
+    rightId = CreateSprite(&sRenderCardNoTestTemplate, 0, 0, 1);
+    EXPECT_NE(leftId, MAX_SPRITES);
+    EXPECT_NE(rightId, MAX_SPRITES);
+    if (leftId == MAX_SPRITES || rightId == MAX_SPRITES)
+    {
+        gBattleStruct = savedBattleStruct;
+        Free(cardBattleStruct);
+        return;
+    }
+
+    gSprites[leftId].data[6] = B_BATTLER_0; // hMain_Battler
+    gSprites[leftId].oam.affineParam = rightId;
+    gSprites[rightId].data[5] = leftId; // hOther_HealthBoxSpriteId
+
+    UpdateHealthboxAttribute(leftId, &gParties[B_TRAINER_PLAYER][0], HEALTHBOX_LEVEL);
+
+    marker = (volatile u16 *)(OBJ_VRAM0 + gSprites[rightId].oam.tileNum * TILE_SIZE_4BPP)
+           + (8 * TILE_SIZE_4BPP / sizeof(u16)) - 1;
+    *marker = 0x5A5A;
+
+    UpdateHealthboxAttribute(leftId, &gParties[B_TRAINER_PLAYER][0], HEALTHBOX_LEVEL);
+    EXPECT_EQ(*marker, 0x5A5A);
+
+    SetMonCardId(&gParties[B_TRAINER_PLAYER][0], CARD_IVYSAUR_LV20);
+    UpdateHealthboxAttribute(leftId, &gParties[B_TRAINER_PLAYER][0], HEALTHBOX_LEVEL);
+    // FillSpriteRectColor() redraws the healthbox background colour index.
+    EXPECT_EQ(*marker, 0x2222);
+
+    gBattleStruct = savedBattleStruct;
+    Free(cardBattleStruct);
 }
 
 TEST("Baseline H4.1: healthbox, BG window and Bench group priority invariants")

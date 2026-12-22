@@ -486,6 +486,16 @@ add_row(
     ],
 )
 
+add_row(
+    "NR-36", "Active healthbox card-number cache", "H4.5",
+    [
+        ("iface", "struct TcgHealthboxCardCache"),
+        ("iface", "cache->tileNum == tileNum"),
+        ("iface", "StringCompare(cache->text, text) == 0"),
+        ("iface", "TcgHealthboxCardCache_Reset();"),
+    ],
+)
+
 CHECKLIST = ROOT / "test/tcg/non_regression_checklist.tsv"
 if not CHECKLIST.exists():
     errors.append("missing versioned non-regression checklist test/tcg/non_regression_checklist.tsv")
