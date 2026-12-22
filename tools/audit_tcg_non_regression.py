@@ -21,6 +21,7 @@ def read(path):
 
 FILES = {
     "turn": read("src/tcg_turn.c"),
+    "hand": read("src/tcg_hand.c"),
     "tcg": read("src/tcg.c"),
     "field": read("src/tcg_field.c"),
     "player": read("src/battle_controller_player.c"),
@@ -662,6 +663,57 @@ add_row(
     ],
     forbidden=[
         ("player", "gMultiUsePlayerCursor = 1;\n    BattleCreateYesNoCursorAt(1);\n\n    gBattlerControllerFuncs[battler] = TcgPlayer_EnergyFightPromptInput;"),
+    ],
+)
+
+add_row(
+    "NR-47", "Opening hand repair and battle init never inject cards outside the active deck", "H4.6",
+    [
+        ("hand", "void TcgHand_RepairOpeningHand(void)"),
+        ("hand", "every entry must already belong to the active duel deck."),
+        ("hand", "never pad the deck back to 15 or substitute a card from outside the deck."),
+        ("tcg", "// Use only the selected deck's cards. Never substitute another default"),
+        ("tcg", "playerCards = custom->cards;"),
+        ("tcg", "Build both zones from the current\n    // deck's positions only: skip holes/invalid IDs without inventing cards,"),
+        ("tcg", "TcgHand_RepairOpeningHand();"),
+        ("flow_test", "TEST(\"TCG flow: opening-hand repair never injects cards outside the current deck\")"),
+        ("flow_test", "EXPECT_EQ(TcgHand_GetCount(), 6);\n    EXPECT_EQ(gTcgBattleState.playerDeckRemainingCount, 14);"),
+        ("flow_test", "EXPECT(!Flow_HandHasCard(CARD_BULBASAUR_LV12));"),
+        ("flow_test", "TEST(\"TCG flow: battle init uses only the selected deck without foreign cards\")"),
+        ("flow_test", "EXPECT_EQ(remaining, DECK_SIZE);"),
+    ],
+    forbidden=[
+        ("hand", "CARD_BULBASAUR_LV12"),
+        ("hand", "while (gTcgBattleState.playerDeckRemainingCount < 15)"),
+        ("tcg", "playerCards = ValidateDeck(custom) ? custom->cards : gDefaultDecks[0].cards;"),
+        ("tcg", "if (!TcgHand_AddCard(CARD_BULBASAUR_LV12))"),
+        ("tcg", "gTcgBattleState.playerDeckRemaining[count++] = CARD_BULBASAUR_LV12;"),
+        ("tcg", "u16 fallbackCard = GetCardIdFromSpecies(SPECIES_BULBASAUR);"),
+    ],
+)
+
+add_row(
+    "NR-48", "Rival seen cards and unlocked deck recipes never mark Pokedex caught", "H4.6",
+    [
+        ("tcg", "void SyncTcgPokedexFlags(void)"),
+        ("tcg", "for (u32 i = 0; i < ARRAY_COUNT(gSaveBlock1Ptr->dexCaught); i++)\n        gSaveBlock1Ptr->dexCaught[i] = 0;"),
+        ("tcg", "// Rebuild the TCG owned/caught flags from the player's collection only."),
+        ("tcg", "rival battle sightings"),
+        ("tcg", "u8 deckIndex = 0xFF;\n        u16 follower = GetTcgFollowerSpecies();"),
+        ("tcg", "deckIndex = 18; // Rival's Pallet recipe"),
+        ("tcg", "deckIndex = 19; // Rival's Cerulean recipe"),
+        ("tcg", "deckIndex = 20; // Rival at Silph recipe"),
+        ("tcg", "deckIndex = 21; // Champion Blue recipe"),
+        ("tcg", "TcgPokedex_MarkSeenCard(cardId);"),
+        ("flow_test", "TEST(\"TCG Pokedex: rival seen cards and unlocked decks never become caught\")"),
+        ("flow_test", "TcgSetFieldCardStack(B_SIDE_OPPONENT, 0, CARD_BULBASAUR_LV12);\n    EXPECT(GetSetPokedexFlag(bulbasaurDex, FLAG_GET_SEEN));\n    EXPECT(!GetSetPokedexFlag(bulbasaurDex, FLAG_GET_CAUGHT));"),
+        ("flow_test", "UnlockGymLeaderDeck(TRAINER_RIVAL_SILPH_BULBASAUR);\n    EXPECT(gSaveBlock1Ptr->unlockedDefaultDecksMask & (1u << 20));\n    EXPECT_EQ(GetUnlockedDefaultDeckIndexForBox(0), 20);"),
+    ],
+    forbidden=[
+        ("tcg", "SyncTcgPokedexDeck("),
+        ("tcg", "SyncTcgPokedexDefaultDeck("),
+        ("tcg", "TcgPokedex_MarkOwnedCard(deck->cards[i]);"),
+        ("tcg", "deckIndex = 30;"),
     ],
 )
 

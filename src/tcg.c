@@ -253,7 +253,7 @@ void TcgPokedex_MarkSeenCard(u16 cardId)
 }
 
 // Mark a card's real species as seen and owned. Used whenever the player
-// obtains a Pokemon card or when syncing an existing collection/deck.
+// actually obtains a Pokemon card in the collection.
 void TcgPokedex_MarkOwnedCard(u16 cardId)
 {
     const struct TcgCardInfo *info = GetTcgCardInfo(cardId);
@@ -261,36 +261,20 @@ void TcgPokedex_MarkOwnedCard(u16 cardId)
         TcgPokedex_MarkSpecies(info->species, TRUE);
 }
 
-static void SyncTcgPokedexDeck(const struct TcgDeck *deck)
-{
-    if (deck == NULL)
-        return;
-    for (u32 i = 0; i < DECK_SIZE; i++)
-    {
-        if (deck->cards[i] != 0)
-            TcgPokedex_MarkOwnedCard(deck->cards[i]);
-    }
-}
-
-static void SyncTcgPokedexDefaultDeck(const struct TcgDefaultDeck *deck)
-{
-    if (deck == NULL)
-        return;
-    for (u32 i = 0; i < DECK_SIZE; i++)
-    {
-        if (deck->cards[i] != 0)
-            TcgPokedex_MarkOwnedCard(deck->cards[i]);
-    }
-}
-
-// Ensure every Pokemon already present in the collection or in the player's
-// decks contributes to the numeric SEEN/OWNED counters and to Oak's checks.
+// Rebuild the TCG owned/caught flags from the player's collection only.
+// Deck recipes (current, default/unlocked or custom), rival battle sightings
+// and TCG field cards are never ownership: seeing a rival Pokemon sets SEEN
+// only and must never set CAUGHT. Clearing and rebuilding also heals stale
+// false caught flags left by older sync paths, while preserving SEEN.
 void SyncTcgPokedexFlags(void)
 {
     struct BagPocket *pocket;
 
     if (gSaveBlock1Ptr == NULL)
         return;
+
+    for (u32 i = 0; i < ARRAY_COUNT(gSaveBlock1Ptr->dexCaught); i++)
+        gSaveBlock1Ptr->dexCaught[i] = 0;
 
     pocket = &gBagPockets[POCKET_TCG_POKEMON];
     for (u32 i = 0; i < pocket->capacity; i++)
@@ -299,22 +283,6 @@ void SyncTcgPokedexFlags(void)
         if (slot.itemId != ITEM_NONE && slot.quantity > 0)
             TcgPokedex_MarkOwnedCard((u16)slot.itemId);
     }
-
-    if (gSaveBlock1Ptr->isCurrentDeckDefault)
-    {
-        u8 deckIndex = gSaveBlock1Ptr->currentDeckIndex;
-        if (deckIndex < MAX_DEFAULT_DECKS)
-            SyncTcgPokedexDefaultDeck(&gDefaultDecks[deckIndex]);
-    }
-    else
-    {
-        u8 deckIndex = gSaveBlock1Ptr->currentDeckIndex;
-        if (deckIndex < MAX_CUSTOM_DECKS)
-            SyncTcgPokedexDeck(&gSaveBlock1Ptr->customDecks[deckIndex]);
-    }
-
-    for (u32 i = 0; i < MAX_CUSTOM_DECKS; i++)
-        SyncTcgPokedexDeck(&gSaveBlock1Ptr->customDecks[i]);
 }
 
 u16 CountCardIdInDeck(const struct TcgDeck *deck, u16 cardId)
@@ -936,15 +904,33 @@ void EnsureStarterDeckCardsInBag(void)
 
     if (cardCount == 0 && (FlagGet(FLAG_SYS_POKEMON_GET) || gSaveBlock1Ptr->unlockedDefaultDecksMask != 0))
     {
-        u8 deckIndex = gSaveBlock1Ptr->currentDeckIndex;
-        if (deckIndex >= MAX_DEFAULT_DECKS)
-            deckIndex = 0;
-        const struct TcgDefaultDeck *deck = &gDefaultDecks[deckIndex];
-        for (u32 i = 0; i < DECK_SIZE; i++)
+        // Legacy heal: only seed the actual starter deck. Never copy an
+        // arbitrary custom-deck index or an unlocked gym/rival recipe into
+        // the collection (that would also mark its species caught).
+        u8 deckIndex = 0xFF;
+        u16 follower = GetTcgFollowerSpecies();
+
+        if (follower == SPECIES_BULBASAUR)
+            deckIndex = DEFAULT_DECK_BULBASAUR;
+        else if (follower == SPECIES_SQUIRTLE)
+            deckIndex = DEFAULT_DECK_SQUIRTLE;
+        else if (follower == SPECIES_CHARMANDER)
+            deckIndex = DEFAULT_DECK_CHARMANDER;
+        else if (gSaveBlock1Ptr->isCurrentDeckDefault
+              && (gSaveBlock1Ptr->currentDeckIndex == DEFAULT_DECK_BULBASAUR
+               || gSaveBlock1Ptr->currentDeckIndex == DEFAULT_DECK_SQUIRTLE
+               || gSaveBlock1Ptr->currentDeckIndex == DEFAULT_DECK_CHARMANDER))
+            deckIndex = gSaveBlock1Ptr->currentDeckIndex;
+
+        if (deckIndex < MAX_DEFAULT_DECKS)
         {
-            u16 cid = deck->cards[i];
-            if (cid != 0)
-                AddCardToBag(cid, 1);
+            const struct TcgDefaultDeck *deck = &gDefaultDecks[deckIndex];
+            for (u32 i = 0; i < DECK_SIZE; i++)
+            {
+                u16 cid = deck->cards[i];
+                if (cid != 0)
+                    AddCardToBag(cid, 1);
+            }
         }
     }
 
@@ -1028,7 +1014,9 @@ void InitTcgBattleState(void)
         if (gSaveBlock1Ptr->currentDeckIndex >= MAX_CUSTOM_DECKS)
             gSaveBlock1Ptr->currentDeckIndex = 0;
         struct TcgDeck *custom = &gSaveBlock1Ptr->customDecks[gSaveBlock1Ptr->currentDeckIndex];
-        playerCards = ValidateDeck(custom) ? custom->cards : gDefaultDecks[0].cards;
+        // Use only the selected deck's cards. Never substitute another default
+        // deck on invalid data: the duel deck must never gain foreign cards.
+        playerCards = custom->cards;
     }
 
     for (u32 i = 0; i < DECK_SIZE; i++)
@@ -1094,44 +1082,31 @@ void InitTcgBattleState(void)
         tempDeck[basicIdx] = tmp;
     }
 
-    // 5-card opening hand goes into TcgHand. TcgHand_AddCard refuses card ID
-    // 0, so a malformed/short deck could silently produce a 2-card hand. The
-    // opening-hand invariant is explicit: skip invalid entries, then fill any
-    // remaining slots so the player always starts with exactly five cards.
+    // 5-card opening hand goes into TcgHand. Build both zones from the current
+    // deck's positions only: skip holes/invalid IDs without inventing cards,
+    // so hand + remaining deck always conserves the selected deck.
     TcgHand_Reset();
     {
-        u8 added = 0;
-
-        for (u32 i = 0; i < DECK_SIZE && added < 5; i++)
+        for (u32 i = 0; i < 5; i++)
         {
-            if (tempDeck[i] != 0 && GetTcgCardInfo(tempDeck[i]) != NULL
-             && TcgHand_AddCard(tempDeck[i]))
-                added++;
-        }
-        while (added < 5)
-        {
-            if (!TcgHand_AddCard(CARD_BULBASAUR_LV12))
-                break;
-            added++;
+            if (tempDeck[i] != 0 && GetTcgCardInfo(tempDeck[i]) != NULL)
+                TcgHand_AddCard(tempDeck[i]);
         }
     }
 
-    // Remaining 15 cards go into playerDeckRemaining[0..14]. Compact valid
-    // cards first; the deck-count invariant is exactly 15.
     {
         u8 count = 0;
 
-        for (u32 i = 5; i < DECK_SIZE && count < 15; i++)
+        for (u32 i = 5; i < DECK_SIZE; i++)
         {
             if (tempDeck[i] != 0 && GetTcgCardInfo(tempDeck[i]) != NULL)
                 gTcgBattleState.playerDeckRemaining[count++] = tempDeck[i];
         }
-        while (count < 15)
-            gTcgBattleState.playerDeckRemaining[count++] = CARD_BULBASAUR_LV12;
-        gTcgBattleState.playerDeckRemainingCount = 15;
+        gTcgBattleState.playerDeckRemainingCount = count;
     }
 
-    // Final battle-start invariant: exactly 5 hand + 15 deck cards.
+    // Normalize the opening hand from the active deck only. This never pads
+    // the deck or injects cards from outside the selected deck.
     TcgHand_RepairOpeningHand();
 
     // The player starts with no Pokémon on the field. During the battle intro
@@ -1285,16 +1260,15 @@ void InitTcgBattleState(void)
 
         if (activeIdx < 0)
         {
-            // Defensive fallback for damaged data. The swap keeps all 20 cards.
-            u16 fallbackCard = GetCardIdFromSpecies(SPECIES_BULBASAUR);
-
-            if (fallbackCard != 0)
+            // Defensive fallback for damaged data: promote an existing hand
+            // card instead of inventing a Bulbasaur outside the rival's deck.
+            for (u32 i = 0; i < 5; i++)
             {
-                u16 displacedCard = gTcgBattleState.opponentHand[0];
-
-                gTcgBattleState.opponentHand[0] = fallbackCard;
-                oppDeck.cards[0] = displacedCard;
-                activeIdx = 0;
+                if (gTcgBattleState.opponentHand[i] != 0)
+                {
+                    activeIdx = i;
+                    break;
+                }
             }
         }
 
@@ -5897,13 +5871,40 @@ void UnlockGymLeaderDeck(u16 trainerId)
     case TRAINER_ELITE_FOUR_LANCE_2:
         deckIndex = 28;
         break;
+    case TRAINER_RIVAL_OAKS_LAB_SQUIRTLE:
+    case TRAINER_RIVAL_OAKS_LAB_BULBASAUR:
+    case TRAINER_RIVAL_OAKS_LAB_CHARMANDER:
+    case TRAINER_RIVAL_ROUTE22_EARLY_SQUIRTLE:
+    case TRAINER_RIVAL_ROUTE22_EARLY_BULBASAUR:
+    case TRAINER_RIVAL_ROUTE22_EARLY_CHARMANDER:
+        deckIndex = 18; // Rival's Pallet recipe
+        break;
+    case TRAINER_RIVAL_CERULEAN_SQUIRTLE:
+    case TRAINER_RIVAL_CERULEAN_BULBASAUR:
+    case TRAINER_RIVAL_CERULEAN_CHARMANDER:
+    case TRAINER_RIVAL_SS_ANNE_SQUIRTLE:
+    case TRAINER_RIVAL_SS_ANNE_BULBASAUR:
+    case TRAINER_RIVAL_SS_ANNE_CHARMANDER:
+    case TRAINER_RIVAL_POKEMON_TOWER_SQUIRTLE:
+    case TRAINER_RIVAL_POKEMON_TOWER_BULBASAUR:
+    case TRAINER_RIVAL_POKEMON_TOWER_CHARMANDER:
+        deckIndex = 19; // Rival's Cerulean recipe
+        break;
+    case TRAINER_RIVAL_SILPH_SQUIRTLE:
+    case TRAINER_RIVAL_SILPH_BULBASAUR:
+    case TRAINER_RIVAL_SILPH_CHARMANDER:
+    case TRAINER_RIVAL_ROUTE22_LATE_SQUIRTLE:
+    case TRAINER_RIVAL_ROUTE22_LATE_BULBASAUR:
+    case TRAINER_RIVAL_ROUTE22_LATE_CHARMANDER:
+        deckIndex = 20; // Rival at Silph recipe
+        break;
     case TRAINER_CHAMPION_FIRST_SQUIRTLE:
     case TRAINER_CHAMPION_FIRST_BULBASAUR:
     case TRAINER_CHAMPION_FIRST_CHARMANDER:
     case TRAINER_CHAMPION_REMATCH_SQUIRTLE:
     case TRAINER_CHAMPION_REMATCH_BULBASAUR:
     case TRAINER_CHAMPION_REMATCH_CHARMANDER:
-        deckIndex = 30;
+        deckIndex = 21; // Champion Blue recipe
         break;
     default:
         return;

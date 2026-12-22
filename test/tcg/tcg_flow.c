@@ -2,10 +2,12 @@
 #include "battle.h"
 #include "battle_controllers.h"
 #include "battle_interface.h"
+#include "item.h"
 #include "main.h"
 #include "malloc.h"
 #include "palette.h"
 #include "party_menu.h"
+#include "pokedex.h"
 #include "pokemon.h"
 #include "random.h"
 #include "sprite.h"
@@ -21,6 +23,7 @@
 #include "tcg_turn.h"
 #include "tcg_visual.h"
 #include "constants/battle.h"
+#include "constants/opponents.h"
 #include "constants/rgb.h"
 #include "constants/species.h"
 #include "constants/tcg_cards.h"
@@ -102,6 +105,28 @@ static void Flow_ResetBattleContext(void)
     gTcgBattleState.energyAttachedSide = 0xFF;
     gTcgBattleState.lastGeneratedEnergyType[B_SIDE_PLAYER] = NUM_ENERGY_TYPES;
     gTcgBattleState.lastGeneratedEnergyType[B_SIDE_OPPONENT] = NUM_ENERGY_TYPES;
+}
+
+static void Flow_ResetTcgSave(void)
+{
+    memset(&gSaveBlock1Ptr->bag, 0, sizeof(gSaveBlock1Ptr->bag));
+    memset(gSaveBlock1Ptr->dexSeen, 0, sizeof(gSaveBlock1Ptr->dexSeen));
+    memset(gSaveBlock1Ptr->dexCaught, 0, sizeof(gSaveBlock1Ptr->dexCaught));
+    gSaveBlock2Ptr->encryptionKey = 0;
+    gSaveBlock1Ptr->isCurrentDeckDefault = TRUE;
+    gSaveBlock1Ptr->currentDeckIndex = DEFAULT_DECK_SQUIRTLE;
+    gSaveBlock1Ptr->unlockedDefaultDecksMask = 0;
+    gSaveBlock1Ptr->tcgFollowerSpecies = SPECIES_SQUIRTLE;
+    memset(gSaveBlock1Ptr->customDecks, 0, sizeof(gSaveBlock1Ptr->customDecks));
+    SetBagItemsPointers();
+}
+
+static bool8 Flow_HandHasCard(u16 cardId)
+{
+    for (u8 i = 0; i < TcgHand_GetCount(); i++)
+        if (TcgHand_GetCard(i) == cardId)
+            return TRUE;
+    return FALSE;
 }
 
 static void Flow_Cleanup(void)
@@ -661,6 +686,172 @@ TEST("TCG flow: new duel clears a stale turn counter before Active placement")
     gBattleTurnCounter = 4;
     EXPECT_EQ(TcgField_EvolveFailureReason(B_SIDE_PLAYER, 1, GetTcgCardInfo(CARD_WARTORTLE_LV22)),
               TCG_EVOLVE_OK);
+    Flow_Cleanup();
+}
+
+TEST("TCG flow: opening-hand repair never injects cards outside the current deck")
+{
+    u16 deckBefore[15];
+
+    Flow_ResetBattleContext();
+    TcgHand_Reset();
+
+    // Post-draw opening state: six cards in hand and fourteen in the deck.
+    // Repair must preserve both counts and never pad the deck to fifteen with
+    // a hardcoded Bulbasaur.
+    for (u8 i = 0; i < 6; i++)
+        EXPECT(TcgHand_AddCard(CARD_SQUIRTLE_LV14));
+    for (u8 i = 0; i < 14; i++)
+    {
+        gTcgBattleState.playerDeckRemaining[i] = (i & 1) ? CARD_SQUIRTLE_LV8 : CARD_BILL;
+        deckBefore[i] = gTcgBattleState.playerDeckRemaining[i];
+    }
+    gTcgBattleState.playerDeckRemainingCount = 14;
+
+    TcgHand_RepairOpeningHand();
+    EXPECT_EQ(TcgHand_GetCount(), 6);
+    EXPECT_EQ(gTcgBattleState.playerDeckRemainingCount, 14);
+    for (u8 i = 0; i < 14; i++)
+        EXPECT_EQ(gTcgBattleState.playerDeckRemaining[i], deckBefore[i]);
+    EXPECT(!Flow_HandHasCard(CARD_BULBASAUR_LV12));
+
+    // A hand/deck without any Basic also must not receive a hardcoded Basic.
+    TcgHand_Reset();
+    memset(gTcgBattleState.playerDeckRemaining, 0, sizeof(gTcgBattleState.playerDeckRemaining));
+    gTcgBattleState.playerDeckRemainingCount = 0;
+    for (u8 i = 0; i < 5; i++)
+        EXPECT(TcgHand_AddCard(CARD_POTION));
+    TcgHand_RepairOpeningHand();
+    EXPECT_EQ(TcgHand_GetCount(), 5);
+    for (u8 i = 0; i < 5; i++)
+        EXPECT_EQ(TcgHand_GetCard(i), CARD_POTION);
+    EXPECT(!Flow_HandHasCard(CARD_BULBASAUR_LV12));
+
+    // When the Basic exists in the remaining deck, swap existing cards only.
+    TcgHand_Reset();
+    for (u8 i = 0; i < 5; i++)
+        EXPECT(TcgHand_AddCard(CARD_POTION));
+    for (u8 i = 0; i < 5; i++)
+        gTcgBattleState.playerDeckRemaining[i] = CARD_SQUIRTLE_LV8;
+    gTcgBattleState.playerDeckRemainingCount = 5;
+    TcgHand_RepairOpeningHand();
+    EXPECT_EQ(TcgHand_GetCount(), 5);
+    EXPECT_EQ(gTcgBattleState.playerDeckRemainingCount, 5);
+    EXPECT(Flow_HandHasCard(CARD_SQUIRTLE_LV8));
+    EXPECT(!Flow_HandHasCard(CARD_BULBASAUR_LV12));
+
+    Flow_Cleanup();
+}
+
+TEST("TCG flow: battle init uses only the selected deck without foreign cards")
+{
+    static const u16 deckCard = CARD_SQUIRTLE_LV14;
+    u16 expected[DECK_SIZE];
+    u8 remaining = 0;
+
+    Flow_ResetBattleContext();
+    Flow_ResetTcgSave();
+    EXPECT(AddCardToBag(deckCard, 1));
+    gBattleTypeFlags = BATTLE_TYPE_TCG | BATTLE_TYPE_TRAINER;
+
+    for (u8 i = 0; i < DECK_SIZE; i++)
+        expected[i] = gDefaultDecks[DEFAULT_DECK_SQUIRTLE].cards[i];
+
+    InitTcgBattleState();
+
+    EXPECT_EQ(TcgHand_GetCount(), 5);
+    EXPECT_EQ(gTcgBattleState.playerDeckRemainingCount, 15);
+
+    for (u8 i = 0; i < TcgHand_GetCount(); i++)
+    {
+        u16 card = TcgHand_GetCard(i);
+        for (u8 k = 0; k < DECK_SIZE; k++)
+        {
+            if (expected[k] == card)
+            {
+                expected[k] = 0;
+                remaining++;
+                break;
+            }
+        }
+    }
+    for (u8 i = 0; i < gTcgBattleState.playerDeckRemainingCount; i++)
+    {
+        u16 card = gTcgBattleState.playerDeckRemaining[i];
+        for (u8 k = 0; k < DECK_SIZE; k++)
+        {
+            if (expected[k] == card)
+            {
+                expected[k] = 0;
+                remaining++;
+                break;
+            }
+        }
+    }
+    EXPECT_EQ(remaining, DECK_SIZE);
+    Flow_Cleanup();
+}
+
+TEST("TCG Pokedex: rival seen cards and unlocked decks never become caught")
+{
+    enum NationalDexOrder bulbasaurDex = SpeciesToNationalPokedexNum(SPECIES_BULBASAUR);
+    enum NationalDexOrder squirtleDex = SpeciesToNationalPokedexNum(SPECIES_SQUIRTLE);
+    u16 recipeCard;
+    const struct TcgCardInfo *recipeInfo;
+
+    Flow_ResetBattleContext();
+    Flow_ResetTcgSave();
+
+    // Only a Squirtle card is actually owned in the collection.
+    EXPECT(AddCardToBag(CARD_SQUIRTLE_LV14, 1));
+    SyncTcgPokedexFlags();
+    EXPECT(GetSetPokedexFlag(squirtleDex, FLAG_GET_SEEN));
+    EXPECT(GetSetPokedexFlag(squirtleDex, FLAG_GET_CAUGHT));
+    EXPECT(!GetSetPokedexFlag(bulbasaurDex, FLAG_GET_SEEN));
+    EXPECT(!GetSetPokedexFlag(bulbasaurDex, FLAG_GET_CAUGHT));
+
+    // Rival sends out Bulbasaur: registered as seen, never caught.
+    TcgSetFieldCardStack(B_SIDE_OPPONENT, 0, CARD_BULBASAUR_LV12);
+    EXPECT(GetSetPokedexFlag(bulbasaurDex, FLAG_GET_SEEN));
+    EXPECT(!GetSetPokedexFlag(bulbasaurDex, FLAG_GET_CAUGHT));
+
+    // Deck recipes (current default or stored custom) never grant ownership.
+    gSaveBlock1Ptr->isCurrentDeckDefault = FALSE;
+    gSaveBlock1Ptr->currentDeckIndex = 0;
+    for (u32 i = 0; i < DECK_SIZE; i++)
+        gSaveBlock1Ptr->customDecks[0].cards[i] = gDefaultDecks[DEFAULT_DECK_BULBASAUR].cards[i];
+    SyncTcgPokedexFlags();
+    EXPECT(GetSetPokedexFlag(bulbasaurDex, FLAG_GET_SEEN));
+    EXPECT(!GetSetPokedexFlag(bulbasaurDex, FLAG_GET_CAUGHT));
+
+    // A stale false caught flag is cleared by sync; only owned cards set it.
+    GetSetPokedexFlag(bulbasaurDex, FLAG_SET_CAUGHT);
+    EXPECT(GetSetPokedexFlag(bulbasaurDex, FLAG_GET_CAUGHT));
+    SyncTcgPokedexFlags();
+    EXPECT(GetSetPokedexFlag(bulbasaurDex, FLAG_GET_SEEN));
+    EXPECT(!GetSetPokedexFlag(bulbasaurDex, FLAG_GET_CAUGHT));
+
+    // Unlocking a rival deck exposes its recipe in Default Decks without
+    // adding any of its cards to the collection or marking them caught.
+    UnlockGymLeaderDeck(TRAINER_RIVAL_SILPH_BULBASAUR);
+    EXPECT(gSaveBlock1Ptr->unlockedDefaultDecksMask & (1u << 20));
+    EXPECT_EQ(GetUnlockedDefaultDeckIndexForBox(0), 20);
+    recipeCard = gDefaultDecks[20].cards[0];
+    recipeInfo = GetTcgCardInfo(recipeCard);
+    EXPECT(recipeInfo != NULL);
+    if (recipeInfo != NULL)
+    {
+        EXPECT_EQ(GetCardQuantityInBag(recipeCard), 0);
+        EXPECT(!GetSetPokedexFlag(SpeciesToNationalPokedexNum(recipeInfo->species), FLAG_GET_CAUGHT));
+    }
+    SyncTcgPokedexFlags();
+    EXPECT(!GetSetPokedexFlag(bulbasaurDex, FLAG_GET_CAUGHT));
+
+    // Obtaining the real card is what marks the species caught.
+    EXPECT(AddCardToBag(CARD_BULBASAUR_LV12, 1));
+    SyncTcgPokedexFlags();
+    EXPECT(GetSetPokedexFlag(bulbasaurDex, FLAG_GET_CAUGHT));
+
     Flow_Cleanup();
 }
 

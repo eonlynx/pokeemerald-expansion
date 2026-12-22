@@ -80,8 +80,7 @@ void TcgHand_RepairOpeningHand(void)
     u8 i = 0;
     u8 basicSlot = 0xFF;
 
-    // Remove holes first; TcgHand_AddCard refuses ID 0, which is how a short
-    // or malformed deck previously produced a two-card opening hand.
+    // Remove holes first; TcgHand_AddCard refuses ID 0.
     while (i < gTcgHand.count)
     {
         if (gTcgHand.cards[i] == 0)
@@ -90,7 +89,8 @@ void TcgHand_RepairOpeningHand(void)
             i++;
     }
 
-    // Fill from the top of the remaining deck before using the hard fallback.
+    // Fill a short hand only from the remaining current deck. Never invent a
+    // card: every entry must already belong to the active duel deck.
     while (gTcgHand.count < 5 && gTcgBattleState.playerDeckRemainingCount > 0)
     {
         u16 cid = gTcgBattleState.playerDeckRemaining[0];
@@ -103,17 +103,10 @@ void TcgHand_RepairOpeningHand(void)
             break;
     }
 
-    while (gTcgHand.count < 5)
-    {
-        if (!TcgHand_AddCard(CARD_BULBASAUR_LV12))
-            break;
-    }
-
-    // The opening five must contain at least one real Basic Pokemon. The deck
-    // builder already tries to put one in the first five, but a malformed or
-    // custom deck can still miss it. Prefer swapping a Basic from the remaining
-    // deck so the 20-card total is preserved; only a deck with no Basic at all
-    // uses the hard fallback.
+    // The opening five should contain a Basic when the active deck has one.
+    // Swap only between existing hand/deck cards. This function is also called
+    // at UI boundaries after the Turn 1 draw (hand 6 + deck 14), so it must
+    // never pad the deck back to 15 or substitute a card from outside the deck.
     for (i = 0; i < gTcgHand.count && i < 5; i++)
     {
         if (TcgHand_IsOpeningBasic(gTcgHand.cards[i]))
@@ -123,29 +116,20 @@ void TcgHand_RepairOpeningHand(void)
         }
     }
 
-    if (basicSlot == 0xFF)
+    if (basicSlot == 0xFF && gTcgHand.count > 0)
     {
-        u16 *slot = &gTcgHand.cards[4];
+        u8 handSlot = (gTcgHand.count >= 5) ? 4 : (u8)(gTcgHand.count - 1);
 
         for (i = 0; i < gTcgBattleState.playerDeckRemainingCount; i++)
         {
             if (TcgHand_IsOpeningBasic(gTcgBattleState.playerDeckRemaining[i]))
             {
-                u16 tmp = *slot;
+                u16 tmp = gTcgHand.cards[handSlot];
 
-                *slot = gTcgBattleState.playerDeckRemaining[i];
+                gTcgHand.cards[handSlot] = gTcgBattleState.playerDeckRemaining[i];
                 gTcgBattleState.playerDeckRemaining[i] = tmp;
-                basicSlot = 4;
                 break;
             }
         }
-
-        if (basicSlot == 0xFF)
-            *slot = CARD_BULBASAUR_LV12;
     }
-
-    // Keep the 20-card total invariant: hand 5 + deck 15. Repairing a short
-    // hand from the deck must not leave the deck at 14 for the rest of the duel.
-    while (gTcgBattleState.playerDeckRemainingCount < 15)
-        gTcgBattleState.playerDeckRemaining[gTcgBattleState.playerDeckRemainingCount++] = CARD_BULBASAUR_LV12;
 }

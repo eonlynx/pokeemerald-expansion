@@ -45,3 +45,5 @@ NR-43	H4.5	Trainer draw/search cards avoid the attack-rose stat-change animation
 NR-44	H4.5	Battle-end message reset does not restore battle palettes after the fade	audit_tcg_non_regression.py; audit_tcg_render_lifecycle.py; test/tcg/tcg_render_baseline.c
 NR-45	H4.5	Status healthbox icons wait for the queued status message	audit_tcg_non_regression.py; audit_tcg_flow_invariants.py; test/tcg/tcg_flow.c
 NR-46	H4.5	Unused Energy attach prompt defaults to Yes	audit_tcg_non_regression.py; audit_tcg_flow_invariants.py; test/tcg/tcg_flow.c
+NR-47	H4.6	Opening hand repair and battle init never inject cards outside the active deck	audit_tcg_non_regression.py; test/tcg/tcg_flow.c
+NR-48	H4.6	Rival seen cards and unlocked deck recipes never mark Pokedex caught	audit_tcg_non_regression.py; test/tcg/tcg_flow.c
